@@ -2130,6 +2130,19 @@ index 30c59a7..85c1c96 100644
  
  	switch (param[0]) {
  	case 0:
+diff --git a/engines/kyra/script/script_tim.cpp b/engines/kyra/script/script_tim.cpp
+index cf69184..f9f594f 100644
+--- a/engines/kyra/script/script_tim.cpp
++++ b/engines/kyra/script/script_tim.cpp
+@@ -922,6 +922,8 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
+ 		wsa->open(file.c_str(), wsaOpenFlags, &_screen->getPalette(3));
+ 	}
+ 
++	if (wsaFlags & 3)
++		_vm->lolvrScenePicture(2); // lol-vr-3d: a full picture replacing the view (the boat crossing): cinema mode
+ 	if (!_vm->_flags.use16ColorMode) {
+ 		if (wsaFlags & 1) {
+ 			if (_screen->_fadeFlag != 1)
 diff --git a/engines/kyra/text/text_lol.cpp b/engines/kyra/text/text_lol.cpp
 index 22882f4..16f0c9b 100644
 --- a/engines/kyra/text/text_lol.cpp

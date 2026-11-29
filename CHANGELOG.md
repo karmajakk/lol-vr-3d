@@ -3,6 +3,13 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.67.0] — Boat crossing, clean text box under scenes
+
+- The boat crossing (back from the Southlands, after paying): shown in cinema mode, instead of
+  the forest wall. A full picture that a level script plays over the view counts as a scene.
+- Scenes taller than the view (the inn, Scotia): the text window starts under the picture; the
+  bottom of the scene (and the small EXIT) no longer shows above the text.
+
 ## [0.66.0] — Mine plates are plates
 
 - A dark floor drawing is a pit only if the game makes it one (wall flags 0x84). The round

@@ -2078,6 +2078,17 @@ void updateLayout(App &app, double now) {
 		if (app.bandRect[2] < 8.0f || app.bandRect[3] < 8.0f || app.bandRect[0] + app.bandRect[2] > 320.0f || app.bandRect[1] + app.bandRect[3] > 200.0f) {
 			app.bandRect[0] = kBandX; app.bandRect[1] = kBandY; app.bandRect[2] = kBandW; app.bandRect[3] = kBandH;
 		}
+		// Une scène plus haute que la vue (l'auberge, Scotia : 320 x 130) couvre le haut de la zone de
+		// texte : la bande commence sous l'image, sinon on en voit le bas (et le bouton EXIT) dans
+		// l'interface.
+		if (box && app.level.scenePicture && sr) {
+			const float sb = (float)((sr >> 9) & 127) + (float)((sr >> 25) & 127) * 2.0f;
+			const float top = app.bandRect[1], bot = app.bandRect[1] + app.bandRect[3];
+			if (sb > top && sb < bot - 16.0f && sb <= 200.0f) {
+				app.bandRect[1] = sb;
+				app.bandRect[3] = bot - sb;
+			}
+		}
 		app.bandShown = band;
 		app.bandH = 0.0f;
 		const float viewOnlyH = w * lolvr::kSplitViewHeight;
