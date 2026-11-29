@@ -451,6 +451,10 @@ struct App {
 	bool screenShown = true;        // le grand écran est affiché
 	double screenNeededAt = 0;
 	double charSceneSince = -1.0; // (une scène d'un personnage devant le donjon : depuis quand)
+	// Début d'une nouvelle partie : le noir jusqu'à la première scène, qui passe en mode cinéma.
+	bool startWait = false, prevStartGame = false, forceCinema = false, forceSeen = false;
+	double startWaitUntil = 0.0;
+	int startBlock = -1;
 	// Mode cinéma (mode immersif) : pendant une scène qui montre sa propre image (boutique, lieu,
 	// personnage, cinématique), le monde s'efface au noir et l'image du jeu passe sur un écran courbe,
 	// sans cadre, avec un halo de ses couleurs. Taille : 0 moyen, 1 grand, 2 petit, 3 sans (l'ancien
@@ -511,6 +515,7 @@ struct App {
 	float clock = 0.0f;
 	uint32_t seenFlights = 0;
 	int spriteId[32] = {0};
+	int spriteLevel = -1; // (le niveau des images de sprites en place : un autre niveau les recharge toutes)
 	int shownLevel = 0;
 	uint32_t gfxWaitSerial = 0;     // décor attendu (ses murs dessinés par le jeu pas encore là)
 	int builtLevelNo = -1;          // le niveau et la région des textures en place
@@ -3474,6 +3479,15 @@ void updateDungeon(App &app, float dt) {
 		static std::vector<uint8_t> rgba((size_t)lolvr::kSpriteTexW * lolvr::kSpriteTexH * 4);
 		std::vector<lolvr::DungeonSprite> list;
 		const size_t one = (size_t)lolvr::kSpriteW * lolvr::kSpriteH;
+		// (un autre niveau : ses monstres reprennent les mêmes numéros ; l'image d'un personnage du
+		// château pouvait réapparaître un instant devant la grotte)
+		if (l.level != app.spriteLevel) {
+			app.spriteLevel = l.level;
+			for (int i = 0; i < 32; i++) {
+				app.spriteVersion[i] = 0xFFFFFFFFu;
+				app.spriteId[i] = -1;
+			}
+		}
 		for (size_t i = 0; i < l.sprites.size() && i < (size_t)lolvr::kMaxSprites; i++) {
 			const lolvr::LevelSprite &s = l.sprites[i];
 			if ((i + 1) * one > l.spritePixels.size())
@@ -3496,7 +3510,7 @@ void updateDungeon(App &app, float dt) {
 			d.width = (float)(s.x1 - s.x0) * lolvr::kSpritePixel;
 			d.height = (float)(s.y1 - s.y0) * lolvr::kSpritePixel * 1.2f;
 			d.offset = ((float)(s.x0 + s.x1) * 0.5f - 88.0f) * lolvr::kSpritePixel;
-			d.faceParty = s.kind == 0;
+			d.faceParty = false; // (à plat dans la vue du groupe : de côté selon où l'on regarde ; ils restent tournés vers nous)
 			// Un objet rangé dans un mur (niche, cachette) : le jeu ne le montre que si ce côté du mur
 			// laisse voir les objets (drapeau 0x80), comme vu depuis la case voisine. On le pose alors
 			// contre le mur, là où il apparaît dans le jeu ; sinon il reste caché.
@@ -3840,9 +3854,39 @@ void updateScreenShown(App &app, double now) {
 	// (une animation d'un script hors conversation, un mur qui s'écroule sous le marteau : la vue du
 	// jeu apparaît le temps qu'elle se joue)
 	bool scene = (app.level.scenePicture || (app.atHold && app.level.sceneBusy && app.dungeonMode)) && (app.level.sceneBusy || app.cutscene || (app.dungeonMode && app.level.animBusy));
+	// Le début d'une nouvelle partie (après le choix du personnage) : le noir jusqu'à la première scène
+	// (le garde qui nous parle), montrée en mode cinéma, sans voir le château avant ni entre les deux.
+	// (une partie chargée ailleurs qu'au niveau 1, un pas du groupe, ou 8 s sans scène : on arrête)
+	if (app.gameStarted && !app.prevStartGame) {
+		app.startWait = true;
+		app.startWaitUntil = now + 8.0;
+		app.startBlock = -1;
+	}
+	app.prevStartGame = app.gameStarted;
+	if (app.startWait) {
+		if (!app.gameStarted || (app.level.level > 0 && app.level.level != 1) || now > app.startWaitUntil) {
+			app.startWait = false;
+		} else if (scene) {
+			app.startWait = false;
+			app.forceCinema = true;
+			app.forceSeen = false;
+		} else if (app.level.level == 1) {
+			const int pos = app.level.block * 4 + (app.level.direction & 3);
+			if (app.startBlock < 0)
+				app.startBlock = pos;
+			else if (pos != app.startBlock)
+				app.startWait = false;
+		}
+	}
+	if (app.forceCinema) {
+		if (scene)
+			app.forceSeen = true;
+		else if (app.forceSeen || !app.gameStarted)
+			app.forceCinema = false;
+	}
 	// Un personnage qui parle devant le donjon : sa fenêtre attend un instant, le temps qu'on le voie
 	// se tourner vers nous dans le donjon, comme dans le jeu.
-	if (scene && app.dungeonMode && app.gameStarted && !app.level.sceneCinema) {
+	if (scene && app.dungeonMode && app.gameStarted && !app.level.sceneCinema && !app.forceCinema) {
 		if (app.charSceneSince < 0.0)
 			app.charSceneSince = now;
 		if (now - app.charSceneSince < 0.6)
@@ -3856,7 +3900,7 @@ void updateScreenShown(App &app, double now) {
 	// Mode cinéma : une scène (en partie), ou l'avant-partie (intro, menus, choix du personnage).
 	const bool cinemaOk = app.dungeonMode && app.cinemaSize != 3 && !lolvr::isCrtEnv(app.environment);
 	// (seulement un lieu, une boutique ou une séquence : pas un personnage qui parle devant le donjon)
-	const bool cinemaScene = scene && app.level.sceneCinema && app.level.scenePicture;
+	const bool cinemaScene = scene && ((app.level.sceneCinema && app.level.scenePicture) || app.forceCinema);
 	if (cinemaOk && cinemaScene && app.gameStarted && !app.charSheet && !app.menuAlone && !app.automapOpen)
 		app.cinemaSeenAt = now;
 	const bool beforeGame = cinemaOk && app.cinemaIntro && !app.gameStarted && app.coreStarted;
@@ -3864,7 +3908,9 @@ void updateScreenShown(App &app, double now) {
 	// La partie commence (après l'intro, ou une partie chargée) : on reste dans le noir un moment, le
 	// temps que la première scène (le garde) arrive, sans montrer le château avant.
 	if (app.gameStarted && !app.prevGameStarted && cinemaOk)
-		app.cinemaSeenAt = now + 2.75;
+		app.cinemaSeenAt = now + 1.5;
+	if (app.startWait && cinemaOk)
+		app.cinemaSeenAt = now;
 	app.prevGameStarted = app.gameStarted;
 	// Une scène du mode cinéma qui mène ailleurs (l'entrée de la mine) : on reste dans le noir le
 	// temps que le nouveau décor arrive, puis un seul fondu (celui du mode cinéma) le montre.

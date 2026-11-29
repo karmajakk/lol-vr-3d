@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.64.0] — Smoother start, characters facing us again
+
+- New game: after the character selection, it stays dark until the guard speaks, and his scene
+  is shown in cinema mode (no castle for a moment before, nor between the two). A loaded game
+  elsewhere, a step of the party or 8 s without a scene end the wait.
+- Monsters and characters turn toward the player again (flat in the party's view, they could be
+  seen from the side, as a thin line).
+- Monster pictures are reloaded on a new level: the same numbers are reused, and a character of
+  the castle could show for a moment in front of the first cave.
+- The steps drawn in a dark opening are for the mines only (the first cave's entrance had some).
+
 ## [0.63.0] — Windows movable during scenes, characters as in the game
 
 - During a scene (cinema mode), the game windows can be moved and resized like elsewhere. The

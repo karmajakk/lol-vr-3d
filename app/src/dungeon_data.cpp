@@ -692,7 +692,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 			for (int i = 0; i < n; i++)
 				if (al[i])
 					img[i] = rgb(px[i]);
-			if (g.vmpMap[t] && out.kind[t] != kWallObject)
+			if (g.vmpMap[t] && out.kind[t] != kWallObject && g.ceilingStyle == 2) // (les mines seulement : l'entrée d'une grotte a aussi son trou noir)
 				drawStairsDown(img, al);
 			// Un « objet » qui est un grand décor (la sortie d'une grotte, vue de l'intérieur) : une seule
 			// image, agrandie à tout le mur, dressée au fond de la case (voir le maillage) ; deux images
