@@ -476,7 +476,7 @@ struct App {
 	float cinemaZoom = 1.0f, cinemaLift = 0.0f;
 	// L'image de l'écran courbe, sa place et sa taille : figées dès que la scène se termine, pour
 	// que l'écran s'éteigne sur elle (et non sur la vue du donjon qui revient derrière).
-	bool cinemaLive = false;
+	bool cinemaLive = false, cinemaTexFresh = false;
 	GLuint cinemaTex = 0;
 	int cinemaTexW = 0, cinemaTexH = 0;
 	Vec3 cineShowPos = {0, 0, 0};
@@ -524,6 +524,8 @@ struct App {
 	double gfxWaitSince = 0;
 	float levelFadeIn = 1.0f;       // fondu d'arrivée d'un nouveau décor (0 noir, 1 fini)
 	float gfxWaitAt = -10.0f;       // la dernière image où le nouveau décor était attendu
+	int portalBlock = -1;           // la case d'une sortie du niveau où le groupe vient d'entrer (et le niveau)
+	float portalSince = 0.0f, portalDim = 0.0f;
 	float partyX = 0, partyZ = 0, partyYaw = 0; // position affichée du groupe (glisse vers la vraie)
 	SceneState ss;
 	bool sceneOk = false;
@@ -1888,8 +1890,9 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		// une zone de texte agrandie se pose sur les portraits, sans déborder sur l'inventaire.
 		if (app.level.textRect == 0 && out.partyBlockLiveLine)
 			return;
-		const float x0 = fmaxf(bx, out.partyBlockGameX), y0 = fmaxf(by, out.partyBlockGameY);
-		float x1 = fminf(bx + bw, out.partyBlockGameX + out.partyBlockGameW), y1 = fminf(by + bh, out.partyBlockGameBottom);
+		// (toute sa largeur : coupée à celle du bloc, le début des lignes manquait, « ore » pour « more »)
+		const float x0 = bx, y0 = fmaxf(by, out.partyBlockGameY);
+		float x1 = bx + bw, y1 = fminf(by + bh, out.partyBlockGameBottom);
 		// (presque jusqu'au bas des portraits : jusqu'au bas, sinon elle semblait flotter au-dessus
 		// d'une mince bande de portraits)
 		if (out.partyBlockGameBottom - y1 < 14.0f)
@@ -3181,6 +3184,7 @@ void uploadFrame(App &app) {
 			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, app.cinemaTexW, app.cinemaTexH, GL_RGBA, GL_UNSIGNED_BYTE, app.frame.rgba.data());
 		}
 		glBindTexture(GL_TEXTURE_2D, 0);
+		app.cinemaTexFresh = true;
 	}
 
 	// Couleur moyenne de l'image : l'écran éclaire doucement les gants et la pièce.
@@ -3816,6 +3820,25 @@ void updateDungeon(App &app, float dt) {
 		app.wallDim += ((inWall ? 1.0f : 0.0f) - app.wallDim) * clampf(dt * 8.0f, 0.0f, 1.0f);
 		light *= 1.0f - 0.92f * app.wallDim;
 	}
+	// Une sortie du niveau (l'entrée d'une grotte, de la mine : une image de décor au fond d'une case) :
+	// en y entrant, le donjon s'éteint tout de suite, sans montrer la case de forêt où l'on glisse
+	// avant que le jeu change de niveau. Rien ne suit (un décor qu'on traverse) : il se rallume.
+	{
+		bool portal = false;
+		for (int k = 0; k < 4; k++) {
+			const uint8_t t = l.walls[l.block * 4 + k];
+			portal = portal || (t && app.dunTex.scenery[t] && !lolvr::isSolidBlock(l.walls, l.block, g));
+		}
+		if (portal && app.portalBlock != (int)l.block + (int)l.level * 1024) {
+			app.portalBlock = (int)l.block + (int)l.level * 1024;
+			app.portalSince = app.clock;
+		} else if (!portal) {
+			app.portalBlock = -1;
+		}
+		const bool dark = app.portalBlock >= 0 && app.clock - app.portalSince < 1.2f;
+		app.portalDim = dark ? fminf(1.0f, app.portalDim + dt / 0.2f) : fmaxf(0.0f, app.portalDim - dt / 0.3f);
+		light *= 1.0f - app.portalDim;
+	}
 	// Pénombre du jeu (lieux sombres, lampe, fondus) : la clarté de la palette à l'écran.
 	app.lightLevel += ((float)l.light / 256.0f - app.lightLevel) * clampf(dt * 6.0f, 0.0f, 1.0f);
 	light *= app.lightLevel;
@@ -3853,7 +3876,11 @@ void updateScreenShown(App &app, double now) {
 	// clique la porte ; elle apparaît aussi.
 	// (une animation d'un script hors conversation, un mur qui s'écroule sous le marteau : la vue du
 	// jeu apparaît le temps qu'elle se joue)
-	bool scene = (app.level.scenePicture || (app.atHold && app.level.sceneBusy && app.dungeonMode)) && (app.level.sceneBusy || app.cutscene || (app.dungeonMode && app.level.animBusy));
+	const bool sceneAny = (app.level.scenePicture || (app.atHold && app.level.sceneBusy && app.dungeonMode)) && (app.level.sceneBusy || app.cutscene || (app.dungeonMode && app.level.animBusy));
+	// (en mode immersif, un personnage qui parle devant le donjon — Timothy à la sortie de l'auberge,
+	// un compagnon — n'ouvre pas de fenêtre : le donjon en 3D le montre déjà, son texte est en bas ;
+	// seuls un lieu, une boutique, une séquence, ou la porte d'un lieu l'ouvrent)
+	bool scene = sceneAny && (!app.dungeonMode || app.level.sceneCinema || (app.atHold && app.level.sceneBusy));
 	// Le début d'une nouvelle partie (après le choix du personnage) : le noir jusqu'à la première scène
 	// (le garde qui nous parle), montrée en mode cinéma, sans voir le château avant ni entre les deux.
 	// (une partie chargée ailleurs qu'au niveau 1, un pas du groupe, ou 8 s sans scène : on arrête)
@@ -3866,7 +3893,7 @@ void updateScreenShown(App &app, double now) {
 	if (app.startWait) {
 		if (!app.gameStarted || (app.level.level > 0 && app.level.level != 1) || now > app.startWaitUntil) {
 			app.startWait = false;
-		} else if (scene) {
+		} else if (sceneAny) {
 			app.startWait = false;
 			app.forceCinema = true;
 			app.forceSeen = false;
@@ -3878,21 +3905,13 @@ void updateScreenShown(App &app, double now) {
 				app.startWait = false;
 		}
 	}
+	if (app.forceCinema)
+		scene = sceneAny; // (la première scène de la partie, le garde : en mode cinéma)
 	if (app.forceCinema) {
 		if (scene)
 			app.forceSeen = true;
 		else if (app.forceSeen || !app.gameStarted)
 			app.forceCinema = false;
-	}
-	// Un personnage qui parle devant le donjon : sa fenêtre attend un instant, le temps qu'on le voie
-	// se tourner vers nous dans le donjon, comme dans le jeu.
-	if (scene && app.dungeonMode && app.gameStarted && !app.level.sceneCinema && !app.forceCinema) {
-		if (app.charSceneSince < 0.0)
-			app.charSceneSince = now;
-		if (now - app.charSceneSince < 0.6)
-			scene = false;
-	} else if (!scene) {
-		app.charSceneSince = -1.0;
 	}
 	if (scene)
 		app.screenNeededAt = now;
@@ -3927,6 +3946,10 @@ void updateScreenShown(App &app, double now) {
 		app.cinema = clampf(app.cinema + (app.cinemaWanted ? dt : -dt) / 0.4f, 0.0f, 1.0f);
 		// L'écran lui-même : seulement quand il y a une scène (ou l'avant-partie) à montrer.
 		const bool picture = cinemaOk && ((cinemaScene && app.gameStarted) || beforeGame);
+		// (une nouvelle scène : l'image figée de la précédente — les deux voyous avant Scotia — ne
+		// doit pas reparaître le temps que la nouvelle arrive)
+		if (picture && !app.cinemaLive)
+			app.cinemaTexFresh = false;
 		app.cinemaLive = picture;
 		app.cinemaScreen = clampf(app.cinemaScreen + (picture ? dt : -dt) / 0.4f, 0.0f, 1.0f);
 	}
@@ -4020,7 +4043,7 @@ void fillSceneState(App &app, double now, bool focused) {
 		s.cinemaHalfH = app.cineShowHalfH;
 		for (int k = 0; k < 4; k++)
 			s.cinemaRect[k] = app.cineShowRect[k];
-		s.cinemaTexture = app.cinemaTex;
+		s.cinemaTexture = app.cinemaTexFresh ? app.cinemaTex : 0; // (0 : l'image du jeu, à jour)
 		Vec3 mean{0, 0, 0};
 		for (int k = 0; k < 4; k++) {
 			s.cinemaEdge[k] = app.cinemaEdge[k];

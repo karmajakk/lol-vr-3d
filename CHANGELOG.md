@@ -3,6 +3,18 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.65.0] — Cave entrance, fresh cinema image, companions talking
+
+- Walking into a level exit (the first cave, the mine): the dungeon goes dark at once, instead
+  of showing the forest block one glides into before the game changes level. If nothing follows
+  (a picture one walks through), it lights up again.
+- A new cinema scene never shows the frozen image of the previous one (the two thugs before
+  Scotia's scene); until its own picture arrives, the game's current image is used.
+- In immersive mode, a character who talks over the dungeon (Timothy after the inn, a companion)
+  no longer opens a window: the 3D dungeon already shows it, and the text is in the windows below.
+  The first scene of a new game (the guard) is still shown in cinema mode.
+- The text box on the party block shows its full width (the start of the lines was cut).
+
 ## [0.64.0] — Smoother start, characters facing us again
 
 - New game: after the character selection, it stays dark until the guard speaks, and his scene
