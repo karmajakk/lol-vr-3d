@@ -3,6 +3,12 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.66.0] — Mine plates are plates
+
+- A dark floor drawing is a pit only if the game makes it one (wall flags 0x84). The round
+  plates of the mines (to step on), the grates and the rails were dug as pits.
+- In the mines, a single round plate is shown as a plate in relief, like the paired ones.
+
 ## [0.65.0] — Cave entrance, fresh cinema image, companions talking
 
 - Walking into a level exit (the first cave, the mine): the dungeon goes dark at once, instead

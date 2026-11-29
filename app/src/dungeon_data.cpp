@@ -639,7 +639,10 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 					int nOp = 0;
 					for (int q = 0; q < kDunTexSize * kDunTexSize; q++)
 						nOp += img[q].a ? 1 : 0;
-					if (nDark > kDunTexSize * kDunTexSize / 16 && nDark * 10 > nOp * 3) {
+					// (seulement si le jeu en fait un trou : drapeaux 0x84 ; les dalles des mines, les grilles et
+					// les rails sont sombres aussi, mais on marche dessus)
+					const bool pitFlags = !g.wallFlags || (g.wallFlags[t] & 0x84) == 0x84;
+					if (pitFlags && nDark > kDunTexSize * kDunTexSize / 16 && nDark * 10 > nOp * 3) {
 						out.holeHalf[t] = 0.36f;
 					} else {
 						// Une dalle à presser : une ellipse plate, large, posée au sol dans la case devant.
@@ -1010,8 +1013,9 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				out.platePressed[t] = true;
 				pairOk[t] = pairOk[t - 1] = true;
 			}
+		// (dans les mines, une dalle seule est bien une dalle : il n'y a pas de flaques)
 		for (int t = 1; t < 256; t++)
-			if (out.plateR[t] > 0.0f && !pairOk[t]) {
+			if (out.plateR[t] > 0.0f && !pairOk[t] && g.ceilingStyle != 2) {
 				out.plateR[t] = 0.0f;
 				out.plateLayer[t] = -1;
 			}
