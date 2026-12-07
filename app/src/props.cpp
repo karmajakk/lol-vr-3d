@@ -301,63 +301,290 @@ Vec3 gloveFingertip(bool leftHand, float trigger) {
 	return handToAim(joints[3], leftHand);
 }
 
+// Un triangle tourné vers l'extérieur (n : la normale voulue).
+static void outTri(MeshBuilder &mb, Vec3 a, Vec3 b, Vec3 c, Vec3 na, Vec3 nb, Vec3 nc, const float uv[6], const Material &m) {
+	if (dot(cross(b - a, c - a), na + nb + nc) < 0.0f) {
+		std::swap(b, c);
+		std::swap(nb, nc);
+		const float uv2[6] = {uv[0], uv[1], uv[4], uv[5], uv[2], uv[3]};
+		mb.vertex(a, na, uv2[0], uv2[1], m);
+		mb.vertex(b, nb, uv2[2], uv2[3], m);
+		mb.vertex(c, nc, uv2[4], uv2[5], m);
+		return;
+	}
+	mb.vertex(a, na, uv[0], uv[1], m);
+	mb.vertex(b, nb, uv[2], uv[3], m);
+	mb.vertex(c, nc, uv[4], uv[5], m);
+}
+
+// Une grille de points (rangées x colonnes) en surface : normales par différences, tournées vers
+// « dehors » (loin de inside[rangée]).
+static void surfaceGrid(MeshBuilder &mb, const std::vector<Vec3> &P, int rows, int cols, bool wrap, const std::vector<Vec3> &inside, const Material &m, float uvU, float uvV) {
+	auto at = [&](int i, int j) {
+		i = i < 0 ? 0 : i >= rows ? rows - 1 : i;
+		if (wrap)
+			j = (j % cols + cols) % cols;
+		else
+			j = j < 0 ? 0 : j >= cols ? cols - 1 : j;
+		return P[(size_t)i * cols + j];
+	};
+	std::vector<Vec3> N(P.size());
+	for (int i = 0; i < rows; i++)
+		for (int j = 0; j < cols; j++) {
+			Vec3 n = cross(at(i, j + 1) - at(i, j - 1), at(i + 1, j) - at(i - 1, j));
+			if (length(n) < 1e-9f)
+				n = at(i, j) - inside[i];
+			n = normalize(n);
+			if (dot(n, at(i, j) - inside[i]) < 0.0f)
+				n = n * -1.0f;
+			N[(size_t)i * cols + j] = n;
+		}
+	const int jc = wrap ? cols : cols - 1;
+	for (int i = 0; i + 1 < rows; i++)
+		for (int j = 0; j < jc; j++) {
+			const int j1 = (j + 1) % cols;
+			const Vec3 a = at(i, j), b = at(i, j1), c = at(i + 1, j1), d = at(i + 1, j);
+			const Vec3 na = N[(size_t)i * cols + j], nb = N[(size_t)i * cols + j1], nc = N[(size_t)(i + 1) * cols + j1], nd = N[(size_t)(i + 1) * cols + j];
+			const float u0 = (float)j / cols * uvU, u1 = (float)(j + 1) / cols * uvU, v0 = (float)i / rows * uvV, v1 = (float)(i + 1) / rows * uvV;
+			const float t1[6] = {u0, v0, u1, v0, u1, v1}, t2[6] = {u0, v0, u1, v1, u0, v1};
+			outTri(mb, a, b, c, na, nb, nc, t1, m);
+			outTri(mb, a, c, d, na, nc, nd, t2, m);
+		}
+}
+
+// Une section « carrée arrondie » (superellipse) : rx selon ax, ry selon ay.
+static Vec3 superPt(Vec3 c, Vec3 ax, Vec3 ay, float rx, float ry, float t, float pw) {
+	const float co = cosf(t), si = sinf(t);
+	const float x = (co < 0 ? -1.0f : 1.0f) * powf(fabsf(co), 2.0f / pw) * rx;
+	const float y = (si < 0 ? -1.0f : 1.0f) * powf(fabsf(si), 2.0f / pw) * ry;
+	return c + ax * x + ay * y;
+}
+
+// Un tube de sections superellipses (fermé autour), le long des centres c[i].
+static void loft(MeshBuilder &mb, const Vec3 *c, const Vec3 *ax, const Vec3 *ay, const float *rx, const float *ry, int n, int segs, float pw, const Material &m) {
+	std::vector<Vec3> P((size_t)n * segs), in(n);
+	for (int i = 0; i < n; i++) {
+		in[i] = c[i];
+		for (int j = 0; j < segs; j++)
+			P[(size_t)i * segs + j] = superPt(c[i], ax[i], ay[i], rx[i], ry[i], (float)j / segs * 2.0f * kPi, pw);
+	}
+	surfaceGrid(mb, P, n, segs, true, in, m, 3.0f, 2.0f);
+}
+
 void buildGlove(MeshBuilder &out, bool leftHand, float trigger, float grip) {
 	MeshBuilder mb;
-	Material leather = mat(kTexLeather, {0.44f, 0.26f, 0.13f}, 14.0f);
-	Material leatherDark = mat(kTexLeather, {0.30f, 0.17f, 0.09f}, 14.0f);
-	Material steel = mat(kTexMetal, {0.66f, 0.68f, 0.72f}, 10.0f, 0.03f);
-	Material brass = mat(kTexMetal, kBrass, 10.0f, 0.04f);
+	// Un gantelet de cuir patiné (repères : la main droite ; +x le dos de la main, -z vers les doigts,
+	// +y vers le pouce) : dos en plaque d'acier rivetée, doigts en cuir avec des écailles d'acier sur
+	// la première phalange, manchette longue à deux sangles et boucles de laiton, coutures claires.
+	Material leather = mat(kTexLeather, {0.31f, 0.19f, 0.115f}, 22.0f);
+	Material leatherDark = mat(kTexLeather, {0.19f, 0.115f, 0.07f}, 22.0f);
+	Material strap = mat(kTexLeather, {0.15f, 0.085f, 0.05f}, 30.0f);
+	Material steel = mat(kTexMetal, {0.30f, 0.30f, 0.31f}, 14.0f, 0.0f);
+	Material brass = mat(kTexMetal, {0.78f, 0.58f, 0.28f}, 12.0f, 0.03f);
+	Material thread = mat(kTexWhite, {0.80f, 0.70f, 0.52f});
+	const Vec3 X{1, 0, 0}, Y{0, 1, 0};
 
-	// Paume et dos de la main
-	ellipsoid(mb, {0, 0, 0}, {0.021f, 0.047f, 0.052f}, leather, 8, 12);
-	ellipsoid(mb, {0.012f, 0.002f, -0.004f}, {0.014f, 0.040f, 0.040f}, steel, 6, 10);
-	// Plaque des phalanges
-	ellipsoid(mb, {0.004f, 0.0f, -0.044f}, {0.016f, 0.045f, 0.013f}, steel, 5, 10);
-	for (int i = 0; i < 4; i++)
-		ellipsoid(mb, {0.017f, kFingers[i].y, -0.047f}, {0.005f, 0.006f, 0.006f}, brass, 3, 6);
+	// 1. La main : des sections du poignet aux phalanges
+	const int kN = 7;
+	const float zs[kN] = {0.056f, 0.030f, 0.004f, -0.020f, -0.038f, -0.050f, -0.057f};
+	const float rxs[kN] = {0.019f, 0.020f, 0.020f, 0.019f, 0.017f, 0.014f, 0.007f};
+	const float rys[kN] = {0.027f, 0.036f, 0.043f, 0.045f, 0.045f, 0.042f, 0.030f};
+	const float cxs[kN] = {0.000f, 0.002f, 0.003f, 0.003f, 0.002f, 0.000f, -0.001f};
+	{
+		Vec3 c[kN], ax[kN], ay[kN];
+		for (int i = 0; i < kN; i++) {
+			c[i] = {cxs[i], 0.0f, zs[i]};
+			ax[i] = X;
+			ay[i] = Y;
+		}
+		loft(mb, c, ax, ay, rxs, rys, kN, 20, 3.2f, leather);
+	}
+	// la surface du dos de la main, en (y, z) : pour y poser la plaque
+	auto backX = [&](float y, float z) {
+		int i = 0;
+		while (i + 2 < kN && zs[i + 1] > z)
+			i++;
+		const float t = fminf(fmaxf((zs[i] - z) / (zs[i] - zs[i + 1]), 0.0f), 1.0f);
+		const float rx = rxs[i] + (rxs[i + 1] - rxs[i]) * t, ry = rys[i] + (rys[i + 1] - rys[i]) * t;
+		const float cx = cxs[i] + (cxs[i + 1] - cxs[i]) * t;
+		const float q = fminf(fabsf(y) / ry, 0.999f);
+		return cx + rx * powf(1.0f - powf(q, 3.2f), 1.0f / 3.2f);
+	};
+	// 2. La plaque d'acier du dos, bombée, un peu au-dessus du cuir, avec son épaisseur
+	{
+		const int R = 9, C = 9;
+		const float y0 = -0.034f, y1 = 0.032f, z0 = 0.030f, z1 = -0.036f, lift = 0.0006f, th = 0.0020f;
+		std::vector<Vec3> top((size_t)R * C), ins(R);
+		for (int i = 0; i < R; i++) {
+			const float z = z0 + (z1 - z0) * (float)i / (R - 1);
+			ins[i] = {cxs[2] - 0.03f, 0.0f, z};
+			for (int j = 0; j < C; j++) {
+				// (coins arrondis : les bords se rapprochent un peu aux deux bouts)
+				const float e = 1.0f - 0.10f * powf(fabsf(2.0f * (float)i / (R - 1) - 1.0f), 3.0f);
+				const float y = (y0 + (y1 - y0) * (float)j / (C - 1)) * e;
+				top[(size_t)i * C + j] = {backX(y, z) + lift + th, y, z};
+			}
+		}
+		surfaceGrid(mb, top, R, C, false, ins, steel, 1.0f, 1.0f);
+		// le chant de la plaque, tout autour
+		auto edge = [&](Vec3 a, Vec3 b) {
+			const Vec3 a2 = a - X * th, b2 = b - X * th;
+			const Vec3 mid = (a + b) * 0.5f;
+			Vec3 n = normalize(cross(b - a, X));
+			if (dot(n, mid - Vec3{cxs[2], 0.0f, 0.0f}) < 0.0f)
+				n = n * -1.0f;
+			const float uv[6] = {0, 0, 1, 0, 1, 1};
+			outTri(mb, a, b, b2, n, n, n, uv, steel);
+			outTri(mb, a, b2, a2, n, n, n, uv, steel);
+		};
+		for (int j = 0; j + 1 < C; j++) {
+			edge(top[j], top[j + 1]);
+			edge(top[(size_t)(R - 1) * C + j], top[(size_t)(R - 1) * C + j + 1]);
+		}
+		for (int i = 0; i + 1 < R; i++) {
+			edge(top[(size_t)i * C], top[(size_t)(i + 1) * C]);
+			edge(top[(size_t)i * C + C - 1], top[(size_t)(i + 1) * C + C - 1]);
+		}
+		// rivets aux coins et au milieu des bords, et une arête bombée au centre
+		const int rv[8][2] = {{1, 1}, {1, C - 2}, {R - 2, 1}, {R - 2, C - 2}, {1, C / 2}, {R - 2, C / 2}, {R / 2, 1}, {R / 2, C - 2}};
+		for (const auto &q : rv)
+			ellipsoid(mb, top[(size_t)q[0] * C + q[1]], {0.0028f, 0.0028f, 0.0028f}, brass, 3, 6);
+		for (int i = 2; i < R - 2; i++)
+			ellipsoid(mb, top[(size_t)i * C + C / 2], {0.0016f, 0.0030f, 0.0050f}, steel, 3, 6);
+	}
 
-	// Doigts
+	// 3. Les doigts : cuir, anneaux sombres aux articulations, écaille d'acier sur la première
+	// phalange, bout arrondi
 	for (int f = 0; f < 4; f++) {
 		Vec3 j[4];
 		fingerJoints(f, trigger, grip, j);
-		float r = kFingers[f].radius;
-		for (int s = 0; s < 3; s++) {
-			float r0 = r * (1.0f - 0.10f * (float)s), r1 = r * (1.0f - 0.10f * (float)(s + 1));
-			mb.rod(j[s], j[s + 1], r0, r1, 8, s == 0 ? leather : leatherDark, false);
-			ellipsoid(mb, j[s + 1], {r1, r1, r1}, leatherDark, 4, 8);
+		const float r = kFingers[f].radius * 0.94f;
+		for (int sgm = 0; sgm < 3; sgm++) {
+			const float r0 = r * (1.0f - 0.09f * (float)sgm), r1 = r * (1.0f - 0.09f * (float)(sgm + 1));
+			mb.rod(j[sgm], j[sgm + 1], r0, r1, 10, sgm == 0 ? leather : leatherDark, false);
+			ellipsoid(mb, j[sgm + 1], {r1, r1, r1}, leatherDark, 4, 10);
+			const Vec3 d = normalize(j[sgm + 1] - j[sgm]);
+			// le dos du doigt : perpendiculaire au doigt, dans le plan où il se plie (x, z)
+			const Vec3 back = normalize(Vec3{-d.z, 0.0f, d.x}) * (d.z < 0.0f ? -1.0f : 1.0f);
+			const Vec3 bk = dot(back, X) < 0.0f ? back * -1.0f : back;
+			// un anneau de cuir sombre près de l'articulation
+			const Vec3 ra = j[sgm + 1] - d * 0.0035f;
+			mb.rod(ra - d * 0.0015f, ra + d * 0.0015f, r1 * 1.12f, r1 * 1.12f, 10, strap, false);
+			if (sgm == 0) {
+				// l'écaille : une plaque courbe sur le dos de la première phalange
+				const Vec3 mid = (j[0] + j[1]) * 0.5f + bk * (r0 * 0.78f);
+				const float len = length(j[1] - j[0]);
+				std::vector<Vec3> P, in;
+				const int R = 4, C = 5;
+				for (int i = 0; i < R; i++) {
+					const float s = ((float)i / (R - 1) - 0.5f) * len * 0.72f;
+					in.push_back(j[0] + d * (len * 0.5f + s));
+					for (int k = 0; k < C; k++) {
+						const float a = ((float)k / (C - 1) - 0.5f) * 1.9f; // ±55°
+						const Vec3 side = normalize(cross(d, bk));
+						P.push_back(j[0] + d * (len * 0.5f + s) + (bk * cosf(a) + side * sinf(a)) * (r0 * 1.12f));
+					}
+				}
+				surfaceGrid(mb, P, R, C, false, in, steel, 1.0f, 1.0f);
+				ellipsoid(mb, mid + bk * (r0 * 0.36f), {0.0015f, 0.0015f, 0.0015f}, brass, 3, 5);
+			}
 		}
-		ellipsoid(mb, j[0], {r * 1.05f, r * 1.05f, r * 1.05f}, leather, 4, 8);
+		ellipsoid(mb, j[0], {r * 1.08f, r * 1.08f, r * 1.08f}, leather, 5, 10);
+		// le bout du doigt, un peu allongé
+		const Vec3 d3 = normalize(j[3] - j[2]);
+		ellipsoid(mb, j[3] + d3 * 0.002f, {r * 0.80f, r * 0.80f, r * 0.80f}, leatherDark, 4, 10);
 	}
 	// Pouce, posé sur le dessus de la manette
 	{
 		Vec3 b{-0.006f, 0.036f, 0.018f};
 		Vec3 d1 = normalize(Vec3{-0.30f, 0.42f, -0.86f}), d2 = normalize(Vec3{-0.52f, 0.18f, -0.84f});
 		Vec3 m = b + d1 * 0.036f, t = m + d2 * 0.028f;
-		mb.rod(b, m, 0.0135f, 0.0118f, 8, leather, false);
-		mb.rod(m, t, 0.0118f, 0.0100f, 8, leatherDark, false);
-		ellipsoid(mb, b, {0.0145f, 0.0145f, 0.0145f}, leather, 4, 8);
-		ellipsoid(mb, m, {0.0118f, 0.0118f, 0.0118f}, leatherDark, 4, 8);
-		ellipsoid(mb, t, {0.0100f, 0.0100f, 0.0100f}, leatherDark, 4, 8);
-	}
-	// Manchette évasée
-	{
-		Vec3 w0{0.0f, -0.004f, 0.040f};
-		Vec3 dir = normalize(Vec3{0.0f, -0.36f, 1.0f});
-		Vec3 w1 = w0 + dir * 0.022f, w2 = w0 + dir * 0.118f;
-		mb.rod(w0, w1, 0.031f, 0.034f, 12, brass, false);
-		mb.rod(w1, w2, 0.034f, 0.054f, 12, leather, false);
-		mb.rod(w2, w2 + dir * 0.012f, 0.056f, 0.057f, 12, brass, false);
-		disc(mb, w2 + dir * 0.012f, dir, 0.057f, mat(kTexWhite, {0.03f, 0.02f, 0.02f}), 12);
-		// Rivets
-		for (int i = 0; i < 6; i++) {
-			float a = (float)i / 6.0f * 2.0f * kPi;
-			Vec3 x{1, 0, 0};
-			Vec3 y = normalize(cross(dir, x));
-			Vec3 p = w0 + dir * 0.085f + (x * cosf(a) + y * sinf(a)) * 0.047f;
-			ellipsoid(mb, p, {0.004f, 0.004f, 0.004f}, brass, 3, 5);
-		}
+		mb.rod(b, m, 0.0132f, 0.0115f, 10, leather, false);
+		mb.rod(m, t, 0.0115f, 0.0098f, 10, leatherDark, false);
+		mb.rod(m - d1 * 0.004f, m - d1 * 0.001f, 0.0128f, 0.0128f, 10, strap, false);
+		ellipsoid(mb, b, {0.0145f, 0.0145f, 0.0145f}, leather, 5, 10);
+		ellipsoid(mb, m, {0.0115f, 0.0115f, 0.0115f}, leatherDark, 4, 10);
+		ellipsoid(mb, t + d2 * 0.002f, {0.0090f, 0.0090f, 0.0090f}, leatherDark, 4, 10);
+		// une écaille sur le pouce
+		const Vec3 bk = normalize(cross(d1, Vec3{0, 0, 1}) * -1.0f + X * 0.6f);
+		ellipsoid(mb, (b + m) * 0.5f + bk * 0.0105f, {0.0035f, 0.0080f, 0.0110f}, steel, 4, 8);
 	}
 
+	// 4. La manchette : longue, évasée, deux sangles à boucle de laiton, couture sur le dessus
+	{
+		const Vec3 w0{0.0f, -0.002f, 0.050f};
+		const Vec3 dir = normalize(Vec3{0.0f, -0.34f, 1.0f});
+		const Vec3 cy = normalize(cross(dir, X)) * -1.0f; // (≈ +y, dans le plan de la manchette)
+		const Vec3 cyy = dot(cy, Y) < 0.0f ? cy * -1.0f : cy;
+		const int N = 7;
+		const float ts[N] = {0.0f, 0.020f, 0.045f, 0.075f, 0.105f, 0.130f, 0.138f};
+		const float rx[N] = {0.024f, 0.026f, 0.031f, 0.038f, 0.045f, 0.052f, 0.054f};
+		const float ry[N] = {0.031f, 0.033f, 0.037f, 0.043f, 0.050f, 0.057f, 0.059f};
+		Vec3 c[N], ax[N], ay[N];
+		for (int i = 0; i < N; i++) {
+			c[i] = w0 + dir * ts[i];
+			ax[i] = X;
+			ay[i] = cyy;
+		}
+		loft(mb, c, ax, ay, rx, ry, N, 24, 2.4f, leather);
+		// le revers de la manchette (un bourrelet sombre) et l'intérieur
+		{
+			Vec3 c2[2] = {c[N - 1] - dir * 0.004f, c[N - 1] + dir * 0.002f}, ax2[2] = {X, X}, ay2[2] = {cyy, cyy};
+			const float rx2[2] = {rx[N - 1] + 0.0025f, rx[N - 1] + 0.0025f}, ry2[2] = {ry[N - 1] + 0.0025f, ry[N - 1] + 0.0025f};
+			loft(mb, c2, ax2, ay2, rx2, ry2, 2, 24, 2.4f, leatherDark);
+			disc(mb, c[N - 1] + dir * 0.0015f, dir, ry[N - 1], mat(kTexWhite, {0.04f, 0.025f, 0.02f}), 16);
+		}
+		// le poignet : un liseré de cuir sombre entre gant et manchette
+		{
+			Vec3 c2[2] = {c[0] - dir * 0.003f, c[0] + dir * 0.004f}, ax2[2] = {X, X}, ay2[2] = {cyy, cyy};
+			const float rx2[2] = {rx[0] + 0.0020f, rx[0] + 0.0020f}, ry2[2] = {ry[0] + 0.0020f, ry[0] + 0.0020f};
+			loft(mb, c2, ax2, ay2, rx2, ry2, 2, 24, 2.4f, strap);
+		}
+		// deux sangles et leurs boucles (côté opposé au pouce)
+		for (int k = 0; k < 2; k++) {
+			const float t = k ? 0.092f : 0.040f;
+			const float u = t / ts[N - 1];
+			int i = 0;
+			while (i + 2 < N && ts[i + 1] < t)
+				i++;
+			const float f = (t - ts[i]) / (ts[i + 1] - ts[i]);
+			const float srx = rx[i] + (rx[i + 1] - rx[i]) * f + 0.0022f, sry = ry[i] + (ry[i + 1] - ry[i]) * f + 0.0022f;
+			const Vec3 sc = w0 + dir * t;
+			Vec3 c2[2] = {sc - dir * 0.0055f, sc + dir * 0.0055f}, ax2[2] = {X, X}, ay2[2] = {cyy, cyy};
+			const float rx2[2] = {srx, srx}, ry2[2] = {sry, sry};
+			loft(mb, c2, ax2, ay2, rx2, ry2, 2, 24, 2.4f, strap);
+			(void)u;
+			// la boucle : un cadre de laiton sur le côté, l'ardillon, et le bout de la sangle qui dépasse
+			const float ang = 0.75f; // (vers le pouce, sur le dessus : visible)
+			const Vec3 bp = superPt(sc, X, cyy, srx + 0.0012f, sry + 0.0012f, ang, 2.4f);
+			const Vec3 bn = normalize(bp - sc);
+			const Vec3 bt = normalize(cross(dir, bn));
+			const float hw = 0.0072f, hh = 0.0062f, rr = 0.0011f;
+			const Vec3 p00 = bp - dir * hh - bt * hw, p01 = bp - dir * hh + bt * hw, p10 = bp + dir * hh - bt * hw, p11 = bp + dir * hh + bt * hw;
+			mb.rod(p00, p01, rr, rr, 6, brass, true);
+			mb.rod(p10, p11, rr, rr, 6, brass, true);
+			mb.rod(p00, p10, rr, rr, 6, brass, true);
+			mb.rod(p01, p11, rr, rr, 6, brass, true);
+			mb.rod(bp - bt * hw, bp + bt * (hw * 0.4f), rr * 0.7f, rr * 0.7f, 5, brass, true);
+			mb.box(bp + bt * (hw + 0.006f) + bn * 0.0008f, {0.0012f, 0.0012f, 0.0012f}, strap); // (un petit bout de sangle)
+		}
+		// la couture sur le dessus : des points clairs
+		for (int k = 0; k < 14; k++) {
+			const float t = 0.010f + (float)k * 0.0088f;
+			int i = 0;
+			while (i + 2 < N && ts[i + 1] < t)
+				i++;
+			const float f = (t - ts[i]) / (ts[i + 1] - ts[i]);
+			const float r = rx[i] + (rx[i + 1] - rx[i]) * f + 0.0004f;
+			const Vec3 p = w0 + dir * t + X * r;
+			mb.rod(p - dir * 0.0024f, p + dir * 0.0024f, 0.0007f, 0.0007f, 4, thread, false);
+		}
+		// des rivets sur le dessus, près du poignet
+		for (int k = -1; k <= 1; k += 2) {
+			const Vec3 p = superPt(c[1], X, cyy, rx[1] + 0.0008f, ry[1] + 0.0008f, (float)k * 0.55f, 2.4f);
+			ellipsoid(mb, p, {0.0024f, 0.0024f, 0.0024f}, brass, 3, 6);
+		}
+	}
 	// Passage dans le repère de visée ; la main gauche est le miroir de la droite.
 	size_t n = mb.verts.size();
 	out.verts.reserve(out.verts.size() + n);

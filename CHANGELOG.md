@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.69.0] — Mine portals, barrier warp, rails, new gauntlets
+
+- The teleporters of the mines show: the glassy blue portal floats in the middle of its block, as
+  the game draws it (and the ice walls, drawn the same way, too).
+- Scotia's barrier: its warp at each blow (and its fall) plays on the cinema screen.
+- Mine rails are flat drawings on the floor again (they had become round plates in 0.66).
+- An item lying in an open doorway (White Tower) can be picked up: the door frame no longer stops
+  the aim.
+- The hands are leather gauntlets: an iron plate riveted on the back, iron scales on the fingers,
+  dark rings at the joints, a long flared cuff with two straps and brass buckles, light stitching.
+
 ## [0.68.0] — Fire, niches, staffs, defeat box, notes, mine doors
 
 - The fire of the mines no longer jumps between its grate and the back wall: its tall flames were

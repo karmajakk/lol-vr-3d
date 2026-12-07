@@ -1540,10 +1540,10 @@ index 210b482..4f517dc 100644
  
  #endif // ENABLE_LOL
 diff --git a/engines/kyra/engine/sprites_lol.cpp b/engines/kyra/engine/sprites_lol.cpp
-index 055e4f8..4546a8c 100644
+index 055e4f8..c334f9c 100644
 --- a/engines/kyra/engine/sprites_lol.cpp
 +++ b/engines/kyra/engine/sprites_lol.cpp
-@@ -1554,6 +1554,268 @@ void LoLEngine::killMonster(LoLMonster *monster) {
+@@ -1554,6 +1554,300 @@ void LoLEngine::killMonster(LoLMonster *monster) {
  	placeMonster(monster, 0, 0);
  }
  
@@ -1738,6 +1738,12 @@ index 055e4f8..4546a8c 100644
 +				ids[count++] = s;
 +				s = findObject(s)->nextAssignedObject;
 +			}
++			// (the block's own effects, as drawBlockEffects draws them: a teleporter of the mines, an
++			// ice wall; pseudo ids 0x4000 | type << 10 | block)
++			const uint8 bf = _levelBlockProperties[by * 32 + bx].flags;
++			for (int type = 0; type < 2 && count < kMax; type++)
++				if ((bf & (0x10 << type)) && _effectShapes[type])
++					ids[count++] = (uint16)(0x4000 | (type << 10) | (by * 32 + bx));
 +		}
 +	}
 +
@@ -1750,7 +1756,8 @@ index 055e4f8..4546a8c 100644
 +	int n = 0;
 +	for (int k = 0; k < count; k++) {
 +		uint16 id = ids[k];
-+		LoLObject *o = findObject(id);
++		const bool effect = (id & 0xC000) == 0x4000;
++		LoLObject *o = effect ? 0 : findObject(id);
 +		LolvrSprite &sp = g_lolvrLevel.sprites[n];
 +		uint8 *spx = pixels + n * kW * kH, *sal = alpha + n * kW * kH;
 +		uint8 ceiling = 0;
@@ -1758,7 +1765,18 @@ index 055e4f8..4546a8c 100644
 +		for (int pass = 0; pass < 2 && drawn; pass++) {
 +			uint8 fill = pass ? 0xFE : 0x01;
 +			_screen->fillRect(112, 0, 112 + kW - 1, kH - 1, fill, _sceneDrawPage1);
-+			drawn = lolvrDrawSprite(id, ceiling);
++			if (effect) {
++				// as drawBlockEffects, at full size (the teleporter raised by 20 pixels)
++				const int type = (id >> 10) & 3;
++				_dmScaleW = _dmScaleH = 0x100;
++				_shpDmX = 200;
++				_shpDmY = 60 + (type == 1 ? -20 : 0);
++				// (opaque: the game's see-through drawing would differ between the two fills)
++				_screen->drawShape(_sceneDrawPage1, _effectShapes[type], _shpDmX, _shpDmY, 13, 0x24, _dmScaleW, _dmScaleH); // (centred, scaled; its own colours)
++				drawn = true;
++			} else {
++				drawn = lolvrDrawSprite(id, ceiling);
++			}
 +			for (int y = 0; y < kH && drawn; y++)
 +				for (int x = 0; x < kW; x++) {
 +					uint8 c = page[y * 320 + 112 + x];
@@ -1773,6 +1791,15 @@ index 055e4f8..4546a8c 100644
 +		}
 +		if (!drawn)
 +			continue;
++		if (effect && _transparencyTable1 && _transparencyTable2) {
++			// the colours: the game draws the effect see-through (the teleporter's glassy blue), here
++			// over the view as it is, at the same place
++			_screen->copyBlockToPage(_sceneDrawPage1, 112, 0, kW, kH, backup);
++			_screen->drawShape(_sceneDrawPage1, _effectShapes[(id >> 10) & 3], _shpDmX, _shpDmY, 13, 0x1024, _transparencyTable1, _transparencyTable2, _dmScaleW, _dmScaleH);
++			for (int i = 0; i < kW * kH; i++)
++				if (sal[i])
++					spx[i] = page[(i / kW) * 320 + 112 + (i % kW)];
++		}
 +		int x0 = kW, y0 = kH, x1 = 0, y1 = 0;
 +		uint32 sum = 0;
 +		for (int y = 0; y < kH; y++)
@@ -1784,16 +1811,21 @@ index 055e4f8..4546a8c 100644
 +		if (x1 <= x0)
 +			continue;
 +		int shift = (id & 0x8000) ? _monsters[id & 0x7FFF].shiftStep : 0;
-+		sp.x = o->x + ((id & 0x8000) ? _monsterShiftOffs[shift << 1] : 0);
-+		sp.y = o->y + ((id & 0x8000) ? _monsterShiftOffs[(shift << 1) + 1] : 0);
-+		sp.kind = (id & 0x8000) ? 0 : 1;
++		if (effect) {
++			sp.x = ((id & 0x3FF) & 31) * 256 + 0x80;
++			sp.y = ((id & 0x3FF) >> 5) * 256 + 0x80;
++		} else {
++			sp.x = o->x + ((id & 0x8000) ? _monsterShiftOffs[shift << 1] : 0);
++			sp.y = o->y + ((id & 0x8000) ? _monsterShiftOffs[(shift << 1) + 1] : 0);
++		}
++		sp.kind = (id & 0x8000) || effect ? 0 : 1;
 +		sp.ceiling = ceiling;
 +		sp.x0 = x0; sp.y0 = y0; sp.x1 = x1; sp.y1 = y1;
 +		sp.version = sum;
 +		sp.id = id;
 +		sp.flying = 0;
 +		sp.flightDir = 0;
-+		if (!(id & 0x8000) && _itemsInPlay[id].flyingHeight) {
++		if (!(id & 0x8000) && !effect && _itemsInPlay[id].flyingHeight) {
 +			sp.flying = _itemsInPlay[id].flyingHeight;
 +			for (int ii = 0; ii < 8; ii++)
 +				if (_flyingObjects[ii].enable && _flyingObjects[ii].item == id)
@@ -2164,18 +2196,32 @@ index 30c59a7..6335973 100644
  	switch (param[0]) {
  	case 0:
 diff --git a/engines/kyra/script/script_tim.cpp b/engines/kyra/script/script_tim.cpp
-index cf69184..f9f594f 100644
+index cf69184..b5d72b6 100644
 --- a/engines/kyra/script/script_tim.cpp
 +++ b/engines/kyra/script/script_tim.cpp
-@@ -922,6 +922,8 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
+@@ -922,6 +922,14 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
  		wsa->open(file.c_str(), wsaOpenFlags, &_screen->getPalette(3));
  	}
  
 +	if (wsaFlags & 3)
 +		_vm->lolvrScenePicture(2); // lol-vr-3d: a full picture replacing the view (the boat crossing): cinema mode
++	// lol-vr-3d: Scotia's barrier, warping over the whole view at each blow (drawn over the view, not
++	// replacing it, as a character talking would be): shown too
++	if (!scumm_strnicmp(filename, "BARRIER", 7) || !scumm_strnicmp(filename, "UNBAR", 5)) {
++		_vm->lolvrScenePicture(2);
++		g_lolvrLevel.animBusy = 1;
++	}
  	if (!_vm->_flags.use16ColorMode) {
  		if (wsaFlags & 1) {
  			if (_screen->_fadeFlag != 1)
+@@ -951,6 +959,7 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
+ }
+ 
+ int TIMInterpreter_LoL::freeAnimStruct(int index) {
++	g_lolvrLevel.animBusy = 0; // lol-vr-3d
+ 	_animator->reset(index, true);
+ 	return 1;
+ }
 diff --git a/engines/kyra/text/text_lol.cpp b/engines/kyra/text/text_lol.cpp
 index 22882f4..16f0c9b 100644
 --- a/engines/kyra/text/text_lol.cpp

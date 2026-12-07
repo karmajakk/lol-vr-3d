@@ -2359,7 +2359,13 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 			if (fabsf(den) < 1e-4f)
 				continue;
 			const float t = ((cx - o.x) * nx + (cz - o.z) * nz) / den;
-			if (t <= 0.0f || t >= bestT || t > wallT + 0.02f)
+			// (posé dans la case devant, une porte ouverte : le rayon touche d'abord le plan du cadre, que
+			// l'on traverse ; l'objet de la case devant se prend quand même, comme dans le jeu)
+			const lolvr::LevelSprite &ls = l.sprites[d.layer];
+			static const int adx[4] = {0, 1, 0, -1}, adz[4] = {-1, 0, 1, 0};
+			const int aheadB = (l.block + adx[l.direction & 3] + adz[l.direction & 3] * 32) & 1023;
+			const bool inAhead = !niche && (((ls.y >> 8) & 31) * 32 + ((ls.x >> 8) & 31)) == aheadB;
+			if (t <= 0.0f || t >= bestT || (t > wallT + 0.02f && !inAhead))
 				continue;
 			const Vec3 h = o + v * t;
 			const float u = (h.x - cx) * rx + (h.z - cz) * rz;
@@ -3543,6 +3549,10 @@ void updateDungeon(App &app, float dt) {
 			d.height = (float)(s.y1 - s.y0) * lolvr::kSpritePixel * 1.2f;
 			d.offset = ((float)(s.x0 + s.x1) * 0.5f - 88.0f) * lolvr::kSpritePixel;
 			d.faceParty = false; // (à plat dans la vue du groupe : de côté selon où l'on regarde ; ils restent tournés vers nous)
+			// Un effet de la case (un téléporteur des mines, numéro 0x4000 | type << 10 | case) : flotte au
+			// milieu de la case, à hauteur des yeux, comme le jeu le dessine
+			if (s.kind == 0 && (s.id & 0xC000) == 0x4000)
+				d.base = fmaxf(0.0f, lolvr::kWallHeight * 0.5f - d.height * 0.5f);
 			// Un objet rangé dans un mur (niche, cachette) : le jeu ne le montre que si ce côté du mur
 			// laisse voir les objets (drapeau 0x80), comme vu depuis la case voisine. On le pose alors
 			// contre le mur, là où il apparaît dans le jeu ; sinon il reste caché.

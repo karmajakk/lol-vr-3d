@@ -618,6 +618,8 @@ int main(int argc, char **argv) {
 					d.width = (float)(s.x1 - s.x0) * kSpritePixel;
 					d.height = (float)(s.y1 - s.y0) * kSpritePixel * 1.2f;
 					d.offset = ((float)(s.x0 + s.x1) * 0.5f - 88.0f) * kSpritePixel;
+					if (s.kind == 0 && (s.id & 0xC000) == 0x4000) // (comme l'app : un téléporteur flotte à hauteur des yeux)
+						d.base = fmaxf(0.0f, kWallHeight * 0.5f - d.height * 0.5f);
 					bool inFlight = false;
 					for (const auto &fo : lvl.flights)
 						inFlight = inFlight || (fo.item && fo.item == s.id);

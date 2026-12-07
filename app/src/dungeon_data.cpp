@@ -672,7 +672,9 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 									cnt++;
 								}
 						const int w = c1 - c0 + 1, h = bottom - top + 1;
-						if (c1 >= c0 && w >= 24 && h >= 6 && w * 2 >= h * 5 && bottom >= 84 && cnt > 150 && cnt * 10 > w * h * 5) {
+						// (une dalle a le drapeau 0x80 ; les rails des mines, 0x06, restent un dessin à plat)
+						const bool plateFlag = !g.wallFlags || (g.wallFlags[t] & 0x80) != 0;
+						if (plateFlag && c1 >= c0 && w >= 24 && h >= 6 && w * 2 >= h * 5 && bottom >= 84 && cnt > 150 && cnt * 10 > w * h * 5) {
 							const float rowC = (float)(top + bottom) * 0.5f, depth = 48.0f / (rowC + 0.5f - 48.0f);
 							float r = 0.5f * (float)w * depth / (float)kDunTexSize;
 							out.plateR[t] = r < 0.15f ? 0.15f : r > 0.42f ? 0.42f : r;
