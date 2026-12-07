@@ -559,7 +559,7 @@ struct App {
 	bool split = false;          // en vigueur en ce moment
 	bool splitWanted = false;
 	double splitWantedSince = 0;
-	bool gameStarted = false, automapOpen = false;
+	bool gameStarted = false, automapOpen = false, noteShown = false;
 	bool cutscene = false;       // une scène a pris la main (mode de contrôle du jeu non nul)
 	bool gameMenuOpen = false;   // un menu du jeu est affiché
 	bool menuAlone = false;
@@ -1685,6 +1685,7 @@ void updateGameEvents(App &app, double now) {
 	if (gs.automapOpen && !app.automapOpen)
 		app.automapSince = now;
 	app.automapOpen = gs.automapOpen;
+	app.noteShown = gs.noteShown;
 	app.atlasLive = app.dungeonMode && gs.automapOpen && (app.atlasLive || app.atlasBrowse != 0);
 	app.gameMenuOpen = gs.menuOpen;
 	// La langue de l'application suit celle du jeu (son menu des options).
@@ -2341,7 +2342,12 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 			const lolvr::DungeonSprite &d = app.spriteList[j];
 			if (d.layer < 0 || (size_t)d.layer >= l.sprites.size() || l.sprites[d.layer].kind != 1)
 				continue;
-			if (d.ceiling || d.base > 0.02f || app.flightOf[j] >= 0)
+			if (d.ceiling || app.flightOf[j] >= 0)
+				continue;
+			// Posé dans une alcôve (en hauteur, contre le mur) : toute l'alcôve se clique, pas seulement
+			// les quelques pixels de l'objet que le jeu teste.
+			const bool niche = d.base > 0.02f;
+			if (niche && (l.sprites[d.layer].flying <= 1 || d.base > lolvr::kWallHeight * 0.8f))
 				continue;
 			float tx = cam.x - d.x, tz = cam.z - d.z;
 			const float tl = sqrtf(tx * tx + tz * tz);
@@ -2360,7 +2366,9 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 			// Une prise généreuse : un peu plus large que l'image, et plus haute (un petit objet se
 			// vise sans pointer le sol, et sans se pencher).
 			const float pad = 0.06f, top = fmaxf(d.height + pad, 0.28f);
-			if (fabsf(u) > d.width * 0.5f + pad || h.y < d.base - pad || h.y > d.base + top)
+			const float halfW = niche ? fmaxf(d.width * 0.5f + pad, lolvr::kBlockSize * 0.22f) : d.width * 0.5f + pad;
+			const float below = niche ? 0.25f : pad, above = niche ? fmaxf(top, 0.7f) : top;
+			if (fabsf(u) > halfW || h.y < d.base - below || h.y > d.base + above)
 				continue;
 			float spx, spy;
 			if (!lolvr::floorGamePoint(l.block, l.direction, d.x, d.z, spx, spy))
@@ -2375,6 +2383,11 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 			static const int ddx[4] = {0, 1, 0, -1}, ddz[4] = {-1, 0, 1, 0};
 			const int dd = l.direction & 3;
 			pk.right = Vec3{-(float)ddz[dd], 0.0f, (float)ddx[dd]};
+			if (niche) { // (le pointeur sur l'alcôve, pas au sol)
+				pk.hit = h;
+				pk.forward = Vec3{nx, 0.0f, nz};
+				pk.right = Vec3{rx, 0.0f, rz};
+			}
 		}
 	}
 	static const int dx[4] = {0, 1, 0, -1}, dz[4] = {-1, 0, 1, 0};
@@ -3268,9 +3281,13 @@ bool renderQuad(App &app) {
 		vw = kQuadImageW;
 		vh = (int)((float)vw / aspect + 0.5f);
 	}
-	int vx = kQuadMarginX, vy = kQuadMarginY;
-	app.quadRectW = vw + 2 * kQuadMarginX;
-	app.quadRectH = vh + 2 * kQuadMarginY;
+	// (un menu montré seul, sans cadre — la boîte de la défaite — : sans marge, sinon ses bords noirs
+	// faisaient deux bandes dessus et dessous)
+	const bool frameless = app.menuAlone && app.split;
+	const int mX = frameless ? 0 : kQuadMarginX, mY = frameless ? 0 : kQuadMarginY;
+	int vx = mX, vy = mY;
+	app.quadRectW = vw + 2 * mX;
+	app.quadRectH = vh + 2 * mY;
 	app.quadScaleX = (float)app.quadRectW / (float)vw;
 	app.quadScaleY = (float)app.quadRectH / (float)vh;
 	(void)sh;
@@ -3621,11 +3638,11 @@ void updateDungeon(App &app, float dt) {
 	}
 	// Un sort : ses effets (boule de feu, éclair, brume...) tels que le jeu les dessine sur sa vue,
 	// posés devant le groupe dans le donjon.
-	if (l.spellBusy && l.spellPixels.size() == 176u * 120u) {
+	if (l.spellBusy && l.spellPixels.size() == (size_t)lolvr::kEffectW * lolvr::kEffectH) {
 		if (l.spellSerial != app.builtSpell || !app.effectShown) {
 			app.builtSpell = l.spellSerial;
-			static std::vector<uint8_t> fx((size_t)lolvr::kSpriteTexW * lolvr::kSpriteTexH * 4);
-			lolvr::spriteToRgba(l.spellPixels.data(), l.spellAlpha.data(), l.screenPalette, fx.data());
+			static std::vector<uint8_t> fx((size_t)lolvr::kEffectW * lolvr::kEffectH * 4);
+			lolvr::effectToRgba(l.spellPixels.data(), l.spellAlpha.data(), l.screenPalette, fx.data());
 			float bx, bz;
 			lolvr::blockCenter(app.visBlock >= 0 ? app.visBlock : l.block, bx, bz);
 			app.dungeon.setEffect(fx.data(), bx, bz, l.direction);
@@ -3887,7 +3904,8 @@ void updateScreenShown(App &app, double now) {
 	// clique la porte ; elle apparaît aussi.
 	// (une animation d'un script hors conversation, un mur qui s'écroule sous le marteau : la vue du
 	// jeu apparaît le temps qu'elle se joue)
-	const bool sceneAny = (app.level.scenePicture || (app.atHold && app.level.sceneBusy && app.dungeonMode)) && (app.level.sceneBusy || app.cutscene || (app.dungeonMode && app.level.animBusy));
+	// (une note qu'on lit : son parchemin et son texte, sur la vue du jeu, jusqu'à ce que la vue revienne)
+	const bool sceneAny = (app.level.scenePicture || (app.atHold && app.level.sceneBusy && app.dungeonMode)) && (app.level.sceneBusy || app.cutscene || (app.dungeonMode && (app.level.animBusy || app.noteShown)));
 	// (en mode immersif, un personnage qui parle devant le donjon — Timothy à la sortie de l'auberge,
 	// un compagnon — n'ouvre pas de fenêtre : le donjon en 3D le montre déjà, son texte est en bas ;
 	// seuls un lieu, une boutique, une séquence, ou la porte d'un lieu l'ouvrent)

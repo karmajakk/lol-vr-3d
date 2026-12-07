@@ -1,3 +1,4 @@
+#include <algorithm>
 // Essai de bout en bout, hors casque : fait tourner le vrai jeu (cœur ScummVM pour Linux), suit un
 // petit scénario d'actions, puis rend le donjon 3D à la position du groupe à côté de l'image du jeu.
 // Usage : e2e_test <système> <sauvegardes> <jeu> <sortie> "<actions>"
@@ -191,7 +192,7 @@ int main(int argc, char **argv) {
 				host.gameState(gs);
 				host.levelSnapshot(w);
 				char line[256];
-				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction);
+				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }));
 				if (last != line) {
 					last = line;
 					printf("  %5d ms : %s\n", i * 10, line);
@@ -319,14 +320,30 @@ int main(int argc, char **argv) {
 			printf("  sauvegarde rapide %d : %s\n", slot, ok ? "faite" : "ÉCHEC");
 			if (!ok)
 				failures++;
+		} else if (op == "invclic") {
+			// invclic N : un clic sur la case N de l'inventaire (prendre, poser)
+			int slot = 0;
+			cs >> slot;
+			host.inventoryEnable();
+			pump(0.5);
+			host.inventoryClick(slot);
+			pump(0.5);
+		} else if (op == "mort") {
+			// mort : tout le groupe tombe (la boîte de la défaite) ; le rectangle du menu
+			host.testKillParty();
+			pump(4.0);
+			LevelSnapshot m;
+			host.levelSnapshot(m);
+			printf("  menu %08x : x %u y %u l %u h %u\n", m.menuRect, m.menuRect & 511, (m.menuRect >> 9) & 127, (m.menuRect >> 16) & 511, ((m.menuRect >> 25) & 127) * 2);
 		} else if (op == "ramasse") {
 			// ramasse : chaque objet posé visible tour à tour, ramassé directement (sa case ou celle
 			// devant) ; on dit ce qui est arrivé dans la main, puis on le repose (clic sur la vue)
 			LevelSnapshot m;
 			host.levelSnapshot(m);
 			for (const LevelSprite &sp : m.sprites) {
-				if (sp.kind != 1 || sp.ceiling || sp.flying)
+				if (sp.kind != 1 || sp.ceiling || (sp.flying && !getenv("LOLVR_NICHE")))
 					continue;
+				printf("  (objet %d, hauteur %d)\n", sp.id, sp.flying);
 				host.pickupItem(sp.id);
 				pump(0.6);
 				GameState gs;
@@ -486,6 +503,8 @@ int main(int argc, char **argv) {
 					if (!strcmp(dt, "tous") ? !used : strcmp(dt, "portes") ? t != (atoi(dt) & 255) : tex.doorLayer[t] < 0)
 						continue;
 					printf("    type %d : drapeaux %02x vmp %d genre %d couche %d porte %d profondeur face %.2f porte %.2f plan %.2f levée %.2f%s\n", t, lvl.wallFlags[t], lvl.vmpMap[t], tex.kind[t], tex.typeLayer[t], tex.doorLayer[t], tex.faceDepth[t], tex.doorDepth[t], tex.planeDepth[t], tex.doorLift[t], tex.footFit[t] ? " ouverture au sol" : tex.picBox[t][2] > 0 ? " image agrandie" : tex.holeHalf[t] > 0.0f ? " fosse" : tex.plateR[t] > 0.0f ? " dalle" : "");
+					if (tex.scenery[t])
+						printf("      décor au fond de la case\n");
 					{
 						int shown = 0;
 						for (int bb = 0; bb < 1024 && shown < 3; bb++)
@@ -698,9 +717,9 @@ int main(int argc, char **argv) {
 			glViewport(0, 0, W, H);
 			glClearColor(0.02f, 0.0f, 0.04f, 1.0f);
 			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-			if (lvl.spellBusy && lvl.spellPixels.size() == 176u * 120u) {
-				static std::vector<uint8_t> fx((size_t)kSpriteTexW * kSpriteTexH * 4);
-				spriteToRgba(lvl.spellPixels.data(), lvl.spellAlpha.data(), lvl.screenPalette, fx.data());
+			if (lvl.spellBusy && lvl.spellPixels.size() == (size_t)kEffectW * kEffectH) {
+				static std::vector<uint8_t> fx((size_t)kEffectW * kEffectH * 4);
+				effectToRgba(lvl.spellPixels.data(), lvl.spellAlpha.data(), lvl.screenPalette, fx.data());
 				int on = 0;
 				for (uint8_t a : lvl.spellAlpha) on += a ? 1 : 0;
 				printf("  sort en cours : %d pixels d'effet\n", on);

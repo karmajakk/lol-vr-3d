@@ -472,6 +472,21 @@ void spriteToRgba(const uint8_t *px, const uint8_t *al, const uint8_t *pal, uint
 		}
 }
 
+void effectToRgba(const uint8_t *px, const uint8_t *al, const uint8_t *pal, uint8_t *out) {
+	const int n = kEffectW * kEffectH;
+	memset(out, 0, (size_t)n * 4);
+	for (int i = 0; i < n; i++) {
+		if (!al[i])
+			continue;
+		uint8_t *o = out + (size_t)i * 4;
+		const int c = px[i];
+		o[0] = vga(pal[c * 3]);
+		o[1] = vga(pal[c * 3 + 1]);
+		o[2] = vga(pal[c * 3 + 2]);
+		o[3] = 255;
+	}
+}
+
 bool isSolidBlock(const uint8_t *walls, int block, const DungeonGfx &gfx) {
 	const uint8_t *w = walls + (block & 1023) * 4;
 	for (int k = 0; k < 4; k++)
@@ -501,6 +516,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 		out.typeLayer[i] = out.doorLayer[i] = out.decalLayer[i] = -1;
 		out.doorDepth[i] = 1.0f;
 		out.planeDepth[i] = 0.0f;
+		out.planeFront[i] = false;
 		memset(out.planeColFoot[i], 0, kDunTexSize);
 		out.picBox[i][0] = out.picBox[i][1] = out.picBox[i][2] = out.picBox[i][3] = 0;
 		out.footFit[i] = false;
@@ -716,7 +732,10 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				// (et une image rectangulaire avec son fond — le mendiant d'Opinwood — : comme un lieu à
 				// visiter, au fond de la case ; on avance vers elle et le jeu fait la suite)
 				const bool framedPicture = x1 >= 0 && bw >= 24 && bh >= 16 && filled == bw * bh;
-				if (x1 >= 0 && ((bw >= 56 && bh >= 44 && y0 < 28) || framedPicture)) { // (la fontaine du château : y0 36)
+				// (un grand décor bloque le passage : drapeau 0x04 ; le feu des mines, animé, ne l'a pas, et ses
+				// images hautes passaient au fond de la case quand les basses restaient au milieu)
+				const bool blocks = !g.wallFlags || (g.wallFlags[t] & 0x04) != 0;
+				if (x1 >= 0 && ((bw >= 56 && bh >= 44 && y0 < 28 && blocks) || framedPicture)) { // (la fontaine du château : y0 36)
 					out.scenery[t] = true;
 					for (int y = 0; y < kDunWallRows; y++)
 						for (int x = 0; x < kDunTexSize; x++) {
@@ -956,6 +975,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 					const bool pillars = c0 < dc0 - 2 && c1 > dc1 + 2;
 					if (dc1 >= dc0 && seeThrough && pillars && r > 1.0f && r < 3.5f && pFoot - pTop > 20) {
 						out.planeDepth[t] = r;
+						out.planeFront[t] = g.ceilingStyle == 2; // (voir plus bas)
 						out.planeU0[t] = (float)c0 / kDunTexSize;
 						out.planeU1[t] = (float)(c1 + 1) / kDunTexSize;
 						out.planeTop[t] = (float)pTop / kDunTexSize;
@@ -985,6 +1005,9 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 								}
 						if (p0 > 2 && p1 < kDunTexSize - 3 && dc0 >= p0 - 2 && dc1 <= p1 + 2 && foot - top > 20) {
 							out.planeDepth[t] = rd;
+							// (dans les mines, les montants de bois sont droits, de face, et le bouton qui ouvre
+							// la porte est sur l'un d'eux : ils restent sur la face, pas en côtés de renfoncement)
+							out.planeFront[t] = g.ceilingStyle == 2;
 							out.planeU0[t] = (float)p0 / kDunTexSize;
 							out.planeU1[t] = (float)(p1 + 1) / kDunTexSize;
 							out.planeTop[t] = (float)top / kDunTexSize;
@@ -1334,7 +1357,20 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 				// Les côtés du renfoncement, de la face au plan : le jeu les dessine en biais dans le cadre,
 				// à gauche et à droite des piliers (montants, rocher, boutons d'ouverture). Le dessin étant
 				// une perspective, ses coordonnées varient comme 1 / profondeur : en bandes.
-				if (tex.planeU0[t] > 0.02f && tex.planeU1[t] < 0.98f) {
+				if (tex.planeFront[t]) {
+					// Les montants, à gauche et à droite du plan, sur la face (vus de face comme dans le jeu).
+					for (int side = 0; side < 2; side++) {
+						const float u0 = side ? tex.planeU1[t] : 0.0f, u1 = side ? 1.0f : tex.planeU0[t];
+						if (u1 - u0 < 0.01f)
+							continue;
+						const float a = u0 - 0.5f, b = u1 - 0.5f;
+						float bl[5] = {fx + rx * S * a, 0.0f, fz + rz * S * a, u0, vBottom};
+						float br[5] = {fx + rx * S * b, 0.0f, fz + rz * S * b, u1, vBottom};
+						float tr[5] = {fx + rx * S * b, H, fz + rz * S * b, u1, 0.0f};
+						float tl[5] = {fx + rx * S * a, H, fz + rz * S * a, u0, 0.0f};
+						quad(bl, br, tr, tl, layer, faceShade[k]);
+					}
+				} else if (tex.planeU0[t] > 0.02f && tex.planeU1[t] < 0.98f) {
 					const float rx = nz, rz = -nx, inset = 0.012f * S, vb = vBottom;
 					const int N = 12;
 					for (int side = 0; side < 2; side++) {
@@ -1610,7 +1646,28 @@ bool pickDungeon(const uint8_t *walls, int block, int direction, const DungeonTe
 		if (tex.kind[backT] == kWallFace && tex.planeDepth[backT] > 0.0f) {
 			// Une porte dans son renfoncement : le plan du fond (porte et piliers) sur toute la case.
 			const DungeonTextures &dt = tex;
-			if (dt.planeU0[backT] > 0.02f && dt.planeU1[backT] < 0.98f) {
+			if (dt.planeFront[backT]) {
+				// (mines) les montants sur la face, comme le maillage les pose : le bouton de la porte
+				const float den = dot(v, f);
+				if (den > 1e-4f) {
+					const Vec3 facePt = center + f * (S * 0.5f);
+					const float tt = dot(facePt - o, f) / den;
+					if (tt > 0.0f && tt < bestT) {
+						const Vec3 hh = o + v * tt;
+						const float u = 0.5f + dot(hh - facePt, r) / S;
+						if (hh.y >= 0.0f && hh.y <= H && ((u >= 0.0f && u < dt.planeU0[backT]) || (u > dt.planeU1[backT] && u <= 1.0f))) {
+							bestT = tt;
+							hit = hh;
+							px = 136.0f + u * 128.0f;
+							py = 8.0f + (1.0f - hh.y / H) * 96.0f;
+							finalF = f;
+							finalR = r;
+							face = k;
+							continue;
+						}
+					}
+				}
+			} else if (dt.planeU0[backT] > 0.02f && dt.planeU1[backT] < 0.98f) {
 				// Les côtés du renfoncement (montants, bouton d'ouverture), comme le maillage les pose.
 				const float rd = dt.planeDepth[backT];
 				for (int side = 0; side < 2; side++) {

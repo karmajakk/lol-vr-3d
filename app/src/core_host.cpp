@@ -502,8 +502,8 @@ void copyLevel() {
 	// Les effets d'un sort en cours, dessinés par-dessus la vue du jeu
 	l.spellBusy = s->spellBusy != 0 && s->spellPixels && s->spellAlpha;
 	if (l.spellBusy && s->spellSerial != l.spellSerial) {
-		l.spellPixels.assign(s->spellPixels, s->spellPixels + 176 * 120);
-		l.spellAlpha.assign(s->spellAlpha, s->spellAlpha + 176 * 120);
+		l.spellPixels.assign(s->spellPixels, s->spellPixels + 320 * 200);
+		l.spellAlpha.assign(s->spellAlpha, s->spellAlpha + 320 * 200);
 	}
 	l.spellSerial = s->spellSerial;
 	// Monstres et objets proches, tels que le moteur vient de les dessiner
@@ -650,6 +650,7 @@ void CoreHost::setGameLanguage(int language) { retro_lolvr_set_lang(language); }
 void CoreHost::inventoryEnable() { retro_lolvr_inventory(0, 0); }
 void CoreHost::inventoryDisable() { retro_lolvr_inventory(4, 0); }
 void CoreHost::pickupItem(int item) { retro_lolvr_inventory(5, item); }
+void CoreHost::testKillParty() { retro_lolvr_inventory(99, 0); }
 void CoreHost::inventoryClick(int slot) { retro_lolvr_inventory(1, slot); }
 void CoreHost::inventorySort() { retro_lolvr_inventory(2, 0); }
 void CoreHost::quickSave(int slot) { retro_lolvr_inventory(6, slot); }
@@ -770,6 +771,7 @@ bool CoreHost::gameState(GameState &out) const {
 	out.charSheet = (s->reserved[1] & 0x100) != 0;
 	out.characters = s->reserved[3];
 	out.automapOpen = (s->reserved[2] & 1) != 0;
+	out.noteShown = (s->reserved[2] & 0x10) != 0;
 	out.menuOpen = (s->reserved[2] & (2 | 4)) != 0; // menu du jeu, ou menu de ScummVM (jeu en pause)
 	out.nameEntry = (s->reserved[2] & 8) != 0;
 	out.vrMenuSerial = (s->reserved[2] >> 8) & 0xFF;

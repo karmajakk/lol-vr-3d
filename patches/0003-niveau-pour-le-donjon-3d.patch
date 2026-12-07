@@ -81,7 +81,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..66b3e0b 100644
+index c4f86a3..34c1bc8 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -422,7 +422,7 @@ index c4f86a3..66b3e0b 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2329,614 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2329,630 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -437,7 +437,7 @@ index c4f86a3..66b3e0b 100644
  
 +// lol-vr-3d: spell effects for the 3D dungeon. The scene window as it was when the spell began; while
 +// the spell runs, whatever differs from it is the effect (fireball, lightning, mist...).
-+static uint8 g_lolvrSpellRef[176 * 120], g_lolvrSpellPx[176 * 120], g_lolvrSpellAl[176 * 120];
++static uint8 g_lolvrSpellRef[320 * 200], g_lolvrSpellPx[320 * 200], g_lolvrSpellAl[320 * 200]; // the whole screen: a staff's fireballs fly from the portraits
 +
 +// lol-vr-3d: the language picked in the headset during the game, as the options menu does it
 +// lol-vr-3d: the pictures of places. When the party walks into the picture of a place on a wall
@@ -887,12 +887,25 @@ index c4f86a3..66b3e0b 100644
 +		}
 +		return;
 +	}
++	if (op == 99) {
++		// (the bench only: the whole party falls, to see the defeat box)
++		for (int i = 0; i < 4; i++)
++			if (_characters[i].flags & 1)
++				_characters[i].hitPointsCur = 0;
++		_partyDamageFlags &= ~0x40;
++		checkForPartyDeath();
++		return;
++	}
 +	if (op == 5) {
 +		// As clickedScenePickupItem does, without looking for the item's pixels on the screen.
 +		if ((_updateFlags & 1) || _itemInHand || _currentControlMode || _needSceneRestore || _dialogueField)
 +			return;
-+		if (arg <= 0 || arg >= 400 || !_itemsInPlay || _itemsInPlay[arg].flyingHeight)
++		if (arg <= 0 || arg >= 400 || !_itemsInPlay)
 +			return;
++		// (in flight: no ; set high in a wall niche, flyingHeight 8: yes, as the game does)
++		for (int i = 0; _flyingObjects && i < _numFlyingObjects; i++)
++			if (_flyingObjects[i].enable && _flyingObjects[i].item == (Item)arg)
++				return;
 +		const uint16 ahead = calcNewBlockPosition(_currentBlock, _currentDirection);
 +		const uint16 block = _itemsInPlay[arg].block;
 +		if (block != _currentBlock && block != ahead)
@@ -1005,7 +1018,7 @@ index c4f86a3..66b3e0b 100644
 +}
 +
 +void LoLEngine::lolvrSpellBegin() {
-+	_screen->copyRegionToBuffer(0, 112, 0, 176, 120, g_lolvrSpellRef);
++	_screen->copyRegionToBuffer(0, 0, 0, 320, 200, g_lolvrSpellRef);
 +	memset(g_lolvrSpellAl, 0, sizeof(g_lolvrSpellAl));
 +	g_lolvrLevel.spellPixels = g_lolvrSpellPx;
 +	g_lolvrLevel.spellAlpha = g_lolvrSpellAl;
@@ -1018,12 +1031,15 @@ index c4f86a3..66b3e0b 100644
 +	const uint8 *page = _screen->getCPagePtr(0);
 +	if (!page)
 +		return;
-+	for (int y = 0; y < 120; y++)
-+		for (int x = 0; x < 176; x++) {
-+			uint8 c = page[y * 320 + 112 + x];
-+			bool fx = c != g_lolvrSpellRef[y * 176 + x];
-+			g_lolvrSpellPx[y * 176 + x] = fx ? c : 0;
-+			g_lolvrSpellAl[y * 176 + x] = fx ? 255 : 0;
++	for (int y = 0; y < 200; y++)
++		for (int x = 0; x < 320; x++) {
++			const int i = y * 320 + x;
++			const uint8 c = page[i];
++			// (not the message line under the view: a text there is not an effect)
++			const bool text = x >= 80 && y >= 120 && y < 142;
++			const bool fx = !text && c != g_lolvrSpellRef[i];
++			g_lolvrSpellPx[i] = fx ? c : 0;
++			g_lolvrSpellAl[i] = fx ? 255 : 0;
 +		}
 +	g_lolvrLevel.spellSerial++;
 +}
@@ -1037,7 +1053,7 @@ index c4f86a3..66b3e0b 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4000,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4016,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -1048,7 +1064,7 @@ index c4f86a3..66b3e0b 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +4319,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +4335,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -1057,7 +1073,7 @@ index c4f86a3..66b3e0b 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -4130,7 +4930,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +4946,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -1065,7 +1081,7 @@ index c4f86a3..66b3e0b 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,6 +4973,9 @@ void LoLEngine::displayAutomap() {
+@@ -4174,6 +4989,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -1845,10 +1861,18 @@ index 92605cd..627378d 100644
  
  	// gui specific (processing on _curPage)
 diff --git a/engines/kyra/gui/gui_lol.cpp b/engines/kyra/gui/gui_lol.cpp
-index b2732d2..9ff1309 100644
+index b2732d2..959da99 100644
 --- a/engines/kyra/gui/gui_lol.cpp
 +++ b/engines/kyra/gui/gui_lol.cpp
-@@ -424,7 +424,9 @@ void LoLEngine::gui_drawCharPortraitWithStats(int charNum) {
+@@ -76,6 +76,7 @@ void LoLEngine::gui_drawPlayField() {
+ }
+ 
+ void LoLEngine::gui_drawScene(int pageNum) {
++	g_lolvrState.reserved[2] &= ~0x10; // lol-vr-3d: the view again, no more note
+ 	if (!(_updateFlags & 1) && _weaponsDisabled == false && _partyAwake && _vcnBlocks)
+ 		drawScene(pageNum);
+ }
+@@ -424,7 +425,9 @@ void LoLEngine::gui_drawCharPortraitWithStats(int charNum) {
  	if (_characters[charNum].damageSuffered)
  		_screen->fprintString("%d", 17, 28, _flags.use16ColorMode ? 0x33 : 254, 0, 1, _characters[charNum].damageSuffered);
  
@@ -1859,7 +1883,7 @@ index b2732d2..9ff1309 100644
  	if (_flags.use16ColorMode)
  		col = (charNum != _selectedCharacter || countActiveCharacters() == 1) ? 0x44 : 0x22;
  	_screen->drawBox(0, 0, 65, 33, col);
-@@ -988,6 +990,7 @@ int LoLEngine::clickedTurnLeftArrow(Button *button) {
+@@ -988,6 +991,7 @@ int LoLEngine::clickedTurnLeftArrow(Button *button) {
  
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 79 : 77, 1);
  	_currentDirection = (_currentDirection - 1) & 3;
@@ -1867,7 +1891,7 @@ index b2732d2..9ff1309 100644
  
  	_sceneDefaultUpdate = 1;
  
-@@ -1010,6 +1013,7 @@ int LoLEngine::clickedTurnRightArrow(Button *button) {
+@@ -1010,6 +1014,7 @@ int LoLEngine::clickedTurnRightArrow(Button *button) {
  
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 81 : 79, 1);
  	_currentDirection = (_currentDirection + 1) & 3;
@@ -1875,7 +1899,7 @@ index b2732d2..9ff1309 100644
  
  	_sceneDefaultUpdate = 1;
  
-@@ -1085,6 +1089,7 @@ int LoLEngine::clickedMagicButton(Button *button) {
+@@ -1085,6 +1090,7 @@ int LoLEngine::clickedMagicButton(Button *button) {
  	gui_drawCharPortraitWithStats(c);
  	gui_initMagicSubmenu(c);
  	_activeMagicMenu = c;
@@ -1883,7 +1907,7 @@ index b2732d2..9ff1309 100644
  
  	return 1;
  }
-@@ -1112,6 +1117,7 @@ int LoLEngine::clickedMagicSubmenu(Button *button) {
+@@ -1112,6 +1118,7 @@ int LoLEngine::clickedMagicSubmenu(Button *button) {
  	}
  
  	_activeMagicMenu = -1;
@@ -1891,7 +1915,7 @@ index b2732d2..9ff1309 100644
  	return 1;
  }
  
-@@ -1119,6 +1125,7 @@ int LoLEngine::clickedScreen(Button *button) {
+@@ -1119,6 +1126,7 @@ int LoLEngine::clickedScreen(Button *button) {
  	_characters[_activeMagicMenu].flags &= 0xFFEF;
  	gui_drawCharPortraitWithStats(_activeMagicMenu);
  	_activeMagicMenu = -1;
@@ -1899,7 +1923,7 @@ index b2732d2..9ff1309 100644
  
  	if (!(button->flags2 & 0x80)) {
  		if (button->flags2 & 0x100)
-@@ -2212,7 +2219,7 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2212,7 +2220,7 @@ int GUI_LoL::runMenu(Menu &menu) {
  	// lol-vr: a game menu covers the middle of the screen while this function runs
  	struct LolvrMenuFlag {
  		LolvrMenuFlag() { g_lolvrState.reserved[2] |= 2; }
@@ -1908,7 +1932,7 @@ index b2732d2..9ff1309 100644
  	} lolvrMenuFlag;
  	_currentMenu = &menu;
  	_lastMenu = _currentMenu;
-@@ -2312,6 +2319,8 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2312,6 +2320,8 @@ int GUI_LoL::runMenu(Menu &menu) {
  		}
  
  		initMenu(*_currentMenu);
@@ -1917,7 +1941,7 @@ index b2732d2..9ff1309 100644
  
  		if (_currentMenu == &_loadMenu || _currentMenu == &_deleteMenu) {
  			if (_saveSlots.begin() == _saveSlots.end())
-@@ -2369,7 +2378,7 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2369,7 +2379,7 @@ int GUI_LoL::runMenu(Menu &menu) {
  			_screen->updateScreen();
  		}
  
@@ -1926,7 +1950,7 @@ index b2732d2..9ff1309 100644
  			Screen::FontId f = _screen->setFont(Screen::FID_6_FNT);
  			_screen->fprintString("v%s", menu.x + 8, menu.y + menu.height - 12, 204, 0, 8, _vm->_versionString.c_str());
  			_screen->setFont(f);
-@@ -2592,6 +2601,12 @@ int GUI_LoL::getInput() {
+@@ -2592,6 +2602,12 @@ int GUI_LoL::getInput() {
  	_vm->_mouseX = p.x;
  	_vm->_mouseY = p.y;
  
@@ -1939,7 +1963,7 @@ index b2732d2..9ff1309 100644
  	if (_currentMenu == &_savenameMenu) {
  		_vm->updateInput();
  
-@@ -2656,6 +2671,11 @@ int GUI_LoL::clickedMainMenu(Button *button) {
+@@ -2656,6 +2672,11 @@ int GUI_LoL::clickedMainMenu(Button *button) {
  	case 0x4005:
  		_displayMenu = false;
  		break;
@@ -1951,7 +1975,7 @@ index b2732d2..9ff1309 100644
  	default:
  		break;
  	}
-@@ -2756,6 +2776,7 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
+@@ -2756,6 +2777,7 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
  		break;
  	case 0xFFF4:
  		_vm->_lang = (_vm->_lang + 1) % 3;
@@ -1959,7 +1983,7 @@ index b2732d2..9ff1309 100644
  		break;
  	case 0xFFF3:
  		_vm->_configVoice ^= 3;
-@@ -2934,6 +2955,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
+@@ -2934,6 +2956,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
  }
  
  Common::String GUI_LoL::getMenuItemTitle(const MenuItem &menuItem) {
@@ -2012,7 +2036,7 @@ index 00019e9..26a51d5 100644
  	Button::Callback mainMenuFunctor = BUTTON_FUNCTOR(GUI_LoL, this, &GUI_LoL::clickedMainMenu);
  	for (int i = 0; i < _mainMenu.numberOfItems; ++i)
 diff --git a/engines/kyra/script/script_lol.cpp b/engines/kyra/script/script_lol.cpp
-index 30c59a7..85c1c96 100644
+index 30c59a7..6335973 100644
 --- a/engines/kyra/script/script_lol.cpp
 +++ b/engines/kyra/script/script_lol.cpp
 @@ -497,6 +497,9 @@ int LoLEngine::olol_loadDoorShapes(EMCState *script) {
@@ -2041,11 +2065,20 @@ index 30c59a7..85c1c96 100644
  	_screen->fadeToBlack(10);
  	return 1;
  }
-@@ -601,6 +606,14 @@ int LoLEngine::olol_fadePalette(EMCState *script) {
+@@ -601,6 +606,23 @@ int LoLEngine::olol_fadePalette(EMCState *script) {
  
  int LoLEngine::olol_loadBitmap(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_loadBitmap(%p) (%s, %d)", (const void *)script, stackPosString(0), stackPos(1));
 +	lolvrScenePicture(2); // lol-vr-3d: the scene window shows its own picture (a place: cinema mode)
++	// lol-vr-3d: a note being read (its parchment, 3SCROLL, then its text over the view): shown until
++	// the view is drawn again (bit 0x10, cleared by gui_drawScene)
++	if (!scumm_stricmp(stackPosString(0), "3SCROLL") || !scumm_stricmp(stackPosString(0), "3SCROLL.CPS")) {
++		g_lolvrState.reserved[2] |= 0x10;
++		_screen->loadBitmap(stackPosString(0), 3, 3, &_screen->getPalette(3));
++		if (stackPos(1) != 2)
++			_screen->copyPage(3, stackPos(1));
++		return 1;
++	}
 +	// lol-vr-3d: a scene starting right after a turn waits for it. Not from an empty block: there the
 +	// level script only draws a picture over the view (the pump of the mines, when facing it), each
 +	// time the party turns to it; waiting there blocked the party for a moment at each turn.
@@ -2056,7 +2089,7 @@ index 30c59a7..85c1c96 100644
  	_screen->loadBitmap(stackPosString(0), 3, 3, &_screen->getPalette(3));
  	if (stackPos(1) != 2)
  		_screen->copyPage(3, stackPos(1));
-@@ -675,10 +688,12 @@ int LoLEngine::olol_setGlobalVar(EMCState *script) {
+@@ -675,10 +697,12 @@ int LoLEngine::olol_setGlobalVar(EMCState *script) {
  		_currentBlock = b;
  		calcCoordinates(_partyPosX, _partyPosY, _currentBlock, 0x80, 0x80);
  		updateAutoMap(_currentBlock);
@@ -2069,7 +2102,7 @@ index 30c59a7..85c1c96 100644
  		break;
  
  	case 2:
-@@ -852,6 +867,7 @@ int LoLEngine::olol_initMonster(EMCState *script) {
+@@ -852,6 +876,7 @@ int LoLEngine::olol_initMonster(EMCState *script) {
  
  int LoLEngine::olol_fadeClearSceneWindow(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_fadeClearSceneWindow(%p)", (const void *)script);
@@ -2077,7 +2110,7 @@ index 30c59a7..85c1c96 100644
  	_screen->fadeClearSceneWindow(10);
  	return 1;
  }
-@@ -1118,6 +1134,8 @@ int LoLEngine::olol_loadTimScript(EMCState *script) {
+@@ -1118,6 +1143,8 @@ int LoLEngine::olol_loadTimScript(EMCState *script) {
  
  int LoLEngine::olol_runTimScript(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_runTimScript(%p) (%d, %d)", (const void *)script, stackPos(0), stackPos(1));
@@ -2086,7 +2119,7 @@ index 30c59a7..85c1c96 100644
  	return _tim->exec(_activeTim[stackPos(0)], stackPos(1));
  }
  
-@@ -1323,10 +1341,18 @@ int LoLEngine::olol_drawExitButton(EMCState *script) {
+@@ -1323,10 +1350,18 @@ int LoLEngine::olol_drawExitButton(EMCState *script) {
  		_screen->printText(str, x - (offs >> 1) - w, y - hButton + 2, 0xBB, 0);
  	} else {
  		gui_drawBox(x - offs - w, y - hButton, w + offs, hButton, 136, 251, 252);
@@ -2107,7 +2140,7 @@ index 30c59a7..85c1c96 100644
  		_screen->drawGridBox(x - offs - w + 1, y - hButton + 1, w + offs - 2, hButton - 2, 1);
  
  	_screen->setFont(cf);
-@@ -2279,6 +2305,7 @@ int LoLEngine::olol_calcNewBlockPosition(EMCState *script) {
+@@ -2279,6 +2314,7 @@ int LoLEngine::olol_calcNewBlockPosition(EMCState *script) {
  
  int LoLEngine::olol_crossFadeScene(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_crossFadeScene(%p)", (const void *)script);
@@ -2115,7 +2148,7 @@ index 30c59a7..85c1c96 100644
  	gui_drawScene(2);
  	_screen->crossFadeRegion(112, 0, 112, 0, 176, 120, 2, 0);
  	updateDrawPage2();
-@@ -2443,12 +2470,14 @@ int LoLEngine::tlol_setPartyPosition(const TIM *tim, const uint16 *param) {
+@@ -2443,12 +2479,14 @@ int LoLEngine::tlol_setPartyPosition(const TIM *tim, const uint16 *param) {
  		_currentBlock = param[1];
  		calcCoordinates(_partyPosX, _partyPosY, _currentBlock, 0x80, 0x80);
  	}

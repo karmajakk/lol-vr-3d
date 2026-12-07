@@ -3,6 +3,19 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.68.0] — Fire, niches, staffs, defeat box, notes, mine doors
+
+- The fire of the mines no longer jumps between its grate and the back wall: its tall flames were
+  taken for a big scenery picture (a scenery picture now has to block the way, as the game says).
+- An item in a wall niche is picked up by clicking anywhere in the niche, not only on its pixels.
+- Spell effects cover the whole game screen: the fireballs of the fire staff (and of the spell) fly
+  in from below, from the portraits, instead of only their last moment in the view.
+- "You have been defeated": the box alone has no dark margin around it any more (the two bands).
+- Reading a note: its parchment and its text show on the cinema screen until the view comes back
+  (a step or a turn).
+- Mine doors: the wooden posts stay flat on the wall, facing you, with the opening button on them,
+  instead of becoming the sides of the recess.
+
 ## [0.67.0] — Boat crossing, clean text box under scenes
 
 - The boat crossing (back from the Southlands, after paying): shown in cinema mode, instead of

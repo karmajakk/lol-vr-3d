@@ -41,6 +41,7 @@ struct GameState {
 	uint32_t loopSerial = 0;  // augmente à chaque tour de la boucle du donjon (vue de jeu active)
 	int controlMode = 0;      // 0 = vue normale ; autre = scène spéciale sur toute la largeur
 	bool automapOpen = false; // la carte (atlas) occupe tout l'écran
+	bool noteShown = false;   // une note lue : son parchemin et son texte sur la vue du jeu
 	bool charSheet = false;   // la fiche d'un personnage est ouverte (elle couvre la vue et la colonne de droite)
 	int characters = 0;       // nombre de personnages du groupe (0 = inconnu)
 	bool menuOpen = false;    // un menu du jeu est affiché
@@ -167,6 +168,7 @@ public:
 	void pickupItem(int item);
 	void inventoryClick(int slot);
 	void inventorySort();
+	void testKillParty(); // (le banc d'essai : tout le groupe tombe)
 	void quickSave(int slot); // une sauvegarde à cet emplacement, même dans une boutique
 	void nextSpell(); // le sort suivant du parchemin
 	// L'app dessine elle-même le curseur du jeu, là où vise le joueur (le cœur ne le met plus dans l'image).

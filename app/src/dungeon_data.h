@@ -81,6 +81,7 @@ struct DungeonTextures {
 	// lignes top..foot de l'image (fractions de 128) sur toute la largeur et toute la hauteur.
 	float planeDepth[256];
 	float planeU0[256], planeU1[256], planeTop[256], planeFoot[256];
+	bool planeFront[256];      // (mines) les montants de part et d'autre du plan restent sur la face, de face : le bouton d'une porte est dessus
 	// Les côtés du renfoncement : pour chaque colonne de l'image, la ligne sous son dernier pixel
 	// (0 = colonne vide) ; ce pied est posé au sol, pour que montants et piliers y touchent.
 	uint8_t planeColFoot[256][kDunTexSize];
@@ -125,6 +126,9 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &gfx, const Dungeon
 // 1,2 fois plus haut (pixels du jeu).
 const float kSpritePixel = kBlockSize / 170.0f;
 void spriteToRgba(const uint8_t *pixels, const uint8_t *alpha, const uint8_t *palette768, uint8_t *rgba176x128);
+// Les effets d'un sort, sur tout l'écran du jeu (320 x 200) : en RGBA.
+const int kEffectW = 320, kEffectH = 200;
+void effectToRgba(const uint8_t *pixels, const uint8_t *alpha, const uint8_t *palette768, uint8_t *rgba320x200);
 
 // Centre d'un bloc, dans le repère du niveau.
 inline void blockCenter(int block, float &x, float &z) {
