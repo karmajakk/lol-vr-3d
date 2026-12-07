@@ -81,7 +81,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..567db9e 100644
+index c4f86a3..1ea1dc3 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -422,7 +422,7 @@ index c4f86a3..567db9e 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2329,627 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2329,689 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -437,7 +437,7 @@ index c4f86a3..567db9e 100644
  
 +// lol-vr-3d: spell effects for the 3D dungeon. The scene window as it was when the spell began; while
 +// the spell runs, whatever differs from it is the effect (fireball, lightning, mist...).
-+static uint8 g_lolvrSpellRef[176 * 120], g_lolvrSpellPx[176 * 120], g_lolvrSpellAl[176 * 120];
++static uint8 g_lolvrSpellRef[320 * 200], g_lolvrSpellPx[320 * 200], g_lolvrSpellAl[320 * 200]; // the whole screen: a staff's fireballs fly from the portraits
 +
 +// lol-vr-3d: the language picked in the headset during the game, as the options menu does it
 +// lol-vr-3d: the pictures of places. When the party walks into the picture of a place on a wall
@@ -490,6 +490,16 @@ index c4f86a3..567db9e 100644
 +	return ok;
 +}
 +
++// A scene shown over a plain wall (Paulson's hideout in the mines: a picture the level script draws
++// when the party faces it): the picture goes on that one face of the wall. Its wall type is a common
++// one, so the face gets a type of its own, unused in the level, made a copy of the real one.
++static const struct { int level, block, face; const char *name; } kLolvrFacePlaces[] = {
++	{16, 485, 2, "XPAULSON.CPS"}
++};
++static const int kLolvrFacePlaceCount = ARRAYSIZE(kLolvrFacePlaces);
++static int g_lolvrFaceType[kLolvrFacePlaceCount], g_lolvrFaceSrc[kLolvrFacePlaceCount];
++static int g_lolvrFaceLevel = -1;
++
 +void LoLEngine::lolvrLoadPlaces() {
 +	g_lolvrLevel.placeCount = 0;
 +	g_lolvrLevel.placeSerial++;
@@ -504,6 +514,10 @@ index c4f86a3..567db9e 100644
 +	for (const auto &k : kKnown)
 +		if (k.level == _currentLevel)
 +			lolvrExportPlace(k.type, k.name);
++	lolvrSetupFacePlaces();
++	for (int i = 0; i < kLolvrFacePlaceCount; i++)
++		if (g_lolvrFaceType[i] && kLolvrFacePlaces[i].level == _currentLevel)
++			lolvrExportPlace(g_lolvrFaceType[i], kLolvrFacePlaces[i].name);
 +	Common::InSaveFile *in = _saveFileMan->openForLoading(kLolvrPlacesFile);
 +	if (!in)
 +		return;
@@ -836,14 +850,59 @@ index c4f86a3..567db9e 100644
 +		g_lolvrLevel.lamp = (3 - ((MIN<int>(_lampOilStatus, 100) - 1) / 25)) << 1;
 +}
 +
++void LoLEngine::lolvrSetupFacePlaces() {
++	bool ok = g_lolvrFaceLevel == _currentLevel;
++	for (int i = 0; i < kLolvrFacePlaceCount && ok; i++) {
++		const int t = g_lolvrFaceType[i], src = g_lolvrFaceSrc[i];
++		ok = !t || (_wllVmpMap[t] == _wllVmpMap[src] && _wllWallFlags[t] == _wllWallFlags[src] && _wllShapeMap[t] == _wllShapeMap[src]);
++	}
++	if (ok) // (the copies made for this level are still there)
++		return;
++	g_lolvrFaceLevel = _currentLevel;
++	for (int i = 0; i < kLolvrFacePlaceCount; i++) {
++		g_lolvrFaceType[i] = g_lolvrFaceSrc[i] = 0;
++		if (kLolvrFacePlaces[i].level != _currentLevel)
++			continue;
++		const int src = _levelBlockProperties[kLolvrFacePlaces[i].block & 1023].walls[kLolvrFacePlaces[i].face & 3];
++		if (!src)
++			continue;
++		for (int t = 255; t > 0; t--) {
++			if (_wllVmpMap[t] || _wllShapeMap[t] || _specialWallTypes[t] || _wllWallFlags[t] || _wllAutomapData[t])
++				continue;
++			bool used = false;
++			for (int b = 0; b < 1024 && !used; b++)
++				for (int k = 0; k < 4; k++)
++					used = used || _levelBlockProperties[b].walls[k] == t;
++			for (int j = 0; j < i; j++)
++				used = used || g_lolvrFaceType[j] == t;
++			if (used)
++				continue;
++			_wllVmpMap[t] = _wllVmpMap[src];
++			_wllShapeMap[t] = _wllShapeMap[src];
++			_specialWallTypes[t] = _specialWallTypes[src];
++			_wllWallFlags[t] = _wllWallFlags[src];
++			_wllAutomapData[t] = _wllAutomapData[src];
++			g_lolvrFaceType[i] = t;
++			g_lolvrFaceSrc[i] = src;
++			break;
++		}
++	}
++}
++
 +void LoLEngine::lolvrExportWalls() {
++	lolvrSetupFacePlaces();
 +	bool changed = false;
 +	for (int i = 0; i < 1024; i++)
-+		for (int k = 0; k < 4; k++)
-+			if (g_lolvrLevel.walls[i * 4 + k] != _levelBlockProperties[i].walls[k]) {
-+				g_lolvrLevel.walls[i * 4 + k] = _levelBlockProperties[i].walls[k];
++		for (int k = 0; k < 4; k++) {
++			uint8 v = _levelBlockProperties[i].walls[k];
++			for (int j = 0; j < kLolvrFacePlaceCount; j++)
++				if (g_lolvrFaceType[j] && kLolvrFacePlaces[j].block == i && kLolvrFacePlaces[j].face == k && v == g_lolvrFaceSrc[j])
++					v = (uint8)g_lolvrFaceType[j];
++			if (g_lolvrLevel.walls[i * 4 + k] != v) {
++				g_lolvrLevel.walls[i * 4 + k] = v;
 +				changed = true;
 +			}
++		}
 +	if (changed)
 +		g_lolvrLevel.wallsSerial++;
 +}
@@ -1018,7 +1077,7 @@ index c4f86a3..567db9e 100644
 +}
 +
 +void LoLEngine::lolvrSpellBegin() {
-+	_screen->copyRegionToBuffer(0, 112, 0, 176, 120, g_lolvrSpellRef);
++	_screen->copyRegionToBuffer(0, 0, 0, 320, 200, g_lolvrSpellRef);
 +	memset(g_lolvrSpellAl, 0, sizeof(g_lolvrSpellAl));
 +	g_lolvrLevel.spellPixels = g_lolvrSpellPx;
 +	g_lolvrLevel.spellAlpha = g_lolvrSpellAl;
@@ -1031,12 +1090,15 @@ index c4f86a3..567db9e 100644
 +	const uint8 *page = _screen->getCPagePtr(0);
 +	if (!page)
 +		return;
-+	for (int y = 0; y < 120; y++)
-+		for (int x = 0; x < 176; x++) {
-+			uint8 c = page[y * 320 + 112 + x];
-+			bool fx = c != g_lolvrSpellRef[y * 176 + x];
-+			g_lolvrSpellPx[y * 176 + x] = fx ? c : 0;
-+			g_lolvrSpellAl[y * 176 + x] = fx ? 255 : 0;
++	for (int y = 0; y < 200; y++)
++		for (int x = 0; x < 320; x++) {
++			const int i = y * 320 + x;
++			const uint8 c = page[i];
++			// (not the message line under the view: a text there is not an effect)
++			const bool text = x >= 80 && y >= 120 && y < 142;
++			const bool fx = !text && c != g_lolvrSpellRef[i];
++			g_lolvrSpellPx[i] = fx ? c : 0;
++			g_lolvrSpellAl[i] = fx ? 255 : 0;
 +		}
 +	g_lolvrLevel.spellSerial++;
 +}
@@ -1050,7 +1112,7 @@ index c4f86a3..567db9e 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4013,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4075,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -1061,7 +1123,7 @@ index c4f86a3..567db9e 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +4332,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +4394,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -1070,7 +1132,7 @@ index c4f86a3..567db9e 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -4130,7 +4943,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5005,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -1078,7 +1140,7 @@ index c4f86a3..567db9e 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,6 +4986,9 @@ void LoLEngine::displayAutomap() {
+@@ -4174,6 +5048,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -1089,7 +1151,7 @@ index c4f86a3..567db9e 100644
  	uint32 delayTimer = _system->getMillis() + 8 * _tickLength;
  
 diff --git a/engines/kyra/engine/lol.h b/engines/kyra/engine/lol.h
-index a9028a2..48a0e2c 100644
+index a9028a2..485976c 100644
 --- a/engines/kyra/engine/lol.h
 +++ b/engines/kyra/engine/lol.h
 @@ -50,6 +50,145 @@ struct LolvrGameState {
@@ -1238,7 +1300,7 @@ index a9028a2..48a0e2c 100644
  }
  
  namespace Audio {
-@@ -335,6 +474,51 @@ private:
+@@ -335,6 +474,52 @@ private:
  
  	// main loop
  	void runLoop();
@@ -1274,6 +1336,7 @@ index a9028a2..48a0e2c 100644
 +	bool _lolvrTurnOnly = false; // lol-vr-3d: the last move was a turn on the spot
 +	bool _lolvrPlaceArmed = false;    // the first picture a scene loads may be the place on the wall
 +	void lolvrPlaceBitmap(const char *name); // lol-vr-3d: a script loaded a picture
++	void lolvrSetupFacePlaces();             // lol-vr-3d: a picture on one face of a plain wall
 +	void lolvrLoadPlaces();                  // lol-vr-3d: the place pictures known for this level
 +	bool lolvrExportPlace(int type, const char *name);
 +	void lolvrPartyMoved();           // lol-vr-3d: called wherever the party's block or direction changes
@@ -1290,6 +1353,14 @@ index a9028a2..48a0e2c 100644
  	void update() override;
  
  	// mouse
+@@ -1332,6 +1517,7 @@ private:
+ 	// save
+ 	Common::Error loadGameState(int slot) override;
+ 	Common::Error saveGameStateIntern(int slot, const char *saveName, const Graphics::Surface *thumbnail) override;
++	void lolvrNamedSaveCopy(int slot, const char *saveName);
+ 
+ 	const void *generateMonsterTempData(uint8 &monsterDifficulty) const override;
+ 	void restoreBlockTempData(int levelIndex) override;
 diff --git a/engines/kyra/engine/scene_lol.cpp b/engines/kyra/engine/scene_lol.cpp
 index 210b482..4f517dc 100644
 --- a/engines/kyra/engine/scene_lol.cpp
@@ -1889,6 +1960,22 @@ index 92605cd..627378d 100644
  	void copyPalette(const int dst, const int src);
  
  	// gui specific (processing on _curPage)
+diff --git a/engines/kyra/graphics/screen_lol.cpp b/engines/kyra/graphics/screen_lol.cpp
+index a2dd10a..5c4bb42 100644
+--- a/engines/kyra/graphics/screen_lol.cpp
++++ b/engines/kyra/graphics/screen_lol.cpp
+@@ -246,6 +246,11 @@ void Screen_LoL::fadeClearSceneWindow(int delay) {
+ 	if (_fadeFlag == 1)
+ 		return;
+ 
++	// lol-vr-3d: the view goes dark now (a level exit fades it before the new level loads, while
++	// the dungeon loop that measures the light is not running): the 3D dungeon goes dark with it,
++	// instead of showing the block one glides into before the change
++	::g_lolvrLevel.light = 0;
++
+ 	if (_use16ColorMode) {
+ 		fadeToBlack(delay);
+ 		fillRect(112, 0, 288, 120, 0x44);
 diff --git a/engines/kyra/gui/gui_lol.cpp b/engines/kyra/gui/gui_lol.cpp
 index b2732d2..959da99 100644
 --- a/engines/kyra/gui/gui_lol.cpp
@@ -2035,6 +2122,69 @@ index c2821be..3085bf4 100644
  };
  
  class TextDisplayer;
+diff --git a/engines/kyra/gui/saveload_lol.cpp b/engines/kyra/gui/saveload_lol.cpp
+index 1b6ce33..9172c9f 100644
+--- a/engines/kyra/gui/saveload_lol.cpp
++++ b/engines/kyra/gui/saveload_lol.cpp
+@@ -508,9 +508,42 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
+ 	}
+ 
+ 	delete out;
++	lolvrNamedSaveCopy(slot, saveName);
+ 	return Common::kNoError;
+ }
+ 
++// VR mod: also keep a copy of the save named after the game's own name for it
++// ("050 - Paulson.lol"), so the files are easy to find in the headset. The
++// numbered file stays the one the game loads; the copy of a slot is replaced
++// each time that slot is saved again.
++void LoLEngine::lolvrNamedSaveCopy(int slot, const char *saveName) {
++	if (slot < 0 || slot > 999)
++		return;
++	Common::String name;
++	for (const char *c = saveName ? saveName : ""; *c; c++) {
++		const char ch = *c;
++		name += (strchr("/\\:*?\"<>|#", ch) || (uint8)ch < 32) ? '_' : ch;
++	}
++	name.trim();
++	const Common::String prefix = Common::String::format("%03d - ", slot);
++	const Common::StringArray old = _saveFileMan->listSavefiles(prefix + "*");
++	for (uint i = 0; i < old.size(); i++)
++		_saveFileMan->removeSavefile(old[i]);
++	Common::InSaveFile *in = _saveFileMan->openForLoading(getSavegameFilename(slot));
++	if (!in)
++		return;
++	Common::OutSaveFile *copy = _saveFileMan->openForSaving(prefix + (name.empty() ? "sans nom" : name) + ".lol");
++	if (copy) {
++		byte buf[4096];
++		uint32 n;
++		while ((n = in->read(buf, sizeof(buf))) > 0)
++			copy->write(buf, n);
++		copy->finalize();
++		delete copy;
++	}
++	delete in;
++}
++
+ Graphics::Surface *LoLEngine::generateSaveThumbnail() const {
+ 	if (_flags.platform != Common::kPlatformPC98)
+ 		return 0;
+diff --git a/engines/kyra/metaengine.cpp b/engines/kyra/metaengine.cpp
+index 2c25eed..1678bc5 100644
+--- a/engines/kyra/metaengine.cpp
++++ b/engines/kyra/metaengine.cpp
+@@ -367,6 +367,11 @@ bool KyraMetaEngine::removeSaveState(const char *target, int slot) const {
+ 		return false;
+ 
+ 	Common::String filename = Kyra::KyraEngine_v1::getSavegameFilename(target, slot);
++	if (gameId.equalsIgnoreCase("lol") && slot >= 0 && slot <= 999) { // VR mod: the named copy of the slot goes too
++		const Common::StringArray named = g_system->getSavefileManager()->listSavefiles(Common::String::format("%03d - *", slot));
++		for (uint i = 0; i < named.size(); i++)
++			g_system->getSavefileManager()->removeSavefile(named[i]);
++	}
+ 	return g_system->getSavefileManager()->removeSavefile(filename);
+ }
+ 
 diff --git a/engines/kyra/resource/staticres_lol.cpp b/engines/kyra/resource/staticres_lol.cpp
 index 00019e9..26a51d5 100644
 --- a/engines/kyra/resource/staticres_lol.cpp

@@ -3648,11 +3648,11 @@ void updateDungeon(App &app, float dt) {
 	}
 	// Un sort : ses effets (boule de feu, éclair, brume...) tels que le jeu les dessine sur sa vue,
 	// posés devant le groupe dans le donjon.
-	if (l.spellBusy && l.spellPixels.size() == 176u * 120u) {
+	if (l.spellBusy && l.spellPixels.size() == (size_t)lolvr::kEffectW * lolvr::kEffectH) {
 		if (l.spellSerial != app.builtSpell || !app.effectShown) {
 			app.builtSpell = l.spellSerial;
-			static std::vector<uint8_t> fx((size_t)lolvr::kSpriteTexW * lolvr::kSpriteTexH * 4);
-			lolvr::spriteToRgba(l.spellPixels.data(), l.spellAlpha.data(), l.screenPalette, fx.data());
+			static std::vector<uint8_t> fx((size_t)lolvr::kEffectW * lolvr::kEffectH * 4);
+			lolvr::effectToRgba(l.spellPixels.data(), l.spellAlpha.data(), l.screenPalette, fx.data());
 			float bx, bz;
 			lolvr::blockCenter(app.visBlock >= 0 ? app.visBlock : l.block, bx, bz);
 			app.dungeon.setEffect(fx.data(), bx, bz, l.direction);
@@ -3878,7 +3878,8 @@ void updateDungeon(App &app, float dt) {
 		light *= 1.0f - app.portalDim;
 	}
 	// Pénombre du jeu (lieux sombres, lampe, fondus) : la clarté de la palette à l'écran.
-	app.lightLevel += ((float)l.light / 256.0f - app.lightLevel) * clampf(dt * 6.0f, 0.0f, 1.0f);
+	// (the view cleared by the game — a level exit about to load the next one — : dark at once)
+	app.lightLevel += ((float)l.light / 256.0f - app.lightLevel) * clampf(dt * (l.light ? 6.0f : 25.0f), 0.0f, 1.0f);
 	light *= app.lightLevel;
 	if (app.levelFadeIn < 1.0f) {
 		app.levelFadeIn = fminf(1.0f, app.levelFadeIn + dt / 0.30f);

@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.70.0] — Level exits in the dark, Paulson's hideout, named saves
+
+- Walking out of a level by a plain block (the White Tower to Yvel Wood, Upper Opinwood to Yvel
+  Wood): the dungeon goes dark as soon as the game fades its view, instead of gliding into one
+  more block of the old level before the change.
+- Paulson's hideout in the mines: its picture is on the wall at the end of the passage.
+- Each save also has a copy named after the name given in the game ("050 - Paulson.lol"), next
+  to the numbered file, so it is easy to find in the headset. Saving again over a slot replaces
+  its copy; deleting the save deletes it too.
+- Staff spells (fireball, ebony staff) are captured from the whole screen again (as in 0.68).
+
 ## [0.69.1] — Spell effects as before
 
 - Spell effects are back to what they were before 0.68 (the game's view only, in front of the

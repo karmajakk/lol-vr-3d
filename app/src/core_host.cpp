@@ -502,8 +502,8 @@ void copyLevel() {
 	// Les effets d'un sort en cours, dessinés par-dessus la vue du jeu
 	l.spellBusy = s->spellBusy != 0 && s->spellPixels && s->spellAlpha;
 	if (l.spellBusy && s->spellSerial != l.spellSerial) {
-		l.spellPixels.assign(s->spellPixels, s->spellPixels + 176 * 120);
-		l.spellAlpha.assign(s->spellAlpha, s->spellAlpha + 176 * 120);
+		l.spellPixels.assign(s->spellPixels, s->spellPixels + 320 * 200);
+		l.spellAlpha.assign(s->spellAlpha, s->spellAlpha + 320 * 200);
 	}
 	l.spellSerial = s->spellSerial;
 	// Monstres et objets proches, tels que le moteur vient de les dessiner
