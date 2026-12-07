@@ -81,7 +81,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..34c1bc8 100644
+index c4f86a3..567db9e 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -422,7 +422,7 @@ index c4f86a3..34c1bc8 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2329,630 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2329,627 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -437,7 +437,7 @@ index c4f86a3..34c1bc8 100644
  
 +// lol-vr-3d: spell effects for the 3D dungeon. The scene window as it was when the spell began; while
 +// the spell runs, whatever differs from it is the effect (fireball, lightning, mist...).
-+static uint8 g_lolvrSpellRef[320 * 200], g_lolvrSpellPx[320 * 200], g_lolvrSpellAl[320 * 200]; // the whole screen: a staff's fireballs fly from the portraits
++static uint8 g_lolvrSpellRef[176 * 120], g_lolvrSpellPx[176 * 120], g_lolvrSpellAl[176 * 120];
 +
 +// lol-vr-3d: the language picked in the headset during the game, as the options menu does it
 +// lol-vr-3d: the pictures of places. When the party walks into the picture of a place on a wall
@@ -1018,7 +1018,7 @@ index c4f86a3..34c1bc8 100644
 +}
 +
 +void LoLEngine::lolvrSpellBegin() {
-+	_screen->copyRegionToBuffer(0, 0, 0, 320, 200, g_lolvrSpellRef);
++	_screen->copyRegionToBuffer(0, 112, 0, 176, 120, g_lolvrSpellRef);
 +	memset(g_lolvrSpellAl, 0, sizeof(g_lolvrSpellAl));
 +	g_lolvrLevel.spellPixels = g_lolvrSpellPx;
 +	g_lolvrLevel.spellAlpha = g_lolvrSpellAl;
@@ -1031,15 +1031,12 @@ index c4f86a3..34c1bc8 100644
 +	const uint8 *page = _screen->getCPagePtr(0);
 +	if (!page)
 +		return;
-+	for (int y = 0; y < 200; y++)
-+		for (int x = 0; x < 320; x++) {
-+			const int i = y * 320 + x;
-+			const uint8 c = page[i];
-+			// (not the message line under the view: a text there is not an effect)
-+			const bool text = x >= 80 && y >= 120 && y < 142;
-+			const bool fx = !text && c != g_lolvrSpellRef[i];
-+			g_lolvrSpellPx[i] = fx ? c : 0;
-+			g_lolvrSpellAl[i] = fx ? 255 : 0;
++	for (int y = 0; y < 120; y++)
++		for (int x = 0; x < 176; x++) {
++			uint8 c = page[y * 320 + 112 + x];
++			bool fx = c != g_lolvrSpellRef[y * 176 + x];
++			g_lolvrSpellPx[y * 176 + x] = fx ? c : 0;
++			g_lolvrSpellAl[y * 176 + x] = fx ? 255 : 0;
 +		}
 +	g_lolvrLevel.spellSerial++;
 +}
@@ -1053,7 +1050,7 @@ index c4f86a3..34c1bc8 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4016,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4013,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -1064,7 +1061,7 @@ index c4f86a3..34c1bc8 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +4335,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +4332,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -1073,7 +1070,7 @@ index c4f86a3..34c1bc8 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -4130,7 +4946,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +4943,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -1081,7 +1078,7 @@ index c4f86a3..34c1bc8 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,6 +4989,9 @@ void LoLEngine::displayAutomap() {
+@@ -4174,6 +4986,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();

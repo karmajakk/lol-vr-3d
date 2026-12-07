@@ -126,9 +126,6 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &gfx, const Dungeon
 // 1,2 fois plus haut (pixels du jeu).
 const float kSpritePixel = kBlockSize / 170.0f;
 void spriteToRgba(const uint8_t *pixels, const uint8_t *alpha, const uint8_t *palette768, uint8_t *rgba176x128);
-// Les effets d'un sort, sur tout l'écran du jeu (320 x 200) : en RGBA.
-const int kEffectW = 320, kEffectH = 200;
-void effectToRgba(const uint8_t *pixels, const uint8_t *alpha, const uint8_t *palette768, uint8_t *rgba320x200);
 
 // Centre d'un bloc, dans le repère du niveau.
 inline void blockCenter(int block, float &x, float &z) {

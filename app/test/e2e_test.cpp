@@ -719,9 +719,9 @@ int main(int argc, char **argv) {
 			glViewport(0, 0, W, H);
 			glClearColor(0.02f, 0.0f, 0.04f, 1.0f);
 			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-			if (lvl.spellBusy && lvl.spellPixels.size() == (size_t)kEffectW * kEffectH) {
-				static std::vector<uint8_t> fx((size_t)kEffectW * kEffectH * 4);
-				effectToRgba(lvl.spellPixels.data(), lvl.spellAlpha.data(), lvl.screenPalette, fx.data());
+			if (lvl.spellBusy && lvl.spellPixels.size() == 176u * 120u) {
+				static std::vector<uint8_t> fx((size_t)kSpriteTexW * kSpriteTexH * 4);
+				spriteToRgba(lvl.spellPixels.data(), lvl.spellAlpha.data(), lvl.screenPalette, fx.data());
 				int on = 0;
 				for (uint8_t a : lvl.spellAlpha) on += a ? 1 : 0;
 				printf("  sort en cours : %d pixels d'effet\n", on);

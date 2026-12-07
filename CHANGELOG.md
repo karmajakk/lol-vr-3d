@@ -3,6 +3,11 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.69.1] — Spell effects as before
+
+- Spell effects are back to what they were before 0.68 (the game's view only, in front of the
+  party): the whole-screen version was worse. Another way will be found.
+
 ## [0.69.0] — Mine portals, barrier warp, rails, new gauntlets
 
 - The teleporters of the mines show: the glassy blue portal floats in the middle of its block, as

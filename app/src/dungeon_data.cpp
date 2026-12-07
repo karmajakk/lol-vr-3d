@@ -472,21 +472,6 @@ void spriteToRgba(const uint8_t *px, const uint8_t *al, const uint8_t *pal, uint
 		}
 }
 
-void effectToRgba(const uint8_t *px, const uint8_t *al, const uint8_t *pal, uint8_t *out) {
-	const int n = kEffectW * kEffectH;
-	memset(out, 0, (size_t)n * 4);
-	for (int i = 0; i < n; i++) {
-		if (!al[i])
-			continue;
-		uint8_t *o = out + (size_t)i * 4;
-		const int c = px[i];
-		o[0] = vga(pal[c * 3]);
-		o[1] = vga(pal[c * 3 + 1]);
-		o[2] = vga(pal[c * 3 + 2]);
-		o[3] = 255;
-	}
-}
-
 bool isSolidBlock(const uint8_t *walls, int block, const DungeonGfx &gfx) {
 	const uint8_t *w = walls + (block & 1023) * 4;
 	for (int k = 0; k < 4; k++)

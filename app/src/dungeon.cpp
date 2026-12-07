@@ -92,7 +92,7 @@ GLuint compileShader(GLenum type, const std::string &src) {
 struct Dungeon::Impl {
 	bool srgb = false;
 	GLuint program = 0, vao = 0, vbo = 0, tex = 0;
-	GLuint spriteVao = 0, spriteVbo = 0, spriteTex = 0, effectTex = 0;
+	GLuint spriteVao = 0, spriteVbo = 0, spriteTex = 0;
 	bool effectOn = false;
 	float effectX = 0, effectZ = 0;
 	int effectDir = 0;
@@ -167,14 +167,6 @@ bool Dungeon::init(bool srgbTarget) {
 	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
-	glGenTextures(1, &d->effectTex);
-	glBindTexture(GL_TEXTURE_2D_ARRAY, d->effectTex);
-	glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, d->srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, kEffectW, kEffectH, 1);
-	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
 	return true;
 }
 
@@ -187,14 +179,14 @@ void Dungeon::setSpriteImage(int layer, const uint8_t *rgba) {
 }
 
 void Dungeon::setEffect(const uint8_t *rgba, float partyX, float partyZ, int dir) {
-	d->effectOn = rgba != nullptr && d->effectTex;
+	d->effectOn = rgba != nullptr && d->spriteTex;
 	if (!d->effectOn)
 		return;
 	d->effectX = partyX;
 	d->effectZ = partyZ;
 	d->effectDir = dir & 3;
-	glBindTexture(GL_TEXTURE_2D_ARRAY, d->effectTex);
-	glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, kEffectW, kEffectH, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+	glBindTexture(GL_TEXTURE_2D_ARRAY, d->spriteTex);
+	glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, kMaxSprites, kSpriteTexW, kSpriteTexH, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
 }
 
@@ -308,16 +300,14 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 	}
 	// Les effets d'un sort : la vue du jeu (176 x 120) remise à sa place, là où le jeu la montre — le
 	// mur d'une case devant (128 x 96 pixels) à une demi-case du groupe. Toujours visibles.
-	if (d->effectOn && d->effectTex) {
+	if (d->effectOn && d->spriteTex) {
 		static const int dx[4] = {0, 1, 0, -1}, dz[4] = {-1, 0, 1, 0};
 		const float S = kBlockSize, H = kWallHeight;
 		float fx = (float)dx[d->effectDir], fz = (float)dz[d->effectDir], rx = -fz, rz = fx;
 		float cx = d->effectX + fx * S * 0.5f, cz = d->effectZ + fz * S * 0.5f;
-		// Tout l'écran du jeu : sa vue (x 112 à 288, y 0 à 120) à la place de la vue, le reste autour
-		// (le centre de la vue en x 200 ; 128 pixels du jeu pour une case de large).
-		float l0 = -200.0f / 128.0f * S, l1 = 120.0f / 128.0f * S;
-		float yTop = H * 104.0f / 96.0f, yBot = H * (104.0f - 200.0f) / 96.0f;
-		float vb = 1.0f, L = 0.0f;
+		float l0 = -88.0f / 128.0f * S, l1 = 88.0f / 128.0f * S;
+		float yTop = H * 104.0f / 96.0f, yBot = H * (104.0f - 120.0f) / 96.0f;
+		float vb = 120.0f / (float)kSpriteTexH, L = (float)kMaxSprites;
 		std::vector<DungeonVertex> v;
 		auto put = [&](float lat, float y, float u, float vv) {
 			DungeonVertex dv;
@@ -326,22 +316,16 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 			dv.shade = 3.0f; // pas de pénombre due à la distance
 			v.push_back(dv);
 		};
-		// (sous la vue, les portraits d'où partent les boules de feu : tassés, juste sous la vue, et non
-		// loin sous le sol)
-		const float yMid = H * (104.0f - 120.0f) / 96.0f, vm = 120.0f / 200.0f;
-		yBot = yMid - (yMid - yBot) * 0.4f;
-		put(l0, yMid, 0, vm); put(l1, yMid, 1, vm); put(l1, yTop, 1, 0);
-		put(l0, yMid, 0, vm); put(l1, yTop, 1, 0); put(l0, yTop, 0, 0);
-		put(l0, yBot, 0, vb); put(l1, yBot, 1, vb); put(l1, yMid, 1, vm);
-		put(l0, yBot, 0, vb); put(l1, yMid, 1, vm); put(l0, yMid, 0, vm);
+		put(l0, yBot, 0, vb); put(l1, yBot, 1, vb); put(l1, yTop, 1, 0);
+		put(l0, yBot, 0, vb); put(l1, yTop, 1, 0); put(l0, yTop, 0, 0);
 		glBindBuffer(GL_ARRAY_BUFFER, d->spriteVbo);
 		glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(v.size() * sizeof(DungeonVertex)), v.data(), GL_STREAM_DRAW);
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 		glDisable(GL_CULL_FACE);
 		glDisable(GL_DEPTH_TEST);
-		glBindTexture(GL_TEXTURE_2D_ARRAY, d->effectTex);
+		glBindTexture(GL_TEXTURE_2D_ARRAY, d->spriteTex);
 		glBindVertexArray(d->spriteVao);
-		glDrawArrays(GL_TRIANGLES, 0, 12);
+		glDrawArrays(GL_TRIANGLES, 0, 6);
 		glEnable(GL_DEPTH_TEST);
 		glEnable(GL_CULL_FACE);
 	}
