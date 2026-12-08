@@ -102,6 +102,28 @@ Pushes are built by GitHub Actions (`.github/workflows/build.yml`, `scripts/buil
 is published when the `VERSION` file holds a number without a release. To test on a Linux PC
 without the headset, see [scripts/dev](scripts/dev/README.md).
 
+## Earlier versions: the virtual screen (lol-vr)
+
+This project started as [lol-vr](https://github.com/karmajakk/lol-vr), Lands of Lore on a floating
+screen in VR, before the real 3D dungeon. Its whole history is part of this repository (its last
+commit is `a1d2cb2`, "v0.12.0"), and its releases stay downloadable there:
+
+- [Lands of Lore VR 0.12.1](https://github.com/karmajakk/lol-vr/releases/tag/v0.12.1) (2026-11-24)
+- [Lands of Lore VR 0.12.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.12.0) (2026-11-18)
+- [Lands of Lore VR 0.11.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.11.0) (2026-11-18)
+- [Lands of Lore VR 0.10.1](https://github.com/karmajakk/lol-vr/releases/tag/v0.10.1) (2026-11-18)
+- [Lands of Lore VR 0.10.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.10.0) (2026-11-17)
+- [Lands of Lore VR 0.9.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.9.0) (2026-11-17)
+- [Lands of Lore VR 0.8.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.8.0) (2026-11-17)
+- [Lands of Lore VR 0.7.1](https://github.com/karmajakk/lol-vr/releases/tag/v0.7.1) (2026-11-17)
+- [Lands of Lore VR 0.7.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.7.0) (2026-11-17)
+- [Lands of Lore VR 0.6.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.6.0) (2026-11-17)
+- [Lands of Lore VR 0.5.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.5.0) (2026-11-17)
+- [Lands of Lore VR 0.4.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.4.0) (2026-11-17)
+- [Lands of Lore VR 0.3.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.3.0) (2026-11-17)
+- [Lands of Lore VR 0.2.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.2.0) (2026-11-17)
+- [Lands of Lore VR 0.1.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.1.0) (2026-11-17)
+
 ## Thanks
 
 To the [ScummVM](https://www.scummvm.org/) team, whose engine runs the game. Thanks for their
