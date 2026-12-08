@@ -3,6 +3,27 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.73.0] — Scotia on the road, live walls, stairs going up, cleaner transitions
+
+- Scotia, met on the road of the North wood: she stands in the 3D forest, cut out of the game's
+  view, with her text box below; only her close-up is in cinema; her change into a raven plays in
+  the forest too.
+- Scotia's barrier (warping under the cube, then vanishing) and stone walls falling down play live on
+  the wall in front, in the dungeon, without cinema. Also live: the doors of the throne room, of
+  Gladstone's shops and of Yvel's houses.
+- Stairs going up in the mines: real steps climbing into the dark behind the wall, dressed with the
+  game's own drawing.
+- The mines' ground floor has the game's own ceiling too, like the levels below.
+- The manor's exit: the ceiling of the passage above the open doors, instead of a black band.
+- The castle's fountain stands on the floor (it floated a little).
+- The guard at the castle's gate and the thug of the North wood face the party while they wait to
+  talk to it.
+- Leaving a level by a block (White Tower to Yvel Wood, forest edges): the dungeon goes dark as the
+  step starts, found from the block's own script, instead of after the game's step animation.
+- No more black flicker at the start and end of scenes (from the level exit darkening of 0.70).
+- New game: the cinema screen goes out at once after the character choice, instead of showing the
+  castle before the first scene.
+
 ## [0.72.0] — Doors that open, freeze, sleep, mine ceilings, rails, stairs
 
 - Shop doors of Richard's castle, the castle's portcullis and the huts' doors open in 3D: while the

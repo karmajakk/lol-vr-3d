@@ -3454,7 +3454,7 @@ void updateDungeon(App &app, float dt) {
 	}
 	g.outdoor = isOutdoorTileset(app.tileset);
 	g.ceilingStyle = lolvr::ceilingStyleOf(app.tileset);
-	g.gameCeiling = !strncmp(app.tileset, "MINE", 4);
+	g.gameCeiling = !strncmp(app.tileset, "MINE", 4) || !strncmp(app.tileset, "URBISH", 6);
 	// Un nouveau décor (sortie du château, arrivée devant le garde) : les murs tels que le jeu les
 	// dessine arrivent un instant après ses graphismes. On attend ces dessins, la pièce dans le noir,
 	// plutôt que de montrer une fraction de seconde le décor tiré des seuls graphismes, puis l'autre.
@@ -3950,6 +3950,9 @@ void updateScreenShown(App &app, double now) {
 	// (le garde qui nous parle), montrée en mode cinéma, sans voir le château avant ni entre les deux.
 	// (une partie chargée ailleurs qu'au niveau 1, un pas du groupe, ou 8 s sans scène : on arrête)
 	if (app.gameStarted && !app.prevStartGame) {
+		// (l'écran du mode cinéma s'éteint d'un coup : en s'éteignant doucement, il montrait déjà le
+		// château, que le jeu dessine juste avant la première scène)
+		app.cinemaScreen = 0.0f;
 		app.startWait = true;
 		app.startWaitUntil = now + 8.0;
 		app.startBlock = -1;

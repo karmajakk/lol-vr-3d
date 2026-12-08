@@ -46,7 +46,7 @@ struct DungeonGfx {
 	bool outdoor = false;
 	// Le plafond dessiné pour la région (voir ceilingStyleOf) : 0 celui tiré de l'image de fond.
 	int ceilingStyle = 0;
-	// Les mines sous la surface (MINE*, pas le rez-de-chaussée) : le plafond du jeu lui-même, ses poutres
+	// Les mines (MINE*, URBISH au rez-de-chaussée) : le plafond du jeu lui-même, ses poutres
 	// de bois qui retiennent la roche.
 	bool gameCeiling = false;
 };
@@ -77,6 +77,10 @@ struct DungeonTextures {
 	// L'escalier qui descend des mines : le trou noir du dessin du jeu (u0, v0, u1, v1), découpé dans le
 	// mur et creusé en profondeur derrière lui (u1 <= u0 : aucun).
 	float stairsHole[256][4];
+	// L'escalier qui monte des mines : les colonnes de sa cage (u0, u1), découpées dans le mur, et le dessin
+	// entier du jeu (une couche) qui habille de vraies marches derrière (u1 <= u0 : aucun).
+	float stairsUp[256][2];
+	int stairsArtLayer[256];
 	float plateR[256];         // une dalle à presser (ronde) : son rayon (fraction de la case), 0 sinon
 	int plateLayer[256];       // son dessus, vu d'en haut (couche), -1 sinon
 	bool platePressed[256];    // la dalle enfoncée (le même dessin, un pixel plus bas)
