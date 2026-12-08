@@ -192,7 +192,7 @@ int main(int argc, char **argv) {
 				host.gameState(gs);
 				host.levelSnapshot(w);
 				char line[256];
-				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect);
+				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint);
 				if (last != line) {
 					last = line;
 					printf("  %5d ms : %s\n", i * 10, line);
@@ -483,6 +483,7 @@ int main(int argc, char **argv) {
 					g.outdoor = !strcmp(gs.tileset, "FOREST1") || !strcmp(gs.tileset, "SWAMP") || !strcmp(gs.tileset, "YVEL1");
 				if (host.gameState(gs))
 					g.ceilingStyle = ceilingStyleOf(gs.tileset);
+					g.gameCeiling = !strncmp(gs.tileset, "MINE", 4);
 			}
 			printf("  murs dessinés par le moteur : %d (n°%u)\n", lvl.wallSlots, lvl.wallCaptureSerial);
 			if (lvl.gfxSerial != builtGfx || lvl.wallCaptureSerial != builtCapture || lvl.placeSerial != builtPlaces) {
@@ -502,7 +503,7 @@ int main(int argc, char **argv) {
 						used = lvl.walls[i] == t;
 					if (!strcmp(dt, "tous") ? !used : strcmp(dt, "portes") ? t != (atoi(dt) & 255) : tex.doorLayer[t] < 0)
 						continue;
-					printf("    type %d : drapeaux %02x vmp %d genre %d couche %d porte %d profondeur face %.2f porte %.2f plan %.2f levée %.2f%s\n", t, lvl.wallFlags[t], lvl.vmpMap[t], tex.kind[t], tex.typeLayer[t], tex.doorLayer[t], tex.faceDepth[t], tex.doorDepth[t], tex.planeDepth[t], tex.doorLift[t], tex.footFit[t] ? " ouverture au sol" : tex.picBox[t][2] > 0 ? " image agrandie" : tex.holeHalf[t] > 0.0f ? " fosse" : tex.plateR[t] > 0.0f ? " dalle" : "");
+					printf("    type %d : drapeaux %02x vmp %d genre %d couche %d porte %d profondeur face %.2f porte %.2f plan %.2f levée %.2f%s\n", t, lvl.wallFlags[t], lvl.vmpMap[t], tex.kind[t], tex.typeLayer[t], tex.doorLayer[t], tex.faceDepth[t], tex.doorDepth[t], tex.planeDepth[t], tex.doorLift[t], tex.footFit[t] ? " ouverture au sol" : tex.picBox[t][2] > 0 ? " image agrandie" : tex.holeHalf[t] > 0.0f ? " fosse" : tex.plateR[t] > 0.0f ? " dalle" : tex.stairsHole[t][2] > 0.0f ? " escalier" : "");
 					if (tex.scenery[t])
 						printf("      décor au fond de la case\n");
 					{
@@ -731,7 +732,14 @@ int main(int argc, char **argv) {
 			} else {
 				dun.setEffect(nullptr, 0, 0, 0);
 			}
-			dun.render(multiply(proj, view), model, eye, 1.0f);
+			{
+				float tint[10] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0};
+				if (lvl.spellTint) {
+					memcpy(tint, lvl.spellMatrix, sizeof(float) * 9);
+					tint[9] = 1.0f;
+				}
+				dun.render(multiply(proj, view), model, eye, 1.0f, 11.0f, tint);
+			}
 			if (getenv("LOLVR_NOIR")) {
 				// Pas d'image : la part de vide (rien de dessiné, la couleur de fond) au milieu de la vue
 				std::vector<uint8_t> px((size_t)W * H * 4);

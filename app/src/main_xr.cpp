@@ -495,6 +495,7 @@ struct App {
 	float wallDim = 0;              // la tête du joueur entre dans un mur : on assombrit
 	float dungeonLight = 1.0f;
 	float dungeonReach = 11.0f; // jusqu'où porte la lumière (lanterne), adouci
+	float dungeonTint[10] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0}; // les couleurs d'un sort (Freeze), en matrice, et leur part adoucie
 	bool dungeonVisible = false;
 	lolvr::LevelSnapshot level;
 	GLuint cursorTex = 0;       // le curseur du jeu (l'objet tenu), pour le donjon en 3D
@@ -559,10 +560,11 @@ struct App {
 	bool split = false;          // en vigueur en ce moment
 	bool splitWanted = false;
 	double splitWantedSince = 0;
-	bool gameStarted = false, automapOpen = false, noteShown = false;
+	bool gameStarted = false, automapOpen = false, noteShown = false, sleeping = false, doorAnim = false;
 	bool cutscene = false;       // une scène a pris la main (mode de contrôle du jeu non nul)
 	bool gameMenuOpen = false;   // un menu du jeu est affiché
 	bool menuAlone = false;
+	double cinemaSceneAt = -100.0; // la dernière scène vraiment en cours, en mode cinéma
 	bool atlasLive = false;      // l'atlas du jeu, ouvert par une flèche de la fenêtre d'atlas, y est montré
 	int atlasBrowse = 0;         // flèche de la fenêtre d'atlas : l'atlas du jeu s'ouvre, puis tourne d'une page
 	double atlasBrowseSince = 0.0;      // mode immersif : ce menu seul à l'écran, sans cadre
@@ -1687,6 +1689,8 @@ void updateGameEvents(App &app, double now) {
 		app.automapSince = now;
 	app.automapOpen = gs.automapOpen;
 	app.noteShown = gs.noteShown;
+	app.sleeping = gs.sleeping;
+	app.doorAnim = gs.doorAnim;
 	app.atlasLive = app.dungeonMode && gs.automapOpen && (app.atlasLive || app.atlasBrowse != 0);
 	app.gameMenuOpen = gs.menuOpen;
 	// La langue de l'application suit celle du jeu (son menu des options).
@@ -3450,6 +3454,7 @@ void updateDungeon(App &app, float dt) {
 	}
 	g.outdoor = isOutdoorTileset(app.tileset);
 	g.ceilingStyle = lolvr::ceilingStyleOf(app.tileset);
+	g.gameCeiling = !strncmp(app.tileset, "MINE", 4);
 	// Un nouveau décor (sortie du château, arrivée devant le garde) : les murs tels que le jeu les
 	// dessine arrivent un instant après ses graphismes. On attend ces dessins, la pièce dans le noir,
 	// plutôt que de montrer une fraction de seconde le décor tiré des seuls graphismes, puis l'autre.
@@ -3754,6 +3759,8 @@ void updateDungeon(App &app, float dt) {
 	}
 	if (app.holdOver) {
 		// (la vue ne bouge pas)
+	} else if (app.doorAnim && app.visBlock >= 0 && !gfxChanged && app.shownLevel == l.level) {
+		// (une porte qui s'ouvre, la herse du château : la vue reste devant elle le temps qu'elle s'ouvre)
 	} else if (gfxChanged || app.shownLevel != l.level || app.visBlock < 0 || !hold || leftScene) {
 		app.visBlock = l.block;
 		// Arrivée sur une entrée (le bloc de l'image, à la sortie du château, du manoir, de la hutte de
@@ -3883,11 +3890,14 @@ void updateDungeon(App &app, float dt) {
 	// (un menu montré seul — la défaite, où le jeu éteint tout — : le donjon reste visible derrière la
 	// boîte, assombri, et non tout noir)
 	float lightTarget = (float)l.light / 256.0f;
+	// (le groupe dort : le jeu noircit sa vue, le donjon s'éteint en fondu jusqu'au réveil)
+	if (app.sleeping)
+		lightTarget = 0.0f;
 	if (app.menuAlone)
 		lightTarget = fmaxf(lightTarget, app.lightBeforeMenu * 0.4f);
 	else // (et qui ne suit que lentement une baisse : le jeu éteint tout juste avant d'ouvrir la boîte)
 		app.lightBeforeMenu = fmaxf(app.lightLevel, app.lightBeforeMenu - dt * 0.2f);
-	app.lightLevel += (lightTarget - app.lightLevel) * clampf(dt * (lightTarget > 0.0f ? 6.0f : 25.0f), 0.0f, 1.0f);
+	app.lightLevel += (lightTarget - app.lightLevel) * clampf(dt * (lightTarget > 0.0f || app.sleeping ? 6.0f : 25.0f), 0.0f, 1.0f);
 	light *= app.lightLevel;
 	if (app.levelFadeIn < 1.0f) {
 		app.levelFadeIn = fminf(1.0f, app.levelFadeIn + dt / 0.30f);
@@ -3904,6 +3914,13 @@ void updateDungeon(App &app, float dt) {
 			want *= 1.0f + 0.035f * sinf(t * 13.1f) + 0.025f * sinf(t * 7.3f + 1.0f);
 		}
 		app.dungeonReach += (want - app.dungeonReach) * clampf(dt * 3.0f, 0.0f, 1.0f);
+	}
+	// Un sort qui change les couleurs de toute la vue du jeu (Freeze : tout en bleu, par la palette) : le
+	// donjon aussi.
+	{
+		if (l.spellTint)
+			memcpy(app.dungeonTint, l.spellMatrix, sizeof(float) * 9);
+		app.dungeonTint[9] += ((l.spellTint ? 1.0f : 0.0f) - app.dungeonTint[9]) * clampf(dt * 12.0f, 0.0f, 1.0f);
 	}
 	app.shownLevel = l.level;
 	app.dungeonVisible = app.dungeon.hasContent();
@@ -3968,7 +3985,15 @@ void updateScreenShown(App &app, double now) {
 	const bool cinemaOk = app.dungeonMode && app.cinemaSize != 3 && !lolvr::isCrtEnv(app.environment);
 	// (seulement un lieu, une boutique ou une séquence : pas un personnage qui parle devant le donjon)
 	const bool cinemaScene = scene && ((app.level.sceneCinema && app.level.scenePicture) || app.forceCinema);
-	if (cinemaOk && cinemaScene && app.gameStarted && !app.charSheet && !app.menuAlone && !app.automapOpen)
+	if (cinemaOk && cinemaScene && app.gameStarted && !app.charSheet && !app.menuAlone && !app.automapOpen) {
+		app.cinemaSeenAt = now;
+		app.cinemaSceneAt = now;
+	}
+	// (deux scènes qui s'enchaînent avec une pause entre elles — le pont du gouffre d'Yvel Wood qui se
+	// brise : une demi-seconde — : tant que le jeu montre encore l'image de la scène, le mode cinéma
+	// reste, jusqu'à 1,5 s)
+	if (cinemaOk && app.gameStarted && app.dungeonMode && app.level.scenePicture && app.level.sceneCinema &&
+	    now - app.cinemaSceneAt < 1.5 && !app.charSheet && !app.menuAlone && !app.automapOpen)
 		app.cinemaSeenAt = now;
 	const bool beforeGame = cinemaOk && app.cinemaIntro && !app.gameStarted && app.coreStarted;
 	// (un court délai : deux scènes qui s'enchaînent ne rallument pas le donjon entre elles)
@@ -4045,6 +4070,7 @@ void fillSceneState(App &app, double now, bool focused) {
 	s.dungeonModel = lolvr::dungeonModel(app.roomPos, app.dunYaw, app.partyX, app.partyZ, app.partyYaw);
 	s.dungeonLight = app.dungeonLight;
 	s.dungeonReach = app.dungeonReach;
+	memcpy(s.dungeonTint, app.dungeonTint, sizeof(s.dungeonTint));
 	{
 		lolvr::SceneState::Panel &p = s.panels[lolvr::SceneState::kMaxPanels - 3];
 		p = lolvr::SceneState::Panel();
@@ -4056,6 +4082,24 @@ void fillSceneState(App &app, double now, bool focused) {
 			p.halfW = lolvr::kBlockSize * 0.5f;
 			p.halfH = lolvr::kWallHeight * 0.5f;
 			p.u0 = 112.0f / 320.0f; p.v0 = 0.0f; p.u1 = 288.0f / 320.0f; p.v1 = 120.0f / 200.0f;
+			p.border = 0.0f;
+			p.layer = -1;
+		} else if (app.doorAnim && app.dungeonVisible && app.inDungeon && app.cinema <= 0.0f && app.srcTexW > 0 && app.visBlock >= 0) {
+			// Une porte qui s'ouvre (une boutique du château, la herse) : le jeu l'anime sur sa vue ; la porte
+			// en 3D montre la vue du jeu en direct, la part du mur à un pas (comme les murs capturés).
+			static const int ddx[4] = {0, 1, 0, -1}, ddz[4] = {-1, 0, 1, 0};
+			const int d = app.level.direction & 3, ahead = (app.visBlock + ddx[d] + ddz[d] * 32) & 1023;
+			float bx, bz;
+			lolvr::blockCenter(ahead, bx, bz);
+			const float S = lolvr::kBlockSize;
+			const Vec3 c{bx - ddx[d] * (S * 0.5f + 0.03f), lolvr::kWallHeight * 0.5f, bz - ddz[d] * (S * 0.5f + 0.03f)};
+			p.visible = true;
+			p.center = lolvr::transformPoint(s.dungeonModel, c);
+			p.right = normalize(lolvr::transformDir(s.dungeonModel, Vec3{(float)-ddz[d], 0.0f, (float)ddx[d]}));
+			p.up = normalize(lolvr::transformDir(s.dungeonModel, Vec3{0, 1, 0}));
+			p.halfW = S * 0.5f;
+			p.halfH = lolvr::kWallHeight * 0.5f;
+			p.u0 = 136.0f / 320.0f; p.v0 = 8.0f / 200.0f; p.u1 = 264.0f / 320.0f; p.v1 = 104.0f / 200.0f;
 			p.border = 0.0f;
 			p.layer = -1;
 		}

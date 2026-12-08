@@ -1183,7 +1183,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 	const float cine = clampf(s.cinema, 0.0f, 1.0f);
 	const bool worldHidden = cine >= 0.999f;
 	if (inDungeon && !worldHidden) {
-		d->dungeon->render(viewProj, s.dungeonModel, camPos, s.dungeonLight, s.dungeonReach);
+		d->dungeon->render(viewProj, s.dungeonModel, camPos, s.dungeonLight, s.dungeonReach, s.dungeonTint);
 		glClear(GL_DEPTH_BUFFER_BIT);
 		glEnable(GL_CULL_FACE);
 	}

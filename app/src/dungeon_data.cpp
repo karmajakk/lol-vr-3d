@@ -27,11 +27,10 @@ struct Rgba {
 	uint8_t r, g, b, a;
 };
 
-// Un escalier qui descend (la mine) : le jeu le dessine comme un passage qui finit sur un trou
-// noir, et son plafond est noir aussi. Sur un mur en 3D, on ne voyait pas que c'était un escalier :
-// des marches qui s'enfoncent dans le trou (de plus en plus sombres et étroites), et un plafond de
-// planches sombres.
-void drawStairsDown(Rgba *img, const uint8_t *al) {
+// Un escalier qui descend (la mine) : le jeu le dessine comme un cadre de bois qui finit sur un trou
+// noir. On garde son dessin ; le trou est découpé dans le mur, et le maillage le creuse en profondeur
+// (des parois de plus en plus sombres jusqu'au noir).
+bool cutStairsHole(Rgba *img, const uint8_t *al, float hole[4]) {
 	const int N = kDunTexSize, R = kDunWallRows;
 	auto dark = [&](int x, int y) {
 		const Rgba &c = img[y * N + x];
@@ -49,7 +48,7 @@ void drawStairsDown(Rgba *img, const uint8_t *al) {
 		}
 	}
 	if (yb1 < 0 || yb1 - yb0 < 12 || yb1 < R / 2)
-		return;
+		return false;
 	const int ym = (yb0 + yb1) / 2;
 	int xb0 = N / 2, xb1 = N / 2;
 	while (xb0 > 0 && dark(xb0 - 1, ym))
@@ -58,59 +57,43 @@ void drawStairsDown(Rgba *img, const uint8_t *al) {
 		xb1++;
 	const int W = xb1 - xb0 + 1, H = yb1 - yb0 + 1;
 	if (W < 16 || W > N * 6 / 10)
-		return;
+		return false;
 	int blackCount = 0;
 	for (int y = yb0; y <= yb1; y++)
 		for (int x = xb0; x <= xb1; x++)
 			blackCount += dark(x, y) ? 1 : 0;
 	if (blackCount * 10 < W * H * 9)
-		return;
-	// la couleur du bois (ce qui n'est pas noir, au-dessus du trou)
-	float acc[3] = {0, 0, 0};
-	int cnt = 0;
-	for (int y = R / 4; y < yb0; y++)
-		for (int x = 0; x < N; x++)
-			if (al[y * N + x] && !dark(x, y)) {
-				const Rgba &c = img[y * N + x];
-				acc[0] += c.r; acc[1] += c.g; acc[2] += c.b;
-				cnt++;
-			}
-	if (cnt < 50)
-		return;
-	const float wood[3] = {acc[0] / cnt, acc[1] / cnt, acc[2] / cnt};
-	auto paint = [&](int x, int y, float k) {
-		auto ch = [&](float v) { v *= k; return (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); };
-		img[y * N + x] = Rgba{ch(wood[0]), ch(wood[1]), ch(wood[2]), 255};
-	};
-	// Le plafond de la cage d'escalier, qui descend vers le fond (des poutres de plus en plus basses,
-	// étroites et sombres) ; dessous, les marches vues d'en haut : leurs dessus clairs, séparés d'un
-	// trait sombre (la chute), de plus en plus étroits et sombres en s'éloignant dans le noir.
-	int y = yb0;
-	for (int k = 0; k < 4 && y < yb0 + H * 4 / 10; k++) {
-		const float f = powf(0.65f, (float)k);
-		const int beam = std::max(1, (int)lroundf((float)H * 0.08f * f)), gap = std::max(1, (int)lroundf((float)H * 0.06f * f));
-		const int inset = (int)lroundf((float)W * 0.07f * (float)k);
-		for (int r = 0; r < beam && y <= yb1; r++, y++)
-			for (int x = xb0 + inset; x <= xb1 - inset; x++)
-				paint(x, y, (0.50f - 0.2f * (float)r / (float)beam) * f);
-		y += gap;
+		return false;
+	// Le haut du passage, noir dans le dessin du jeu (son plafond, vu en perspective) : sur un mur plat,
+	// des planches sombres, de la couleur du bois du cadre.
+	{
+		float acc[3] = {0, 0, 0};
+		int cnt = 0;
+		for (int y = R / 4; y < yb0; y++)
+			for (int x = 0; x < N; x++)
+				if (al[y * N + x] && !dark(x, y)) {
+					const Rgba &c = img[y * N + x];
+					acc[0] += c.r; acc[1] += c.g; acc[2] += c.b;
+					cnt++;
+				}
+		if (cnt >= 50)
+			for (int y2 = 0; y2 < yb0 && y2 < R / 2; y2++)
+				for (int x = 0; x < N; x++)
+					if (dark(x, y2) || !al[y2 * N + x]) {
+						const float k = (y2 % 6 == 0 ? 0.22f : 0.40f) * (0.8f + 0.2f * (float)y2 / (float)(R / 2));
+						auto ch = [&](float v) { v *= k; return (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); };
+						img[y2 * N + x] = Rgba{ch(acc[0] / cnt), ch(acc[1] / cnt), ch(acc[2] / cnt), 255};
+					}
 	}
-	const int stairTop = y + 2;
-	y = yb1;
-	for (int k = 0; k < 6 && y > stairTop; k++) {
-		const float f = powf(0.78f, (float)k);
-		const int tread = std::max(2, (int)lroundf((float)H * 0.15f * f));
-		const int inset = (int)lroundf((float)W * 0.06f * (float)k);
-		for (int r = 0; r < tread && y > stairTop; r++, y--)
-			for (int x = xb0 + inset; x <= xb1 - inset; x++)
-				paint(x, y, (1.45f - 0.45f * (float)r / (float)tread) * f * (((x * 7 + y * 3) % 5) == 0 ? 0.85f : 1.0f));
-		y -= 1; // (le trait sombre : la marche suivante est plus bas)
-	}
-	// le plafond noir du passage : des planches sombres
-	for (int y2 = 0; y2 < yb0 && y2 < R / 2; y2++)
-		for (int x = 0; x < N; x++)
-			if (dark(x, y2) || !al[y2 * N + x])
-				paint(x, y2, (y2 % 6 == 0 ? 0.22f : 0.40f) * (0.8f + 0.2f * (float)y2 / (float)(R / 2)));
+	// Le trou, découpé : derrière, le maillage le creuse en profondeur.
+	for (int y = yb0; y <= yb1; y++)
+		for (int x = xb0; x <= xb1; x++)
+			img[y * N + x].a = 0;
+	hole[0] = (float)xb0 / N;
+	hole[1] = (float)yb0 / N;
+	hole[2] = (float)(xb1 + 1) / N;
+	hole[3] = (float)(yb1 + 1) / N;
+	return true;
 }
 
 uint8_t vga(uint8_t v) {
@@ -521,6 +504,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 		out.picBox[i][0] = out.picBox[i][1] = out.picBox[i][2] = out.picBox[i][3] = 0;
 		out.footFit[i] = false;
 		out.holeHalf[i] = 0.0f;
+		out.stairsHole[i][0] = out.stairsHole[i][1] = out.stairsHole[i][2] = out.stairsHole[i][3] = 0.0f;
 		out.plateR[i] = 0.0f;
 		out.plateLayer[i] = -1;
 		out.platePressed[i] = false;
@@ -659,7 +643,10 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 					// les rails sont sombres aussi, mais on marche dessus)
 					const bool pitFlags = !g.wallFlags || (g.wallFlags[t] & 0x84) == 0x84;
 					if (pitFlags && nDark > kDunTexSize * kDunTexSize / 16 && nDark * 10 > nOp * 3) {
-						out.holeHalf[t] = 0.36f;
+						// (dans les mines, le dessin du jeu lui-même, à plat sur le sol : une fente sombre aux bords
+						// déchiquetés, plus belle que le puits carré)
+						if (g.ceilingStyle != 2)
+							out.holeHalf[t] = 0.36f;
 					} else {
 						// Une dalle à presser : une ellipse plate, large, posée au sol dans la case devant.
 						// Le maillage en fait une dalle ronde en relief ; son dessus reprend le dessin du jeu.
@@ -698,6 +685,27 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 										pimg[j * kDunTexSize + i] = rgb(px[si]);
 								}
 						}
+						// Les rails des mines (drapeaux 0x06) : le jeu ne les dessine que sur une partie de la
+						// profondeur de la case ; étirés sur toute la case, ceux d'une case rejoignent ceux de
+						// la suivante, comme les voies continues du jeu.
+						if (out.plateR[t] <= 0.0f && g.wallFlags && (g.wallFlags[t] & 0x06) == 0x06) {
+							int j0 = -1, j1 = -1;
+							for (int j = 0; j < kDunTexSize; j++)
+								for (int i = 0; i < kDunTexSize; i++)
+									if (img[j * kDunTexSize + i].a) {
+										j0 = j0 < 0 ? j : j0;
+										j1 = j;
+										break;
+									}
+							if (j0 >= 0 && j1 - j0 >= 4 && (j0 > 0 || j1 < kDunTexSize - 1)) {
+								std::vector<Rgba> src(img, img + (size_t)kDunTexSize * kDunTexSize);
+								for (int j = 0; j < kDunTexSize; j++) {
+									const int sj = j0 + j * (j1 - j0 + 1) / kDunTexSize;
+									for (int i = 0; i < kDunTexSize; i++)
+										img[j * kDunTexSize + i] = src[(size_t)sj * kDunTexSize + i];
+								}
+							}
+						}
 					}
 					continue;
 				}
@@ -714,7 +722,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				if (al[i])
 					img[i] = rgb(px[i]);
 			if (g.vmpMap[t] && out.kind[t] != kWallObject && g.ceilingStyle == 2) // (les mines seulement : l'entrée d'une grotte a aussi son trou noir)
-				drawStairsDown(img, al);
+				cutStairsHole(img, al, out.stairsHole[t]);
 			// Un « objet » qui est un grand décor (la sortie d'une grotte, vue de l'intérieur) : une seule
 			// image, agrandie à tout le mur, dressée au fond de la case (voir le maillage) ; deux images
 			// croisées au milieu de la case la coupaient en deux.
@@ -1089,7 +1097,8 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 		// de large) et le haut du mur à deux pas (ligne 16, 80 pixels).
 		sampleTrapezoid(bg.data(), ceil, 16.0f, 8.0f, 80.0f, 128.0f);
 		// (un vrai plafond quand on connaît la région : caissons, poutres, roche, cimes)
-		if (g.ceilingStyle > 0) {
+		// (les mines : le plafond du jeu lui-même, ses poutres de bois qui retiennent la roche)
+		if (g.ceilingStyle > 0 && !g.gameCeiling) {
 			Rgba skyCol = {70, 90, 140, 255};
 			float best = -1.0f;
 			for (int y = 0; y < 20; y++)
@@ -1466,6 +1475,41 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 				continue;
 			}
 			upright(fx - nx * (fr - 1.0f) * S * 0.5f, fz - nz * (fr - 1.0f) * S * 0.5f, nx, nz, layer, faceShade[k], fr, false);
+			if (tex.stairsHole[t][2] > tex.stairsHole[t][0] && fr == 1.0f) {
+				// L'escalier qui descend : derrière le trou découpé dans le mur, un passage qui s'enfonce (ses
+				// parois de plus en plus sombres, le fond noir).
+				const float rx = nz, rz = -nx, D = 0.8f * S;
+				const float *hb = tex.stairsHole[t];
+				auto pt = [&](float u, float v, float d, float tu, float tv, float *o) {
+					const float lat = (u - 0.5f) * S, y = H * (1.0f - v / vBottom);
+					o[0] = fx + rx * lat - nx * d;
+					o[1] = y;
+					o[2] = fz + rz * lat - nz * d;
+					o[3] = tu;
+					o[4] = tv;
+				};
+				const float L = tex.floorLayer >= 0 ? (float)tex.floorLayer : layer;
+				static const float bandShade[4] = {0.30f, 0.16f, 0.07f, 0.02f};
+				const float cu[4] = {hb[0], hb[2], hb[2], hb[0]}, cv[4] = {hb[3], hb[3], hb[1], hb[1]};
+				for (int side = 0; side < 4; side++) {
+					const int a2 = side, b2 = (side + 1) & 3;
+					for (int band = 0; band < 4; band++) {
+						const float d0 = D * (float)band / 4.0f, d1 = D * (float)(band + 1) / 4.0f;
+						float qa[5], qb[5], qc[5], qd[5];
+						pt(cu[a2], cv[a2], d0, 0, 0, qa);
+						pt(cu[b2], cv[b2], d0, 1, 0, qb);
+						pt(cu[b2], cv[b2], d1, 1, 1, qc);
+						pt(cu[a2], cv[a2], d1, 0, 1, qd);
+						quad(qa, qb, qc, qd, L, bandShade[band], true);
+					}
+				}
+				float qa[5], qb[5], qc[5], qd[5];
+				pt(cu[0], cv[0], D, 0, 0, qa);
+				pt(cu[1], cv[1], D, 1, 0, qb);
+				pt(cu[2], cv[2], D, 1, 1, qc);
+				pt(cu[3], cv[3], D, 0, 1, qd);
+				quad(qa, qb, qc, qd, L, 0.0f, true);
+			}
 			// La porte se dresse plus loin dans la case, à la profondeur où le jeu la dessine.
 			if (tex.doorLayer[t] >= 0) {
 				float r = tex.doorDepth[t];

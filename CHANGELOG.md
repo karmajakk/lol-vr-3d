@@ -3,6 +3,19 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.72.0] — Doors that open, freeze, sleep, mine ceilings, rails, stairs
+
+- Shop doors of Richard's castle, the castle's portcullis and the huts' doors open in 3D: while the
+  game plays their animation, the door shows the game's view live, and the view stays in front of it.
+- Freeze: the whole dungeon turns blue with the game's palette, as in the original.
+- Resting: the dungeon fades to black while the party sleeps, and back when it wakes.
+- Mines (below the ground floor): the ceiling is the game's own, beams of wood holding the rock.
+- Mine rails are continuous again: each block's rails reach the next block's.
+- Holes in the mine floors are the game's own drawing, flat on the floor, instead of a square well.
+- Stairs going down in the mines: the opening is cut into the wall and goes deep into the dark.
+- The chasm of Yvel Wood: the cinema stays open between the two scenes of the breaking bridge.
+- The orc of Roland's manor talks from the dungeon: only his text box and its choices.
+
 ## [0.71.1] — The dungeon behind the defeat box
 
 - The defeat box (and any game menu shown alone) leaves the dungeon visible behind it, darkened,

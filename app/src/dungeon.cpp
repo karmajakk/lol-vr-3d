@@ -42,6 +42,8 @@ precision highp sampler2DArray;
 uniform sampler2DArray uTex;
 uniform float uLight;
 uniform float uReach;
+uniform mat3 uTintM;
+uniform float uTintW;
 in vec3 vUvl;
 in float vShade;
 in float vDist;
@@ -51,6 +53,9 @@ void main() {
 	if (t.a < 0.5)
 		discard;
 	vec3 c = t.rgb;
+	// (un sort qui change les couleurs de toute la vue, Freeze : tout en bleu, comme la palette du jeu ;
+	// avant le passage en linéaire, la palette est en sRGB)
+	c = mix(c, clamp(uTintM * c, 0.0, 1.0), uTintW);
 #ifdef MANUAL_SRGB
 	c = pow(c, vec3(2.2));
 #endif
@@ -97,7 +102,7 @@ struct Dungeon::Impl {
 	float effectX = 0, effectZ = 0;
 	int effectDir = 0;
 	std::vector<DungeonSprite> sprites;
-	GLint uViewProj = -1, uModel = -1, uEye = -1, uLight = -1, uReach = -1, uTex = -1;
+	GLint uViewProj = -1, uModel = -1, uEye = -1, uLight = -1, uReach = -1, uTex = -1, uTintM = -1, uTintW = -1;
 	GLsizei count = 0;
 	int layers = 0;
 };
@@ -132,6 +137,8 @@ bool Dungeon::init(bool srgbTarget) {
 	d->uEye = glGetUniformLocation(d->program, "uEye");
 	d->uLight = glGetUniformLocation(d->program, "uLight");
 	d->uReach = glGetUniformLocation(d->program, "uReach");
+	d->uTintM = glGetUniformLocation(d->program, "uTintM");
+	d->uTintW = glGetUniformLocation(d->program, "uTintW");
 	d->uTex = glGetUniformLocation(d->program, "uTex");
 	glGenVertexArrays(1, &d->vao);
 	glGenBuffers(1, &d->vbo);
@@ -235,7 +242,7 @@ bool Dungeon::hasContent() const {
 	return d->program && d->tex && d->count > 0;
 }
 
-void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float light, float reach) const {
+void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float light, float reach, const float *tint) const {
 	if (!hasContent())
 		return;
 	glUseProgram(d->program);
@@ -244,6 +251,13 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 	glUniform3f(d->uEye, eye.x, eye.y, eye.z);
 	glUniform1f(d->uLight, light);
 	glUniform1f(d->uReach, reach);
+	{
+		// (tint : la matrice par lignes, puis sa part ; GLSL la veut par colonnes)
+		static const float ident[10] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0};
+		const float *t = tint ? tint : ident;
+		glUniformMatrix3fv(d->uTintM, 1, GL_TRUE, t);
+		glUniform1f(d->uTintW, t[9]);
+	}
 	glUniform1i(d->uTex, 0);
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, d->tex);

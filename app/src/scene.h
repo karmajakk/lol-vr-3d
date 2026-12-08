@@ -96,6 +96,7 @@ struct SceneState {
 	float dungeonLight = 1.0f;
 	bool screenFrameless = false; // l'écran sans son cadre (le menu du jeu seul)
 	float dungeonReach = 11.0f; // jusqu'où porte la lumière (la lanterne)
+	float dungeonTint[10] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0}; // un sort qui change les couleurs de toute la vue (matrice, part)
 
 	// Mode cinéma (une scène, une boutique, une cinématique) : le monde s'efface au noir et l'image
 	// du jeu apparaît sur un écran courbe, sans cadre, avec un halo de ses couleurs. 0 éteint, 1 plein.

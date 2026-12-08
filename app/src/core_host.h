@@ -42,6 +42,8 @@ struct GameState {
 	int controlMode = 0;      // 0 = vue normale ; autre = scène spéciale sur toute la largeur
 	bool automapOpen = false; // la carte (atlas) occupe tout l'écran
 	bool noteShown = false;   // une note lue : son parchemin et son texte sur la vue du jeu
+	bool sleeping = false;    // le groupe dort (le repos) : la vue du jeu est noire
+	bool doorAnim = false;    // une porte s'ouvre dans la vue du jeu (boutique du château, herse, porte d'une hutte)
 	bool charSheet = false;   // la fiche d'un personnage est ouverte (elle couvre la vue et la colonne de droite)
 	int characters = 0;       // nombre de personnages du groupe (0 = inconnu)
 	bool menuOpen = false;    // un menu du jeu est affiché
@@ -131,6 +133,10 @@ struct LevelSnapshot {
 	// alpha 0 ou 255). spellSerial change à chaque nouvelle image.
 	bool spellBusy = false;
 	uint32_t spellSerial = 0;
+	// Un sort qui change les couleurs de toute la vue (Freeze : en bleu, par la palette) : 1 pendant qu'il
+	// le fait, et le changement, en matrice (nouveau rgb = M * rgb d'avant), par lignes.
+	uint32_t spellTint = 0;
+	float spellMatrix[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
 	std::vector<uint8_t> spellPixels, spellAlpha;
 	uint8_t walls[1024 * 4] = {0};
 	uint8_t vmpMap[256] = {0};

@@ -126,6 +126,8 @@ struct LolvrLevelData {
 	uint32_t animBusy;
 	int32_t lamp;
 	uint32_t menuRect;
+	uint32_t spellTint;
+	int16_t spellMatrix[9];
 };
 const LolvrLevelData *retro_lolvr_level(void);
 }
@@ -506,6 +508,10 @@ void copyLevel() {
 		l.spellAlpha.assign(s->spellAlpha, s->spellAlpha + 320 * 200);
 	}
 	l.spellSerial = s->spellSerial;
+	l.spellTint = l.spellBusy ? s->spellTint : 0;
+	if (l.spellTint)
+		for (int i = 0; i < 9; i++)
+			l.spellMatrix[i] = (float)s->spellMatrix[i] / 256.0f;
 	// Monstres et objets proches, tels que le moteur vient de les dessiner
 	if (s->spriteSerial != l.spriteSerial && s->spritePixels && s->spriteAlpha && s->spriteCount >= 0 && s->spriteCount <= 32) {
 		const size_t one = (size_t)kSpriteW * kSpriteH;
@@ -772,6 +778,8 @@ bool CoreHost::gameState(GameState &out) const {
 	out.characters = s->reserved[3];
 	out.automapOpen = (s->reserved[2] & 1) != 0;
 	out.noteShown = (s->reserved[2] & 0x10) != 0;
+	out.sleeping = (s->reserved[2] & 0x20) != 0;
+	out.doorAnim = (s->reserved[2] & 0x40) != 0;
 	out.menuOpen = (s->reserved[2] & (2 | 4)) != 0; // menu du jeu, ou menu de ScummVM (jeu en pause)
 	out.nameEntry = (s->reserved[2] & 8) != 0;
 	out.vrMenuSerial = (s->reserved[2] >> 8) & 0xFF;
@@ -838,6 +846,8 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 		out.spellAlpha = l.spellAlpha;
 	}
 	out.spellSerial = l.spellSerial;
+	out.spellTint = l.spellTint;
+	memcpy(out.spellMatrix, l.spellMatrix, sizeof(out.spellMatrix));
 	if (out.spriteSerial != l.spriteSerial) {
 		out.sprites = l.sprites;
 		out.spritePixels = l.spritePixels;
