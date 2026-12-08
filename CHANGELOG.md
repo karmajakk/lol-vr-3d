@@ -3,6 +3,11 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.71.1] — The dungeon behind the defeat box
+
+- The defeat box (and any game menu shown alone) leaves the dungeon visible behind it, darkened,
+  instead of all black: the game puts out its whole palette when the party falls.
+
 ## [0.71.0] — The chasm of Yvel Wood, wide dialogs without bands
 
 - The chasm of Yvel Wood is a full picture: its ragged edges no longer show the forest through it.

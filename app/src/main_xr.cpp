@@ -631,6 +631,7 @@ struct App {
 	int openBlock = -1;       // bloc d'entrée où l'on se tient (montré ouvert), -1 sinon
 	int builtOpen = -1;
 	float lightLevel = 1.0f;  // clarté du jeu (pénombre, lampe), adoucie
+	float lightBeforeMenu = 1.0f; // la clarté d'avant un menu montré seul
 	double imagesCheckedAt = -100.0;
 	bool imageLoaded[kImageSlots] = {false, false, false, false, false, false};
 	std::string imageFile[kImageSlots];                    // fichier affiché dans chaque emplacement
@@ -3879,7 +3880,14 @@ void updateDungeon(App &app, float dt) {
 	}
 	// Pénombre du jeu (lieux sombres, lampe, fondus) : la clarté de la palette à l'écran.
 	// (the view cleared by the game — a level exit about to load the next one — : dark at once)
-	app.lightLevel += ((float)l.light / 256.0f - app.lightLevel) * clampf(dt * (l.light ? 6.0f : 25.0f), 0.0f, 1.0f);
+	// (un menu montré seul — la défaite, où le jeu éteint tout — : le donjon reste visible derrière la
+	// boîte, assombri, et non tout noir)
+	float lightTarget = (float)l.light / 256.0f;
+	if (app.menuAlone)
+		lightTarget = fmaxf(lightTarget, app.lightBeforeMenu * 0.4f);
+	else // (et qui ne suit que lentement une baisse : le jeu éteint tout juste avant d'ouvrir la boîte)
+		app.lightBeforeMenu = fmaxf(app.lightLevel, app.lightBeforeMenu - dt * 0.2f);
+	app.lightLevel += (lightTarget - app.lightLevel) * clampf(dt * (lightTarget > 0.0f ? 6.0f : 25.0f), 0.0f, 1.0f);
 	light *= app.lightLevel;
 	if (app.levelFadeIn < 1.0f) {
 		app.levelFadeIn = fminf(1.0f, app.levelFadeIn + dt / 0.30f);
