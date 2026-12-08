@@ -977,7 +977,9 @@ void Scene::prepare(const SceneState &s) {
 	}
 
 	// Le cadre suit le format de l'image affichée (image entière ou vue du donjon seule).
-	float aspect = isCrtEnv(s.environment) ? 0.75f : clampf(s.screenAspect, 0.3f, 1.5f);
+	// (jusqu'à 0.1 : la question « quitter le jeu ? », très large, avait un trou plus haut qu'elle, deux
+	// bandes noires dessus et dessous)
+	float aspect = isCrtEnv(s.environment) ? 0.75f : clampf(s.screenAspect, 0.1f, 1.5f);
 	if (fabsf(aspect - d->frameAspect) > 1e-4f) {
 		d->frameAspect = aspect;
 		MeshBuilder frame;

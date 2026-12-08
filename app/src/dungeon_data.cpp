@@ -744,6 +744,28 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 							const int si = (y0 + y * bh / kDunWallRows) * kDunTexSize + x0 + x * bw / kDunTexSize;
 							img[y * kDunTexSize + x] = al[si] ? rgb(px[si]) : Rgba{0, 0, 0, 0};
 						}
+					// (un paysage au loin — le gouffre d'Yvel Wood, drapeaux 0x84 — : une image pleine ; ses bords
+					// effilochés laissaient voir la forêt au travers. Chaque trou prend la couleur du pixel
+					// dessiné le plus proche.)
+					if (g.wallFlags && (g.wallFlags[t] & 0x84) == 0x84) {
+						std::vector<int> q, next;
+						for (int i = 0; i < kDunTexSize * kDunWallRows; i++)
+							if (img[i].a)
+								q.push_back(i);
+						while (!q.empty()) {
+							next.clear();
+							for (int i : q) {
+								const int x = i % kDunTexSize, y = i / kDunTexSize;
+								const int nb[4] = {x > 0 ? i - 1 : -1, x < kDunTexSize - 1 ? i + 1 : -1, y > 0 ? i - kDunTexSize : -1, y < kDunWallRows - 1 ? i + kDunTexSize : -1};
+								for (int j : nb)
+									if (j >= 0 && !img[j].a) {
+										img[j] = img[i];
+										next.push_back(j);
+									}
+							}
+							q.swap(next);
+						}
+					}
 				}
 			}
 			// Un « objet » qui est une image rectangulaire avec son fond (le mendiant couché dans la forêt) :

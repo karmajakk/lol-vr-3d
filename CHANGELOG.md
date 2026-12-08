@@ -3,6 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.71.0] — The chasm of Yvel Wood, wide dialogs without bands
+
+- The chasm of Yvel Wood is a full picture: its ragged edges no longer show the forest through it.
+- Leaving the view over the chasm, by turning or by stepping back, the party stands in front of it,
+  its back to it (it stayed inside the picture when turning).
+- Wide game dialogs (leave the game?, the name of a save) no longer have black bands above and
+  below them: the hole the 3D scene leaves for the game's image was too tall for them.
+
 ## [0.70.0] — Level exits in the dark, Paulson's hideout, named saves
 
 - Walking out of a level by a plain block (the White Tower to Yvel Wood, Upper Opinwood to Yvel
