@@ -44,6 +44,7 @@ struct GameState {
 	bool noteShown = false;   // une note lue : son parchemin et son texte sur la vue du jeu
 	bool sleeping = false;    // le groupe dort (le repos) : la vue du jeu est noire
 	bool doorAnim = false;    // une porte s'ouvre dans la vue du jeu (boutique du château, herse, porte d'une hutte)
+	bool atlasOther = false;  // l'atlas du jeu montre un autre niveau que celui du groupe
 	bool charSheet = false;   // la fiche d'un personnage est ouverte (elle couvre la vue et la colonne de droite)
 	int characters = 0;       // nombre de personnages du groupe (0 = inconnu)
 	bool menuOpen = false;    // un menu du jeu est affiché

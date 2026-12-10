@@ -667,10 +667,8 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 					// les rails sont sombres aussi, mais on marche dessus)
 					const bool pitFlags = !g.wallFlags || (g.wallFlags[t] & 0x84) == 0x84;
 					if (pitFlags && nDark > kDunTexSize * kDunTexSize / 16 && nDark * 10 > nOp * 3) {
-						// (dans les mines, le dessin du jeu lui-même, à plat sur le sol : une fente sombre aux bords
-						// déchiquetés, plus belle que le puits carré)
-						if (g.ceilingStyle != 2)
-							out.holeHalf[t] = 0.36f;
+						// (partout, mines comprises : le puits carré se lit mieux que le dessin du jeu à plat)
+						out.holeHalf[t] = 0.36f;
 					} else {
 						// Une dalle à presser : une ellipse plate, large, posée au sol dans la case devant.
 						// Le maillage en fait une dalle ronde en relief ; son dessus reprend le dessin du jeu.
@@ -1122,9 +1120,10 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				out.platePressed[t] = true;
 				pairOk[t] = pairOk[t - 1] = true;
 			}
-		// (dans les mines, une dalle seule est bien une dalle : il n'y a pas de flaques)
+		// (dans les mines aussi : une grille seule — celle d'une trappe à feu, rectangulaire — reste le
+		// dessin du jeu à plat, carré comme la grille sous le feu allumé, et non une dalle ronde)
 		for (int t = 1; t < 256; t++)
-			if (out.plateR[t] > 0.0f && !pairOk[t] && g.ceilingStyle != 2) {
+			if (out.plateR[t] > 0.0f && !pairOk[t]) {
 				out.plateR[t] = 0.0f;
 				out.plateLayer[t] = -1;
 			}
@@ -1151,8 +1150,50 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 		// de large) et le haut du mur à deux pas (ligne 16, 80 pixels).
 		sampleTrapezoid(bg.data(), ceil, 16.0f, 8.0f, 80.0f, 128.0f);
 		// (un vrai plafond quand on connaît la région : caissons, poutres, roche, cimes)
-		// (les mines : le plafond du jeu lui-même, ses poutres de bois qui retiennent la roche)
-		if (g.ceilingStyle > 0 && !g.gameCeiling) {
+		// (la pierre : parmi les murs pleins de la région, celui dont le milieu est le plus gris, et assez
+		// clair ; Urbish, tout en bois, a un plafond de planches dessiné, comme les autres régions)
+		const Rgba *stoneWall = nullptr;
+		if (g.stoneCeiling) {
+			const int N = kDunTexSize, R = kDunWallRows;
+			float bestSat = 1e9f;
+			for (int t = 1; t < 256; t++) {
+				if (out.typeLayer[t] < 0 || out.kind[t] != kWallFace || out.doorLayer[t] >= 0 || out.stairsHole[t][2] > 0.0f || out.stairsArtLayer[t] >= 0)
+					continue;
+				const Rgba *w = (const Rgba *)&out.rgba[(size_t)out.typeLayer[t] * layerBytes];
+				float sat = 0.0f, lum = 0.0f;
+				int n = 0;
+				bool full = true;
+				for (int y = R * 12 / 100; y < R * 88 / 100 && full; y += 2)
+					for (int x = N * 22 / 100; x < N * 78 / 100; x += 2) {
+						const Rgba &c = w[y * N + x];
+						if (!c.a) {
+							full = false;
+							break;
+						}
+						const int mx = std::max(c.r, std::max(c.g, c.b)), mn = std::min(c.r, std::min(c.g, c.b));
+						sat += (float)(mx - mn);
+						lum += (float)(c.r + c.g + c.b) / 3.0f;
+						n++;
+					}
+				// (assez clair : une paroi noire est grise aussi)
+				const float score = n ? (sat / n) / std::max(1.0f, lum / n) : 1e9f;
+				if (full && n && lum / n > 50.0f && score < bestSat) {
+					bestSat = score;
+					stoneWall = w;
+				}
+			}
+		}
+		if (g.stoneCeiling && stoneWall) {
+			// Les mines : la pierre du milieu de leur paroi (sans les poteaux de bois des bords), étirée
+			// sur la case, un peu plus sombre.
+			const int N = kDunTexSize, R = kDunWallRows;
+			const int sx0 = N * 22 / 100, sx1 = N * 78 / 100, sy0 = R * 12 / 100, sy1 = R * 88 / 100;
+			for (int j = 0; j < N; j++)
+				for (int i = 0; i < N; i++) {
+					const Rgba c = stoneWall[(sy0 + j * (sy1 - sy0) / N) * N + sx0 + i * (sx1 - sx0) / N];
+					ceil[j * N + i] = Rgba{(uint8_t)(c.r * 4 / 5), (uint8_t)(c.g * 4 / 5), (uint8_t)(c.b * 4 / 5), 255};
+				}
+		} else if (g.ceilingStyle > 0) {
 			Rgba skyCol = {70, 90, 140, 255};
 			float best = -1.0f;
 			for (int y = 0; y < 20; y++)

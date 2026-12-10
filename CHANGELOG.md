@@ -3,6 +3,34 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.74.0] — Places in cinema, secret passages, shops, notes, effects at their real size
+
+- Places (Buck's hut, the Marina, the chasm of Yvel Wood, Paulson's hideout): the cinema mode starts
+  as soon as the party steps toward the place's picture; the game's own view shows the approach and
+  the scene follows, everything else black, without seeing the wall again in between.
+- Gladstone's shops: the shop's picture goes straight into the cinema mode (it showed enlarged on the
+  door for a moment), and on leaving the party turns round, its back to the shop.
+- Secret passages: crossed in one step, the party comes out on the far side instead of inside the
+  wall.
+- Scotia, the barrier of Upper Opinwood and the spells' effects are drawn at their real size, standing
+  on the floor of the block in front (they were about one and a half times too big).
+- No more short black flash when walking past large scenery (North wood, the Draracle's cave).
+- The mine cart: the dungeon stays lit during the ride (it went black).
+- Mines: the ceiling is the stone of their walls; the wooden levels of Urbish have a ceiling of
+  planks. Holes in the floor are square pits everywhere again, and a lone grate (a fire trap, out)
+  stays square like the one under the fire.
+- Guards walking their round face the way they go; only those who wait, near the party, face it.
+- Buck's hut and other scenes: the EXIT button really looks greyed out while someone talks.
+- Notes: the text area is shown with the note.
+- Scenes wider than the view (the inn, Laura in the pods): the text box reaches up to the top of the
+  party's window, so the bottom of the picture no longer shows between them.
+- The atlas: after leafing to another level's map and back to the current one, the window shows its
+  own map again, without having to press EXIT.
+- New game: black until the guard's close-up, without seeing him a fraction of a second before.
+- Defeat: everything around the box is black, as in the game.
+- Quitting the game no longer flashes the golden cinema frame.
+- The glow around the cinema screen is softer (it looked like a lit row of pixels).
+
 ## [0.73.0] — Scotia on the road, live walls, stairs going up, cleaner transitions
 
 - Scotia, met on the road of the North wood: she stands in the 3D forest, cut out of the game's

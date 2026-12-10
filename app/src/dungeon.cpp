@@ -326,11 +326,19 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 		static const int dx[4] = {0, 1, 0, -1}, dz[4] = {-1, 0, 1, 0};
 		const float S = kBlockSize, H = kWallHeight;
 		float fx = (float)dx[d->effectDir], fz = (float)dz[d->effectDir], rx = -fz, rz = fx;
-		float cx = d->effectX + fx * S * 0.5f, cz = d->effectZ + fz * S * 0.5f;
-		// Tout l'écran du jeu : sa vue (x 112 à 288, y 0 à 120) à la place de la vue, le reste autour
-		// (le centre de la vue en x 200 ; 128 pixels du jeu pour une case de large).
-		float l0 = -200.0f / 128.0f * S, l1 = 120.0f / 128.0f * S;
-		float yTop = H * 104.0f / 96.0f, yBot = H * (104.0f - 200.0f) / 96.0f;
+		// Tout l'écran du jeu, posé au milieu de la case devant, à la taille qu'y ont les choses que le jeu
+		// y dessine (Scotia, une barrière, un monstre touché par un sort) : debout sur le sol, en taille
+		// réelle. Le jeu voit sa vue de loin derrière le groupe (le mur à un pas fait 128 pixels de
+		// large, celui à deux pas 80 : son œil est 5/3 de case derrière le mur à un pas) ; au milieu de
+		// la case devant, une case fait 128 x 0,77 pixels. Posé contre le mur à un pas, à 128 pixels par
+		// case, tout paraissait une fois et demie trop gros.
+		const float q = 0.77f;
+		float cx = d->effectX + fx * S, cz = d->effectZ + fz * S;
+		// (le centre de la vue en x 200 ; l'horizon, à mi-hauteur des murs, à la ligne 56 ; le sol du
+		// milieu de la case devant à la ligne 93)
+		float l0 = -200.0f / 128.0f * S / q, l1 = 120.0f / 128.0f * S / q;
+		auto rowY = [&](float r) { return H * 0.5f + (56.0f - r) * (H / 96.0f) / q; };
+		float yTop = rowY(0.0f), yBot = rowY(200.0f);
 		float vb = 1.0f, L = 0.0f;
 		std::vector<DungeonVertex> v;
 		auto put = [&](float lat, float y, float u, float vv) {
@@ -342,7 +350,7 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 		};
 		// (sous la vue, les portraits d'où partent les boules de feu : tassés, juste sous la vue, et non
 		// loin sous le sol)
-		const float yMid = H * (104.0f - 120.0f) / 96.0f, vm = 120.0f / 200.0f;
+		const float yMid = rowY(120.0f), vm = 120.0f / 200.0f;
 		yBot = yMid - (yMid - yBot) * 0.4f;
 		put(l0, yMid, 0, vm); put(l1, yMid, 1, vm); put(l1, yTop, 1, 0);
 		put(l0, yMid, 0, vm); put(l1, yTop, 1, 0); put(l0, yTop, 0, 0);

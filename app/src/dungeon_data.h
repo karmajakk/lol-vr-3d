@@ -46,9 +46,9 @@ struct DungeonGfx {
 	bool outdoor = false;
 	// Le plafond dessiné pour la région (voir ceilingStyleOf) : 0 celui tiré de l'image de fond.
 	int ceilingStyle = 0;
-	// Les mines (MINE*, URBISH au rez-de-chaussée) : le plafond du jeu lui-même, ses poutres
-	// de bois qui retiennent la roche.
-	bool gameCeiling = false;
+	// Les mines (MINE*) : la pierre de leurs parois (le plafond du jeu, des poutres vues en perspective, se
+	// répète mal à plat).
+	bool stoneCeiling = false;
 };
 
 // Le plafond d'une région du jeu : 1 à caissons (manoir, tour), 2 à poutres de bois (mines), 3 de

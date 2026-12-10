@@ -384,9 +384,10 @@ void main() {
 	float dx = max(abs(vP.x) - 1.0, 0.0) * uHalf.x;
 	float dy = max(abs(vP.y) - 1.0, 0.0) * uHalf.y;
 	float d = length(vec2(dx, dy));
-	// Une lueur qui s'évanouit vite près du bord, puis doucement jusqu'à rien.
+	// Une lueur faible qui s'évanouit doucement jusqu'à rien (plus vive près du bord, elle faisait
+	// comme une rangée de pixels allumée tout autour de l'image).
 	float x = clamp(d / uReach, 0.0, 1.0);
-	float f = exp(-4.0 * x) * (1.0 - x) * (1.0 - x);
+	float f = 0.45 * exp(-1.5 * x) * (1.0 - x) * (1.0 - x);
 	// Le bord le plus proche donne sa couleur (un mélange dans les coins).
 	vec3 cx = vP.x < 0.0 ? uEdge[0] : uEdge[1];
 	vec3 cy = vP.y > 0.0 ? uEdge[2] : uEdge[3];

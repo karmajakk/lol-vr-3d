@@ -780,6 +780,7 @@ bool CoreHost::gameState(GameState &out) const {
 	out.noteShown = (s->reserved[2] & 0x10) != 0;
 	out.sleeping = (s->reserved[2] & 0x20) != 0;
 	out.doorAnim = (s->reserved[2] & 0x40) != 0;
+	out.atlasOther = (s->reserved[2] & 0x80) != 0;
 	out.menuOpen = (s->reserved[2] & (2 | 4)) != 0; // menu du jeu, ou menu de ScummVM (jeu en pause)
 	out.nameEntry = (s->reserved[2] & 8) != 0;
 	out.vrMenuSerial = (s->reserved[2] >> 8) & 0xFF;
