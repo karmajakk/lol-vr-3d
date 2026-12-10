@@ -359,49 +359,6 @@ void main() {
 }
 )";
 
-// Halo du mode cinéma : autour de l'écran courbe, une lueur douce des couleurs de ses bords, qui
-// s'éteint dans le noir. aUvl : position dans l'écran (-1..1 à l'intérieur, au-delà dans le halo).
-const char *kHaloVs = R"(
-layout(location = 0) in vec3 aPos;
-layout(location = 2) in vec3 aUvl;
-uniform mat4 uViewProj;
-out vec2 vP;
-void main() {
-	vP = aUvl.xy;
-	gl_Position = uViewProj * vec4(aPos, 1.0);
-}
-)";
-
-const char *kHaloFs = R"(
-precision highp float;
-uniform vec2 uHalf;    // demi-largeur (le long de la courbe) et demi-hauteur, en mètres
-uniform float uReach;  // portée du halo, en mètres
-uniform float uAlpha;
-uniform vec3 uEdge[4]; // gauche, droite, haut, bas
-in vec2 vP;
-out vec4 oColor;
-void main() {
-	float dx = max(abs(vP.x) - 1.0, 0.0) * uHalf.x;
-	float dy = max(abs(vP.y) - 1.0, 0.0) * uHalf.y;
-	float d = length(vec2(dx, dy));
-	// Une lueur faible qui s'évanouit doucement jusqu'à rien (plus vive près du bord, elle faisait
-	// comme une rangée de pixels allumée tout autour de l'image).
-	float x = clamp(d / uReach, 0.0, 1.0);
-	float f = 0.45 * exp(-1.5 * x) * (1.0 - x) * (1.0 - x);
-	// Le bord le plus proche donne sa couleur (un mélange dans les coins).
-	vec3 cx = vP.x < 0.0 ? uEdge[0] : uEdge[1];
-	vec3 cy = vP.y > 0.0 ? uEdge[2] : uEdge[3];
-	float wx = dx + 1e-4, wy = dy + 1e-4;
-	vec3 c = (cx * wx + cy * wy) / (wx + wy);
-	// (rien sous l'écran : les fenêtres du jeu y sont, la lueur y débordait)
-	if (vP.y < -1.0) f = 0.0;
-	c *= f * 0.12 * uAlpha;
-#ifdef MANUAL_SRGB
-	c = pow(c, vec3(1.0 / 2.2));
-#endif
-	oColor = vec4(c, 0.0);
-}
-)";
 
 const char *kFlatVs = R"(
 layout(location = 0) in vec3 aPos;
@@ -529,12 +486,9 @@ struct TexJob {
 struct Scene::Impl {
 	bool srgb = true;
 	const Dungeon *dungeon = nullptr;
-	GLuint litProgram = 0, fxProgram = 0, crtProgram = 0, flatProgram = 0, panelProgram = 0, haloProgram = 0;
-	struct {
-		GLint viewProj, half, reach, alpha, edge;
-	} halo;
-	// Mode cinéma : l'écran courbe et son halo (reconstruits quand l'écran bouge), le voile noir.
-	GlMesh cinemaMesh, cinemaBandMesh, haloMesh, fullMesh;
+	GLuint litProgram = 0, fxProgram = 0, crtProgram = 0, flatProgram = 0, panelProgram = 0;
+	// Mode cinéma : l'écran courbe (reconstruit quand l'écran bouge), le voile noir.
+	GlMesh cinemaMesh, cinemaBandMesh, fullMesh;
 	float cinemaBandKey[4] = {0};
 	float cinemaKey[12] = {0};
 	bool manualSrgb = false;
@@ -725,12 +679,6 @@ bool Scene::init(bool srgbTarget) {
 	d->panel.hot = glGetUniformLocation(d->panelProgram, "uHot");
 	d->panel.mode = glGetUniformLocation(d->panelProgram, "uMode");
 	d->panel.glow = glGetUniformLocation(d->panelProgram, "uGlow");
-	d->haloProgram = link(kHaloVs, kHaloFs, manual);
-	d->halo.viewProj = glGetUniformLocation(d->haloProgram, "uViewProj");
-	d->halo.half = glGetUniformLocation(d->haloProgram, "uHalf");
-	d->halo.reach = glGetUniformLocation(d->haloProgram, "uReach");
-	d->halo.alpha = glGetUniformLocation(d->haloProgram, "uAlpha");
-	d->halo.edge = glGetUniformLocation(d->haloProgram, "uEdge");
 	d->lit.viewProj = glGetUniformLocation(d->litProgram, "uViewProj");
 	d->lit.model = glGetUniformLocation(d->litProgram, "uModel");
 	d->lit.lightPos = glGetUniformLocation(d->litProgram, "uLightPos");
@@ -783,7 +731,6 @@ bool Scene::init(bool srgbTarget) {
 	setupLitMesh(d->panelMesh);
 	setupLitMesh(d->cinemaMesh);
 	setupLitMesh(d->cinemaBandMesh);
-	setupLitMesh(d->haloMesh);
 	setupFxMesh(d->fxMesh);
 
 	MeshBuilder frame, body, glass;
@@ -1095,8 +1042,8 @@ void Scene::prepare(const SceneState &s) {
 	uploadLitMesh(d->panelMesh, panel.verts, GL_DYNAMIC_DRAW);
 	uploadLitMesh(d->dynMesh, d->dynBuilder.verts, GL_DYNAMIC_DRAW);
 
-	// Mode cinéma : l'écran courbe, une grille régulière (prête pour un relief plus tard), et son halo
-	// tout autour, sur le même cylindre. Reconstruits seulement quand l'écran bouge.
+	// Mode cinéma : l'écran courbe, une grille régulière (prête pour un relief plus tard). Reconstruit
+	// seulement quand l'écran bouge. (Plus de halo autour : ses pixels lumineux bougeaient avec la scène.)
 	if (s.cinema > 0.0f) {
 		const float key[12] = {s.cinemaPos.x, s.cinemaPos.y, s.cinemaPos.z, s.cinemaRot.x, s.cinemaRot.y, s.cinemaRot.z, s.cinemaRot.w,
 		                       s.cinemaRadius, s.cinemaHalfAngle, s.cinemaHalfH, s.cinemaRect[0] + s.cinemaRect[2] * 3.0f, s.cinemaRect[1] + s.cinemaRect[3] * 3.0f + s.cinemaBandFrac * 7.0f};
@@ -1133,7 +1080,7 @@ void Scene::prepare(const SceneState &s) {
 						}
 					}
 			};
-			std::vector<Vertex> scr, band, halo;
+			std::vector<Vertex> scr, band;
 			const float bf = s.cinemaBandFrac > 0.0f && s.cinemaBandFrac < 0.8f ? s.cinemaBandFrac : 0.0f;
 			const float yb = H - 2.0f * H * (1.0f - bf); // (le haut de la zone de texte)
 			yTop = H; yBot = yb;
@@ -1144,11 +1091,7 @@ void Scene::prepare(const SceneState &s) {
 				grid(band, 48, 6, -A, A, -H, yb, true);
 			}
 			uploadLitMesh(d->cinemaBandMesh, band, GL_DYNAMIC_DRAW);
-			const float reach = 0.10f * R * A + 0.05f * H; // (à l'échelle de l'écran)
-			const float ma = reach / R;
-			grid(halo, 40, 12, -A - ma, A + ma, -H - reach, H + reach, false);
 			uploadLitMesh(d->cinemaMesh, scr, GL_DYNAMIC_DRAW);
-			uploadLitMesh(d->haloMesh, halo, GL_DYNAMIC_DRAW);
 		}
 	}
 
@@ -1270,26 +1213,13 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glDrawArrays(GL_TRIANGLES, 0, d->holeMesh.count);
 	}
 
-	// --- Mode cinéma : le halo, puis l'écran courbe (il apparaît pendant que le monde s'éteint) ---
+	// --- Mode cinéma : l'écran courbe (il apparaît pendant que le monde s'éteint) ---
 	const float cineScreen = cine * clampf(s.cinemaScreenAlpha, 0.0f, 1.0f);
 	const GLuint cineTex = s.cinemaTexture ? (GLuint)s.cinemaTexture : (GLuint)s.gameTexture;
 	if (cineScreen > 0.0f && cineTex && d->cinemaMesh.count > 0) {
 		glEnable(GL_BLEND);
 		glDisable(GL_CULL_FACE);
 		glDepthMask(GL_FALSE);
-		glUseProgram(d->haloProgram);
-		glUniformMatrix4fv(d->halo.viewProj, 1, GL_FALSE, viewProj.m);
-		glUniform2f(d->halo.half, s.cinemaRadius * s.cinemaHalfAngle, s.cinemaHalfH);
-		glUniform1f(d->halo.reach, 0.10f * s.cinemaRadius * s.cinemaHalfAngle + 0.05f * s.cinemaHalfH);
-		glUniform1f(d->halo.alpha, cineScreen);
-		float edge[12];
-		for (int k = 0; k < 4; k++) {
-			edge[k * 3 + 0] = s.cinemaEdge[k].x; edge[k * 3 + 1] = s.cinemaEdge[k].y; edge[k * 3 + 2] = s.cinemaEdge[k].z;
-		}
-		glUniform3fv(d->halo.edge, 4, edge);
-		glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
-		glBindVertexArray(d->haloMesh.vao);
-		glDrawArrays(GL_TRIANGLES, 0, d->haloMesh.count);
 		// L'écran n'écrit pas la profondeur : les fenêtres du jeu passent toujours par-dessus.
 		glUseProgram(d->panelProgram);
 		glUniformMatrix4fv(d->panel.viewProj, 1, GL_FALSE, viewProj.m);

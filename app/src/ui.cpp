@@ -2213,8 +2213,10 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			return scale;
 		// Il grandit sur place, dans le plan des autres fenêtres. Seulement s'il passe derrière l'écran
 		// (son image ou son cadre), juste assez en avant pour rester devant lui.
+		// (l'écran courbe du mode cinéma passe toujours derrière les fenêtres : rien à faire, sinon
+		// l'inventaire ouvert pendant une scène se rapprochait, plus petit et surélevé)
 		float k = 1.0f;
-		if (!in.screenHidden) {
+		if (!in.screenHidden && in.curveRadius <= 0.0f) {
 			const float base = dot(in.screenPos - in.anchorPos, screenN);
 			for (int cx = -1; cx <= 1; cx += 2)
 				for (int cy = -1; cy <= 1; cy += 2) {

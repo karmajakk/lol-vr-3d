@@ -3,6 +3,36 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.75.0] — Places shown at once, no more black flashes, mine doors and stairs, notes in cinema
+
+- Places (the Marina, the inn, Buck's hut): from the step toward the picture, the cinema mode shows the
+  place's picture at once (the one the game already painted on the wall), then the game's own; no
+  more black flash nor the wall again in between. The 1.5 s of game view before the scene is gone.
+- The chasm of Yvel Wood and other sceneries at the back of a block: the view stays in front of them
+  until the scene, instead of standing inside the scenery.
+- Gladstone's shops: no cinema while the door opens; the 3D door plays the game's animation live,
+  like the throne room door, and the shop then shows in cinema.
+- Walking in the forest, entering a place: the game blacks out its view for a quarter of a second;
+  the 3D dungeon no longer follows that flash.
+- The White Tower toward Yvel Wood: the view stays in front of the way out and goes dark at once,
+  without stepping into it nor seeing the tower's walls again.
+- Timothy, outside the inn after joining: only his text box, like the orc of Roland's manor (a
+  cinema with the forest in it appeared).
+- Notes: reading a parchment shows it, with its text, in the cinema mode on a black background.
+- The atlas: the arrows no longer leave the game's atlas, with its EXIT, over the window when there
+  is no other level to show (only the castle seen so far).
+- Scotia and the barrier of Upper Opinwood are drawn at the scale of the 3D barrier: the barrier's
+  destruction covers it exactly, and Scotia is no longer giant.
+- The strongest lightnings no longer shake the view over the dungeon (a copy of the view jerked about).
+- No more glow around the cinema screen.
+- Inventory opened during a scene: it stays in place instead of rising.
+- Mines: the ceiling takes the plain stone of the level's walls (a wall with a keyhole was used on
+  level 1); the round pressure plates are round again; a fire trap's grate, out, lies flat in the
+  middle of its block, where the fire burns; the doors sit in their frame with the sides of the
+  recess drawn from the frame, like those of the castle and the manor; the stairs going up are real
+  steps in perspective.
+- The teleporters of the mines: one ring, without the game's smaller one showing through it.
+
 ## [0.74.0] — Places in cinema, secret passages, shops, notes, effects at their real size
 
 - Places (Buck's hut, the Marina, the chasm of Yvel Wood, Paulson's hideout): the cinema mode starts

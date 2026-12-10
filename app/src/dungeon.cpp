@@ -326,13 +326,12 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 		static const int dx[4] = {0, 1, 0, -1}, dz[4] = {-1, 0, 1, 0};
 		const float S = kBlockSize, H = kWallHeight;
 		float fx = (float)dx[d->effectDir], fz = (float)dz[d->effectDir], rx = -fz, rz = fx;
-		// Tout l'écran du jeu, posé au milieu de la case devant, à la taille qu'y ont les choses que le jeu
-		// y dessine (Scotia, une barrière, un monstre touché par un sort) : debout sur le sol, en taille
-		// réelle. Le jeu voit sa vue de loin derrière le groupe (le mur à un pas fait 128 pixels de
-		// large, celui à deux pas 80 : son œil est 5/3 de case derrière le mur à un pas) ; au milieu de
-		// la case devant, une case fait 128 x 0,77 pixels. Posé contre le mur à un pas, à 128 pixels par
-		// case, tout paraissait une fois et demie trop gros.
-		const float q = 0.77f;
+		// Tout l'écran du jeu, posé au milieu de la case devant, à l'échelle des objets que le donjon en 3D
+		// y dresse (la barrière de Scotia, une statue : le dessin du jeu à un pas, 128 pixels par case) :
+		// une animation sur la barrière — sa destruction — la recouvre exactement, et Scotia se tient à
+		// la même échelle. (À 98 pixels par case, la taille qu'aurait le milieu de la case vu de l'œil du
+		// jeu, tout paraissait 1,3 fois plus gros que la barrière ; contre le mur à un pas, deux fois.)
+		const float q = 1.0f;
 		float cx = d->effectX + fx * S, cz = d->effectZ + fz * S;
 		// (le centre de la vue en x 200 ; l'horizon, à mi-hauteur des murs, à la ligne 56 ; le sol du
 		// milieu de la case devant à la ligne 93)

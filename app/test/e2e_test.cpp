@@ -192,7 +192,7 @@ int main(int argc, char **argv) {
 				host.gameState(gs);
 				host.levelSnapshot(w);
 				char line[256];
-				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy);
+				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d atlas %d%d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy, (int)gs.automapOpen, (int)gs.atlasOther);
 				if (last != line) {
 					last = line;
 					printf("  %5d ms : %s\n", i * 10, line);
@@ -200,6 +200,41 @@ int main(int argc, char **argv) {
 						saveFrame(f, out + "/" + name + "_" + std::to_string(i * 10) + ".ppm");
 				}
 			}
+		} else if (op == "pas") {
+			// pas N [TOUCHE] : N appuis rapides (marcher vite), l'état du jeu suivi toutes les 10 ms
+			// (clarté brute, décor, murs, images de lieu) ; chaque changement est écrit
+			int n = 1;
+			std::string k = "up";
+			cs >> n >> k;
+			const unsigned c = keyCode(k);
+			std::string last;
+			int ms = 0;
+			auto sample = [&]() {
+				usleep(10000);
+				ms += 10;
+				host.readAudio(audio, 480);
+				host.fetchFrame(f);
+				LevelSnapshot w;
+				GameState gs;
+				host.gameState(gs);
+				host.levelSnapshot(w);
+				char line[256];
+				snprintf(line, sizeof line, "case %d dir %d clarté %d décor %u/%u murs %u lieux %u scène %d image %d anim %d", w.block, w.direction, w.light, w.gfxSerial, w.wallCaptureSerial, w.wallsSerial, w.placeSerial, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, (int)w.animBusy);
+				if (last != line) {
+					last = line;
+					printf("  %5d ms : %s\n", ms, line);
+				}
+			};
+			for (int i = 0; i < n && !host.finished(); i++) {
+				host.key(c, true);
+				for (int j = 0; j < 8; j++)
+					sample();
+				host.key(c, false);
+				for (int j = 0; j < 12; j++)
+					sample();
+			}
+			for (int j = 0; j < 100; j++)
+				sample();
 		} else if (op == "key") {
 			std::string k;
 			cs >> k;
@@ -503,7 +538,7 @@ int main(int argc, char **argv) {
 						used = lvl.walls[i] == t;
 					if (!strcmp(dt, "tous") ? !used : strcmp(dt, "portes") ? t != (atoi(dt) & 255) : tex.doorLayer[t] < 0)
 						continue;
-					printf("    type %d : drapeaux %02x vmp %d genre %d couche %d porte %d profondeur face %.2f porte %.2f plan %.2f levée %.2f%s\n", t, lvl.wallFlags[t], lvl.vmpMap[t], tex.kind[t], tex.typeLayer[t], tex.doorLayer[t], tex.faceDepth[t], tex.doorDepth[t], tex.planeDepth[t], tex.doorLift[t], tex.footFit[t] ? " ouverture au sol" : tex.picBox[t][2] > 0 ? " image agrandie" : tex.holeHalf[t] > 0.0f ? " fosse" : tex.plateR[t] > 0.0f ? " dalle" : tex.stairsHole[t][2] > 0.0f ? " escalier" : "");
+					printf("    type %d : drapeaux %02x vmp %d genre %d couche %d porte %d profondeur face %.2f porte %.2f plan %.2f levée %.2f%s\n", t, lvl.wallFlags[t], lvl.vmpMap[t], tex.kind[t], tex.typeLayer[t], tex.doorLayer[t], tex.faceDepth[t], tex.doorDepth[t], tex.planeDepth[t], tex.doorLift[t], tex.footFit[t] ? " ouverture au sol" : tex.picBox[t][2] > 0 ? " image agrandie" : tex.holeHalf[t] > 0.0f ? " fosse" : tex.plateR[t] > 0.0f ? " dalle" : tex.stairsHole[t][2] > 0.0f ? " escalier" : tex.stairsUp[t][1] > tex.stairsUp[t][0] ? " escalier qui monte" : "");
 					if (tex.scenery[t])
 						printf("      décor au fond de la case\n");
 					{

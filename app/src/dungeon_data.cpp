@@ -688,6 +688,11 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 							float r = 0.5f * (float)w * depth / (float)kDunTexSize;
 							out.plateR[t] = r < 0.15f ? 0.15f : r > 0.42f ? 0.42f : r;
 							out.plateFoot[t] = bottom;
+							// (une ellipse : ses coins du bas sont vides ; une grille, un trapèze, les remplit)
+							{
+								const int yb = bottom - 1, dx = w / 10 > 1 ? w / 10 : 1;
+								out.plateRound[t] = !al[yb * kDunTexSize + c0 + dx] && !al[yb * kDunTexSize + c1 - dx];
+							}
 							Rgba *pimg = newLayer();
 							out.plateLayer[t] = out.layers - 1;
 							const float cxp = (float)(c0 + c1 + 1) * 0.5f;
@@ -706,6 +711,34 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 									if (al[si])
 										pimg[j * kDunTexSize + i] = rgb(px[si]);
 								}
+							if (!out.plateRound[t]) {
+								// Une grille (un trapèze vu en perspective) : remise à plat, un rectangle ; sa
+								// profondeur vraie, d'après les lignes de son bord lointain et de son bord proche.
+								auto dist = [](float row) { return 48.0f / (row + 0.5f - 48.0f); };
+								const float dFar = dist((float)top), dNear = dist((float)bottom + 1.0f);
+								out.plateDepthR[t] = std::min(0.45f, std::max(0.05f, 0.5f * (dFar - dNear)));
+								for (int j = 0; j < kDunTexSize; j++) {
+									// (de loin, en haut de la couche, à près : à intervalles égaux sur le sol)
+									const float dd = dFar + (dNear - dFar) * ((float)j + 0.5f) / kDunTexSize;
+									int row = (int)(48.0f / dd + 47.5f);
+									row = row < top ? top : row > bottom ? bottom : row;
+									int a = -1, b2 = -1;
+									for (int x = 0; x < kDunTexSize; x++)
+										if (al[row * kDunTexSize + x]) {
+											a = a < 0 ? x : a;
+											b2 = x;
+										}
+									for (int i = 0; i < kDunTexSize; i++) {
+										pimg[j * kDunTexSize + i] = Rgba{0, 0, 0, 0};
+										if (a < 0)
+											continue;
+										const int col = a + (int)(((float)i + 0.5f) / kDunTexSize * (float)(b2 - a + 1));
+										const int si = row * kDunTexSize + (col > b2 ? b2 : col);
+										if (al[si])
+											pimg[j * kDunTexSize + i] = rgb(px[si]);
+									}
+								}
+							}
 						}
 						// Les rails des mines (drapeaux 0x06) : le jeu ne les dessine que sur une partie de la
 						// profondeur de la case ; étirés sur toute la case, ceux d'une case rejoignent ceux de
@@ -1059,7 +1092,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 					const bool pillars = c0 < dc0 - 2 && c1 > dc1 + 2;
 					if (dc1 >= dc0 && seeThrough && pillars && r > 1.0f && r < 3.5f && pFoot - pTop > 20) {
 						out.planeDepth[t] = r;
-						out.planeFront[t] = g.ceilingStyle == 2; // (voir plus bas)
+						out.planeFront[t] = false; // (voir plus bas)
 						out.planeU0[t] = (float)c0 / kDunTexSize;
 						out.planeU1[t] = (float)(c1 + 1) / kDunTexSize;
 						out.planeTop[t] = (float)pTop / kDunTexSize;
@@ -1091,7 +1124,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 							out.planeDepth[t] = rd;
 							// (dans les mines, les montants de bois sont droits, de face, et le bouton qui ouvre
 							// la porte est sur l'un d'eux : ils restent sur la face, pas en côtés de renfoncement)
-							out.planeFront[t] = g.ceilingStyle == 2;
+							out.planeFront[t] = false;
 							out.planeU0[t] = (float)p0 / kDunTexSize;
 							out.planeU1[t] = (float)(p1 + 1) / kDunTexSize;
 							out.planeTop[t] = (float)top / kDunTexSize;
@@ -1120,13 +1153,12 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				out.platePressed[t] = true;
 				pairOk[t] = pairOk[t - 1] = true;
 			}
-		// (dans les mines aussi : une grille seule — celle d'une trappe à feu, rectangulaire — reste le
-		// dessin du jeu à plat, carré comme la grille sous le feu allumé, et non une dalle ronde)
+		// (une grille seule — celle d'une trappe à feu éteinte, rectangulaire — est posée à plat au milieu
+		// de la case, sous le feu, à sa vraie taille ; une dalle seule, ronde, reste une dalle, comme les
+		// dalles à presser des mines)
 		for (int t = 1; t < 256; t++)
-			if (out.plateR[t] > 0.0f && !pairOk[t]) {
-				out.plateR[t] = 0.0f;
-				out.plateLayer[t] = -1;
-			}
+			if (out.plateR[t] > 0.0f && !pairOk[t] && !out.plateRound[t])
+				out.plateGrate[t] = true;
 	}
 
 	// Le fond (plafond et sol), comme le jeu le dessine quand aucun mur ne cache la vue.
@@ -1156,8 +1188,15 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 		if (g.stoneCeiling) {
 			const int N = kDunTexSize, R = kDunWallRows;
 			float bestSat = 1e9f;
+			// (d'abord les murs ordinaires du niveau, les types 1 et 2 : une paroi ornée — une serrure, une
+			// plaque de métal grise — passait pour la pierre la plus grise)
+			for (int pass = 0; pass < 2 && !stoneWall; pass++)
 			for (int t = 1; t < 256; t++) {
+				if (pass == 0 && t > 2)
+					break;
 				if (out.typeLayer[t] < 0 || out.kind[t] != kWallFace || out.doorLayer[t] >= 0 || out.stairsHole[t][2] > 0.0f || out.stairsArtLayer[t] >= 0)
+					continue;
+				if (pass == 1 && g.wallFlags && (g.wallFlags[t] & 0x80))
 					continue;
 				const Rgba *w = (const Rgba *)&out.rgba[(size_t)out.typeLayer[t] * layerBytes];
 				float sat = 0.0f, lum = 0.0f;
@@ -1572,12 +1611,13 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 			upright(fx - nx * (fr - 1.0f) * S * 0.5f, fz - nz * (fr - 1.0f) * S * 0.5f, nx, nz, layer, faceShade[k], fr, false);
 			if (tex.stairsUp[t][1] > tex.stairsUp[t][0] && tex.stairsArtLayer[t] >= 0 && fr == 1.0f) {
 				// L'escalier qui monte : de vraies marches derrière la cage découpée, qui montent d'une case
-				// jusqu'en haut du mur. Chaque point prend la couleur du dessin du jeu là où on le voit depuis
-				// le milieu de la case devant : de là, c'est l'image du jeu ; ailleurs, la profondeur.
+				// jusqu'en haut du mur. Chaque point prend la couleur du dessin du jeu là où le jeu le dessine,
+				// vu de son œil (5/3 de case devant le mur) : les marches sont de vraies marches, en
+				// perspective. (Vu du milieu de la case devant, l'escalier refaisait l'image du jeu, à plat.)
 				const float rx = nz, rz = -nx, D = S, L = (float)tex.stairsArtLayer[t];
 				const float W0 = (tex.stairsUp[t][0] - 0.5f) * S, W1 = (tex.stairsUp[t][1] - 0.5f) * S;
 				auto P = [&](float lat, float y, float d, float *o) {
-					const float k = (S * 0.5f) / (S * 0.5f + d);
+					const float k = (S * 5.0f / 3.0f) / (S * 5.0f / 3.0f + d);
 					o[0] = fx + rx * lat - nx * d;
 					o[1] = y;
 					o[2] = fz + rz * lat - nz * d;
@@ -1694,7 +1734,17 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 				float a[5] = {hx0, -depth, hz0, 0, 0}, bb[5] = {hx0, -depth, hz1, 0, 1}, c[5] = {hx1, -depth, hz1, 1, 1}, d[5] = {hx1, -depth, hz0, 1, 0};
 				quad(a, bb, c, d, L, 0.0f, true);
 			}
-			if (plateT && tex.floorLayer >= 0) {
+			if (plateT && tex.plateGrate[plateT] && tex.plateLayer[plateT] >= 0) {
+				// La grille d'une trappe à feu éteinte : à plat au milieu de la case, là où brûle le feu.
+				const float hw = tex.plateR[plateT] * S * 0.62f, hd = tex.plateDepthR[plateT] * S * 0.62f, y = 0.012f; // (à la taille de celle sous le feu, comme les dalles)
+				const int r = viewDir & 3; // (le haut de l'image, le bord lointain, du côté où l'on regarde)
+				const float fx2 = (float)dx[r], fz2 = (float)dz[r], rx2 = -fz2, rz2 = fx2;
+				float a[5] = {cx + fx2 * hd - rx2 * hw, y, cz + fz2 * hd - rz2 * hw, 0, 0};
+				float d[5] = {cx + fx2 * hd + rx2 * hw, y, cz + fz2 * hd + rz2 * hw, 1, 0};
+				float c[5] = {cx - fx2 * hd + rx2 * hw, y, cz - fz2 * hd + rz2 * hw, 1, 1};
+				float bb[5] = {cx - fx2 * hd - rx2 * hw, y, cz - fz2 * hd - rz2 * hw, 0, 1};
+				quad(a, bb, c, d, (float)tex.plateLayer[plateT], 0.95f);
+			} else if (plateT && tex.floorLayer >= 0) {
 				// La dalle à presser : ronde, en relief (enfoncée : presque au ras du sol), cernée d'une rainure
 				// sombre ; son dessus est le dessin du jeu.
 				const float rr = tex.plateR[plateT] * S * 0.62f, top = tex.platePressed[plateT] ? 0.005f : 0.022f;

@@ -84,6 +84,9 @@ struct DungeonTextures {
 	float plateR[256];         // une dalle à presser (ronde) : son rayon (fraction de la case), 0 sinon
 	int plateLayer[256];       // son dessus, vu d'en haut (couche), -1 sinon
 	bool platePressed[256];    // la dalle enfoncée (le même dessin, un pixel plus bas)
+	bool plateGrate[256] = {false};  // une grille seule (trappe à feu éteinte) : un rectangle à plat
+	float plateDepthR[256] = {0};    // sa demi-profondeur (fraction de la case)
+	bool plateRound[256] = {false}; // le dessin d'une dalle est une ellipse (coins du bas vides) ; une grille est un trapèze
 	int plateFoot[256];       // un dessin au sol qui est un trou (une fosse) : demi-côté du puits (0..0.5 de la case), 0 sinon
 	// Une porte dans son renfoncement : le jeu peint les côtés du renfoncement en perspective, puis,
 	// au fond, la porte et les piliers qui la bordent, sur toute la largeur de la case. Ce plan du
