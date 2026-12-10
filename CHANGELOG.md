@@ -3,6 +3,21 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.76.0] — The cinema screen stays put, the guard fades in, Scotia on the ground
+
+- The cinema screen keeps one place for good: in front of the party (it turns with it), at the same
+  height and distance from one scene to the next and from one session to the next. Moving or resizing
+  it during a scene sets that place. (It was placed in front of the head at each scene, higher or
+  lower with the size of the picture.)
+- The cinema screen has its glow back, with one black game pixel all around the picture (the light
+  row at the edge of some pictures no longer shows).
+- New game: the guard standing in the corridor is shown, then fades into his close-up.
+- The iron gate leaving Richard's castle: once open, it stays open until the North wood shows (the
+  closed gate flashed back for an instant).
+- Entering Gladstone from the North wood: no more flash of the castle's inside in the cinema screen.
+- Scotia, the barrier's animation and the spells' effects: smaller (Scotia about the height of the
+  guards) and standing on the floor (she floated about 25 cm above it).
+
 ## [0.75.0] — Places shown at once, no more black flashes, mine doors and stairs, notes in cinema
 
 - Places (the Marina, the inn, Buck's hut): from the step toward the picture, the cinema mode shows the

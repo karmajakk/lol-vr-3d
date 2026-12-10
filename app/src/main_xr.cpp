@@ -475,6 +475,12 @@ struct App {
 	// Réglés à la main (poignée, coins, joystick) et gardés : la taille (facteur), la hauteur (en plus
 	// de la ligne des yeux). La distance est cinemaR.
 	float cinemaZoom = 1.0f, cinemaLift = 0.0f;
+	// Sa place, fixe d'une scène et d'une partie à l'autre : face au groupe (l'écart à sa direction), le
+	// centre de l'image à une hauteur fixe (prise la première fois à hauteur des yeux), à cinemaR du
+	// joueur. Seul le joueur la change, en le déplaçant pendant une scène. (Avant : placé devant la tête
+	// à chaque scène, à une hauteur qui suivait la taille de l'image — plus haut, plus bas.)
+	float cinemaYawOff = 0.0f, cinemaY = 0.0f;
+	bool cinemaYSet = false;
 	// L'image de l'écran courbe, sa place et sa taille : figées dès que la scène se termine, pour
 	// que l'écran s'éteigne sur elle (et non sur la vue du donjon qui revient derrière).
 	bool cinemaLive = false, cinemaTexFresh = false;
@@ -525,6 +531,17 @@ struct App {
 	uint64_t builtTexHash = 0;
 	double gfxWaitSince = 0;
 	double darkSince = -1.0;        // depuis quand le jeu a éteint sa vue
+	int levelSeen = 0;
+	// La première scène de la partie : le garde debout dans le couloir, puis son visage en gros plan.
+	// Sa vue dans le couloir est montrée, gardée en copie, puis passe en fondu au gros plan.
+	GLuint guardTex = 0;
+	int guardTexW = 0, guardTexH = 0;
+	bool guardPhase = false, guardHasFrame = false;
+	double guardFadeAt = -10.0;
+	double cineFreezeUntil = 0.0;   // l'écran du mode cinéma garde sa dernière image (changement de région)
+	bool doorHold = false;          // une porte vient de finir de s'ouvrir : sa vue en direct reste un instant
+	double doorHoldUntil = 0.0;
+	int doorHoldBlock = -1, doorHoldDir = 0, doorHoldLevel = 0;
 	bool exitStep = false;          // un pas vers la sortie du niveau (un faux mur plein) : la vue reste devant
 	int exitStepBlock = -1;
 	float levelFadeIn = 1.0f;       // fondu d'arrivée d'un nouveau décor (0 noir, 1 fini)
@@ -737,6 +754,7 @@ const float kCinemaEyeLine = 0.24f;
 
 // Le centre de l'écran courbe par rapport aux yeux (en hauteur) : la ligne des yeux de l'image à
 // hauteur des yeux, la zone de texte éventuelle dessous.
+float wrapAngle(float a);
 float cinemaEyeOffset(const App &app) {
 	const float pic = app.cropH + app.bandH > 0.0f ? app.dispH * app.cropH / (app.cropH + app.bandH) : app.dispH;
 	return (0.5f - kCinemaEyeLine) * pic - 0.5f * app.dispH;
@@ -1363,6 +1381,13 @@ void loadSettings(App &app, int &environment) {
 				app.cinemaR = clampf(r, 0.6f, 4.0f);
 				app.cinemaLift = clampf(l, -1.5f, 1.5f);
 			}
+		} else if (!strcmp(name, "cinema_place")) {
+			float yo = 0.0f, y = 0.0f;
+			if (sscanf(rest, "%f %f", &yo, &y) == 2) {
+				app.cinemaYawOff = wrapAngle(yo);
+				app.cinemaY = clampf(y, 0.2f, 3.5f);
+				app.cinemaYSet = true;
+			}
 		} else if (!strcmp(name, "interface")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.hudMode = iv >= 0 && iv <= 2 ? iv : 0;
@@ -1435,6 +1460,8 @@ void saveSettings(App &app) {
 	fprintf(f, "cinema %d\n", app.cinemaSize);
 	fprintf(f, "cinema_avant %d\n", app.cinemaIntro ? 1 : 0);
 	fprintf(f, "cinema_ecran %.3f %.3f %.3f\n", app.cinemaZoom, app.cinemaR, app.cinemaLift);
+	if (app.cinemaYSet)
+		fprintf(f, "cinema_place %.4f %.4f\n", app.cinemaYawOff, app.cinemaY);
 	fprintf(f, "inventaire_colle %d\n", app.ui.inventoryGrouped() ? 1 : 0);
 	fprintf(f, "colonne_collee %d\n", app.ui.columnGrouped() ? 1 : 0);
 	fprintf(f, "langue %d\n", app.language);
@@ -2160,8 +2187,14 @@ void updateLayout(App &app, double now) {
 		const float a = kAngle[app.cinemaSize >= 0 && app.cinemaSize < 3 ? app.cinemaSize : 0] * 3.14159265f / 180.0f;
 		const float want = 2.0f * cinemaRadius(app) * tanf(a * 0.5f) * app.cinemaZoom;
 		app.cinemaW = clampf(w * want / app.dispW, 0.2f, 12.0f);
+		if (!app.cinemaYSet && app.headValid) {
+			app.cinemaY = app.headPos.y + cinemaEyeOffset(app) + app.cinemaLift;
+			app.cinemaYSet = true;
+			app.settingsDirty = true;
+		}
+		app.cinemaYaw = app.dunYaw + app.cinemaYawOff;
 		const Vec3 f{-sinf(app.cinemaYaw), 0.0f, -cosf(app.cinemaYaw)};
-		app.cinemaCenter = Vec3{app.cinemaHead.x, app.cinemaHead.y + cinemaEyeOffset(app) + app.cinemaLift, app.cinemaHead.z} + f * cinemaRadius(app);
+		app.cinemaCenter = Vec3{app.anchorPos.x, app.cinemaY, app.anchorPos.z} + f * cinemaRadius(app);
 	} else {
 		app.cinemaW = 0.0f;
 	}
@@ -2640,12 +2673,13 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		// Mode cinéma : l'écran courbe se déplace autour du joueur (distance, hauteur ; le côté pour
 		// cette scène seulement) et se redimensionne ; distance, hauteur et taille sont gardées.
 		if (out.screenDragging) {
-			const Vec3 v = out.screenCenter - app.cinemaHead;
+			const Vec3 v = out.screenCenter - app.anchorPos;
 			const float hd = sqrtf(v.x * v.x + v.z * v.z);
 			if (hd > 0.1f) {
-				app.cinemaYaw = atan2f(-v.x, -v.z);
+				app.cinemaYawOff = wrapAngle(atan2f(-v.x, -v.z) - app.dunYaw);
 				app.cinemaR = clampf(hd, 0.6f, 4.0f);
-				app.cinemaLift = clampf(out.screenCenter.y - (app.cinemaHead.y + cinemaEyeOffset(app)), -1.5f, 1.5f);
+				app.cinemaY = clampf(out.screenCenter.y, 0.2f, 3.5f);
+				app.cinemaYSet = true;
 			}
 			app.cinemaZoom = clampf(app.cinemaZoom * out.screenZoom, 0.4f, 2.5f);
 			app.settingsDirty = true;
@@ -2743,6 +2777,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.cinemaZoom = 1.0f;
 		app.cinemaR = 1.5f;
 		app.cinemaLift = 0.0f;
+		app.cinemaYawOff = 0.0f;
+		app.cinemaYSet = false;
 		app.ui.setCinema(app.cinemaSize, app.cinemaIntro);
 		app.settingsDirty = true;
 		break;
@@ -3283,7 +3319,10 @@ void uploadFrame(App &app) {
 	}
 	glBindTexture(GL_TEXTURE_2D, 0);
 	// Mode cinéma : la copie de l'image pour l'écran courbe, tant que la scène dure.
-	const bool cineNow = app.cinemaLive && (!app.gameStarted || (app.level.sceneCinema && app.level.scenePicture && (app.level.sceneBusy || app.cutscene)));
+	// (une scène qui mène dans une autre région — la porte de Gladstone — : dès que le niveau change,
+	// l'écran garde sa dernière image ; la vue du jeu montre déjà l'intérieur du château)
+	const bool cineNow = app.cinemaLive && app.clock >= app.cineFreezeUntil &&
+	                     (!app.gameStarted || (app.level.sceneCinema && app.level.scenePicture && (app.level.sceneBusy || app.cutscene)));
 	if (cineNow) {
 		if (!app.cinemaTex)
 			glGenTextures(1, &app.cinemaTex);
@@ -3301,6 +3340,25 @@ void uploadFrame(App &app) {
 		}
 		glBindTexture(GL_TEXTURE_2D, 0);
 		app.cinemaTexFresh = true;
+	}
+
+	if (app.guardPhase) {
+		if (!app.guardTex)
+			glGenTextures(1, &app.guardTex);
+		glBindTexture(GL_TEXTURE_2D, app.guardTex);
+		if (app.guardTexW != app.frame.width || app.guardTexH != app.frame.height) {
+			app.guardTexW = app.frame.width;
+			app.guardTexH = app.frame.height;
+			glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, app.guardTexW, app.guardTexH, 0, GL_RGBA, GL_UNSIGNED_BYTE, app.frame.rgba.data());
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		} else {
+			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, app.guardTexW, app.guardTexH, GL_RGBA, GL_UNSIGNED_BYTE, app.frame.rgba.data());
+		}
+		glBindTexture(GL_TEXTURE_2D, 0);
+		app.guardHasFrame = true;
 	}
 
 	// Couleur moyenne de l'image : l'écran éclaire doucement les gants et la pièce.
@@ -3507,10 +3565,31 @@ void updateDungeon(App &app, float dt) {
 		app.spellsSeen = l.spellCount;
 		app.spellsLevel = l.level;
 	}
+	if (gotLevel && l.level > 0) {
+		if (app.levelSeen > 0 && app.levelSeen != l.level)
+			app.cineFreezeUntil = app.clock + 0.6;
+		app.levelSeen = l.level;
+	}
 	if (!app.dungeonOk || !app.dungeonMode)
 		return;
 	if (!gotLevel || l.level <= 0 || l.vmp.empty())
 		return;
+	// Une porte qui vient de s'ouvrir (la herse du château de Richard) : le jeu montre encore un instant
+	// la porte ouverte avant de passer à l'autre région. La porte en 3D garde la vue du jeu jusque-là,
+	// au lieu de revenir une fraction de seconde au mur de la porte fermée.
+	if (app.doorAnim) {
+		app.doorHoldUntil = app.clock + 0.8;
+		app.doorHoldBlock = l.block;
+		app.doorHoldDir = l.direction & 3;
+		app.doorHoldLevel = l.level;
+	}
+	app.doorHold = !app.doorAnim && app.clock < app.doorHoldUntil && l.block == app.doorHoldBlock &&
+	               (l.direction & 3) == app.doorHoldDir && l.level == app.doorHoldLevel;
+	if (!app.doorAnim && app.clock < app.doorHoldUntil && l.level != app.doorHoldLevel) {
+		// (passée par la porte, vers l'autre région : noir tout de suite, sans revoir l'ancien niveau)
+		app.lightLevel = 0.0f;
+		app.doorHoldUntil = 0.0;
+	}
 	lolvr::DungeonGfx g;
 	g.vmpMap = l.vmpMap;
 	g.wallFlags = l.wallFlags;
@@ -3905,7 +3984,7 @@ void updateDungeon(App &app, float dt) {
 	}
 	if (app.holdOver) {
 		// (la vue ne bouge pas)
-	} else if (app.doorAnim && app.visBlock >= 0 && !gfxChanged && app.shownLevel == l.level) {
+	} else if ((app.doorAnim || app.doorHold) && app.visBlock >= 0 && !gfxChanged && app.shownLevel == l.level) {
 		// (une porte qui s'ouvre, la herse du château : la vue reste devant elle le temps qu'elle s'ouvre)
 	} else if (app.exitStep) {
 		// (la vue ne bouge pas)
@@ -4176,11 +4255,15 @@ void updateScreenShown(App &app, double now) {
 		app.cinemaTime = now;
 		app.cinema = clampf(app.cinema + (app.cinemaWanted ? dt : -dt) / 0.4f, 0.0f, 1.0f);
 		// L'écran lui-même : seulement quand il y a une scène (ou l'avant-partie) à montrer.
-		// (la première scène de la partie : le garde, d'abord debout dans le couloir, puis son visage en
-		// gros plan quand il parle ; le noir jusqu'au gros plan, sans le voir une fraction de seconde
-		// dans le couloir juste avant)
-		const bool firstWait = app.forceCinema && app.level.textRect == 0;
-		const bool picture = cinemaOk && ((cinemaScene && app.gameStarted && !firstWait) || beforeGame);
+		// (la première scène de la partie : le garde, d'abord debout dans le couloir, montré tel quel et
+		// gardé en copie ; quand son visage paraît en gros plan, le couloir s'efface en fondu, 0,6 s)
+		const bool guardNow = app.forceCinema && app.level.textRect == 0 && app.level.sceneBusy;
+		if (app.guardPhase && !guardNow && app.forceCinema && app.level.textRect != 0 && app.guardHasFrame)
+			app.guardFadeAt = now;
+		if (!app.forceCinema)
+			app.guardHasFrame = false;
+		app.guardPhase = guardNow;
+		const bool picture = cinemaOk && ((cinemaScene && app.gameStarted) || beforeGame);
 		// (une nouvelle scène : l'image figée de la précédente — les deux voyous avant Scotia — ne
 		// doit pas reparaître le temps que la nouvelle arrive)
 		if (picture && !app.cinemaLive)
@@ -4188,13 +4271,12 @@ void updateScreenShown(App &app, double now) {
 		app.cinemaLive = picture;
 		app.cinemaScreen = clampf(app.cinemaScreen + (picture ? dt : -dt) / 0.4f, 0.0f, 1.0f);
 	}
-	// Sa place : devant la tête, au début (ou au recentrage).
+	// Sa place : fixe, face au groupe (voir cinemaYawOff).
 	if (!app.cinemaWanted && app.cinema <= 0.0f)
 		app.cinemaArmed = true;
 	if (app.cinemaWanted && app.cinemaArmed && app.headValid) {
+		// (sa place ne dépend plus de la tête : fixe, face au groupe — voir cinemaYawOff)
 		app.cinemaArmed = false;
-		const Vec3 f = rotate(app.headRot, {0, 0, -1});
-		app.cinemaYaw = atan2f(-f.x, -f.z);
 		app.cinemaHead = app.headPos;
 	}
 	if (show && !app.screenShown && app.dungeonVisible && app.headValid && app.screenPlaced) {
@@ -4246,7 +4328,7 @@ void fillSceneState(App &app, double now, bool focused) {
 			p.u0 = 112.0f / 320.0f; p.v0 = 0.0f; p.u1 = 288.0f / 320.0f; p.v1 = 120.0f / 200.0f;
 			p.border = 0.0f;
 			p.layer = -1;
-		} else if (app.doorAnim && !app.level.scenePicture && app.dungeonVisible && app.inDungeon && app.cinema <= 0.0f && app.srcTexW > 0 && app.visBlock >= 0) {
+		} else if ((app.doorAnim || app.doorHold) && !app.level.scenePicture && app.dungeonVisible && app.inDungeon && app.cinema <= 0.0f && app.srcTexW > 0 && app.visBlock >= 0) {
 			// Une porte qui s'ouvre (une boutique du château, la herse) : le jeu l'anime sur sa vue ; la porte
 			// en 3D montre la vue du jeu en direct, la part du mur à un pas (comme les murs capturés).
 			static const int ddx[4] = {0, 1, 0, -1}, ddz[4] = {-1, 0, 1, 0};
@@ -4300,6 +4382,13 @@ void fillSceneState(App &app, double now, bool focused) {
 		s.cinemaTexture = app.cinemaTexFresh ? app.cinemaTex : 0; // (0 : l'image du jeu, à jour)
 		if (app.previewOn && app.previewTex && app.previewTexPic == app.previewPic)
 			s.cinemaTexture = app.previewTex; // (l'image du lieu, avant celle du jeu)
+		s.cinemaPrevTexture = 0;
+		s.cinemaPrevMix = 0.0f;
+		if (app.guardTex && now - app.guardFadeAt < 0.6) {
+			s.cinemaPrevTexture = app.guardTex;
+			const float t = clampf((float)((now - app.guardFadeAt) / 0.6), 0.0f, 1.0f);
+			s.cinemaPrevMix = 1.0f - t * t * (3.0f - 2.0f * t);
+		}
 		Vec3 mean{0, 0, 0};
 		for (int k = 0; k < 4; k++) {
 			s.cinemaEdge[k] = app.cinemaEdge[k];

@@ -1548,10 +1548,21 @@ index a9028a2..10648a1 100644
  	const void *generateMonsterTempData(uint8 &monsterDifficulty) const override;
  	void restoreBlockTempData(int levelIndex) override;
 diff --git a/engines/kyra/engine/scene_lol.cpp b/engines/kyra/engine/scene_lol.cpp
-index 210b482..82217a4 100644
+index 210b482..552b40b 100644
 --- a/engines/kyra/engine/scene_lol.cpp
 +++ b/engines/kyra/engine/scene_lol.cpp
-@@ -76,6 +76,17 @@ void LoLEngine::loadLevel(int index) {
+@@ -58,6 +58,10 @@ void LoLEngine::loadLevel(int index) {
+ 
+ 	_currentLevel = index;
+ 	g_lolvrState.level = index; // lol-vr
++	// lol-vr-3d: a new region: the scene window shows its view, no longer the picture of the scene that
++	// led there (the gate of Gladstone: its picture still counted, the castle's inside flashed in cinema)
++	g_lolvrLevel.scenePicture = 0;
++	g_lolvrLevel.sceneRect = 0;
+ 	_updateFlags = 0;
+ 
+ 	setDefaultButtonState();
+@@ -76,6 +80,17 @@ void LoLEngine::loadLevel(int index) {
  	if (f)
  		restoreBlockTempData(index);
  
@@ -1569,7 +1580,7 @@ index 210b482..82217a4 100644
  	filename = Common::String::format("LEVEL%d.INF", index);
  	runInfScript(filename.c_str());
  
-@@ -405,6 +416,19 @@ void LoLEngine::loadLevelGraphics(const char *file, int specialColor, int weight
+@@ -405,6 +420,19 @@ void LoLEngine::loadLevelGraphics(const char *file, int specialColor, int weight
  	for (int i = 0; i < vmpLen; i++)
  		_vmpPtr[i] = READ_LE_UINT16(&v[i << 1]);
  
@@ -1589,7 +1600,7 @@ index 210b482..82217a4 100644
  	Palette tpal(256);
  	if (_flags.use16ColorMode) {
  		uint8 *dst = tpal.getData();
-@@ -651,6 +675,7 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
+@@ -651,6 +679,7 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
  
  	uint16 opos = _currentBlock;
  	uint16 npos = calcNewBlockPosition(_currentBlock, direction);
@@ -1597,7 +1608,7 @@ index 210b482..82217a4 100644
  
  	if (!checkBlockPassability(npos, direction)) {
  		notifyBlockNotPassable(unk2 ? 0 : 1);
-@@ -660,6 +685,12 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
+@@ -660,6 +689,12 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
  
  	_scriptDirection = direction;
  	_currentBlock = npos;
@@ -1610,7 +1621,7 @@ index 210b482..82217a4 100644
  	_sceneDefaultUpdate = 1;
  
  	calcCoordinates(_partyPosX, _partyPosY, _currentBlock, 0x80, 0x80);
-@@ -704,6 +735,29 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
+@@ -704,6 +739,29 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
  	}
  
  	updateAutoMap(_currentBlock);
@@ -1640,7 +1651,7 @@ index 210b482..82217a4 100644
  }
  
  uint16 LoLEngine::calcBlockIndex(uint16 x, uint16 y) {
-@@ -1118,6 +1172,10 @@ void LoLEngine::shakeScene(int duration, int width, int height, int restore) {
+@@ -1118,6 +1176,10 @@ void LoLEngine::shakeScene(int duration, int width, int height, int restore) {
  
  		int s1 = width ? (_rnd.getRandomNumber(255) % (width << 1)) - width : 0;
  		int s2 = height ? (_rnd.getRandomNumber(255) % (height << 1)) - height : 0;
@@ -1651,7 +1662,7 @@ index 210b482..82217a4 100644
  
  		int x1, y1, x2, y2, w, h;
  		if (s1 >= 0) {
-@@ -1283,6 +1341,9 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
+@@ -1283,6 +1345,9 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
  		}
  
  		setSpecialSceneButtons(0, 0, 320, 130, controlMode);
@@ -1661,7 +1672,7 @@ index 210b482..82217a4 100644
  
  	} else {
  		if (suspendGui)
-@@ -1309,6 +1370,8 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
+@@ -1309,6 +1374,8 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
  
  		setSpecialSceneButtons(112, 0, 176, 120, controlMode);
  	}
@@ -1670,7 +1681,7 @@ index 210b482..82217a4 100644
  }
  
  int LoLEngine::restoreAfterSpecialScene(int fadeFlag, int redrawPlayField, int releaseTimScripts, int sceneUpdateMode) {
-@@ -1317,6 +1380,8 @@ int LoLEngine::restoreAfterSpecialScene(int fadeFlag, int redrawPlayField, int r
+@@ -1317,6 +1384,8 @@ int LoLEngine::restoreAfterSpecialScene(int fadeFlag, int redrawPlayField, int r
  
  	_needSceneRestore = 0;
  	enableSysTimer(2);
@@ -1679,7 +1690,7 @@ index 210b482..82217a4 100644
  
  	if (_dialogueField)
  		restoreAfterDialogueSequence(_currentControlMode);
-@@ -1581,6 +1646,218 @@ void LoLEngine::drawSpecialGuiShape(int pageNum) {
+@@ -1581,6 +1650,218 @@ void LoLEngine::drawSpecialGuiShape(int pageNum) {
  		_screen->drawShape(pageNum, _specialGuiShape, _specialGuiShapeX + _specialGuiShape[3], _specialGuiShapeY, 2, 1);
  }
  

@@ -653,6 +653,8 @@ int main(int argc, char **argv) {
 					d.v0 = (float)s.y0 / kSpriteTexH; d.v1 = (float)s.y1 / kSpriteTexH;
 					d.width = (float)(s.x1 - s.x0) * kSpritePixel;
 					d.height = (float)(s.y1 - s.y0) * kSpritePixel * 1.2f;
+					if (getenv("LOLVR_SPRITES"))
+						printf("    sprite %zu : genre %d id %04x, %d x %d pixels, %.2f m de haut\n", i, s.kind, s.id, s.x1 - s.x0, s.y1 - s.y0, d.height);
 					d.offset = ((float)(s.x0 + s.x1) * 0.5f - 88.0f) * kSpritePixel;
 					if (s.kind == 0 && (s.id & 0xC000) == 0x4000) // (comme l'app : un téléporteur flotte à hauteur des yeux)
 						d.base = fmaxf(0.0f, kWallHeight * 0.5f - d.height * 0.5f);

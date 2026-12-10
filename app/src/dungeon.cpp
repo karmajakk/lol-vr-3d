@@ -324,19 +324,17 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 	// mur d'une case devant (128 x 96 pixels) à une demi-case du groupe. Toujours visibles.
 	if (d->effectOn && d->effectTex) {
 		static const int dx[4] = {0, 1, 0, -1}, dz[4] = {-1, 0, 1, 0};
-		const float S = kBlockSize, H = kWallHeight;
+		const float S = kBlockSize;
 		float fx = (float)dx[d->effectDir], fz = (float)dz[d->effectDir], rx = -fz, rz = fx;
-		// Tout l'écran du jeu, posé au milieu de la case devant, à l'échelle des objets que le donjon en 3D
-		// y dresse (la barrière de Scotia, une statue : le dessin du jeu à un pas, 128 pixels par case) :
-		// une animation sur la barrière — sa destruction — la recouvre exactement, et Scotia se tient à
-		// la même échelle. (À 98 pixels par case, la taille qu'aurait le milieu de la case vu de l'œil du
-		// jeu, tout paraissait 1,3 fois plus gros que la barrière ; contre le mur à un pas, deux fois.)
-		const float q = 1.0f;
+		// Tout l'écran du jeu, posé au milieu de la case devant, debout sur le sol : la ligne où le jeu pose
+		// les pieds de ce qui se tient au milieu de la case devant (Scotia, ligne 95) touche le sol en 3D,
+		// et un personnage que le jeu dessine en gros plan — Scotia, 73 pixels de haut — fait à peu près
+		// la taille des gardes en 3D (1,85 m). (Le centre de la vue en x 200 ; les pixels du jeu, 1,2 fois
+		// plus hauts que larges.) Avant : 2 m de haut, flottant à 25 cm du sol.
+		const float kv = 1.85f / 73.0f, kh = kv / 1.2f, floorRow = 95.5f;
 		float cx = d->effectX + fx * S, cz = d->effectZ + fz * S;
-		// (le centre de la vue en x 200 ; l'horizon, à mi-hauteur des murs, à la ligne 56 ; le sol du
-		// milieu de la case devant à la ligne 93)
-		float l0 = -200.0f / 128.0f * S / q, l1 = 120.0f / 128.0f * S / q;
-		auto rowY = [&](float r) { return H * 0.5f + (56.0f - r) * (H / 96.0f) / q; };
+		float l0 = -200.0f * kh, l1 = 120.0f * kh;
+		auto rowY = [&](float r) { return (floorRow - r) * kv; };
 		float yTop = rowY(0.0f), yBot = rowY(200.0f);
 		float vb = 1.0f, L = 0.0f;
 		std::vector<DungeonVertex> v;
