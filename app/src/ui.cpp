@@ -472,11 +472,16 @@ struct Ui::Impl {
 
 	// Le rappel « L3 change la vue », devant le joueur
 	bool noticeOpen = false, noticeAhead = false, noticeDirty = true;
+	// (le mode développeur : sa fenêtre se déplace, tenue par son titre)
+	bool noticeDrag = false;
+	float noticeDragDist = 0.0f;
+	Vec3 noticeDragOff{0, 0, 0};
 	int noticeKind = 0; // 0 : « L3 change la vue », 1 : crédits et prérequis, 2 : la liste de contrôle, 3 : un rapport
 	// Mode développeur : la liste de contrôle (par pages) et la fenêtre du rapport
 	bool devMode = false;
 	std::vector<DevItem> devItems;
-	std::string devNote, devStatus, devSig;
+	std::string devNote, devName, devStatus, devSig;
+	int devFocus = 0; // où écrit le clavier : 0 la note, 1 le nom du rapport
 	int devPage = 0, devItem = -1;
 	int noticeH() const;
 	Vec3 noticePos{0, 0, 0}, noticeRight{1, 0, 0}, noticeUp{0, 1, 0};
@@ -1533,11 +1538,18 @@ void Ui::Impl::renderDev(Canvas &cv) {
 	cv.bevel(66, 72, 414, 112, 2, false, kDark);
 	const std::string item = devItem >= 0 && devItem < n ? latin1(devItems[(size_t)devItem].point.c_str()) : latin1("Autre (aucun point de la liste)");
 	cv.gcenter(item, 70, 410, 72 + (40 - Canvas::textH(Canvas::fit(item, 332, 2))) / 2, Canvas::fit(item, 332, 2), kGold);
-	cv.gtext(latin1("Note (au clavier) :"), 16, 124, 2, kPale);
-	cv.bevel(12, 148, W - 12, 420, 2, false, kDark);
-	int ly = 156;
-	const std::vector<std::string> lines = Canvas::wrap(latin1((devNote + "_").c_str()), W - 44, 2);
-	const size_t first = lines.size() > 13 ? lines.size() - 13 : 0; // (les dernières lignes)
+	// Le nom du rapport (le nom du fichier) et la note : un clic choisit où écrit le clavier.
+	cv.gtext(latin1("Nom du rapport :"), 16, 120, 2, devFocus == 1 ? kGold : kPale);
+	cv.bevel(12, 142, W - 12, 180, 2, false, kDark);
+	{
+		const std::string nm = latin1((devName + (devFocus == 1 ? "_" : "")).c_str());
+		cv.gtext(nm, 22, 150, Canvas::fit(nm, W - 44, 2), kWhite);
+	}
+	cv.gtext(latin1("Note :"), 16, 188, 2, devFocus == 0 ? kGold : kPale);
+	cv.bevel(12, 210, W - 12, 420, 2, false, kDark);
+	int ly = 218;
+	const std::vector<std::string> lines = Canvas::wrap(latin1((devNote + (devFocus == 0 ? "_" : "")).c_str()), W - 44, 2);
+	const size_t first = lines.size() > 9 ? lines.size() - 9 : 0; // (les dernières lignes)
 	for (size_t i = first; i < lines.size(); i++) {
 		cv.gtext(lines[i], 22, ly, 2, kWhite);
 		ly += th;
@@ -1567,6 +1579,16 @@ void Ui::Impl::devClick(float x, float y, UiFrameOutput &out) {
 		const int i = devPage * kDevPerPage + r;
 		if (y >= kDevTop && r >= 0 && r < kDevPerPage && i < n)
 			out.devToggle = i; // (l'application coche, enregistre, et renvoie la liste)
+		return;
+	}
+	if (y >= 142 && y <= 180) {
+		devFocus = 1;
+		noticeDirty = true;
+		return;
+	}
+	if (y >= 210 && y <= 420) {
+		devFocus = 0;
+		noticeDirty = true;
 		return;
 	}
 	if (y >= 72 && y <= 112) {
@@ -2087,7 +2109,8 @@ void Ui::update(const UiFrameInput &in0, UiFrameOutput &out, SceneState &scene) 
 	}
 	// Mode cinéma réglé à la main : la disposition des scènes prend la place de l'autre le temps de
 	// l'image (le déplacement, la taille, le grand bloc s'y appliquent tels quels).
-	const bool cineSwap = in.cinemaOn && cineCustom;
+	// (plus de disposition à part pendant les scènes : les fenêtres restent à leur place)
+	const bool cineSwap = false;
 	auto swapCine = [&]() {
 		for (int i = 0; i < kUiPanelCount; i++)
 			std::swap(placement[i], cinePlacement[i]);
@@ -2099,7 +2122,7 @@ void Ui::update(const UiFrameInput &in0, UiFrameOutput &out, SceneState &scene) 
 		swapCine();
 	// (la première fenêtre du jeu saisie pendant une scène : la disposition des scènes part de ce
 	// qu'on voit)
-	if (in.cinemaOn && !cineCustom && ((d->drag >= 0 && d->drag < kPanelKeyboard) || (d->resize >= 0 && d->resize < kPanelKeyboard))) {
+	if (false && in.cinemaOn && !cineCustom && ((d->drag >= 0 && d->drag < kPanelKeyboard) || (d->resize >= 0 && d->resize < kPanelKeyboard))) {
 		// (de là où chacune est montrée : le grand bloc garde des places notées autrement)
 		for (int i = 0; i < kUiPanelCount; i++) {
 			cinePlacement[i] = placement[i];
@@ -2133,7 +2156,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	if (in.devItems)
 		d->devItems = *in.devItems;
 	if (d->noticeOpen && d->noticeKind >= 2) {
-		std::string sig = in.devNote + "\x01" + in.devStatus + "\x01" + std::to_string(d->devPage) + "\x01" + std::to_string(d->devItem);
+		std::string sig = in.devNote + "\x01" + in.devName + "\x01" + std::to_string(d->devFocus) + "\x01" + in.devStatus + "\x01" + std::to_string(d->devPage) + "\x01" + std::to_string(d->devItem);
 		for (const DevItem &it : d->devItems)
 			sig += it.checked ? '1' : '0';
 		if (sig != d->devSig) {
@@ -2142,7 +2165,9 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		}
 	}
 	d->devNote = in.devNote;
+	d->devName = in.devName;
 	d->devStatus = in.devStatus;
+	out.devFocus = d->devFocus;
 	out.devItem = d->devItem;
 	out.devReportOpen = d->noticeOpen && d->noticeKind == 3;
 	for (int i = 0; i < SceneState::kMaxPanels; i++)
@@ -2252,7 +2277,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				Vec3 v = c - in.anchorPos;
 				pl.c = clampf(length(v), 0.20f, 6.0f);
 				pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)), -1.35f, 1.35f);
-				pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - (in.cinemaOn && cineCustom && d->drag < kPanelKeyboard ? in.cinemaYaw : 0.0f));
+				pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - 0.0f);
 				pl.scale = clampf(pl.scale * expf(in.stickX * 0.9f * in.dt), 0.0004f, 0.02f);
 				// Le grand bloc (sorts, personnages, inventaire, colonne) bouge d'une pièce : on déplace les
 				// personnages d'autant, les autres se reposent autour d'eux.
@@ -2301,7 +2326,9 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	for (int i = 0; i < kUiPanelCount; i++) {
 		const UiPlacement &pl = placement[i];
 		Quad &q = content[i];
-		const bool cineMoved = in.cinemaOn && i < kPanelKeyboard;
+		// (les fenêtres restent où elles sont pendant une scène : elles tournaient avec l'écran courbe et
+		// descendaient sous son bord, puis revenaient à la fin — l'interface bougeait à chaque scène)
+		const bool cineMoved = false && in.cinemaOn && i < kPanelKeyboard;
 		float cineA = 0.0f, cineB = 0.0f;
 		if (cineMoved && cineCustom) {
 			cineA = cineYaw; // (réglée à la main : seulement tournée avec l'écran)
@@ -2408,7 +2435,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		pl.c = clampf(length(v), 0.20f, 6.0f);
 		pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)), -1.35f, 1.35f);
 		// (disposition des scènes : le lacet est relatif à l'écran courbe)
-		pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - (in.cinemaOn && cineCustom && id < kPanelKeyboard ? in.cinemaYaw : 0.0f));
+		pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - 0.0f);
 		pl.scale = scale;
 	};
 	if (d->grouped() && visible[kPanelParty]) {
@@ -2575,6 +2602,22 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		d->noticeRight = cross({0, 1, 0}, f * -1.0f);
 		d->noticeUp = {0, 1, 0};
 		d->noticeAhead = false;
+	}
+	if (d->noticeDrag) {
+		if (!in.triggerDown || !d->noticeOpen || !in.aimValid) {
+			d->noticeDrag = false;
+		} else {
+			// au bout du rayon, à la même distance ; tournée vers la tête
+			d->noticePos = in.tip + in.dir * d->noticeDragDist - d->noticeDragOff;
+			Vec3 f = d->noticePos - in.headPos;
+			f.y = 0.0f;
+			const float fl = length(f);
+			if (fl > 1e-3f) {
+				f = f * (1.0f / fl);
+				d->noticeRight = cross({0, 1, 0}, f * -1.0f);
+			}
+			d->noticeUp = {0, 1, 0};
+		}
 	}
 	Quad noticeQ;
 	noticeQ.c = d->noticePos;
@@ -3017,7 +3060,15 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			// Mode développeur : les boutons de la liste ou du rapport
 			if (in.triggerPressed) {
 				out.clicked = true;
-				d->devClick((hx + 1.0f) * 0.5f * (float)kNoticeW, (1.0f - hy) * 0.5f * (float)d->noticeH(), out);
+				const float py = (1.0f - hy) * 0.5f * (float)d->noticeH();
+				if (py < 38.0f) {
+					// le titre : la fenêtre se déplace tant que la gâchette est tenue
+					d->noticeDrag = true;
+					d->noticeDragDist = bestT;
+					d->noticeDragOff = out.hit - d->noticePos;
+				} else {
+					d->devClick((hx + 1.0f) * 0.5f * (float)kNoticeW, py, out);
+				}
 			}
 		} else if (hitIndex == 2) {
 			// Le rappel : un clic n'importe où le ferme

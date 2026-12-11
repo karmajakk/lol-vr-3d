@@ -209,6 +209,10 @@ int main(int argc, char **argv) {
 					}
 				}
 			}
+		} else if (op == "sortsuivant") {
+			// sortsuivant : le sort suivant du parchemin
+			host.nextSpell();
+			pump(0.3);
 		} else if (op == "demitour") {
 			// demitour : le groupe fait demi-tour (comme à la sortie d'une pièce par sa porte)
 			host.turnAround();
@@ -796,6 +800,11 @@ int main(int argc, char **argv) {
 			Quat camRot = multiply(quatYaw(camYaw * 3.14159265f / 180.0f), quatAxisAngle({1, 0, 0}, camPitch * 3.14159265f / 180.0f));
 			Mat4 view = viewFromPose(eye, camRot);
 			float th = tanf(45.0f * 3.14159265f / 180.0f), tv = th * (float)H / (float)W;
+			// LOLVR_FOV=degrés : un champ plus large (pour recouvrir toute la vue du jeu)
+			if (const char *fv = getenv("LOLVR_FOV")) {
+				th = tanf((float)atof(fv) * 0.5f * 3.14159265f / 180.0f);
+				tv = th * (float)H / (float)W;
+			}
 			Mat4 proj = projectionFromTangents(-th, th, -tv, tv, 0.05f, 200.0f);
 			glViewport(0, 0, W, H);
 			glClearColor(0.02f, 0.0f, 0.04f, 1.0f);
@@ -808,7 +817,7 @@ int main(int argc, char **argv) {
 				printf("  sort en cours : %d pixels d'effet\n", on);
 				float bx, bz;
 				blockCenter(lvl.block, bx, bz);
-				dun.setEffect(fx.data(), bx, bz, lvl.direction);
+				dun.setEffect(fx.data(), bx, bz, lvl.direction, lvl.spellKind < 0 ? Dungeon::kEffectPerson : lvl.spellKind == 6 ? Dungeon::kEffectRaised : Dungeon::kEffectSpell);
 			} else {
 				dun.setEffect(nullptr, 0, 0, 0);
 			}

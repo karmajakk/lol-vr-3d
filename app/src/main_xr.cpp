@@ -573,6 +573,7 @@ struct App {
 	bool previewWasOn = false;
 	// Un pas dans un grand décor (le gouffre d'Yvel Wood) : le noir tout de suite, la scène suit.
 	double sceneryEnterAt = -10.0;
+	double placeExitAt = -10.0; // la sortie d'un lieu (l'auberge) : retour au jeu tout de suite, sans écran
 	bool atScenery = false;
 	// La boîte de texte du jeu qui redescend sur les portraits après une scène : encore un instant.
 	double textBoxUntil = 0.0;
@@ -658,7 +659,7 @@ struct App {
 	// du poignet. Les rapports vont dans rapports/ (un .zip chacun), les coches dans rapports/liste.txt.
 	bool devMode = true;
 	std::vector<lolvr::DevItem> devItems;
-	std::string devDir, devNote, devStatus;
+	std::string devDir, devNote, devName, devStatus;
 	lolvr::DevJournal devJournal;
 	bool devReportOpen = false, devKbAuto = false;
 	int devItemSel = -1;
@@ -666,7 +667,7 @@ struct App {
 	bool devPending = false, devCaptureWanted = false;
 	double devAskedAt = 0;
 	int devSaveSerial = -1, devPendingItem = -1;
-	std::string devPendingNote;
+	std::string devPendingNote, devPendingName;
 	std::vector<uint8_t> devView;
 	int devViewW = 0, devViewH = 0;
 	// Le clavier ouvert tout seul pour écrire le nom d'une sauvegarde : il se referme à la fin.
@@ -2002,7 +2003,15 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 Vec3 viewCenter(const App &app) {
 	if (cinemaPlaced(app))
 		return app.cinemaCenter;
-	return app.screenPos + Vec3{0, app.viewLift, 0} + rotate(screenRot(app), {app.viewShift, 0, 0});
+	Vec3 c = app.screenPos + Vec3{0, app.viewLift, 0} + rotate(screenRot(app), {app.viewShift, 0, 0});
+	// Une petite boîte du menu du jeu seule (« quitter le jeu ? ») : à hauteur des yeux, où que soit la
+	// fenêtre du menu.
+	if (app.menuAlone) {
+		const float mh = (float)((app.level.menuRect >> 25) & 127) * 2.0f;
+		if (mh > 0.0f && mh < 100.0f && app.headPos.y != 0.0f)
+			c.y = app.headPos.y;
+	}
+	return c;
 }
 
 // Mode cinéma : le rayon de l'écran courbe, la distance (à plat) du joueur au centre de l'écran.
@@ -2579,6 +2588,7 @@ void devStartReport(App &app, double now) {
 	app.devSaveSerial = app.quickSaveSeen;
 	app.devPendingItem = app.devItemSel;
 	app.devPendingNote = app.devNote;
+	app.devPendingName = app.devName;
 	app.devView.clear();
 	app.devStatus = "Enregistrement…";
 	if (app.gameStarted)
@@ -2589,9 +2599,12 @@ void devFinishReport(App &app, double now) {
 	makeDirs(app.devDir);
 	// Le prochain numéro libre.
 	int n = 1;
-	char name[64];
+	char name[96];
 	for (; n < 1000; n++) {
-		snprintf(name, sizeof(name), "rapport_%03d.zip", n);
+		if (!app.devPendingName.empty())
+			snprintf(name, sizeof(name), "rapport_%03d_%s.zip", n, app.devPendingName.c_str());
+		else
+			snprintf(name, sizeof(name), "rapport_%03d.zip", n);
 		struct stat st;
 		if (stat((app.devDir + "/" + name).c_str(), &st) != 0)
 			break;
@@ -2608,6 +2621,8 @@ void devFinishReport(App &app, double now) {
 		         LOLVR_VERSION_NAME, name, when, app.level.level, app.level.block, app.level.block & 31, app.level.block >> 5, app.level.direction & 3);
 		note = head;
 	}
+	if (!app.devPendingName.empty())
+		note += "Nom : " + app.devPendingName + "\n";
 	if (app.devPendingItem >= 0 && app.devPendingItem < (int)app.devItems.size()) {
 		const lolvr::DevItem &it = app.devItems[(size_t)app.devPendingItem];
 		note += "Point : " + it.id + " (" + it.region + " : " + it.point + ")\nAttendu : " + it.expect + "\n";
@@ -2646,6 +2661,7 @@ void devFinishReport(App &app, double now) {
 	app.devStatus = ok ? std::string("Rapport enregistré : ") + name : std::string("Rapport impossible à écrire");
 	if (ok) {
 		app.devNote.clear();
+		app.devName.clear();
 		LOGI("rapport : %s", name);
 	}
 	app.devPending = false;
@@ -2719,6 +2735,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.devMode = app.devMode;
 	in.devItems = &app.devItems;
 	in.devNote = app.devNote;
+	in.devName = app.devName;
 	in.devStatus = app.devStatus;
 	if (app.inDungeon && app.characters > 0) {
 		in.partyMark[0] = (float)portraitX(app.characters, app.selectedChar);
@@ -2795,6 +2812,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.helpOpen = app.helpOpen;
 	in.compassBlank = app.split && app.charSheet;
 	in.textBoxActive = (app.bandShown && app.level.textRect != 0) || app.cutscene || (app.dungeonMode && app.level.sceneBusy && !app.charSheet) || app.atlasLive;
+	// (l'éclair fait flasher tout l'écran du jeu : les fenêtres de l'interface gardent l'image d'avant)
+	if (app.dungeonMode && app.level.spellBusy && app.level.spellKind == 6)
+		in.textBoxActive = true;
 	// (la boîte de texte du jeu redescend encore un instant sur les portraits après la scène, et le jeu
 	// noircit un moment le bord de son écran : les fenêtres gardent l'image d'avant, sans l'encadré jaune
 	// du personnage par-dessus la boîte, ni la barre noire)
@@ -2909,6 +2929,18 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	if (out.devSubmit && !app.devPending)
 		devStartReport(app, now);
 	for (int i = 0; i < out.keyCount; i++) {
+		if (app.devReportOpen && out.devFocus == 1) {
+			// le nom du rapport : lettres, chiffres, tirets (un espace devient un tiret)
+			const unsigned k = out.keys[i];
+			if (k == 8) {
+				if (!app.devName.empty())
+					app.devName.pop_back();
+			} else if (app.devName.size() < 40 && ((k >= 'a' && k <= 'z') || (k >= '0' && k <= '9') || k == '-' || k == '_' || k == ' ')) {
+				const bool letter = k >= 'a' && k <= 'z';
+				app.devName += k == ' ' ? '-' : (char)(letter && (out.keyMods[i] & lolvr::kUiModShift) ? k - 32 : k);
+			}
+			continue;
+		}
 		if (app.devReportOpen) {
 			const unsigned k = out.keys[i];
 			if (k == 8) {
@@ -3555,7 +3587,10 @@ void uploadFrame(App &app) {
 	// garder la dernière image de la scène d'avant, qui reparaissait un instant)
 	const bool cineNow = app.cinemaLive && app.clock >= app.cineFreezeUntil &&
 	                     (!app.gameStarted || (app.level.sceneCinema && app.level.scenePicture && (app.level.sceneBusy || app.cutscene)) ||
-	                      app.cropLuma < 0.03f);
+	                      app.cropLuma < 0.03f ||
+	                      // (une lettre, un parchemin : sans image de scène, mais c'est elle qu'on montre ; l'écran
+	                      // restait noir, un cadre vide ; de même un lieu, ou le garde du début)
+	                      (app.dungeonMode && (app.noteShown || app.holdScene || app.forceCinema)));
 	if (cineNow) {
 		if (!app.cinemaTex)
 			glGenTextures(1, &app.cinemaTex);
@@ -4187,13 +4222,16 @@ void updateDungeon(App &app, float dt) {
 	// (la scène du lieu, avec son image. Après elle, un personnage qui parle devant le donjon — Timothy
 	// à la sortie de l'auberge, sans image — : la scène du lieu est finie, la vue rejoint le groupe tout
 	// de suite, dans le noir ; avant, elle le rejoignait après Timothy, comme un pas en arrière)
+	// (devant la porte de l'auberge, le jeu attend un clic sur sa porte : une scène sans image de scène,
+	// mais sa vue montre bien le lieu — elle continue)
 	if (!hold)
 		app.holdScene = false;
-	else if (l.sceneBusy && (l.scenePicture || !app.holdScene))
-		app.holdScene = l.scenePicture || app.holdScene;
+	else if (l.sceneBusy && (l.scenePicture || app.holdPlaceShown))
+		app.holdScene = true;
 	else if (app.holdScene) {
 		app.holdScene = false;
 		leftScene = true;
+		app.placeExitAt = nowSeconds();
 	}
 	// Un bloc plein qu'on traverse (ses murs portent le drapeau 0x80 : un faux mur, l'entrée d'une
 	// maison à Yvel) : le jeu y fait entrer le groupe et dessine ce qui l'entoure ; ici aussi.
@@ -4201,7 +4239,12 @@ void updateDungeon(App &app, float dt) {
 	// (sauf la sortie d'un niveau dans un tel bloc — la porte de la Tour blanche vers Yvel Wood — : le jeu
 	// éteint sa vue dès ce pas, puis charge l'autre région. La vue reste devant, et s'éteint tout de suite,
 	// sans entrer dans le bloc ni revoir les murs autour.)
-	if (fake && l.light < 64 && !gfxChanged && app.shownLevel == l.level && app.visBlock >= 0 && app.visBlock != (int)l.block && !app.exitStep) {
+	// (un portail — une case aux quatre côtés du même type qu'on traverse, drapeau 0x80 — : le jeu éteint sa
+	// vue dès le pas et téléporte le groupe une seconde plus tard ; on ne reste pas pris dans l'image du
+	// portail : tout devient noir tout de suite, comme à la sortie d'un niveau)
+	const uint8_t *pw = l.walls + (l.block & 1023) * 4;
+	const bool portal = !hold && pw[0] && pw[0] == pw[1] && pw[1] == pw[2] && pw[2] == pw[3] && (g.wallFlags[pw[0]] & 0x80);
+	if ((fake || portal) && l.light < 64 && !gfxChanged && app.shownLevel == l.level && app.visBlock >= 0 && app.visBlock != (int)l.block && !app.exitStep) {
 		app.exitStep = true;
 		app.exitStepBlock = l.block;
 	}
@@ -4546,6 +4589,15 @@ void updateScreenShown(App &app, double now) {
 		app.exitSettledSince = -1.0;
 	}
 	app.sceneWasCinema = cineSceneNow;
+	// La sortie d'un lieu (l'auberge, une hutte) : le groupe est dehors, tourné vers la forêt ; le jeu
+	// y est déjà. Plus d'écran ni de noir : la forêt tout de suite.
+	if (now - app.placeExitAt < 0.15 && !cineSceneNow) {
+		app.exitHold = false;
+		app.cinema = 0.0f;
+		app.cinemaScreen = 0.0f;
+		app.cinemaSeenAt = -10.0;
+		app.doorSceneBlock = -1;
+	}
 	if (app.exitHold) {
 		const bool settled = !(app.level.scenePicture && app.level.sceneCinema) && !app.doorAnim && !app.cutscene &&
 		                     now - app.palChangedAt > 0.25 && app.turnAskedAt < 0.0;
@@ -4586,8 +4638,7 @@ void updateScreenShown(App &app, double now) {
 		// (la première scène de la partie : le garde, d'abord debout dans le couloir, montré tel quel et
 		// gardé en copie ; quand son visage paraît en gros plan, le couloir s'efface en fondu, 0,6 s)
 		const bool guardNow = app.forceCinema && app.level.textRect == 0 && app.level.sceneBusy;
-		if (app.guardPhase && !guardNow && app.forceCinema && app.level.textRect != 0 && app.guardHasFrame)
-			app.guardFadeAt = now;
+		// (plus de fondu depuis le couloir : il n'est plus montré)
 		if (!app.forceCinema)
 			app.guardHasFrame = false;
 		app.guardPhase = guardNow;
@@ -4600,6 +4651,10 @@ void updateScreenShown(App &app, double now) {
 		// L'écran courbe n'apparaît qu'avec une image : le noir que le jeu montre avant sa scène (le bureau
 		// du writ, presque une seconde) reste le noir tout autour, sans écran noir au milieu. (1,5 s au plus)
 		bool screenOn = picture;
+		// (le début de la partie : le garde debout dans le couloir, puis son gros plan, faisaient deux
+		// images à la suite ; le noir jusqu'au gros plan, une seule scène)
+		if (app.forceCinema && !app.level.sceneCinema)
+			screenOn = false;
 		if (picture && app.cinemaScreen <= 0.0f && app.gameStarted && !app.previewOn) {
 			if (app.picWaitSince < 0.0)
 				app.picWaitSince = now;
@@ -4683,6 +4738,26 @@ void fillSceneState(App &app, double now, bool focused) {
 			p.halfW = S * 0.5f;
 			p.halfH = lolvr::kWallHeight * 0.5f;
 			p.u0 = 136.0f / 320.0f; p.v0 = 8.0f / 200.0f; p.u1 = 264.0f / 320.0f; p.v1 = 104.0f / 200.0f;
+			// Une porte au fond de son renfoncement (les boutiques, le trône, le bureau du writ) : la vue du
+			// jeu posée exactement comme la porte en 3D — au même plan, en profondeur, avec la même part du
+			// dessin du jeu sur toute la largeur et la hauteur de la case. (Avant : la part du mur à un pas,
+			// sur la face ; la porte du jeu, dessinée plus loin, y paraissait surélevée.)
+			const int wt = app.level.walls[(size_t)ahead * 4 + ((d + 2) & 3)];
+			if (!app.barrierAnim && wt > 0 && wt < 256 && app.dunTex.planeDepth[wt] > 0.0f && app.dunTex.typeLayer[wt] >= 0 &&
+			    app.dunTex.planeFoot[wt] > app.dunTex.planeTop[wt] + 0.05f) {
+				const float r = app.dunTex.planeDepth[wt], H = lolvr::kWallHeight, T = (float)lolvr::kDunTexSize;
+				// (le même haut que la porte en 3D : sous le linteau, vu des yeux du jeu)
+				const float fRows = (float)lolvr::kDunWallRows * (S * 0.5f) / H;
+				const float yPlane = std::max(H, H * 0.5f + (56.0f - (8.0f + app.dunTex.planeTop[wt] * T)) / fRows * (S * 0.5f * r));
+				const Vec3 cp{bx - ddx[d] * (S * 0.5f - (r - 1.0f) * S * 0.5f + 0.01f), yPlane * 0.5f,
+				              bz - ddz[d] * (S * 0.5f - (r - 1.0f) * S * 0.5f + 0.01f)};
+				p.center = lolvr::transformPoint(s.dungeonModel, cp);
+				p.halfH = yPlane * 0.5f;
+				p.u0 = (136.0f + app.dunTex.planeU0[wt] * T) / 320.0f;
+				p.u1 = (136.0f + app.dunTex.planeU1[wt] * T) / 320.0f;
+				p.v0 = (8.0f + app.dunTex.planeTop[wt] * T) / 200.0f;
+				p.v1 = (8.0f + app.dunTex.planeFoot[wt] * T) / 200.0f;
+			}
 			if (app.barrierAnim) {
 				// La barrière de Scotia : son animation remplit toute la vue du jeu (176 x 120). Toute la vue,
 				// à la largeur du mur : la barrière garde la taille de celle en 3D (avant : la part du mur à

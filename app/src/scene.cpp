@@ -1302,6 +1302,12 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		float edge[12];
 		for (int k = 0; k < 4; k++) {
 			edge[k * 3 + 0] = s.cinemaEdge[k].x; edge[k * 3 + 1] = s.cinemaEdge[k].y; edge[k * 3 + 2] = s.cinemaEdge[k].z;
+			// (jamais blanche : un bord clair — l'auberge — donnait une lueur blanche ; la couleur reste,
+			// plus sombre)
+			const float m = fmaxf(edge[k * 3 + 0], fmaxf(edge[k * 3 + 1], edge[k * 3 + 2]));
+			if (m > 0.4f)
+				for (int c = 0; c < 3; c++)
+					edge[k * 3 + c] *= 0.4f / m;
 		}
 		glUniform3fv(d->halo.edge, 4, edge);
 		{

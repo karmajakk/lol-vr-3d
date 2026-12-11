@@ -8,34 +8,24 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(intro|Château de Richard|Intro du jeu (nouvelle partie)|Après « Excellent ! », le noir tout de suite puis le garde ; plus de donjon ni de fenêtres qui apparaissent un instant.
-trone|Château de Richard|Porte du trône de Richard|La porte s'ouvre en direct, la vue du jeu noircit, tout devient noir, puis la scène ; plus de porte fermée qui revient.
-trone2|Château de Richard|Sortie de la salle du trône|Le noir, puis le couloir en un seul fondu, dos à la porte ; plus de flashs ni de porte verdâtre.
-jaune|Château de Richard|Boîte de texte après une scène|Elle redescend sans l'encadré jaune du personnage par-dessus.
-cadre2|Divers|Hauteur de la fenêtre de cinéma|Elle descend aussi bas que tu veux (plus de blocage) et garde sa place.
-boutiques2|Gladstone|Entrée d'une boutique du château|Porte en direct, noir, puis la boutique ; plus de porte fermée un instant. En sortant : dos à la porte.
-writ|Château de Richard|Entrée chez l'homme du writ (save 094)|Plus d'écran noir dans la fenêtre : le noir tout autour, puis la scène.
-writ2|Château de Richard|Sortie après le writ (save 094)|Plus de barre noire sur les fenêtres ni d'image bizarre de la fontaine.
-scotia2|North wood|Scotia (save 080)|Taille d'une femme ordinaire (1,65 m), sans trous dans ses cheveux.
-marina|Southern wood|Entrée dans la marina (save 081)|Plus de petit sursaut de l'image au moment d'entrer.
-bateau|Southern wood|De la marina au bateau|Plus de retour de la dame entre les deux scènes.
-lueur2|Divers|Lueur à l'auberge|Plus de lueur blanche autour de la boîte de texte (la lueur reste autour de l'image).
-timothy2|Divers|Sortie de l'auberge, Timothy (save 082)|Aucune scène en sortant, et plus de pas en arrière après Timothy.
-monte2|Mine|Escalier qui monte, mine de pierre (save 085)|Une vraie cage d'escalier en pierre qui monte vers le noir, comme dans la mine en bois.
-barriere2|Upper Opinwood|Barrière de Scotia (save 076)|L'animation de la barrière à la taille de la barrière en 3D, plus en gros plan.
-gouffre|Yvel Wood|Gouffre (save 054)|En avançant, le noir tout de suite puis la scène ; plus d'entrée dans le mur.
-eclair2|Mine|Sort éclair|Plus de barres blanches verticales, et l'éclair remonté comme dans le jeu.
-grille|Château de Richard|Grille de fer en sortant (save 090)|Une fois ouverte, la grille reste ouverte jusqu'à la forêt.
-gladstone|North wood|Entrée de Gladstone (save 091)|Plus de flash du cadre de cinéma montrant l'intérieur du château.
-descend|Mine|Escalier qui descend|Une ouverture creusée dans le mur qui s'enfonce vers le noir.
-cle|Mine|Clé dans l'alcôve|Tu la prends en pointant n'importe où dans l'alcôve.
-grilles|Mine|Grilles de trappe à feu éteinte|À plat, au milieu de la case, sous le feu.
-plaques|Mine|Plaques de pression|Rondes, comme avant.
-portail|Mine|Portail (save 084)|Le portail n'a plus l'air dédoublé.
-rails|Mine|Rails (le wagonnet)|Droits et parallèles, continus d'une case à l'autre, sans effet de cône.
-parchemin|Divers|Lecture d'un parchemin (save 089)|Le parchemin et son texte en mode cinéma, sur fond noir.
-foret|Divers|Marcher vite dans la forêt|Plus de flash noir, même après plusieurs cases d'affilée.
-inventaire|Divers|Inventaire pendant une scène|Le panneau reste à sa place, pas surélevé.
+static const char *const kChecklist = R"(intro|Château de Richard|Intro du jeu (nouvelle partie)|Le noir jusqu'au gros plan du garde ; plus d'image du garde dans le couloir juste avant.
+portes|Château de Richard|Portes du château, des boutiques, du trône (saves 094, 090)|La porte en direct reste exactement à la place de la porte 3D ; elle ne monte plus.
+flaques|South wood|Flaques d'eau (niveau 3)|Immobiles quand tu tournes la tête ou le groupe.
+plafond|Mine|Porte à bouton, porte de fer (save 071, niveau 6)|La porte touche le linteau, plus de jour au-dessus.
+scotia3|North wood|Scotia (save 080)|Plus de trous dans ses cheveux.
+auberge|Divers|Devant l'auberge (save 082)|Plus d'écran tout noir en attendant la scène.
+lueur3|Divers|Timothy à l'auberge|Plus de blanc autour de la boîte de texte.
+sortie|Divers|Sortie de l'auberge|Retour direct à la forêt, aucune fenêtre de scène un instant.
+devdrag|Divers|Fenêtre du mode développeur|Tu la déplaces en tenant sa barre de titre.
+devnom|Divers|Nom d'un rapport|Champ « Nom du rapport » : clique dedans et tape ; le .zip porte ce nom.
+ui|Divers|Interface pendant les scènes (save 089)|Les fenêtres ne bougent plus au début ni à la fin d'une scène.
+parchemin2|Divers|Lecture d'un parchemin (save 089)|Le parchemin et son texte, en gros plan ; plus de fenêtre noire.
+marina2|Southern wood|Entrée dans la marina (save 081)|Plus de sursaut ni de micro-image de la dame avant le bateau.
+quitter|Divers|Quitter le jeu (menu disquette)|La question « quitter ? » toujours à hauteur des yeux.
+barriere3|Upper Opinwood|Barrière de Scotia (save 076)|En la détruisant, plus de gros plan : l'animation reste sur la barrière.
+eclair3|Mine|Sort éclair|L'éclair couché sur le sol, du milieu de la vue jusqu'à toi, comme dans le jeu ; plus d'éclair dans l'interface.
+bois|Mine|Escalier de bois qui monte (niveau 12)|De vraies marches en 3D, comme l'escalier de pierre.
+portail2|Mine|Entrer dans un portail (niveau 16)|Le noir tout de suite, puis l'arrivée ; plus pris dans l'image du portail.
 devmode|Divers|Mode développeur|« Liste » et « Signaler » dans le menu du poignet ; un rapport crée un .zip dans le dossier rapports.
 )";
 

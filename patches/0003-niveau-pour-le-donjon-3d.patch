@@ -81,7 +81,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..cd36625 100644
+index c4f86a3..f02e291 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -481,7 +481,7 @@ index c4f86a3..cd36625 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2384,835 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2384,837 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1217,7 +1217,7 @@ index c4f86a3..cd36625 100644
 +			}
 +		// Her pixels of the same colour as the forest behind them (her dark hair) did not change: holes.
 +		// A pixel left out with her on both sides, across and up and down (within 4 pixels), is hers.
-+		if (!full) {
++		for (int pass = 0; pass < 2 && !full; pass++) {
 +			static uint8 fill[320 * 120];
 +			memset(fill, 0, sizeof(fill));
 +			for (int y = 0; y < 120; y++)
@@ -1232,7 +1232,9 @@ index c4f86a3..cd36625 100644
 +						u = u || (y - k >= 0 && g_lolvrSpellAl[i - k * 320]);
 +						d = d || (y + k < 120 && g_lolvrSpellAl[i + k * 320]);
 +					}
-+					fill[i] = (l && r && u && d) ? 1 : 0;
++					// (et les encoches en haut d'une forme — entre les mèches du haut de ses cheveux — :
++					// elle des deux côtés et dessous)
++					fill[i] = ((l && r && u && d) || (l && r && d && y > 0 && !g_lolvrSpellAl[i - 320])) ? 1 : 0;
 +				}
 +			for (int y = 0; y < 120; y++)
 +				for (int x = 112; x < 288; x++) {
@@ -1317,7 +1319,7 @@ index c4f86a3..cd36625 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4276,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4278,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -1328,7 +1330,7 @@ index c4f86a3..cd36625 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +4595,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +4597,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -1337,7 +1339,7 @@ index c4f86a3..cd36625 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -4130,7 +5206,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5208,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -1345,7 +1347,7 @@ index c4f86a3..cd36625 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5249,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5251,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -1364,7 +1366,7 @@ index c4f86a3..cd36625 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4223,7 +5306,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5308,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -2763,15 +2765,13 @@ index 30c59a7..bb1c8ba 100644
  	switch (param[0]) {
  	case 0:
 diff --git a/engines/kyra/script/script_tim.cpp b/engines/kyra/script/script_tim.cpp
-index cf69184..4e18813 100644
+index cf69184..5a68998 100644
 --- a/engines/kyra/script/script_tim.cpp
 +++ b/engines/kyra/script/script_tim.cpp
-@@ -922,6 +922,28 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
+@@ -922,6 +922,30 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
  		wsa->open(file.c_str(), wsaOpenFlags, &_screen->getPalette(3));
  	}
  
-+	if (wsaFlags & 3)
-+		_vm->lolvrScenePicture(2); // lol-vr-3d: a full picture replacing the view (the boat crossing): cinema mode
 +	// lol-vr-3d: an animation drawn on what stands in front of the party, in the view: the 3D dungeon shows
 +	// the game's view live on the wall ahead meanwhile (bit 0x40), and stays in the dungeon (no cinema):
 +	// - a door opening: the shops of Richard's castle (DRVICTOR...) and of Gladstone (DOR_...), the
@@ -2791,11 +2791,15 @@ index cf69184..4e18813 100644
 +		// (the barrier's animation fills the whole view: bit 0x80000, the headset fits all of it to the wall)
 +		if (barrier)
 +			g_lolvrState.reserved[2] |= 0x80000;
++		// lol-vr-3d: a full picture replacing the view (the boat crossing): cinema mode. Not for what is
++		// drawn on the wall ahead (Scotia's barrier fades in the whole view: it showed in cinema, zoomed).
++		if ((wsaFlags & 3) && !door && !wall && !barrier)
++			_vm->lolvrScenePicture(2);
 +	}
  	if (!_vm->_flags.use16ColorMode) {
  		if (wsaFlags & 1) {
  			if (_screen->_fadeFlag != 1)
-@@ -951,6 +973,8 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
+@@ -951,6 +975,8 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
  }
  
  int TIMInterpreter_LoL::freeAnimStruct(int index) {

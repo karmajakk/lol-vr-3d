@@ -49,7 +49,7 @@ bool isStairsUp(const Rgba *img) {
 				low += dark ? 1 : 0;
 			}
 		}
-	return opaque > kDunTexSize * kDunWallRows * 9 / 10 && top * 10 > topN * 6 && low * 10 < lowN * 3;
+	return opaque > kDunTexSize * kDunWallRows * 9 / 10 && top * 10 > topN * 5 && low * 10 < lowN * 3; // (l'escalier de bois des mines : 59 % de noir en haut)
 }
 
 bool cutStairsHole(Rgba *img, const uint8_t *al, float hole[4]) {
@@ -1461,6 +1461,12 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					kk = k;
 					r = (k + 2) & 3;
 				}
+				// (le même dessin des quatre côtés — une flaque d'eau — : posé une fois pour toutes, sans
+				// tourner avec le regard du groupe)
+				if (w[0] == w[1] && w[1] == w[2] && w[2] == w[3]) {
+					kk = 2;
+					r = 0;
+				}
 				t = w[kk];
 				if (!decalDone && tex.decalLayer[t] >= 0) {
 					decalDone = true;
@@ -1509,6 +1515,11 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 				// la largeur et toute la hauteur de la case ; les côtés du renfoncement sont les vrais
 				// murs des cases voisines (la case de la porte est un passage).
 				const float r = tex.planeDepth[t], rx = nz, rz = -nx;
+				// Le haut du plan : là où le jeu le dessine, vu de ses yeux (à mi-hauteur du mur) — juste sous
+				// le linteau. Plus haut que le mur quand le plan est loin : la porte touche le dessous du
+				// linteau comme dans le jeu (avant : un bout de plafond entre les deux, la porte trop basse).
+				const float fRows = (float)kDunWallRows * (S * 0.5f) / H;
+				const float yPlane = fmaxf(H, H * 0.5f + (56.0f - (8.0f + tex.planeTop[t] * kDunTexSize)) / fRows * (S * 0.5f * r));
 				// Par bandes de colonnes de même pied : le pied dessiné de chaque colonne (un pilier, le bas
 				// de la porte, le bas d'un chemin peint) est posé au sol. Le jeu dessine le sol dessous ; ici,
 				// sans cela, la porte flotte et l'on voit le sol de l'autre côté sous elle.
@@ -1533,7 +1544,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						while (e < c1 && fabsf(colFoot(e) - vf) * kDunTexSize <= 1.5f)
 							e++;
 						// Le plan va de vt (en haut, à H) à vf (au sol) ; la porte occupe [dt, df] de son image.
-						auto yOf = [&](float v) { return H * (vf - v) / (vf - vt); };
+						auto yOf = [&](float v) { return yPlane * (vf - v) / (vf - vt); };
 						float dt = vt, df = vf, lift = 0.0f;
 						if (pass) {
 							dt = tex.doorTopV[t] > vt ? tex.doorTopV[t] : vt;
@@ -1590,7 +1601,8 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 								if (tex.planeColFoot[t][cx])
 									vFoot = (float)tex.planeColFoot[t][cx] / kDunTexSize;
 								const float cxp = fx - nx * ((d - 1.0f) * S * 0.5f) + rx * lat, czp = fz - nz * ((d - 1.0f) * S * 0.5f) + rz * lat;
-								const float lo[5] = {cxp, 0.0f, czp, u, vFoot}, hi[5] = {cxp, H, czp, u, vTop};
+								const float hy = H + (yPlane - H) * (d - 1.0f) / (r - 1.0f);
+								const float lo[5] = {cxp, 0.0f, czp, u, vFoot}, hi[5] = {cxp, hy, czp, u, vTop};
 								memcpy(pt[e][0], lo, sizeof lo);
 								memcpy(pt[e][1], hi, sizeof hi);
 							}
@@ -1610,7 +1622,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					quad(bl, br, tr, tl, layer, faceShade[k]);
 					// et son dessous, du linteau au plan de la porte
 					const float px2 = fx - nx * ((r - 1.0f) * S * 0.5f), pz2 = fz - nz * ((r - 1.0f) * S * 0.5f);
-					const float yp = H; // le haut du plan
+					const float yp = yPlane; // le haut du plan
 					float a0[5] = {fx - rx * S * 0.5f, yb, fz - rz * S * 0.5f, 0.0f, tex.planeTop[t]};
 					float a1[5] = {px2 - rx * S * 0.5f, yp, pz2 - rz * S * 0.5f, 0.0f, tex.planeTop[t] * 0.5f};
 					float a2[5] = {px2 + rx * S * 0.5f, yp, pz2 + rz * S * 0.5f, 1.0f, tex.planeTop[t] * 0.5f};
@@ -1801,7 +1813,9 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 			if (plateT && tex.plateGrate[plateT] && tex.plateLayer[plateT] >= 0) {
 				// La grille d'une trappe à feu éteinte : à plat au milieu de la case, là où brûle le feu.
 				const float hw = tex.plateR[plateT] * S * 0.62f, hd = tex.plateDepthR[plateT] * S * 0.62f, y = 0.012f; // (à la taille de celle sous le feu, comme les dalles)
-				const int r = viewDir & 3; // (le haut de l'image, le bord lointain, du côté où l'on regarde)
+				// (posée une fois pour toutes, sans tourner avec le regard du groupe : les flaques d'eau des
+				// forêts, que le jeu dessine ainsi, tournaient avec nous)
+				const int r = 0;
 				const float fx2 = (float)dx[r], fz2 = (float)dz[r], rx2 = -fz2, rz2 = fx2;
 				float a[5] = {cx + fx2 * hd - rx2 * hw, y, cz + fz2 * hd - rz2 * hw, 0, 0};
 				float d[5] = {cx + fx2 * hd + rx2 * hw, y, cz + fz2 * hd + rz2 * hw, 1, 0};

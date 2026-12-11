@@ -128,6 +128,7 @@ struct UiFrameInput {
 	bool devMode = false;
 	const std::vector<DevItem> *devItems = nullptr; // la liste de contrôle et ses coches
 	std::string devNote;   // la note du rapport, écrite au clavier
+	std::string devName;   // le nom du rapport (celui de son fichier)
 	std::string devStatus; // une ligne sous la note : « Rapport enregistré : ... »
 	// Poignet : une disquette apparaît sur la main gauche quand on la regarde ; elle ouvre le menu du jeu.
 	bool wristValid = false;
@@ -230,6 +231,7 @@ struct UiFrameOutput {
 	bool devSubmit = false; // « Enregistrer le rapport »
 	int devItem = -1;       // le point choisi pour le rapport (-1 : aucun)
 	bool devReportOpen = false; // la fenêtre du rapport est ouverte (le clavier écrit la note)
+	int devFocus = 0;           // ... et où : 0 la note, 1 le nom
 };
 
 class Ui {

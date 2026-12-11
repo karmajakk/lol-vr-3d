@@ -3,6 +3,27 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.79.0] — Doors that stay put, lightning on the floor, wooden stairs, portals, named reports
+
+- Doors opening live (Richard's castle, its shops, the throne, the writ office, the gate): the live
+  picture sits exactly on the 3D door, at its depth; it no longer rises. The 3D door now meets its
+  lintel as the game draws it (mine button door, level 6 iron door: no gap at the top).
+- Puddles in the woods no longer turn with the view.
+- New game: black until the guard's close-up (the guard in the corridor no longer shows just before).
+- Scotia: the last holes in her hair are filled.
+- In front of the inn: no more fully black screen while waiting for the scene. Leaving the inn: back
+  to the forest at once, no scene window. No more white glow around Timothy's text box.
+- Scenes no longer move the windows: they stay where you put them.
+- Reading a parchment: shown in close-up again (it was a black window).
+- The "quit the game?" box always shows at eye height.
+- Scotia's barrier: destroying it no longer shows the animation in cinema, in close-up.
+- Lightning: the bolt lies on the floor, from the middle of the view down to the party, as in the
+  game; the windows no longer flash with it.
+- Wooden stairs going up in the mines: real 3D steps, like the stone ones.
+- Portals: entering one goes black at once until the arrival (no more being stuck in its picture).
+- Developer mode: its window can be moved by its title bar; reports can be named (the name is in
+  the file name and in note.txt).
+
 ## [0.78.0] — Smooth scene entrances and exits, Scotia's size, stone stairs, lightning
 
 - Scenes entered through a door (Richard's throne room, Gladstone's shops, the writ office): the

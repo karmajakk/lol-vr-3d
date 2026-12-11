@@ -351,6 +351,38 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 			dv.shade = 3.0f; // pas de pénombre due à la distance
 			v.push_back(dv);
 		};
+		if (d->effectMode == kEffectRaised) {
+			// L'éclair : le jeu le dessine sur le sol de sa vue, du milieu de la vue jusqu'en bas, vers le
+			// groupe. Chaque pixel de la vue est reposé là où son rayon (depuis l'œil du jeu, au milieu de la
+			// case du groupe, à 1,35 m) touche le sol ; au-dessus, un mur debout à 6 m. Vu des yeux, l'éclair
+			// garde la forme du jeu, couché sur les dalles, sans rien dans l'interface.
+			const float eye = 1.35f, fCols = 64.0f, fRows = 64.0f / 1.2f, dMax = 6.0f;
+			const float rCut = 56.0f + eye * fRows / dMax;
+			auto at = [&](float x, float r, float &lat, float &y, float &dd) {
+				dd = r > rCut ? eye * fRows / (r - 56.0f) : dMax;
+				lat = (x - 200.0f) / fCols * dd;
+				y = fmaxf(0.03f, eye + dd * (56.0f - r) / fRows);
+			};
+			auto put3 = [&](float x, float r) {
+				float lat, y, dd;
+				at(x, r, lat, y, dd);
+				DungeonVertex dv;
+				dv.pos[0] = d->effectX + fx * dd + rx * lat; dv.pos[1] = y; dv.pos[2] = d->effectZ + fz * dd + rz * lat;
+				dv.uvl[0] = x / 320.0f; dv.uvl[1] = r / 200.0f; dv.uvl[2] = L;
+				dv.shade = 3.0f;
+				v.push_back(dv);
+			};
+			std::vector<float> rows = {0.0f, rCut};
+			for (float r = floorf(rCut) + 1.0f; r < 120.0f; r += 1.0f)
+				rows.push_back(r);
+			rows.push_back(120.0f);
+			for (size_t i = 0; i + 1 < rows.size(); i++)
+				for (float x = 112.0f; x < 288.0f; x += 8.0f) {
+					const float r0 = rows[i], r1 = rows[i + 1], x1 = x + 8.0f;
+					put3(x, r1); put3(x1, r1); put3(x1, r0);
+					put3(x, r1); put3(x1, r0); put3(x, r0);
+				}
+		} else {
 		// (sous la vue, les portraits d'où partent les boules de feu : tassés, juste sous la vue, et non
 		// loin sous le sol)
 		const float yMid = rowY(120.0f), vm = 120.0f / 200.0f;
@@ -359,6 +391,7 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 		put(l0, yMid, 0, vm); put(l1, yTop, 1, 0); put(l0, yTop, 0, 0);
 		put(l0, yBot, 0, vb); put(l1, yBot, 1, vb); put(l1, yMid, 1, vm);
 		put(l0, yBot, 0, vb); put(l1, yMid, 1, vm); put(l0, yMid, 0, vm);
+		}
 		glBindBuffer(GL_ARRAY_BUFFER, d->spriteVbo);
 		glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(v.size() * sizeof(DungeonVertex)), v.data(), GL_STREAM_DRAW);
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -366,7 +399,7 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 		glDisable(GL_DEPTH_TEST);
 		glBindTexture(GL_TEXTURE_2D_ARRAY, d->effectTex);
 		glBindVertexArray(d->spriteVao);
-		glDrawArrays(GL_TRIANGLES, 0, 12);
+		glDrawArrays(GL_TRIANGLES, 0, (GLsizei)v.size());
 		glEnable(GL_DEPTH_TEST);
 		glEnable(GL_CULL_FACE);
 	}
