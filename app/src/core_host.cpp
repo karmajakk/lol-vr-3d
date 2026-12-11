@@ -503,6 +503,7 @@ void copyLevel() {
 	l.light = s->light > 256 ? 256 : s->light < 0 ? 0 : s->light;
 	// Les effets d'un sort en cours, dessinés par-dessus la vue du jeu
 	l.spellBusy = s->spellBusy != 0 && s->spellPixels && s->spellAlpha;
+	l.spellKind = l.spellBusy ? ((s->spellBusy >> 8) & 0xFF) - 1 : -1;
 	if (l.spellBusy && s->spellSerial != l.spellSerial) {
 		l.spellPixels.assign(s->spellPixels, s->spellPixels + 320 * 200);
 		l.spellAlpha.assign(s->spellAlpha, s->spellAlpha + 320 * 200);
@@ -660,6 +661,7 @@ void CoreHost::testKillParty() { retro_lolvr_inventory(99, 0); }
 void CoreHost::inventoryClick(int slot) { retro_lolvr_inventory(1, slot); }
 void CoreHost::inventorySort() { retro_lolvr_inventory(2, 0); }
 void CoreHost::quickSave(int slot) { retro_lolvr_inventory(6, slot); }
+void CoreHost::turnAround() { retro_lolvr_inventory(7, 0); }
 void CoreHost::nextSpell() { retro_lolvr_inventory(3, 0); }
 void CoreHost::setOwnCursor(bool own) { retro_lolvr_hide_cursor(own ? 1 : 0); }
 bool CoreHost::cursorShown() const { return retro_lolvr_cursor_shown() != 0; }
@@ -780,6 +782,7 @@ bool CoreHost::gameState(GameState &out) const {
 	out.noteShown = (s->reserved[2] & 0x10) != 0;
 	out.sleeping = (s->reserved[2] & 0x20) != 0;
 	out.doorAnim = (s->reserved[2] & 0x40) != 0;
+	out.barrierAnim = (s->reserved[2] & 0x80000) != 0;
 	out.atlasOther = (s->reserved[2] & 0x80) != 0;
 	out.menuOpen = (s->reserved[2] & (2 | 4)) != 0; // menu du jeu, ou menu de ScummVM (jeu en pause)
 	out.nameEntry = (s->reserved[2] & 8) != 0;
@@ -842,6 +845,7 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	}
 	out.light = l.light;
 	out.spellBusy = l.spellBusy;
+	out.spellKind = l.spellKind;
 	if (l.spellBusy && out.spellSerial != l.spellSerial) {
 		out.spellPixels = l.spellPixels;
 		out.spellAlpha = l.spellAlpha;

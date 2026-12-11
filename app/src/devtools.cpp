@@ -8,27 +8,34 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(boutiques|Château de Richard|Portes des boutiques|Comme la porte de la salle du trône : la porte 3D joue l'animation du jeu en direct, sans mode cinéma.
-garde|Château de Richard|Début du jeu : le garde|Le garde debout dans le couloir, puis un fondu vers son gros plan.
+static const char *const kChecklist = R"(intro|Château de Richard|Intro du jeu (nouvelle partie)|Après « Excellent ! », le noir tout de suite puis le garde ; plus de donjon ni de fenêtres qui apparaissent un instant.
+trone|Château de Richard|Porte du trône de Richard|La porte s'ouvre en direct, la vue du jeu noircit, tout devient noir, puis la scène ; plus de porte fermée qui revient.
+trone2|Château de Richard|Sortie de la salle du trône|Le noir, puis le couloir en un seul fondu, dos à la porte ; plus de flashs ni de porte verdâtre.
+jaune|Château de Richard|Boîte de texte après une scène|Elle redescend sans l'encadré jaune du personnage par-dessus.
+cadre2|Divers|Hauteur de la fenêtre de cinéma|Elle descend aussi bas que tu veux (plus de blocage) et garde sa place.
+boutiques2|Gladstone|Entrée d'une boutique du château|Porte en direct, noir, puis la boutique ; plus de porte fermée un instant. En sortant : dos à la porte.
+writ|Château de Richard|Entrée chez l'homme du writ (save 094)|Plus d'écran noir dans la fenêtre : le noir tout autour, puis la scène.
+writ2|Château de Richard|Sortie après le writ (save 094)|Plus de barre noire sur les fenêtres ni d'image bizarre de la fontaine.
+scotia2|North wood|Scotia (save 080)|Taille d'une femme ordinaire (1,65 m), sans trous dans ses cheveux.
+marina|Southern wood|Entrée dans la marina (save 081)|Plus de petit sursaut de l'image au moment d'entrer.
+bateau|Southern wood|De la marina au bateau|Plus de retour de la dame entre les deux scènes.
+lueur2|Divers|Lueur à l'auberge|Plus de lueur blanche autour de la boîte de texte (la lueur reste autour de l'image).
+timothy2|Divers|Sortie de l'auberge, Timothy (save 082)|Aucune scène en sortant, et plus de pas en arrière après Timothy.
+monte2|Mine|Escalier qui monte, mine de pierre (save 085)|Une vraie cage d'escalier en pierre qui monte vers le noir, comme dans la mine en bois.
+barriere2|Upper Opinwood|Barrière de Scotia (save 076)|L'animation de la barrière à la taille de la barrière en 3D, plus en gros plan.
+gouffre|Yvel Wood|Gouffre (save 054)|En avançant, le noir tout de suite puis la scène ; plus d'entrée dans le mur.
+eclair2|Mine|Sort éclair|Plus de barres blanches verticales, et l'éclair remonté comme dans le jeu.
 grille|Château de Richard|Grille de fer en sortant (save 090)|Une fois ouverte, la grille reste ouverte jusqu'à la forêt.
-scotia|North wood|Scotia, première rencontre (save 080)|Debout sur le sol, à peu près de la taille des gardes.
 gladstone|North wood|Entrée de Gladstone (save 091)|Plus de flash du cadre de cinéma montrant l'intérieur du château.
-barriere|Upper Opinwood|Barrière de Scotia|La destruction se joue sur la barrière, à la même échelle que Scotia.
 descend|Mine|Escalier qui descend|Une ouverture creusée dans le mur qui s'enfonce vers le noir.
 cle|Mine|Clé dans l'alcôve|Tu la prends en pointant n'importe où dans l'alcôve.
 grilles|Mine|Grilles de trappe à feu éteinte|À plat, au milieu de la case, sous le feu.
 plaques|Mine|Plaques de pression|Rondes, comme avant.
-monte|Mine|Escaliers qui montent (save 085)|De vraies marches en perspective, pas une image à plat.
 portail|Mine|Portail (save 084)|Le portail n'a plus l'air dédoublé.
 rails|Mine|Rails (le wagonnet)|Droits et parallèles, continus d'une case à l'autre, sans effet de cône.
 parchemin|Divers|Lecture d'un parchemin (save 089)|Le parchemin et son texte en mode cinéma, sur fond noir.
 foret|Divers|Marcher vite dans la forêt|Plus de flash noir, même après plusieurs cases d'affilée.
-lueur|Divers|Lueur autour du cinéma|La lueur, avec un pixel tout noir autour de l'image.
-eclair|Divers|Sort éclair|Une animation propre.
 inventaire|Divers|Inventaire pendant une scène|Le panneau reste à sa place, pas surélevé.
-timothy|Divers|Timothy à l'auberge (save 082)|En sortant de l'auberge, seulement sa boîte de texte, sans scène.
-bande|Divers|Bande blanche autour du texte (save 082)|Plus de bande blanche autour de la boîte quand Timothy parle.
-cadre|Divers|Place du cadre de cinéma|Toujours au même endroit, face au groupe ; le déplacer pendant une scène fixe sa nouvelle place.
 devmode|Divers|Mode développeur|« Liste » et « Signaler » dans le menu du poignet ; un rapport crée un .zip dans le dossier rapports.
 )";
 

@@ -3,6 +3,33 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.78.0] — Smooth scene entrances and exits, Scotia's size, stone stairs, lightning
+
+- Scenes entered through a door (Richard's throne room, Gladstone's shops, the writ office): the
+  door opens live, the game's view goes dark, everything goes dark with it, then the scene shows.
+  The closed door no longer flashes back, and the cinema screen no longer shows a black picture
+  while the game prepares its scene (it appears with the picture).
+- Leaving a scene: the black stays until the game is back in the dungeon (its fades, its door
+  closing, the old picture still in its view), then the dungeon shows in one fade. No more flashes,
+  no more green door, no more big picture of the fountain after the writ.
+- Leaving a room through the door it was entered by (the throne room, a shop): the party turns its
+  back to the door, in the black.
+- New game: black at once after the character choice, then the guard; the castle and the windows no
+  longer show for an instant.
+- The cinema screen can be moved as low as wanted (it was stopped at a certain height).
+- The game's text box going back down after a scene: no yellow frame of the character over it, no
+  black bar on the windows.
+- Scotia: the size of an ordinary woman (1.65 m), and no more holes in her hair.
+- Scotia's barrier: its animation is the size of the 3D barrier (it was shown in close-up).
+- Stairs going up in the stone mines: a real stairwell of stone rising into the dark.
+- Yvel Wood's chasm: stepping in goes black at once, then the scene (no more walking into the wall).
+- The inn: no glow around the text box any more (the glow stays around the picture).
+- Leaving the inn with Timothy: no scene, and no more step back after Timothy talks.
+- Marina: a short fade from the known picture to the game's. Marina to the boat: the lady no longer
+  comes back between the two scenes.
+- Lightning: no more white vertical bars, and the bolt is raised to where the game shows it.
+- Developer mode: a new checklist for this version.
+
 ## [0.77.0] — Notes readable again, straight mine rails, developer mode
 
 - Reading a note (parchment) shows its text in the cinema screen again (only the narrator's voice

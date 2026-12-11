@@ -388,6 +388,7 @@ uniform vec2 uHalf;    // demi-largeur (le long de la courbe) et demi-hauteur, e
 uniform float uReach;  // portée du halo, en mètres
 uniform float uAlpha;
 uniform vec3 uEdge[4]; // gauche, droite, haut, bas
+uniform float uBandTop; // le haut de la zone de texte sous l'image (-1..1) ; -1 : pas de zone de texte
 in vec2 vP;
 out vec4 oColor;
 void main() {
@@ -405,6 +406,8 @@ void main() {
 	vec3 c = (cx * wx + cy * wy) / (wx + wy);
 	// (rien sous l'écran : les fenêtres du jeu y sont, la lueur y débordait)
 	if (vP.y < -1.0) f = 0.0;
+	// (ni autour de la zone de texte : à l'auberge, une lueur blanche l'entourait)
+	if (vP.y < uBandTop) f *= clamp(1.0 - (uBandTop - vP.y) * 8.0, 0.0, 1.0);
 	c *= f * 0.12 * uAlpha;
 #ifdef MANUAL_SRGB
 	c = pow(c, vec3(1.0 / 2.2));
@@ -541,7 +544,7 @@ struct Scene::Impl {
 	const Dungeon *dungeon = nullptr;
 	GLuint litProgram = 0, fxProgram = 0, crtProgram = 0, flatProgram = 0, panelProgram = 0, haloProgram = 0;
 	struct {
-		GLint viewProj, half, reach, alpha, edge;
+		GLint viewProj, half, reach, alpha, edge, bandTop;
 	} halo;
 	// Mode cinéma : l'écran courbe et son halo (reconstruits quand l'écran bouge), le voile noir.
 	GlMesh cinemaMesh, cinemaBandMesh, haloMesh, fullMesh;
@@ -744,6 +747,7 @@ bool Scene::init(bool srgbTarget) {
 	d->halo.reach = glGetUniformLocation(d->haloProgram, "uReach");
 	d->halo.alpha = glGetUniformLocation(d->haloProgram, "uAlpha");
 	d->halo.edge = glGetUniformLocation(d->haloProgram, "uEdge");
+	d->halo.bandTop = glGetUniformLocation(d->haloProgram, "uBandTop");
 	d->lit.viewProj = glGetUniformLocation(d->litProgram, "uViewProj");
 	d->lit.model = glGetUniformLocation(d->litProgram, "uModel");
 	d->lit.lightPos = glGetUniformLocation(d->litProgram, "uLightPos");
@@ -1300,6 +1304,10 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			edge[k * 3 + 0] = s.cinemaEdge[k].x; edge[k * 3 + 1] = s.cinemaEdge[k].y; edge[k * 3 + 2] = s.cinemaEdge[k].z;
 		}
 		glUniform3fv(d->halo.edge, 4, edge);
+		{
+			const float bf = s.cinemaBandFrac > 0.0f && s.cinemaBandFrac < 0.8f ? s.cinemaBandFrac : 0.0f;
+			glUniform1f(d->halo.bandTop, bf > 0.0f ? 2.0f * bf - 1.0f : -1.0f);
+		}
 		glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
 		glBindVertexArray(d->haloMesh.vao);
 		glDrawArrays(GL_TRIANGLES, 0, d->haloMesh.count);

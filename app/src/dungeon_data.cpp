@@ -1672,10 +1672,41 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						Q(la, y0, d0, lb, y0, d0, lb, y1, d0, la, y1, d0, sh);      // la contremarche
 						Q(la, y1, d0, lb, y1, d0, lb, y1, d1, la, y1, d1, sh * 1.1f); // la marche
 					}
-					// les parois de la cage et son plafond, par tranches de profondeur
-					Q(W0, 0.0f, d0, W0, 0.0f, d1, W0, H, d1, W0, H, d0, sh * 0.85f);
-					Q(W1, 0.0f, d1, W1, 0.0f, d0, W1, H, d0, W1, H, d1, sh * 0.85f);
-					Q(W0, H, d0, W1, H, d0, W1, H, d1, W0, H, d1, sh * 0.6f);
+					// les parois de la cage et son plafond, par tranches de profondeur : la pierre (ou le bois) des
+					// murs du niveau, comme un vrai couloir qui monte, et non le dessin du jeu (sombre, il
+					// faisait paraître l'escalier plat dans les mines de pierre)
+					if (tex.baseWallLayer >= 0) {
+						const float WL = (float)tex.baseWallLayer;
+						auto side = [&](float lat, float da, float db, float shade) {
+							float a0[5] = {fx + rx * lat - nx * da, 0.0f, fz + rz * lat - nz * da, da / S, vBottom};
+							float a1[5] = {fx + rx * lat - nx * db, 0.0f, fz + rz * lat - nz * db, db / S, vBottom};
+							float a2[5] = {fx + rx * lat - nx * db, H * (1.0f + db / D), fz + rz * lat - nz * db, db / S, 0.0f};
+							float a3[5] = {fx + rx * lat - nx * da, H * (1.0f + da / D), fz + rz * lat - nz * da, da / S, 0.0f};
+							quad(a0, a1, a2, a3, WL, shade, true);
+						};
+						const float ws = faceShade[k] * (1.0f - 0.35f * (float)i / N);
+						side(W0, d0, d1, ws * 0.9f);
+						side(W1, d1, d0, ws * 0.9f);
+						const float cw = (W1 - W0) / S;
+						// (le plafond monte avec les marches)
+						float c0[5] = {fx + rx * W0 - nx * d0, H * (1.0f + d0 / D), fz + rz * W0 - nz * d0, 0.5f - cw * 0.5f, d0 / S * vBottom};
+						float c1[5] = {fx + rx * W1 - nx * d0, H * (1.0f + d0 / D), fz + rz * W1 - nz * d0, 0.5f + cw * 0.5f, d0 / S * vBottom};
+						float c2[5] = {fx + rx * W1 - nx * d1, H * (1.0f + d1 / D), fz + rz * W1 - nz * d1, 0.5f + cw * 0.5f, d1 / S * vBottom};
+						float c3[5] = {fx + rx * W0 - nx * d1, H * (1.0f + d1 / D), fz + rz * W0 - nz * d1, 0.5f - cw * 0.5f, d1 / S * vBottom};
+						quad(c0, c1, c2, c3, WL, ws * 0.6f, true);
+						if (i == N - 1) {
+							// (au bout, en haut des marches : le noir d'un palier)
+							float e0[5] = {fx + rx * W0 - nx * D, H, fz + rz * W0 - nz * D, 0.0f, 0.0f};
+							float e1[5] = {fx + rx * W1 - nx * D, H, fz + rz * W1 - nz * D, 1.0f, 0.0f};
+							float e2[5] = {fx + rx * W1 - nx * D, H * 2.0f, fz + rz * W1 - nz * D, 1.0f, vBottom};
+							float e3[5] = {fx + rx * W0 - nx * D, H * 2.0f, fz + rz * W0 - nz * D, 0.0f, vBottom};
+							quad(e0, e1, e2, e3, WL, 0.0f, true);
+						}
+					} else {
+						Q(W0, 0.0f, d0, W0, 0.0f, d1, W0, H, d1, W0, H, d0, sh * 0.85f);
+						Q(W1, 0.0f, d1, W1, 0.0f, d0, W1, H, d0, W1, H, d1, sh * 0.85f);
+						Q(W0, H, d0, W1, H, d0, W1, H, d1, W0, H, d1, sh * 0.6f);
+					}
 				}
 			}
 			if (tex.stairsHole[t][2] > tex.stairsHole[t][0] && fr == 1.0f) {

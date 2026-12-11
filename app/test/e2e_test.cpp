@@ -198,6 +198,49 @@ int main(int argc, char **argv) {
 					printf("  %5d ms : %s\n", i * 10, line);
 					if (!name.empty())
 						saveFrame(f, out + "/" + name + "_" + std::to_string(i * 10) + ".ppm");
+					// (un sort : ses pixels d'effet, en blanc sur noir)
+					if (!name.empty() && w.spellBusy && w.spellAlpha.size() == 320 * 200) {
+						FILE *fm = fopen((out + "/" + name + "_" + std::to_string(i * 10) + "_fx.pgm").c_str(), "wb");
+						if (fm) {
+							fprintf(fm, "P5\n320 200\n255\n");
+							fwrite(w.spellAlpha.data(), 1, 320 * 200, fm);
+							fclose(fm);
+						}
+					}
+				}
+			}
+		} else if (op == "demitour") {
+			// demitour : le groupe fait demi-tour (comme à la sortie d'une pièce par sa porte)
+			host.turnAround();
+			pump(0.5);
+		} else if (op == "suivi") {
+			// suivi S : pendant S secondes, l'état du jeu toutes les 10 ms (rien n'est appuyé) ; chaque
+			// changement est écrit, avec une empreinte de l'image du jeu (les images qui ne durent qu'un instant)
+			double secs = 1.0;
+			cs >> secs;
+			std::string last;
+			for (int ms = 0; ms < (int)(secs * 1000) && !host.finished(); ms += 10) {
+				usleep(10000);
+				host.readAudio(audio, 480);
+				host.fetchFrame(f);
+				LevelSnapshot w;
+				GameState gs;
+				host.gameState(gs);
+				host.levelSnapshot(w);
+				uint32_t hash = 0;
+				if (f.width > 0 && f.rgba.size() >= (size_t)f.width * f.height * 4)
+					for (int y = 0; y < f.height; y += 4)
+						for (int x = 0; x < f.width; x += 4) {
+							const uint8_t *q = f.rgba.data() + ((size_t)y * f.width + x) * 4;
+							hash = hash * 31u + (uint32_t)(q[0] >> 5) * 64u + (uint32_t)(q[1] >> 5) * 8u + (uint32_t)(q[2] >> 5);
+						}
+				char line[400];
+				snprintf(line, sizeof line, "niv %d case %d dir %d clarté %d scène %d image %d%d texte %u rect %u anim %d ctrl %d porte %d menu %d note %d fiche %d décor %u | img %08x",
+				         gs.level, w.block, w.direction, w.light, w.sceneBusy, (int)w.scenePicture, (int)w.sceneCinema, (unsigned)w.textRect, (unsigned)w.sceneRect,
+				         (int)w.animBusy, gs.controlMode, (int)gs.doorAnim, (int)gs.menuOpen, (int)gs.noteShown, (int)gs.charSheet, w.gfxSerial, hash);
+				if (last != line) {
+					last = line;
+					printf("  %5d ms : %s\n", ms, line);
 				}
 			}
 		} else if (op == "pas") {

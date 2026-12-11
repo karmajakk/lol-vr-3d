@@ -99,6 +99,7 @@ struct Dungeon::Impl {
 	GLuint program = 0, vao = 0, vbo = 0, tex = 0;
 	GLuint spriteVao = 0, spriteVbo = 0, spriteTex = 0, effectTex = 0;
 	bool effectOn = false;
+	int effectMode = 0;
 	float effectX = 0, effectZ = 0;
 	int effectDir = 0;
 	std::vector<DungeonSprite> sprites;
@@ -193,10 +194,11 @@ void Dungeon::setSpriteImage(int layer, const uint8_t *rgba) {
 	glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
 }
 
-void Dungeon::setEffect(const uint8_t *rgba, float partyX, float partyZ, int dir) {
+void Dungeon::setEffect(const uint8_t *rgba, float partyX, float partyZ, int dir, int mode) {
 	d->effectOn = rgba != nullptr && d->effectTex;
 	if (!d->effectOn)
 		return;
+	d->effectMode = mode;
 	d->effectX = partyX;
 	d->effectZ = partyZ;
 	d->effectDir = dir & 3;
@@ -331,7 +333,11 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 		// et un personnage que le jeu dessine en gros plan — Scotia, 73 pixels de haut — fait à peu près
 		// la taille des gardes en 3D (1,85 m). (Le centre de la vue en x 200 ; les pixels du jeu, 1,2 fois
 		// plus hauts que larges.) Avant : 2 m de haut, flottant à 25 cm du sol.
-		const float kv = 1.85f / 73.0f, kh = kv / 1.2f, floorRow = 95.5f;
+		// (Scotia : une femme de taille ordinaire, 1,65 m pour ses 73 pixels ; les sorts gardent l'échelle des
+		// gardes. L'éclair, que le jeu dessine au bas de sa vue : remonté là où le jeu le montre, la ligne
+		// d'horizon de la vue — la ligne 56, le milieu du mur d'en face — à la hauteur de ses yeux.)
+		const float kv = (d->effectMode == kEffectPerson ? 1.65f : 1.85f) / 73.0f, kh = kv / 1.2f;
+		const float floorRow = d->effectMode == kEffectRaised ? 56.0f + kWallHeight * 0.5f / kv : 95.5f;
 		float cx = d->effectX + fx * S, cz = d->effectZ + fz * S;
 		float l0 = -200.0f * kh, l1 = 120.0f * kh;
 		auto rowY = [&](float r) { return (floorRow - r) * kv; };

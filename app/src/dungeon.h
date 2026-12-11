@@ -46,7 +46,10 @@ public:
 	// Effets d'un sort, tels que le jeu les dessine sur tout son écran (320 x 200 : les boules de feu
 	// d'un bâton partent des portraits) : posés devant le groupe (case du groupe, direction 0 nord ..
 	// 3 ouest), la vue du jeu à la place de la vue, le reste autour. rgba nul : plus d'effet.
-	void setEffect(const uint8_t *rgba, float partyX, float partyZ, int dir);
+	// mode : 0 un sort, 1 l'éclair (remonté : l'horizon du jeu à la hauteur de ses yeux), 2 le personnage
+	// d'une scène découpé dans la vue (Scotia : la taille d'une femme)
+	enum { kEffectSpell = 0, kEffectRaised = 1, kEffectPerson = 2 };
+	void setEffect(const uint8_t *rgba, float partyX, float partyZ, int dir, int mode = kEffectSpell);
 	bool hasContent() const;
 	// model : repère du niveau -> monde. eye : position de l'œil (monde), pour la pénombre.
 	// light : 1 = éclairage normal (le jeu peut assombrir certaines zones).

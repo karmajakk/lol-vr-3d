@@ -44,6 +44,7 @@ struct GameState {
 	bool noteShown = false;   // une note lue : son parchemin et son texte sur la vue du jeu
 	bool sleeping = false;    // le groupe dort (le repos) : la vue du jeu est noire
 	bool doorAnim = false;    // une porte s'ouvre dans la vue du jeu (boutique du château, herse, porte d'une hutte)
+	bool barrierAnim = false; // ... la barrière de Scotia, dont l'animation remplit toute la vue
 	bool atlasOther = false;  // l'atlas du jeu montre un autre niveau que celui du groupe
 	bool charSheet = false;   // la fiche d'un personnage est ouverte (elle couvre la vue et la colonne de droite)
 	int characters = 0;       // nombre de personnages du groupe (0 = inconnu)
@@ -133,6 +134,7 @@ struct LevelSnapshot {
 	// Sort en cours : ce que le jeu dessine par-dessus sa vue (176 x 120, couleurs de la palette ;
 	// alpha 0 ou 255). spellSerial change à chaque nouvelle image.
 	bool spellBusy = false;
+	int spellKind = -1; // le sort (son numéro dans le jeu : 6 l'éclair) ; -1 le personnage d'une scène (Scotia)
 	uint32_t spellSerial = 0;
 	// Un sort qui change les couleurs de toute la vue (Freeze : en bleu, par la palette) : 1 pendant qu'il
 	// le fait, et le changement, en matrice (nouveau rgb = M * rgb d'avant), par lignes.
@@ -177,6 +179,7 @@ public:
 	void inventorySort();
 	void testKillParty(); // (le banc d'essai : tout le groupe tombe)
 	void quickSave(int slot); // une sauvegarde à cet emplacement, même dans une boutique
+	void turnAround();        // le groupe fait demi-tour (sortie d'une pièce : dos à sa porte)
 	void nextSpell(); // le sort suivant du parchemin
 	// L'app dessine elle-même le curseur du jeu, là où vise le joueur (le cœur ne le met plus dans l'image).
 	void setOwnCursor(bool own);
