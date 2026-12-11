@@ -245,6 +245,8 @@ int main(int argc, char **argv) {
 				if (last != line) {
 					last = line;
 					printf("  %5d ms : %s\n", ms, line);
+					if (getenv("LOLVR_SUIVI_IMG")) // (chaque image nouvelle est écrite : suivi_<ms>.ppm)
+						saveFrame(f, out + "/suivi_" + std::to_string(ms) + ".ppm");
 				}
 			}
 		} else if (op == "pas") {

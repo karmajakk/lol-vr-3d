@@ -3,6 +3,21 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.80.0] — Lightning at hand height, Scotia's barrier in place, cleaner scene transitions
+
+- Lightning: the bolt lies at hand height (1 m), from the party's hands straight ahead.
+- New game: black, then straight to the guard's close-up (no more glimpse of the guard in the game).
+- Marina: stepping in goes black at once, then the scene's screen (no more big picture of the place
+  pulling back into the screen). From the lady to the boat: no more picture of the lady after the
+  fade to black.
+- Scotia's barrier: placed on the face of its block, as the game draws it; its animation lies exactly
+  on it (no more wall in close-up in front of the party).
+- Doors opening live (shops, portcullis, throne): once open, as soon as the game starts walking
+  through the door (its view zooms, which made the door rise, then drop back), black at once.
+- Leaving the inn: straight to the forest, no scene window with the game's frame.
+- The game's text box (Timothy at the inn): a brown edge instead of its light lines.
+- Scotia: her hair is whole (every hole she encloses, and the notches of her outline, are filled).
+
 ## [0.79.0] — Doors that stay put, lightning on the floor, wooden stairs, portals, named reports
 
 - Doors opening live (Richard's castle, its shops, the throne, the writ office, the gate): the live

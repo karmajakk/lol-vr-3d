@@ -68,6 +68,7 @@ struct SceneState {
 		bool blank = false;                   // fenêtre éteinte : du noir à la place de l'image
 		bool cutout = false;                  // image détourée (alpha), sans bordure : le curseur du jeu
 		bool onTop = false;                   // dessiné par-dessus tout (sans test de profondeur)
+		float edgeBrown = 0.0f;               // un bord brun, en pixels du jeu, à la place des siens (la zone de texte)
 		int layer = 0;                        // ordre de dessin : rapproché de 4 cm par cran (-1 le cadre d'un groupe, 1 l'inventaire ouvert, 2 les onglets)
 	};
 	static const int kMaxPanels = 19;         // 16 pour l'interface (fenêtres, boutons, poignets), un mur vivant, la bande de texte, le curseur du jeu
@@ -111,6 +112,7 @@ struct SceneState {
 	unsigned int cinemaTexture = 0;  // l'image de l'écran courbe (0 : celle du jeu)
 	unsigned int cinemaPrevTexture = 0; // une image d'avant, en fondu par-dessus (le garde avant son gros plan)
 	float cinemaPrevMix = 0.0f;         // sa part (1 : elle seule ; 0 : plus du tout)
+	bool cinemaBlack = false;      // l'écran courbe tout noir (la dernière image d'avant le noir du jeu qui revient un instant)
 	// La zone de texte du jeu (et ses boutons de réponse), collée sous l'image sur l'écran courbe :
 	// la part de la hauteur qu'elle prend (0 : aucune), et ce qu'elle montre (u0, v0, u1, v1).
 	float cinemaBandFrac = 0.0f;

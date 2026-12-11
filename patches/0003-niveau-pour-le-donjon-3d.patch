@@ -81,7 +81,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..f02e291 100644
+index c4f86a3..f024b84 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -481,7 +481,7 @@ index c4f86a3..f02e291 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2384,837 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2384,896 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1216,30 +1216,89 @@ index c4f86a3..f02e291 100644
 +				g_lolvrSpellAl[i] = fx ? 255 : 0;
 +			}
 +		// Her pixels of the same colour as the forest behind them (her dark hair) did not change: holes.
-+		// A pixel left out with her on both sides, across and up and down (within 4 pixels), is hers.
-+		for (int pass = 0; pass < 2 && !full; pass++) {
-+			static uint8 fill[320 * 120];
-+			memset(fill, 0, sizeof(fill));
-+			for (int y = 0; y < 120; y++)
-+				for (int x = 112; x < 288; x++) {
-+					const int i = y * 320 + x;
-+					if (g_lolvrSpellAl[i])
-+						continue;
-+					bool l = false, r = false, u = false, d = false;
-+					for (int k = 1; k <= 4; k++) {
-+						l = l || (x - k >= 112 && g_lolvrSpellAl[i - k]);
-+						r = r || (x + k < 288 && g_lolvrSpellAl[i + k]);
-+						u = u || (y - k >= 0 && g_lolvrSpellAl[i - k * 320]);
-+						d = d || (y + k < 120 && g_lolvrSpellAl[i + k * 320]);
++		// 1) A closing (grown by 3 pixels, then shrunk by 3) of the top of her: the notches of her
++		//    outline (between the locks of her hair) up to 6 pixels wide are hers.
++		// 2) Every hole she encloses, whatever its size, is hers: what the view's edges can't reach
++		//    through the left-out pixels.
++		if (!full) {
++			static uint8 m[176 * 120], g[176 * 120], h[176 * 120];
++			const int W = 176, H = 120, R = 3;
++			for (int y = 0; y < H; y++)
++				for (int x = 0; x < W; x++)
++					m[y * W + x] = g_lolvrSpellAl[y * 320 + 112 + x] ? 1 : 0;
++			// (the closing only in the top third of her: her hair; lower, it closed the gap between her legs)
++			int top = -1, bot = -1;
++			for (int y = 0; y < H; y++)
++				for (int x = 0; x < W; x++)
++					if (m[y * W + x]) {
++						if (top < 0)
++							top = y;
++						bot = y;
 +					}
-+					// (et les encoches en haut d'une forme — entre les mèches du haut de ses cheveux — :
-+					// elle des deux côtés et dessous)
-+					fill[i] = ((l && r && u && d) || (l && r && d && y > 0 && !g_lolvrSpellAl[i - 320])) ? 1 : 0;
++			const int lim = top < 0 ? 0 : top + (bot - top + 1) / 3;
++			// dilate (rows, then columns)
++			for (int y = 0; y < H; y++)
++				for (int x = 0; x < W; x++) {
++					uint8 v = 0;
++					for (int k = -R; k <= R && !v; k++)
++						v = (x + k >= 0 && x + k < W) ? m[y * W + x + k] : 0;
++					h[y * W + x] = v;
 +				}
-+			for (int y = 0; y < 120; y++)
-+				for (int x = 112; x < 288; x++) {
-+					const int i = y * 320 + x;
-+					if (fill[i]) {
++			for (int y = 0; y < H; y++)
++				for (int x = 0; x < W; x++) {
++					uint8 v = 0;
++					for (int k = -R; k <= R && !v; k++)
++						v = (y + k >= 0 && y + k < H) ? h[(y + k) * W + x] : 0;
++					g[y * W + x] = v;
++				}
++			// erode (rows, then columns); outside the view counts as set, so her outline at the view's
++			// edges is not eaten
++			for (int y = 0; y < H; y++)
++				for (int x = 0; x < W; x++) {
++					uint8 v = 1;
++					for (int k = -R; k <= R && v; k++)
++						v = (x + k >= 0 && x + k < W) ? g[y * W + x + k] : 1;
++					h[y * W + x] = v;
++				}
++			for (int y = 0; y < H; y++)
++				for (int x = 0; x < W; x++) {
++					uint8 v = 1;
++					for (int k = -R; k <= R && v; k++)
++						v = (y + k >= 0 && y + k < H) ? h[(y + k) * W + x] : 1;
++					if (v && y < lim)
++						m[y * W + x] = 1;
++				}
++			// flood from the view's edges through what is left out (g: 1 = reached)
++			static int16 stack[176 * 120 * 2];
++			memset(g, 0, sizeof(g));
++			int sp = 0;
++			auto push = [&](int x, int y) {
++				const int i = y * W + x;
++				if (m[i] || g[i])
++					return;
++				g[i] = 1;
++				stack[sp++] = (int16)x;
++				stack[sp++] = (int16)y;
++			};
++			for (int x = 0; x < W; x++) {
++				push(x, 0);
++				push(x, H - 1);
++			}
++			for (int y = 0; y < H; y++) {
++				push(0, y);
++				push(W - 1, y);
++			}
++			while (sp > 0) {
++				const int y = stack[--sp], x = stack[--sp];
++				if (x > 0) push(x - 1, y);
++				if (x < W - 1) push(x + 1, y);
++				if (y > 0) push(x, y - 1);
++				if (y < H - 1) push(x, y + 1);
++			}
++			for (int y = 0; y < H; y++)
++				for (int x = 0; x < W; x++) {
++					const int i = y * 320 + 112 + x;
++					if ((m[y * W + x] || !g[y * W + x]) && !g_lolvrSpellAl[i]) {
 +						g_lolvrSpellPx[i] = page[i];
 +						g_lolvrSpellAl[i] = 255;
 +					}
@@ -1319,7 +1378,7 @@ index c4f86a3..f02e291 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4278,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4337,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -1330,7 +1389,7 @@ index c4f86a3..f02e291 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +4597,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +4656,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -1339,7 +1398,7 @@ index c4f86a3..f02e291 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -4130,7 +5208,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5267,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -1347,7 +1406,7 @@ index c4f86a3..f02e291 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5251,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5310,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -1366,7 +1425,7 @@ index c4f86a3..f02e291 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4223,7 +5308,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5367,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);

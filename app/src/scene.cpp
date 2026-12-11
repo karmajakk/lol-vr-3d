@@ -294,6 +294,7 @@ uniform float uMode;
 uniform float uGlow;
 uniform sampler2D uPrev;   // (mode cinéma) une image d'avant, en fondu par-dessus
 uniform float uPrevMix;
+uniform float uEdgeBrown; // un bord brun (pixels du jeu) : la zone de texte, sans les lignes claires de son cadre
 uniform vec4 uEdgeBlack; // (mode cinéma) épaisseur, en pixels du jeu, d'un bord noir à gauche, en haut, à droite, en bas
 in vec2 vUv;
 out vec4 oColor;
@@ -354,6 +355,8 @@ void main() {
 		vec2 lo = (vUv - uRect.xy) * vec2(320.0, 200.0), hi = (uRect.zw - vUv) * vec2(320.0, 200.0);
 		if (lo.x < uEdgeBlack.x || lo.y < uEdgeBlack.y || hi.x < uEdgeBlack.z || hi.y < uEdgeBlack.w)
 			c = vec3(0.0);
+		if (min(min(lo.x, lo.y), min(hi.x, hi.y)) < uEdgeBrown)
+			c = vec3(0.259, 0.173, 0.129);
 		if (vUv.x > uHot.x && vUv.x < uHot.z && vUv.y > uHot.y && vUv.y < uHot.w) {
 			if (uGlow > 1.5) {
 				// Simple encadré jaune, épais d'un pixel et demi du jeu
@@ -552,13 +555,13 @@ struct Scene::Impl {
 	float cinemaKey[12] = {0};
 	bool manualSrgb = false;
 	struct {
-		GLint viewProj, game, gameSize, rect, border, alpha, hot, mode, glow, edgeBlack, prev, prevMix;
+		GLint viewProj, game, gameSize, rect, border, alpha, hot, mode, glow, edgeBlack, edgeBrown, prev, prevMix;
 	} panel;
 	// Panneaux et poignées à dessiner pour l'image courante (triés du plus loin au plus près).
 	struct PanelDraw {
 		int first = 0, count = 0;
 		float rect[4] = {0, 0, 1, 1}, border[2] = {0.01f, 0.01f}, alpha = 1.0f, hot[4] = {0, 0, 0, 0};
-		float mode = 0.0f, glow = 0.0f;
+		float mode = 0.0f, glow = 0.0f, edgeBrown = 0.0f;
 		bool onTop = false;
 		int layer = 0;
 		GLuint texture = 0;
@@ -739,6 +742,7 @@ bool Scene::init(bool srgbTarget) {
 	d->panel.mode = glGetUniformLocation(d->panelProgram, "uMode");
 	d->panel.glow = glGetUniformLocation(d->panelProgram, "uGlow");
 	d->panel.edgeBlack = glGetUniformLocation(d->panelProgram, "uEdgeBlack");
+	d->panel.edgeBrown = glGetUniformLocation(d->panelProgram, "uEdgeBrown");
 	d->panel.prev = glGetUniformLocation(d->panelProgram, "uPrev");
 	d->panel.prevMix = glGetUniformLocation(d->panelProgram, "uPrevMix");
 	d->haloProgram = link(kHaloVs, kHaloFs, manual);
@@ -1091,6 +1095,7 @@ void Scene::prepare(const SceneState &s) {
 		pd.texSize[1] = (float)(pn.texture ? pn.texH : s.gameHeight);
 		pd.center = pn.center;
 		pd.onTop = pn.onTop;
+		pd.edgeBrown = pn.edgeBrown;
 		pd.layer = pn.layer;
 		d->panelDraws.push_back(pd);
 	}
@@ -1329,11 +1334,12 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glUniform1f(d->panel.alpha, cineScreen);
 		glUniform4f(d->panel.hot, 0, 0, 0, 0);
 		glUniform1f(d->panel.mode, 0.0f);
-		glUniform1f(d->panel.glow, 0.0f);
+		glUniform1f(d->panel.glow, s.cinemaBlack ? 1.0f : 0.0f);
 		glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 		// (un pixel du jeu tout noir autour ; avec la bande de texte dessous, le bas passe à elle)
 		const bool band = d->cinemaBandMesh.count > 0;
 		glUniform4f(d->panel.edgeBlack, 1.0f, 1.0f, 1.0f, band ? 0.0f : 1.0f);
+		glUniform1f(d->panel.edgeBrown, 0.0f);
 		if (s.cinemaPrevTexture && s.cinemaPrevMix > 0.0f) {
 			glActiveTexture(GL_TEXTURE1);
 			glBindTexture(GL_TEXTURE_2D, (GLuint)s.cinemaPrevTexture);
@@ -1443,12 +1449,14 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			glUniform4f(d->panel.hot, pd.hot[0], pd.hot[1], pd.hot[2], pd.hot[3]);
 			glUniform1f(d->panel.mode, pd.mode);
 			glUniform1f(d->panel.glow, pd.glow);
+			glUniform1f(d->panel.edgeBrown, pd.edgeBrown);
 			if (pd.onTop)
 				glDisable(GL_DEPTH_TEST);
 			glDrawArrays(GL_TRIANGLES, pd.first, pd.count);
 			if (pd.onTop)
 				glEnable(GL_DEPTH_TEST);
 		}
+		glUniform1f(d->panel.edgeBrown, 0.0f);
 		glBindTexture(GL_TEXTURE_2D, 0);
 		glEnable(GL_CULL_FACE);
 	}

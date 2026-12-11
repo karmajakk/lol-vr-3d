@@ -356,12 +356,14 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 			// groupe. Chaque pixel de la vue est reposé là où son rayon (depuis l'œil du jeu, au milieu de la
 			// case du groupe, à 1,35 m) touche le sol ; au-dessus, un mur debout à 6 m. Vu des yeux, l'éclair
 			// garde la forme du jeu, couché sur les dalles, sans rien dans l'interface.
-			const float eye = 1.35f, fCols = 64.0f, fRows = 64.0f / 1.2f, dMax = 6.0f;
-			const float rCut = 56.0f + eye * fRows / dMax;
+			// (0.80 : non plus sur le sol mais couché à hauteur des mains, à 1 m : il part des mains et file
+			// droit devant ; même projection depuis l'œil, donc la même forme que dans le jeu)
+			const float eye = 1.35f, hands = 1.0f, fCols = 64.0f, fRows = 64.0f / 1.2f, dMax = 6.0f;
+			const float rCut = 56.0f + (eye - hands) * fRows / dMax;
 			auto at = [&](float x, float r, float &lat, float &y, float &dd) {
-				dd = r > rCut ? eye * fRows / (r - 56.0f) : dMax;
+				dd = r > rCut ? (eye - hands) * fRows / (r - 56.0f) : dMax;
 				lat = (x - 200.0f) / fCols * dd;
-				y = fmaxf(0.03f, eye + dd * (56.0f - r) / fRows);
+				y = r > rCut ? hands : eye + dd * (56.0f - r) / fRows;
 			};
 			auto put3 = [&](float x, float r) {
 				float lat, y, dd;

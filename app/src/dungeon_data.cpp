@@ -1437,9 +1437,13 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					if (openMask == 5 || openMask == 10) {
 						// Dans un couloir (une barrière, celle de Scotia) : une seule image en travers,
 						// visible des deux côtés, et non deux images croisées.
+						// Le jeu la dessine sur la face de la case tournée vers le groupe (de la case voisine :
+						// exactement la face, 128 x 96) : posée là, et non au milieu de la case, plus loin.
 						objectDone = true;
 						const int k2 = openMask == 5 ? 0 : 1;
-						upright(cx, cz, (float)dx[k2], (float)dz[k2], (float)tex.typeLayer[t], faceShade[k2], 1.0f, true);
+						const int toward = (viewDir + 2) & 3;
+						const float off = (openMask >> toward) & 1 ? S * 0.5f - 0.01f : 0.0f;
+						upright(cx + dx[toward] * off, cz + dz[toward] * off, (float)dx[k2], (float)dz[k2], (float)tex.typeLayer[t], faceShade[k2], 1.0f, true);
 						continue;
 					}
 				}
@@ -1449,7 +1453,12 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					objectDone = true;
 					const int toward = (viewDir + 2) & 3; // (le côté de la case tourné vers le groupe)
 					const uint8_t tv = w[toward] && tex.kind[w[toward]] == kWallObject && tex.typeLayer[w[toward]] >= 0 ? w[toward] : t;
-					upright(cx, cz, (float)dx[toward], (float)dz[toward], (float)tex.typeLayer[tv], 1.0f, 1.0f, true);
+					// (un objet sur certains côtés seulement — la barrière de Scotia, sur deux côtés — : le jeu le
+					// dessine sur la face de la case tournée vers le groupe, à la taille de la face ; un objet
+					// des quatre côtés — une fontaine — reste au milieu)
+					const bool allSides = w[0] == w[1] && w[1] == w[2] && w[2] == w[3];
+					const float off = !allSides && w[toward] == tv ? S * 0.5f - 0.01f : 0.0f;
+					upright(cx + dx[toward] * off, cz + dz[toward] * off, (float)dx[toward], (float)dz[toward], (float)tex.typeLayer[tv], 1.0f, 1.0f, true);
 				}
 				continue;
 			}
