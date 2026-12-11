@@ -97,6 +97,8 @@ cp "$CORE_SO" "$PREBUILT/libretro.so"
 
 # ---------------------------------------------------------------------------
 step "5/6 Compilation de l'application"
+mkdir -p "$PREBUILT/include"
+printf '#define LOLVR_VERSION_NAME "%s"\n' "$VERSION_NAME" > "$PREBUILT/include/lolvr_version.h"
 (cd "$ROOT/android" && "$NDK/ndk-build" -j"$JOBS")
 ls -la "$ROOT/android/libs/arm64-v8a/"
 

@@ -472,15 +472,23 @@ struct Ui::Impl {
 
 	// Le rappel « L3 change la vue », devant le joueur
 	bool noticeOpen = false, noticeAhead = false, noticeDirty = true;
-	int noticeKind = 0; // 0 : « L3 change la vue », 1 : crédits et prérequis
+	int noticeKind = 0; // 0 : « L3 change la vue », 1 : crédits et prérequis, 2 : la liste de contrôle, 3 : un rapport
+	// Mode développeur : la liste de contrôle (par pages) et la fenêtre du rapport
+	bool devMode = false;
+	std::vector<DevItem> devItems;
+	std::string devNote, devStatus, devSig;
+	int devPage = 0, devItem = -1;
+	int noticeH() const;
 	Vec3 noticePos{0, 0, 0}, noticeRight{1, 0, 0}, noticeUp{0, 1, 0};
 	void renderNotice();
+	void renderDev(Canvas &cv);
+	void devClick(float x, float y, UiFrameOutput &out);
 	Vec3 menuPos = {0, 0, 0}, menuRight = {1, 0, 0}, menuUp = {0, 1, 0};
 	int menuHot = -1;
 	// Lignes : le titre, le mode VR, la vue (en mode immersif : l'interface), les manettes, crédits
 	// et prérequis, fermer.
 	// Mode immersif : deux lignes de plus, le mode cinéma (taille de l'écran) et l'avant-partie.
-	int menuRows() const { return dungeonMode ? 8 : 6; }
+	int menuRows() const { return (dungeonMode ? 8 : 6) + (devMode ? 2 : 0); }
 	int cinemaSize = 0;     // 0 moyen, 1 grand, 2 petit, 3 sans
 	float cinePitch = 0.0f;  // mode cinéma : la descente des fenêtres du jeu (radians)
 	float cineOffA[kUiPanelCount] = {0}, cineOffB[kUiPanelCount] = {0}; // (ce qui a été ajouté à chacune)
@@ -488,7 +496,18 @@ struct Ui::Impl {
 	bool cinemaIntro = false; // l'intro et les menus d'avant la partie dans le noir aussi
 	// (dessous, sans bouton, les remerciements)
 	int menuH() const { return kMenuRowH * menuRows() + kMenuFootH; }
-	int menuItem(int row) const { return dungeonMode || row < 3 ? row : row + 2; } // 1 mode, 2 vue, 3 cinéma, 4 avant-partie, 5 manettes, 6 crédits, 7 fermer
+	// 1 mode, 2 vue, 3 cinéma, 4 avant-partie, 5 manettes, 6 crédits, 7 fermer ; mode développeur : 8 la
+	// liste de contrôle, 9 signaler un bug, juste avant « Fermer »
+	int menuItem(int row) const {
+		const int rows = menuRows();
+		if (devMode && row == rows - 3)
+			return 8;
+		if (devMode && row == rows - 2)
+			return 9;
+		if (devMode && row == rows - 1)
+			return 7;
+		return dungeonMode || row < 3 ? row : row + 2;
+	}
 	// Colonne du groupe recomposée
 	int chooserHot = -1; // bouton visé dans la fenêtre du choix de la vue
 	Composite comp[5];
@@ -1435,7 +1454,8 @@ void Ui::Impl::renderMenu() {
 			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
 		} else {
-			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 6 ? creditsTitle(L) : tr(L, "Close", "Fermer", "Schließen"));
+			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 6 ? creditsTitle(L) :
+			                             i == 8 ? "Liste de contrôle" : i == 9 ? "Signaler un bug" : tr(L, "Close", "Fermer", "Schließen"));
 			cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(l, 12, kMenuW - 12, ty, 2, kGold);
 		}
@@ -1456,11 +1476,126 @@ void Ui::Impl::renderMenu() {
 // Invitation du premier lancement : un engrenage et deux lignes.
 // Le rappel de la vue classique : L3 passe du grand écran aux fenêtres et au PC 486.
 const int kNoticeW = 480, kNoticeH = 200, kCreditsH = 350; // (crédits et prérequis : plus haut)
+// Mode développeur : la liste de contrôle (4 points par page) et le rapport, plus hauts.
+const int kDevH = 540, kDevPerPage = 4, kDevRowH = 96, kDevTop = 44, kDevFootY = kDevH - 54;
+
+int Ui::Impl::noticeH() const { return noticeKind == 1 ? kCreditsH : noticeKind >= 2 ? kDevH : kNoticeH; }
+
+void Ui::Impl::renderDev(Canvas &cv) {
+	const int W = kNoticeW, th = Canvas::textH(2);
+	auto button = [&](int x0, int x1, const std::string &l) {
+		cv.bevel(x0, kDevFootY, x1, kDevFootY + 40, 2, true);
+		cv.gcenter(l, x0, x1, kDevFootY + (40 - th) / 2, Canvas::fit(l, x1 - x0 - 8, 2), kGold);
+	};
+	const int n = (int)devItems.size();
+	if (noticeKind == 2) {
+		int left = 0;
+		for (const DevItem &it : devItems)
+			left += it.checked ? 0 : 1;
+		const std::string title = latin1("Liste de contrôle : ") + std::to_string(left) + latin1(left > 1 ? " à vérifier" : " à vérifier");
+		cv.gcenter(title, 0, W, 12, Canvas::fit(title, W - 24, 2), kWhite);
+		const int pages = n > 0 ? (n + kDevPerPage - 1) / kDevPerPage : 1;
+		devPage = devPage < 0 ? 0 : devPage >= pages ? pages - 1 : devPage;
+		for (int r = 0; r < kDevPerPage; r++) {
+			const int i = devPage * kDevPerPage + r;
+			if (i >= n)
+				break;
+			const DevItem &it = devItems[(size_t)i];
+			const int y = kDevTop + r * kDevRowH;
+			cv.rect(12, y - 2, W - 12, y - 1, kDark);
+			cv.bevel(16, y + 6, 46, y + 36, 2, !it.checked, it.checked ? kDark : kFace);
+			if (it.checked)
+				cv.gcenter("X", 16, 46, y + 6 + (30 - th) / 2, 2, kGold);
+			const std::string head = latin1(it.point.c_str());
+			cv.gtext(head, 56, y + 4, Canvas::fit(head, W - 70, 2), it.checked ? kPale : kGold);
+			int ly = y + 4 + th + 2;
+			int lines = 0;
+			for (const std::string &l : Canvas::wrap(latin1(it.expect.c_str()), W - 70, 2)) {
+				if (++lines > 3)
+					break;
+				cv.gtext(l, 56, ly, 2, kPale);
+				ly += th;
+			}
+		}
+		button(12, 92, "<");
+		cv.gcenter(std::to_string(devPage + 1) + " / " + std::to_string(pages), 96, 226, kDevFootY + (40 - th) / 2, 2, kWhite);
+		button(230, 310, ">");
+		button(318, W - 12, latin1("Fermer"));
+		return;
+	}
+	// Le rapport
+	cv.gcenter(latin1("Signaler un bug"), 0, W, 12, 2, kWhite);
+	cv.gtext(latin1("Point concerné :"), 16, 48, 2, kPale);
+	cv.bevel(12, 72, 60, 112, 2, true);
+	cv.gcenter("<", 12, 60, 72 + (40 - th) / 2, 2, kGold);
+	cv.bevel(420, 72, W - 12, 112, 2, true);
+	cv.gcenter(">", 420, W - 12, 72 + (40 - th) / 2, 2, kGold);
+	cv.bevel(66, 72, 414, 112, 2, false, kDark);
+	const std::string item = devItem >= 0 && devItem < n ? latin1(devItems[(size_t)devItem].point.c_str()) : latin1("Autre (aucun point de la liste)");
+	cv.gcenter(item, 70, 410, 72 + (40 - Canvas::textH(Canvas::fit(item, 332, 2))) / 2, Canvas::fit(item, 332, 2), kGold);
+	cv.gtext(latin1("Note (au clavier) :"), 16, 124, 2, kPale);
+	cv.bevel(12, 148, W - 12, 420, 2, false, kDark);
+	int ly = 156;
+	const std::vector<std::string> lines = Canvas::wrap(latin1((devNote + "_").c_str()), W - 44, 2);
+	const size_t first = lines.size() > 13 ? lines.size() - 13 : 0; // (les dernières lignes)
+	for (size_t i = first; i < lines.size(); i++) {
+		cv.gtext(lines[i], 22, ly, 2, kWhite);
+		ly += th;
+	}
+	if (!devStatus.empty())
+		cv.gcenter(latin1(devStatus.c_str()), 0, W, 432, Canvas::fit(latin1(devStatus.c_str()), W - 24, 2), kBlue);
+	button(12, 300, latin1("Enregistrer le rapport"));
+	button(318, W - 12, latin1("Fermer"));
+}
+
+void Ui::Impl::devClick(float x, float y, UiFrameOutput &out) {
+	const int n = (int)devItems.size();
+	const bool foot = y >= kDevFootY && y <= kDevFootY + 40;
+	if (noticeKind == 2) {
+		const int pages = n > 0 ? (n + kDevPerPage - 1) / kDevPerPage : 1;
+		if (foot) {
+			if (x < 92)
+				devPage = devPage > 0 ? devPage - 1 : pages - 1;
+			else if (x >= 230 && x < 310)
+				devPage = devPage + 1 < pages ? devPage + 1 : 0;
+			else if (x >= 318)
+				noticeOpen = false;
+			noticeDirty = true;
+			return;
+		}
+		const int r = (int)((y - kDevTop) / kDevRowH);
+		const int i = devPage * kDevPerPage + r;
+		if (y >= kDevTop && r >= 0 && r < kDevPerPage && i < n)
+			out.devToggle = i; // (l'application coche, enregistre, et renvoie la liste)
+		return;
+	}
+	if (y >= 72 && y <= 112) {
+		if (x < 60)
+			devItem = devItem <= -1 ? n - 1 : devItem - 1;
+		else if (x >= 420)
+			devItem = devItem + 1 >= n ? -1 : devItem + 1;
+		noticeDirty = true;
+		return;
+	}
+	if (foot) {
+		if (x < 300)
+			out.devSubmit = true;
+		else if (x >= 318)
+			noticeOpen = false;
+		noticeDirty = true;
+	}
+}
 
 void Ui::Impl::renderNotice() {
-	const int nh = noticeKind == 1 ? kCreditsH : kNoticeH;
+	const int nh = noticeH();
 	Canvas cv{kNoticeW, nh, std::vector<uint8_t>((size_t)kNoticeW * nh * 4)};
 	cv.window();
+	if (noticeKind == 2 || noticeKind == 3) {
+		renderDev(cv);
+		upload(noticeTex, cv.px, kNoticeW, nh, "dev");
+		noticeDirty = false;
+		return;
+	}
 	if (noticeKind == 1) {
 		// Crédits et prérequis
 		cv.gcenter(latin1(creditsTitle(language)), 0, kNoticeW, 14, 2, kWhite);
@@ -1605,6 +1740,13 @@ void Ui::setVrState(int mode, int view) {
 		d->classicView = view;
 		d->menuDirty = true;
 	}
+}
+
+void Ui::openDevPanel(int kind) {
+	d->noticeKind = kind == 3 ? 3 : 2;
+	d->noticeDirty = true;
+	d->noticeOpen = true;
+	d->noticeAhead = true;
 }
 
 void Ui::openViewNotice() {
@@ -1981,6 +2123,28 @@ void Ui::update(const UiFrameInput &in0, UiFrameOutput &out, SceneState &scene) 
 
 void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &scene) {
 	out = UiFrameOutput();
+	// Mode développeur : la liste, la note et l'état du rapport, tels que l'application les tient.
+	if (in.devMode != d->devMode) {
+		d->devMode = in.devMode;
+		d->menuDirty = true;
+		if (!in.devMode && d->noticeKind >= 2)
+			d->noticeOpen = false;
+	}
+	if (in.devItems)
+		d->devItems = *in.devItems;
+	if (d->noticeOpen && d->noticeKind >= 2) {
+		std::string sig = in.devNote + "\x01" + in.devStatus + "\x01" + std::to_string(d->devPage) + "\x01" + std::to_string(d->devItem);
+		for (const DevItem &it : d->devItems)
+			sig += it.checked ? '1' : '0';
+		if (sig != d->devSig) {
+			d->devSig = sig;
+			d->noticeDirty = true;
+		}
+	}
+	d->devNote = in.devNote;
+	d->devStatus = in.devStatus;
+	out.devItem = d->devItem;
+	out.devReportOpen = d->noticeOpen && d->noticeKind == 3;
 	for (int i = 0; i < SceneState::kMaxPanels; i++)
 		scene.panels[i].visible = false;
 	for (int i = 0; i < SceneState::kMaxHandles; i++)
@@ -2417,7 +2581,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	noticeQ.r = d->noticeRight;
 	noticeQ.u = d->noticeUp;
 	noticeQ.hw = kNoticeW * kNoticeScale * 0.5f;
-	noticeQ.hh = (d->noticeKind == 1 ? kCreditsH : kNoticeH) * kNoticeScale * 0.5f;
+	noticeQ.hh = d->noticeH() * kNoticeScale * 0.5f;
 	if (d->menuOpen) {
 		menuQ.c = d->menuPos;
 		menuQ.r = d->menuRight;
@@ -2849,6 +3013,12 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				out.restClick = true;
 				out.clicked = true;
 			}
+		} else if (hitIndex == 2 && (d->noticeKind == 2 || d->noticeKind == 3)) {
+			// Mode développeur : les boutons de la liste ou du rapport
+			if (in.triggerPressed) {
+				out.clicked = true;
+				d->devClick((hx + 1.0f) * 0.5f * (float)kNoticeW, (1.0f - hy) * 0.5f * (float)d->noticeH(), out);
+			}
 		} else if (hitIndex == 2) {
 			// Le rappel : un clic n'importe où le ferme
 			if (in.triggerPressed) {
@@ -2880,6 +3050,13 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 					out.action = kUiActionToggleCinemaIntro;
 				} else if (row == 5) {
 					out.action = kUiActionToggleHelp;
+					d->menuOpen = false;
+				} else if (row == 8 || row == 9) {
+					// Mode développeur : la liste de contrôle, ou un rapport, devant le joueur.
+					d->noticeKind = row == 8 ? 2 : 3;
+					d->noticeDirty = true;
+					d->noticeOpen = true;
+					d->noticeAhead = true;
 					d->menuOpen = false;
 				} else if (row == 6) {
 					// Crédits et prérequis : un petit mot devant le joueur, un clic le ferme.
@@ -3310,7 +3487,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		p.border = w == 0 ? 0.0f : 0.004f;
 		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : d->noticeTex;
 		p.texW = w == 0 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
-		p.texH = w == 0 ? kGearSize : w == 1 ? d->menuH() : (d->noticeKind == 1 ? kCreditsH : kNoticeH);
+		p.texH = w == 0 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
 		if (w == 1 && d->menuHot >= 1) {
 			p.hot[0] = 0.0f;
 			p.hot[1] = (float)(d->menuHot * kMenuRowH) / (float)d->menuH();

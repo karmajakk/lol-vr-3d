@@ -3,6 +3,18 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.77.0] — Notes readable again, straight mine rails, developer mode
+
+- Reading a note (parchment) shows its text in the cinema screen again (only the narrator's voice
+  played): the game also uses the plain scroll picture, which was not recognised.
+- The mine rails: straight sections are drawn as continuous parallel rails (they looked like a row
+  of truncated cones that did not fit together). Curves and junctions are unchanged.
+- Developer mode, for the time of the testing (it will be removed): two new rows in the wrist menu.
+  « Liste de contrôle » shows the points to check in this version, ticked in the headset (kept in
+  rapports/liste.txt). « Signaler un bug » writes one rapports/rapport_NNN.zip with a save (slot 998),
+  a capture of the 3D view, the game's own picture, the log of the last 20 seconds, the checklist
+  and a note typed on the virtual keyboard, tied to a point of the list.
+
 ## [0.76.0] — The cinema screen stays put, the guard fades in, Scotia on the ground
 
 - The cinema screen keeps one place for good: in front of the party (it turns with it), at the same

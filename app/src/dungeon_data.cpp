@@ -753,11 +753,44 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 										break;
 									}
 							if (j0 >= 0 && j1 - j0 >= 4 && (j0 > 0 || j1 < kDunTexSize - 1)) {
+								// (et remis à plat : le jeu les dessine en perspective, plus serrés au loin ; posés tels
+								// quels sur la case, ceux de chaque case se rétrécissaient comme un cône tronqué, sans
+								// rejoindre ceux de la suivante. Chaque ligne du dessin, d'un bout à l'autre de la voie,
+								// prend la même largeur que la ligne la plus proche, remise à sa vraie taille : les rails
+								// restent droits et parallèles, d'une case à l'autre.)
 								std::vector<Rgba> src(img, img + (size_t)kDunTexSize * kDunTexSize);
+								auto extent = [&](int row, int &a, int &b) {
+									a = b = -1;
+									for (int x = 0; x < kDunTexSize; x++)
+										if (src[(size_t)row * kDunTexSize + x].a) {
+											a = a < 0 ? x : a;
+											b = x;
+										}
+								};
+								int na, nb;
+								extent(j1, na, nb);
+								// (seulement une voie droite, dans le sens de la marche ; un virage, un croisement — qui
+								// couvrent toute la largeur — restent le dessin tel quel)
+								const bool straight = na >= 0 && nb - na + 1 < 100;
+								const float nearDepth = j1 > 49 ? 48.0f / ((float)j1 + 0.5f - 48.0f) : 1.0f;
+								const float half = na >= 0 ? std::min(63.0f, 0.5f * (float)(nb - na + 1) * nearDepth) : 32.0f;
+								const int A = (int)(64.0f - half), B = (int)(64.0f + half) - 1;
 								for (int j = 0; j < kDunTexSize; j++) {
 									const int sj = j0 + j * (j1 - j0 + 1) / kDunTexSize;
-									for (int i = 0; i < kDunTexSize; i++)
-										img[j * kDunTexSize + i] = src[(size_t)sj * kDunTexSize + i];
+									int ra, rb;
+									extent(sj, ra, rb);
+									for (int i = 0; i < kDunTexSize; i++) {
+										if (!straight) {
+											img[j * kDunTexSize + i] = src[(size_t)sj * kDunTexSize + i];
+											continue;
+										}
+										Rgba c{0, 0, 0, 0};
+										if (ra >= 0 && i >= A && i <= B) {
+											const int si = ra + (int)(((float)(i - A) + 0.5f) * (float)(rb - ra + 1) / (float)(B - A + 1));
+											c = src[(size_t)sj * kDunTexSize + (si > rb ? rb : si)];
+										}
+										img[j * kDunTexSize + i] = c;
+									}
 								}
 							}
 						}

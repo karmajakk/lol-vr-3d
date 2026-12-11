@@ -41,9 +41,16 @@
 #define XR_USE_GRAPHICS_API_OPENGL_ES
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
+#if __has_include("lolvr_version.h")
+#include "lolvr_version.h"
+#endif
+#ifndef LOLVR_VERSION_NAME
+#define LOLVR_VERSION_NAME "dev"
+#endif
 
 #include "ambience.h"
 #include "core_host.h"
+#include "devtools.h"
 #include "libretro.h"
 #include "proctex.h"
 #include "room.h"
@@ -618,6 +625,21 @@ struct App {
 	bool holdTrigger = false;     // la gâchette du clic reporté est encore enfoncée
 	float synthU = 0, synthV = 0;
 	bool keyboardOpen = false, keyboardButtonDown = false;
+	// Mode développeur (le temps des travaux) : la liste de contrôle et « Signaler un bug » du menu
+	// du poignet. Les rapports vont dans rapports/ (un .zip chacun), les coches dans rapports/liste.txt.
+	bool devMode = true;
+	std::vector<lolvr::DevItem> devItems;
+	std::string devDir, devNote, devStatus;
+	lolvr::DevJournal devJournal;
+	bool devReportOpen = false, devKbAuto = false;
+	int devItemSel = -1;
+	// Un rapport en cours : la sauvegarde 998 demandée, la vue de l'œil gauche à lire au rendu.
+	bool devPending = false, devCaptureWanted = false;
+	double devAskedAt = 0;
+	int devSaveSerial = -1, devPendingItem = -1;
+	std::string devPendingNote;
+	std::vector<uint8_t> devView;
+	int devViewW = 0, devViewH = 0;
 	// Le clavier ouvert tout seul pour écrire le nom d'une sauvegarde : il se referme à la fin.
 	bool nameEntry = false, keyboardAuto = false;
 	bool gearKnown = false;      // le joueur a déjà ouvert le menu du poignet (plus d'invitation)
@@ -2493,7 +2515,110 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 	return true;
 }
 
+// Mode développeur : un rapport de bug (devtools.h).
+void devStartReport(App &app, double now) {
+	app.devPending = true;
+	app.devCaptureWanted = true;
+	app.devAskedAt = now;
+	app.devSaveSerial = app.quickSaveSeen;
+	app.devPendingItem = app.devItemSel;
+	app.devPendingNote = app.devNote;
+	app.devView.clear();
+	app.devStatus = "Enregistrement…";
+	if (app.gameStarted)
+		CoreHost::get().quickSave(998);
+}
+
+void devFinishReport(App &app, double now) {
+	makeDirs(app.devDir);
+	// Le prochain numéro libre.
+	int n = 1;
+	char name[64];
+	for (; n < 1000; n++) {
+		snprintf(name, sizeof(name), "rapport_%03d.zip", n);
+		struct stat st;
+		if (stat((app.devDir + "/" + name).c_str(), &st) != 0)
+			break;
+	}
+	std::string note;
+	{
+		char head[512];
+		time_t t = time(nullptr);
+		struct tm tmv;
+		localtime_r(&t, &tmv);
+		char when[64];
+		strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", &tmv);
+		snprintf(head, sizeof(head), "Lands of Lore VR 3D %s\nRapport : %s\nDate : %s\nNiveau %d, case %d (x %d, y %d), direction %d\n",
+		         LOLVR_VERSION_NAME, name, when, app.level.level, app.level.block, app.level.block & 31, app.level.block >> 5, app.level.direction & 3);
+		note = head;
+	}
+	if (app.devPendingItem >= 0 && app.devPendingItem < (int)app.devItems.size()) {
+		const lolvr::DevItem &it = app.devItems[(size_t)app.devPendingItem];
+		note += "Point : " + it.id + " (" + it.region + " : " + it.point + ")\nAttendu : " + it.expect + "\n";
+	} else {
+		note += "Point : autre\n";
+	}
+	note += "\nNote :\n" + app.devPendingNote + "\n";
+	lolvr::ZipWriter zip;
+	// La sauvegarde : le fichier *.998 du dossier des sauvegardes, s'il vient d'être écrit.
+	bool saved = false;
+	if (app.quickSaveSeen != app.devSaveSerial) {
+		if (DIR *dir = opendir(app.saveDir.c_str())) {
+			while (dirent *e = readdir(dir)) {
+				const size_t len = strlen(e->d_name);
+				if (len > 4 && !strcmp(e->d_name + len - 4, ".998")) {
+					std::vector<uint8_t> data;
+					if (lolvr::devReadFile(app.saveDir + "/" + e->d_name, data)) {
+						zip.add(e->d_name, data);
+						saved = true;
+					}
+				}
+			}
+			closedir(dir);
+		}
+	}
+	if (!saved)
+		note += "\n(sauvegarde : le jeu n'a pas pu sauvegarder à ce moment)\n";
+	zip.add("note.txt", note);
+	zip.add("journal.txt", app.devJournal.text(now, 20.0));
+	zip.add("liste.txt", lolvr::devChecksText(app.devItems));
+	if (app.frame.width > 0 && app.frame.height > 0 && app.frame.rgba.size() >= (size_t)app.frame.width * app.frame.height * 4)
+		zip.add("jeu.ppm", lolvr::devPpm(app.frame.rgba.data(), app.frame.width, app.frame.height, 1, false));
+	if (!app.devView.empty())
+		zip.add("vue.ppm", lolvr::devPpm(app.devView.data(), app.devViewW, app.devViewH, 2, true));
+	const bool ok = zip.write(app.devDir + "/" + name);
+	app.devStatus = ok ? std::string("Rapport enregistré : ") + name : std::string("Rapport impossible à écrire");
+	if (ok) {
+		app.devNote.clear();
+		LOGI("rapport : %s", name);
+	}
+	app.devPending = false;
+	app.devView.clear();
+	app.devView.shrink_to_fit();
+}
+
+// Chaque image : une ligne du journal (gardée seulement si quelque chose a changé), et la fin d'un
+// rapport en cours (la sauvegarde confirmée, ou 3 s sans réponse).
+void devFrame(App &app, double now) {
+	if (!app.devMode)
+		return;
+	const auto &l = app.level;
+	char line[512];
+	snprintf(line, sizeof(line),
+	         "niv %d case %d dir %d | scene %d%d%d texte %u rect %u anim %d | lum %d porte %d note %d atlas %d menu %d fiche %d seq %d | "
+	         "cinema %.1f force %d lieu %d apercu %d sortie %d tenue %d lumiere %.1f",
+	         l.level, l.block, l.direction & 3, l.sceneBusy, l.scenePicture, l.sceneCinema, (unsigned)l.textRect, (unsigned)l.sceneRect, l.animBusy,
+	         (int)l.light, app.doorAnim, app.noteShown, app.automapOpen, app.gameMenuOpen, app.charSheet, app.cutscene,
+	         app.cinema, app.forceCinema, app.atHold, app.previewOn, app.exitStep, app.doorHold, app.lightLevel);
+	app.devJournal.add(now, line);
+	if (app.devPending && app.devCaptureWanted && now - app.devAskedAt > 5.0)
+		app.devCaptureWanted = false; // (la vue n'a pas été dessinée : le rapport part sans elle)
+	if (app.devPending && !app.devCaptureWanted && (app.quickSaveSeen != app.devSaveSerial || now - app.devAskedAt > 3.0 || !app.gameStarted))
+		devFinishReport(app, now);
+}
+
 void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool triggerPressed, XrVector2f rightStick, lolvr::UiFrameOutput &out) {
+	devFrame(app, now);
 	lolvr::UiFrameInput in;
 	in.dt = dt;
 	in.anchorPos = app.anchorPos;
@@ -2535,6 +2660,10 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.crt = lolvr::isCrtEnv(app.environment);
 	in.split = app.split;
 	in.keyboardOpen = app.keyboardOpen;
+	in.devMode = app.devMode;
+	in.devItems = &app.devItems;
+	in.devNote = app.devNote;
+	in.devStatus = app.devStatus;
 	if (app.inDungeon && app.characters > 0) {
 		in.partyMark[0] = (float)portraitX(app.characters, app.selectedChar);
 		in.partyMark[1] = 143.0f;
@@ -2694,8 +2823,44 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		if (out.screenResizing)
 			resizeScreen(app, out.screenZoom);
 	}
-	for (int i = 0; i < out.keyCount; i++)
+	// Mode développeur : la fenêtre du rapport ouverte, le clavier écrit la note (rien ne va au jeu).
+	if (out.devReportOpen != app.devReportOpen) {
+		app.devReportOpen = out.devReportOpen;
+		if (out.devReportOpen && !app.keyboardOpen) {
+			app.keyboardOpen = true;
+			app.devKbAuto = true;
+		} else if (!out.devReportOpen) {
+			if (app.devKbAuto && app.keyboardOpen)
+				app.keyboardOpen = false;
+			app.devKbAuto = false;
+			app.devStatus.clear();
+		}
+	}
+	app.devItemSel = out.devItem;
+	if (out.devToggle >= 0 && out.devToggle < (int)app.devItems.size()) {
+		app.devItems[(size_t)out.devToggle].checked = !app.devItems[(size_t)out.devToggle].checked;
+		lolvr::devSaveChecks(app.devItems, app.devDir + "/liste.txt");
+	}
+	if (out.devSubmit && !app.devPending)
+		devStartReport(app, now);
+	for (int i = 0; i < out.keyCount; i++) {
+		if (app.devReportOpen) {
+			const unsigned k = out.keys[i];
+			if (k == 8) {
+				while (!app.devNote.empty() && ((unsigned char)app.devNote.back() & 0xC0) == 0x80)
+					app.devNote.pop_back();
+				if (!app.devNote.empty())
+					app.devNote.pop_back();
+			} else if (k == 13) {
+				app.devNote += ' ';
+			} else if (k >= 32 && k < 127 && app.devNote.size() < 600) {
+				const bool letter = k >= 'a' && k <= 'z';
+				app.devNote += (char)(letter && (out.keyMods[i] & lolvr::kUiModShift) ? k - 32 : k);
+			}
+			continue;
+		}
 		typeKey(app, out.keys[i], out.keyMods[i], now);
+	}
 	// L'atlas du jeu ouvert par une flèche de la fenêtre d'atlas : on tourne la page demandée.
 	if (app.atlasBrowse != 0) {
 		if (app.automapOpen && now - app.atlasBrowseSince > 0.6) {
@@ -4535,6 +4700,15 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 				Mat4 proj = lolvr::projectionFromTangents(tanf(fov.angleLeft), tanf(fov.angleRight), tanf(fov.angleDown), tanf(fov.angleUp), 0.05f, 60.0f);
 				Mat4 view = lolvr::viewFromPose(toVec3(views[eye].pose.position), toQuat(views[eye].pose.orientation));
 				app.scene.render(view, proj, app.ss);
+				if (eye == 0 && app.devCaptureWanted) {
+					// Mode développeur : la vue de l'œil gauche pour le rapport (une seule fois).
+					app.devViewW = sc.width;
+					app.devViewH = sc.height;
+					app.devView.assign((size_t)sc.width * sc.height * 4, 0);
+					glPixelStorei(GL_PACK_ALIGNMENT, 1);
+					glReadPixels(0, 0, sc.width, sc.height, GL_RGBA, GL_UNSIGNED_BYTE, app.devView.data());
+					app.devCaptureWanted = false;
+				}
 				const GLenum discard[] = {GL_DEPTH_ATTACHMENT};
 				glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, discard);
 				glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -4666,6 +4840,13 @@ void android_main(android_app *androidApp) {
 	makeDirs(app.saveDir);
 	makeDirs(app.gameRoot);
 	makeDirs(app.decorDir);
+	app.devDir = external + "/rapports";
+	if (app.devMode) {
+		makeDirs(app.devDir);
+		app.devItems = lolvr::devChecklist();
+		lolvr::devLoadChecks(app.devItems, app.devDir + "/liste.txt");
+		lolvr::devSaveChecks(app.devItems, app.devDir + "/liste.txt");
+	}
 	extractAssetDir(activity->assetManager, "scummvm/theme", app.systemDir + "/scummvm/theme");
 	extractAssetDir(activity->assetManager, "scummvm/extra", app.systemDir + "/scummvm/extra");
 	LOGI("dossier du jeu : %s", app.gameRoot.c_str());

@@ -272,6 +272,8 @@ int main(int argc, char **argv) {
 		{"cinema_pt", kEnvPassthroughFrame, kThemeKeep, seat, 20, 0, 1.15f, false, 0.0f, 0.0f, 11},
 		{"cinema_bloc", kEnvLibrary, kThemeKeep, seat, 0, -10, 1.15f, false, 0.0f, 0.0f, 13},
 		{"cinema_fenetres", kEnvLibrary, kThemeKeep, seat, 0, -10, 1.15f, false, 0.0f, 0.0f, 14},
+		{"dev_liste", kEnvLibrary, kThemeKeep, seat, 0, -5, 0.9f, false, 0.0f, 0.0f, 15},
+		{"dev_rapport", kEnvLibrary, kThemeKeep, seat, 0, -5, 0.9f, false, 0.0f, 0.0f, 16},
 	};
 
 	// --- Essai de l'interface sans casque : pointage, poignées, clavier, butées ---
@@ -1079,6 +1081,46 @@ int main(int argc, char **argv) {
 			for (int i = 0; i < SceneState::kMaxPanels; i++) shown7 += tmp.panels[i].visible ? 1 : 0;
 			check(shown7 == shown5, "rappel de la vue : un clic le ferme");
 			in.triggerDown = in.triggerPressed = false;
+			// Mode développeur : la liste de contrôle s'ouvre devant le joueur ; un clic sur la case du
+			// premier point le coche ; le rapport s'enregistre par son bouton.
+			{
+				std::vector<lolvr::DevItem> items = lolvr::devChecklist();
+				in.devMode = true;
+				in.devItems = &items;
+				ui.openDevPanel(2);
+				ui.update(in, o, tmp);
+				int dev = -1;
+				for (int i = 0; i < SceneState::kMaxPanels; i++)
+					if (tmp.panels[i].visible && tmp.panels[i].texH == 540) dev = i;
+				check(dev >= 0 && items.size() > 4, "mode développeur : la liste de contrôle s'ouvre");
+				if (dev >= 0) {
+					const SceneState::Panel pp = tmp.panels[dev];
+					// la case du premier point : x 16..46, y 50..80 de 480 x 540
+					const Vec3 box = pp.center + pp.right * (pp.halfW * ((31.0f / 480.0f) * 2.0f - 1.0f)) + pp.up * (pp.halfH * (1.0f - (65.0f / 540.0f) * 2.0f));
+					aimAt(box);
+					ui.update(in, o, tmp);
+					in.triggerDown = in.triggerPressed = true;
+					ui.update(in, o, tmp);
+					check(o.devToggle == 0, "mode développeur : cocher le premier point");
+					in.triggerDown = in.triggerPressed = false;
+					ui.update(in, o, tmp);
+					ui.openDevPanel(3);
+					ui.update(in, o, tmp);
+					const Vec3 save = pp.center + pp.right * (pp.halfW * ((150.0f / 480.0f) * 2.0f - 1.0f)) + pp.up * (pp.halfH * (1.0f - (506.0f / 540.0f) * 2.0f));
+					ui.update(in, o, tmp);
+					check(o.devReportOpen, "mode développeur : la fenêtre du rapport est ouverte");
+					aimAt(save);
+					ui.update(in, o, tmp);
+					in.triggerDown = in.triggerPressed = true;
+					ui.update(in, o, tmp);
+					check(o.devSubmit, "mode développeur : « Enregistrer le rapport »");
+					in.triggerDown = in.triggerPressed = false;
+					ui.update(in, o, tmp);
+				}
+				in.devMode = false;
+				in.devItems = nullptr;
+				ui.update(in, o, tmp);
+			}
 			in.wristValid = false;
 			in.keyboardOpen = false;
 		}
@@ -1214,6 +1256,17 @@ int main(int argc, char **argv) {
 			in.wristRot = st.hands[0].rot;
 			in.headPos = sh.eye;
 			in.headDir = normalize(in.wristPos + rotate(in.wristRot, wristButtonOffset(true)) - in.headPos);
+		}
+		static std::vector<lolvr::DevItem> shotItems = lolvr::devChecklist();
+		shotItems[1].checked = true;
+		in.devMode = sh.mode == 15 || sh.mode == 16;
+		in.devItems = in.devMode ? &shotItems : nullptr;
+		in.devNote = sh.mode == 16 ? "La grille fermée revient un instant avant la forêt, juste après l'animation." : "";
+		in.devStatus = sh.mode == 16 ? "Rapport enregistré : rapport_001.zip" : "";
+		if (in.devMode) {
+			ui.openDevPanel(sh.mode == 15 ? 2 : 3);
+			in.headPos = sh.eye;
+			in.headDir = {0, 0, -1};
 		}
 		in.gearHint = sh.mode == 6;
 		if (sh.mode == 6) {

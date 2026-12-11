@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "devtools.h"
 #include "scene.h"
 
 namespace lolvr {
@@ -123,6 +124,11 @@ struct UiFrameInput {
 	bool helpOpen = false;
 	// Premier lancement : la fenêtre « vue classique ou immersive » (à la place de l'aide).
 	bool chooserOpen = false;
+	// Mode développeur (le temps des travaux) : « Liste » et « Signaler » au menu du poignet.
+	bool devMode = false;
+	const std::vector<DevItem> *devItems = nullptr; // la liste de contrôle et ses coches
+	std::string devNote;   // la note du rapport, écrite au clavier
+	std::string devStatus; // une ligne sous la note : « Rapport enregistré : ... »
 	// Poignet : une disquette apparaît sur la main gauche quand on la regarde ; elle ouvre le menu du jeu.
 	bool wristValid = false;
 	Vec3 wristPos = {0, 0, 0};
@@ -219,6 +225,11 @@ struct UiFrameOutput {
 	int pokeHand = -1;         // une touche du clavier touchée du doigt (la main, pour vibrer)
 	bool gameClick = false;    // (gâchette maintenue pour déplacer) un appui bref : un clic au jeu, ici
 	bool pressPending = false; // la gâchette vient d'être enfoncée sur une fenêtre : rien au jeu encore
+	// Mode développeur
+	int devToggle = -1;     // le point de la liste coché ou décoché
+	bool devSubmit = false; // « Enregistrer le rapport »
+	int devItem = -1;       // le point choisi pour le rapport (-1 : aucun)
+	bool devReportOpen = false; // la fenêtre du rapport est ouverte (le clavier écrit la note)
 };
 
 class Ui {
@@ -268,6 +279,7 @@ public:
 	void setVrState(int mode, int view);
 	// Rappel (la première fois en vue classique ou en réalité mixte) : L3 change la vue.
 	void openViewNotice();
+	void openDevPanel(int kind); // mode développeur : 2 la liste de contrôle, 3 un rapport
 	// Livre de sorts replié (le bandeau et les messages seulement) ou ouvert.
 	bool spellsCollapsed() const;
 	void setSpellsCollapsed(bool collapsed);
