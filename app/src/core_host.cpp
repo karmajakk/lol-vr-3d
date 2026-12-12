@@ -135,6 +135,10 @@ struct LolvrLevelData {
 	uint32_t menuRect;
 	uint32_t spellTint;
 	int16_t spellMatrix[9];
+	uint32_t viewSerial; // (0.88) ce que montre la vue du jeu, dit par le moteur
+	int32_t viewKind;
+	int32_t viewPlace;
+	uint32_t viewHash;
 };
 const LolvrLevelData *retro_lolvr_level(void);
 }
@@ -530,6 +534,10 @@ void copyLevel() {
 		l.spellAlpha.assign(s->spellAlpha, s->spellAlpha + 320 * 200);
 	}
 	l.spellSerial = s->spellSerial;
+	l.viewSerial = s->viewSerial;
+	l.viewKind = s->viewKind;
+	l.viewPlace = s->viewPlace > 0 ? s->viewPlace : -1;
+	l.viewHash = s->viewHash;
 	l.spellTint = l.spellBusy ? s->spellTint : 0;
 	if (l.spellTint)
 		for (int i = 0; i < 9; i++)
@@ -896,6 +904,10 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	}
 	out.spellSerial = l.spellSerial;
 	out.spellTint = l.spellTint;
+	out.viewSerial = l.viewSerial;
+	out.viewKind = l.viewKind;
+	out.viewPlace = l.viewPlace;
+	out.viewHash = l.viewHash;
 	memcpy(out.spellMatrix, l.spellMatrix, sizeof(out.spellMatrix));
 	if (out.spriteSerial != l.spriteSerial) {
 		out.sprites = l.sprites;

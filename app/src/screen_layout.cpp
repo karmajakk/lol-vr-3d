@@ -347,71 +347,25 @@ void frameLuma(App &app) {
 	const int cx0 = (int)app.cropX, cy0 = (int)app.cropY;
 	const int cx1 = std::min(320, (int)(app.cropX + app.cropW)), cy1 = std::min(200, (int)(app.cropY + app.cropH));
 	app.cropLuma = cx1 > cx0 + 8 && cy1 > cy0 + 8 ? mean(cx0, cy0, cx1, cy1) : app.viewLuma;
-	// (0.82) Le panneau de pierre à gauche de la vue du donjon (fixe) : l'image du jeu est-elle celle du
-	// donjon ? Retenu quand rien d'autre ne se joue ; ensuite comparé (voir frameIsDungeon).
-	{
-		float sig[24], m = 0.0f, v = 0.0f;
-		for (int j = 0; j < 6; j++)
-			for (int i = 0; i < 4; i++) {
-				sig[j * 4 + i] = mean(8 + i * 24, 8 + j * 18, 32 + i * 24, 26 + j * 18);
-				m += sig[j * 4 + i];
-			}
-		m /= 24.0f;
-		for (int k = 0; k < 24; k++)
-			v += (sig[k] - m) * (sig[k] - m);
-		const float sd = sqrtf(v / 24.0f) + 1e-4f;
-		for (int k = 0; k < 24; k++)
-			sig[k] = (sig[k] - m) / sd;
-		const lolvr::LevelSnapshot &l = app.level;
-		if (app.dungeonMode && app.inDungeon && !l.sceneBusy && !l.scenePicture && !app.cutscene && !app.automapOpen && !app.charSheet &&
-		    !app.noteShown && m > 0.04f) {
-			memcpy(app.dunPanelSig, sig, sizeof(sig));
-			app.dunPanelSet = true;
-		}
-		float corr = 0.0f;
-		for (int k = 0; k < 24; k++)
-			corr += sig[k] * app.dunPanelSig[k];
-		app.frameIsDungeon = app.dunPanelSet && m > 0.04f && corr / 24.0f > 0.9f;
-	}
-	// Sa forme (8 x 6 clartés, centrées et réduites) : la même image, plus ou moins sombre, se reconnaît.
-	if (cx1 > cx0 + 16 && cy1 > cy0 + 12) {
-		double m = 0.0, v = 0.0;
-		for (int j = 0; j < 6; j++)
-			for (int i = 0; i < 8; i++) {
-				const int x0 = cx0 + (cx1 - cx0) * i / 8, x1 = cx0 + (cx1 - cx0) * (i + 1) / 8;
-				const int y0 = cy0 + (cy1 - cy0) * j / 6, y1 = cy0 + (cy1 - cy0) * (j + 1) / 6;
-				app.cropSig[j * 8 + i] = mean(x0, y0, x1, y1);
-				m += app.cropSig[j * 8 + i];
-			}
-		m /= 48.0;
-		for (int k = 0; k < 48; k++)
-			v += (app.cropSig[k] - m) * (app.cropSig[k] - m);
-		const float sd = (float)sqrt(v / 48.0) + 1e-4f;
-		for (int k = 0; k < 48; k++)
-			app.cropSig[k] = (app.cropSig[k] - (float)m) / sd;
-	}
+	// (0.88) L'image du jeu montre-t-elle le donjon ? Le moteur le dit : sa vue a exactement les pixels du
+	// donjon qu'il vient de dessiner (avant : deviné d'après le panneau de pierre à gauche de la vue).
+	app.frameIsDungeon = app.level.viewKind == 0 && app.level.viewSerial != 0;
 	const double now = nowSeconds();
 	if (app.cropLuma > 0.08f && !app.cineStale) {
-		memcpy(app.brightSig, app.cropSig, sizeof(app.cropSig));
-		app.brightLuma = app.cropLuma;
+		app.brightHash = app.level.viewHash;
 	}
 	if (app.cropLuma < 0.03f) {
 		if (!app.cropWasBlack) {
 			app.cropWasBlack = true;
 			app.cropBlackAt = now;
-			memcpy(app.blackSig, app.brightSig, sizeof(app.brightSig));
+			app.blackHash = app.brightHash;
 		}
 		app.cineStale = false;
 	} else {
-		float corr = 0.0f;
-		for (int k = 0; k < 48; k++)
-			corr += app.cropSig[k] * app.blackSig[k];
-		corr /= 48.0f;
-		// (0.81 : la même image, même à peine rallumée — le fondu du jeu commence très sombre — ; et dans
-		// tous les cas un court instant, 0,12 s, après le noir : la dame de la marina reparaissait encore)
-		// (0.82 : et tant qu'elle n'a pas retrouvé plus de la moitié de sa clarté : son fondu recommençait
-		// dans le noir, la dame reparaissait, très sombre, une fraction de seconde)
-		const bool same = corr > 0.6f || app.cropLuma < 0.06f || (corr > 0.3f && app.cropLuma < 0.5f * app.brightLuma);
+		// La même image qu'avant le noir revient (la dame de la marina, entre son fondu et le bateau) : le
+		// moteur le dit — les mêmes pixels, quelle que soit la palette — (0.88 ; avant : deviné d'après la
+		// forme de l'image, ses clartés ; la même image à demi rallumée l'est aussi : mêmes pixels).
+		const bool same = app.level.viewHash == app.blackHash || app.cropLuma < 0.06f;
 		if (app.cropWasBlack && app.relightAt < app.cropBlackAt)
 			app.relightAt = now;
 		if (app.cropWasBlack && now - app.cropBlackAt < 2.0) {

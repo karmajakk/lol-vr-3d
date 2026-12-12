@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(rangement1|Général|0.87 (rangement) : un tour rapide — menu de l'engrenage, mode immersif, réalité mixte, une boutique, une sauvegarde rapide|Tout se comporte exactement comme en 0.86.
+static const char *const kChecklist = R"(signaux1|Lieux|0.88 : l'auberge de Southwood — entrer, puis EXIT|Un seul passage au mode cinéma ; à la sortie, la forêt tout de suite, sans écran ni image du jeu.
+signaux2|Lieux|0.88 : la marina — la dame, puis le bateau|Pas de micro-image de la dame entre son fondu et le bateau.
+signaux3|Lieux|0.88 : la hutte de Buck, une boutique, le bureau du writ, la porte du trône|Comme en 0.87 : l'image du lieu, puis sa scène, puis la sortie.
+signaux4|Lieux|0.88 : la barrière de Scotia, un portail, un escalier, l'intro|Comme en 0.87.
+rangement1|Général|0.87 (rangement) : un tour rapide — menu de l'engrenage, mode immersif, réalité mixte, une boutique, une sauvegarde rapide|Tout se comporte exactement comme en 0.86.
 relief1|Confort|Confort : Relief monstres sur Oui, devant un monstre puis un personnage ; bouge la tête de côté|Ils ont du volume (le milieu plus proche que les bords), la silhouette ne change pas ; pas de trou ni de pointe.
 relief2|Confort|Relief : un monstre qui s'anime, qui se tourne|Le relief suit chaque image, sans clignotement.
 coup1|Confort|Laisse un monstre te frapper de face, puis de côté, puis de dos (tourne-toi)|Face : les deux mains d'un coup. Côté : surtout la main de ce côté. Dos : deux coups gauche-droite et un bord rouge discret.

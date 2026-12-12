@@ -312,14 +312,13 @@ struct App {
 	double doorDarkAt = -10.0;      // la vue du jeu s'éteint derrière la porte ouverte (le jeu passe à sa scène)
 	// La clarté moyenne (0..1) de la vue du jeu (112..288 x 0..120) et de la partie que montre le mode cinéma.
 	float viewLuma = 1.0f, cropLuma = 1.0f;
-	float dunPanelSig[24] = {0}; bool dunPanelSet = false, frameIsDungeon = false; // l'image du jeu montre le donjon (son panneau de pierre)
+	bool frameIsDungeon = false; // l'image du jeu montre le donjon (dit par le moteur, 0.88)
 	float viewEdge[12] = {0}, doorEdgeRef[12] = {0}; // les bords de la vue du jeu (le jeu qui avance par la porte ouverte : ils bougent)
 	bool doorEdgeSet = false;
 	// La dernière image d'une scène avant le noir du jeu : la même qui revient un instant juste après (la
 	// dame de la marina, entre son fondu et le bateau) reste noire.
-	float cropSig[48] = {0}, brightSig[48] = {0}, blackSig[48] = {0};
+	uint32_t brightHash = 0, blackHash = 0; // (les pixels de la vue, dits par le moteur : la dernière image claire, celle d'avant le noir)
 	bool cropWasBlack = false, cineStale = false;
-	float brightLuma = 0.0f;
 	double cropBlackAt = -10.0, cineStaleSince = -10.0, relightAt = -10.0;
 	// La sortie d'une scène du mode cinéma : le noir reste jusqu'à ce que le jeu ait fini de revenir au
 	// donjon (ses fondus, sa porte qui se referme, la vieille image encore dans la vue), puis un seul fondu.

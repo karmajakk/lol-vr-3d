@@ -3,6 +3,21 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.88.0] — The engine tells what its view shows
+
+- The game engine now says what its view (the scene window) shows, from its exact pixels (palette
+  indices, which fades leave untouched): the dungeon it just drew, the picture of a place, a black
+  window, or something else, with a number that changes with each new content and a fingerprint of
+  the picture. The headset uses it instead of three guesses made on the game's image:
+  - whether the game shows the dungeon again (leaving a place, the inn by EXIT);
+  - whether the view shows the picture of the place where the party stands (Buck's hut, the inn,
+    the marina);
+  - whether the picture that comes back after a black is the same as before (the lady of the
+    marina, between her fade and the boat).
+  The hook sits in the screen code shared by the Kyra games, so Eye of the Beholder could use it too.
+- Nothing should change in the headset: the places listed in the developer checklist are to be
+  walked through again.
+
 ## [0.87.0] — Tidying up (nothing changes in the headset)
 
 - The headset app's main file (almost 5,800 lines) is split into one file per theme; the shared

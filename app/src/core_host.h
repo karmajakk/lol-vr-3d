@@ -114,6 +114,13 @@ struct LevelSnapshot {
 	int spellCount = 0;        // les sorts du parchemin
 	MapSnapshot map;           // l'atlas
 	bool animBusy = false;
+	// Ce que montre la vue du jeu (la fenêtre de scène), dit par le moteur (0.88) : un numéro qui change
+	// à chaque nouveau contenu ; 0 le donjon, 1 une image de la scène (un lieu, un personnage, une
+	// animation), 2 effacée au noir ; le lieu dont la vue montre l'image (son type de mur, -1 aucun).
+	uint32_t viewSerial = 0;
+	int viewKind = 0;
+	int viewPlace = -1;
+	uint32_t viewHash = 0;   // ses pixels (indices de palette, que les fondus ne changent pas) : la même image, le même nombre
 	int lamp = -1;
 	uint32_t menuRect = 0;     // le menu du jeu ouvert (la disquette) : x | y << 9 | l << 16 | (h / 2) << 25             // la lanterne dans un lieu sombre : 0 pleine .. 7 presque vide, 8 éteinte ; -1 sans objet     // une animation d'un script (un mur qui s'écroule) se joue
 	uint32_t invSerial = 0;    // les 48 cases d'inventaire (176 x 132, RVB), refaites à chaque changement

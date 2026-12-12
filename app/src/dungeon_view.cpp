@@ -451,22 +451,9 @@ void updateDungeon(App &app, float dt) {
 			}
 		// (la vue du jeu montre-t-elle ce lieu ? sa porte où l'on clique, la hutte de Buck : oui ; un
 		// personnage qui parle devant le donjon à la sortie d'un lieu, Timothy : non, c'est la forêt)
-		app.holdPlaceShown = false;
-		const int fw = app.frame.width, fh = app.frame.height;
-		if (pic >= 0 && fw >= 320 && fh >= 200 && app.frame.rgba.size() >= (size_t)fw * fh * 4) {
-			const uint8_t *im = &l.placeRgb[(size_t)pic * 176 * 120 * 3];
-			double sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
-			int n = 0;
-			for (int y = 4; y < 120; y += 7)
-				for (int x = 4; x < 176; x += 9, n++) {
-					const uint8_t *a = im + ((size_t)y * 176 + x) * 3;
-					const uint8_t *b = app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)((112 + x) * fw / 320)) * 4;
-					const double la = a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11, lb = b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11;
-					sa += la; sb += lb; saa += la * la; sbb += lb * lb; sab += la * lb;
-				}
-			const double ca = saa - sa * sa / n, cb = sbb - sb * sb / n, cab = sab - sa * sb / n;
-			app.holdPlaceShown = ca > 1e-6 && cb > 1e-6 && cab / sqrt(ca * cb) > 0.6;
-		}
+		// (0.88 : dit par le moteur — la vue montre exactement les pixels de l'image de ce lieu —, et non
+		// plus deviné en comparant l'image du jeu à celle du lieu)
+		app.holdPlaceShown = pic >= 0 && (size_t)pic < l.placeTypes.size() && l.viewPlace == l.placeTypes[pic];
 		// Un pas qui y entre, en marchant (pas la sortie d'une scène : le groupe sort de l'auberge et se
 		// retrouve sur ce bloc, tourné vers la forêt) : l'image du lieu en mode cinéma, tout de suite.
 		if (hold && !app.atHold && pic >= 0 && !gfxChanged && app.shownLevel == l.level && app.holdFromBlock >= 0 &&

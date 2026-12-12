@@ -201,12 +201,85 @@ int main(int argc, char **argv) {
 			fwrite(diff, sizeof(int16_t), 960, only), fflush(only);
 		wavFrames += 480;
 	};
+	// LOLVR_VUE=1 : ce que le moteur dit de sa vue (0.88), à côté de ce que l'application en devinait sur
+	// l'image (le panneau de pierre du donjon ; l'image d'un lieu dans la vue) — chaque changement noté.
+	const bool vue = getenv("LOLVR_VUE") != nullptr;
+	float panelRef[24] = {0};
+	bool panelSet = false;
+	std::string vueLast;
+	auto vueLog = [&]() {
+		if (!vue || f.width < 320 || f.height < 200 || f.rgba.size() < (size_t)f.width * f.height * 4)
+			return;
+		LevelSnapshot w;
+		if (!host.levelSnapshot(w))
+			return;
+		GameState g;
+		host.gameState(g);
+		const int W = f.width, H = f.height;
+		auto mean = [&](int x0, int y0, int x1, int y1) {
+			double acc = 0.0;
+			int n = 0;
+			for (int y = y0; y < y1; y += 4)
+				for (int x = x0; x < x1; x += 4, n++) {
+					const uint8_t *q = f.rgba.data() + ((size_t)(y * H / 200) * W + (size_t)(x * W / 320)) * 4;
+					acc += q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11;
+				}
+			return n > 0 ? (float)(acc / n / 255.0) : 0.0f;
+		};
+		// (le panneau de pierre : comme frameLuma)
+		float sig[24], m = 0.0f, v = 0.0f;
+		for (int j = 0; j < 6; j++)
+			for (int i = 0; i < 4; i++) {
+				sig[j * 4 + i] = mean(8 + i * 24, 8 + j * 18, 32 + i * 24, 26 + j * 18);
+				m += sig[j * 4 + i];
+			}
+		m /= 24.0f;
+		for (int k = 0; k < 24; k++)
+			v += (sig[k] - m) * (sig[k] - m);
+		const float sd = sqrtf(v / 24.0f) + 1e-4f;
+		for (int k = 0; k < 24; k++)
+			sig[k] = (sig[k] - m) / sd;
+		if (w.level > 0 && !w.sceneBusy && !w.scenePicture && m > 0.04f) {
+			memcpy(panelRef, sig, sizeof sig);
+			panelSet = true;
+		}
+		float corr = 0.0f;
+		for (int k = 0; k < 24; k++)
+			corr += sig[k] * panelRef[k];
+		const bool oldDungeon = panelSet && m > 0.04f && corr / 24.0f > 0.9f;
+		// (l'image d'un lieu dans la vue : comme holdPlaceShown, pour chaque lieu connu)
+		int oldPlace = -1;
+		for (size_t pic = 0; pic < w.placeTypes.size() && (pic + 1) * 176 * 120 * 3 <= w.placeRgb.size(); pic++) {
+			const uint8_t *im = &w.placeRgb[pic * 176 * 120 * 3];
+			double sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+			int n = 0;
+			for (int y = 4; y < 120; y += 7)
+				for (int x = 4; x < 176; x += 9, n++) {
+					const uint8_t *a = im + ((size_t)y * 176 + x) * 3;
+					const uint8_t *b = f.rgba.data() + ((size_t)(y * H / 200) * W + (size_t)((112 + x) * W / 320)) * 4;
+					const double la = a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11, lb = b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11;
+					sa += la; sb += lb; saa += la * la; sbb += lb * lb; sab += la * lb;
+				}
+			const double ca = saa - sa * sa / n, cb = sbb - sb * sb / n, cab = sab - sa * sb / n;
+			if (ca > 1e-6 && cb > 1e-6 && cab / sqrt(ca * cb) > 0.6)
+				oldPlace = w.placeTypes[pic];
+		}
+		const float view = mean(112, 0, 288, 120);
+		char line[200];
+		snprintf(line, sizeof line, "moteur : vue %s, lieu %d | image : donjon %s, lieu %d, %s | scène %d image %d",
+		         w.viewKind == 0 ? "donjon" : w.viewKind == 1 ? "image" : "noire", w.viewPlace, oldDungeon ? "oui" : "non", oldPlace,
+		         view < 0.03f ? "noire" : "claire", (int)w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema);
+		if (vueLast != line) {
+			vueLast = line;
+			printf("  vue n°%u (%08x) : %s\n", w.viewSerial, w.viewHash, line);
+		}
+	};
 	auto pump = [&](double seconds) {
 		int steps = (int)(seconds * 100);
 		for (int i = 0; i < steps && !host.finished(); i++) {
 			usleep(10000);
 			readAud();
-			host.fetchFrame(f);
+			host.fetchFrame(f); vueLog();
 		}
 	};
 
@@ -229,7 +302,7 @@ int main(int argc, char **argv) {
 			for (int i = 0; i < (int)(s * 100) && !host.finished(); i++) {
 				usleep(10000);
 				readAud();
-				host.fetchFrame(f);
+				host.fetchFrame(f); vueLog();
 				LevelSnapshot w;
 				if (host.levelSnapshot(w) && w.flightSerial != seen) {
 					seen = w.flightSerial;
@@ -259,7 +332,7 @@ int main(int argc, char **argv) {
 			for (int i = 0; i < (int)(s * 100) && !host.finished(); i++) {
 				usleep(10000);
 				readAud();
-				host.fetchFrame(f);
+				host.fetchFrame(f); vueLog();
 				GameState gs;
 				LevelSnapshot w;
 				host.gameState(gs);
@@ -305,7 +378,7 @@ int main(int argc, char **argv) {
 			for (int ms = 0; ms < (int)(secs * 1000) && !host.finished(); ms += 10) {
 				usleep(10000);
 				readAud();
-				host.fetchFrame(f);
+				host.fetchFrame(f); vueLog();
 				LevelSnapshot w;
 				GameState gs;
 				host.gameState(gs);
@@ -341,7 +414,7 @@ int main(int argc, char **argv) {
 				usleep(10000);
 				ms += 10;
 				readAud();
-				host.fetchFrame(f);
+				host.fetchFrame(f); vueLog();
 				LevelSnapshot w;
 				GameState gs;
 				host.gameState(gs);
