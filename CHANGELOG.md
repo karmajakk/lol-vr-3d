@@ -3,6 +3,13 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.87.0] — Tidying up (nothing changes in the headset)
+
+- The headset app's main file (almost 5,800 lines) is split into one file per theme; the shared
+  state and the list of every function are in `app.h`. The code itself is unchanged.
+- What is specific to Meta headsets (mixed reality, Touch controller buttons) is gathered in
+  `xr_meta.cpp`, so a later port to another standalone OpenXR headset starts in one place.
+
 ## [0.86.0] — Monster relief (to try)
 
 - VR controls, Comfort: "Monster relief" (off by default, immersive mode). Monsters and characters

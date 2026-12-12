@@ -458,7 +458,6 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 	if (XR_FAILED(xrBeginFrame(app.session, &beginInfo)))
 		return;
 
-	XrCompositionLayerPassthroughFB passthroughLayer{XR_TYPE_COMPOSITION_LAYER_PASSTHROUGH_FB};
 	XrCompositionLayerQuad quadLayer{XR_TYPE_COMPOSITION_LAYER_QUAD};
 	XrCompositionLayerProjection projLayer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
 	XrCompositionLayerProjectionView projViews[2] = {{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
@@ -532,12 +531,9 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 		ambience.setMood(visible && lolvr::isLibraryEnv(app.environment) && app.scene.ready() && !app.dungeonVisible, app.shownTheme);
 
 		// Calques, du fond vers l'avant : vraie pièce (réalité mixte), image du jeu, décor.
-		if (app.passthroughActive) {
-			passthroughLayer.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
-			passthroughLayer.space = XR_NULL_HANDLE;
-			passthroughLayer.layerHandle = app.passthroughLayer;
-			layers.push_back((const XrCompositionLayerBaseHeader *)&passthroughLayer);
-		}
+		if (app.passthroughActive)
+			if (const XrCompositionLayerBaseHeader *pt = metaPassthroughLayer(app))
+				layers.push_back(pt);
 		if (app.screenPlaced && app.screenShown && app.cinema <= 0.0f && Scene::usesQuadLayer(app.environment) && renderQuad(app)) {
 			quadLayer.space = app.localSpace;
 			quadLayer.eyeVisibility = XR_EYE_VISIBILITY_BOTH;

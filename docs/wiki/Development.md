@@ -4,7 +4,7 @@
 
 ## Code layout
 
-- `app/`: the Quest app (C++, OpenXR, OpenGL ES). `core_host.cpp` runs ScummVM; `main_xr.cpp` handles the headset, controllers, layers and haptics.
+- `app/`: the Quest app (C++, OpenXR, OpenGL ES). `core_host.cpp` runs ScummVM; the headset app is split by theme, listed at the top of `app.h` (`xr_platform.cpp` the headset, `input.cpp` the controllers, `render.cpp` the layers, `game_events.cpp` the haptics, `dungeon_view.cpp` the 3D dungeon...). What is specific to Meta headsets (mixed reality, Touch controllers) is gathered in `xr_meta.cpp`: a port to another standalone OpenXR headset would start there.
 - `app/src/scene.cpp`, `room.cpp`, `props.cpp`, `proctex.cpp`, `ambience.cpp`, `ui.cpp`: rendering, room and props, generated textures, spatial sound, windows, keyboard, wrist gear and floppy, VR controls and comfort.
 - `app/src/dungeon.cpp`, `dungeon_data.cpp`: the immersive mode's 3D dungeon (textures from the engine's own drawings, mesh, sprites).
 - `app/test/`: test benches that run on a PC without a headset.

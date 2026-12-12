@@ -4,7 +4,7 @@
 
 ## Aufbau des Codes
 
-- `app/`: die Quest-App (C++, OpenXR, OpenGL ES). `core_host.cpp` lässt ScummVM laufen; `main_xr.cpp` kümmert sich um Headset, Controller, Ebenen und Vibration.
+- `app/`: die Quest-App (C++, OpenXR, OpenGL ES). `core_host.cpp` lässt ScummVM laufen; die Headset-App ist nach Themen aufgeteilt, die Liste steht oben in `app.h` (`xr_platform.cpp` das Headset, `input.cpp` die Controller, `render.cpp` die Ebenen, `game_events.cpp` die Vibration, `dungeon_view.cpp` der 3D-Dungeon...). Was nur Meta-Headsets betrifft (Mixed Reality, Touch-Controller), steht in `xr_meta.cpp`: Eine Portierung auf ein anderes eigenständiges OpenXR-Headset würde dort beginnen.
 - `app/src/scene.cpp`, `room.cpp`, `props.cpp`, `proctex.cpp`, `ambience.cpp`, `ui.cpp`: Darstellung, Raum und Gegenstände, erzeugte Texturen, Raumklang, Fenster, Tastatur, Diskette am Handgelenk und VR-Optionen.
 - `app/src/dungeon.cpp`, `dungeon_data.cpp`: der 3D-Dungeon des immersiven Modus (Texturen aus den Zeichnungen der Engine, Gitter, Sprites).
 - `app/test/`: Prüfstände, die am PC ohne Headset laufen.

@@ -188,13 +188,9 @@ bool initActions(App &app) {
 		XR_CHECK(xrStringToPath(app.instance, b.path, &path));
 		bindings.push_back({b.action, path});
 	}
-	XrPath profile = XR_NULL_PATH;
-	XR_CHECK(xrStringToPath(app.instance, "/interaction_profiles/oculus/touch_controller", &profile));
-	XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
-	suggested.interactionProfile = profile;
-	suggested.suggestedBindings = bindings.data();
-	suggested.countSuggestedBindings = (uint32_t)bindings.size();
-	XR_CHECK(xrSuggestInteractionProfileBindings(app.instance, &suggested));
+	// (les manettes du Quest : xr_meta.cpp ; un autre casque y ajouterait ses propres manettes)
+	if (!suggestMetaTouchBindings(app, bindings))
+		return false;
 
 	for (int h = 0; h < 2; h++) {
 		XrActionSpaceCreateInfo spaceInfo{XR_TYPE_ACTION_SPACE_CREATE_INFO};
@@ -223,16 +219,16 @@ bool initXr(App &app) {
 	XR_CHECK(initLoader((const XrLoaderInitInfoBaseHeaderKHR *)&loaderInfo));
 
 	// Extensions facultatives proposées par le casque
-	bool hasPassthrough = false, hasPresence = false;
+	bool hasPresence = false;
+	std::vector<const char *> metaExtensions; // (propres à Meta, voir xr_meta.cpp)
 	{
 		uint32_t count = 0;
 		if (XR_SUCCEEDED(xrEnumerateInstanceExtensionProperties(nullptr, 0, &count, nullptr)) && count > 0) {
 			std::vector<XrExtensionProperties> props(count, XrExtensionProperties{XR_TYPE_EXTENSION_PROPERTIES});
 			if (XR_SUCCEEDED(xrEnumerateInstanceExtensionProperties(nullptr, count, &count, props.data()))) {
+				metaPickExtensions(app, props, metaExtensions);
 				for (const XrExtensionProperties &p : props)
 				{
-					if (!strcmp(p.extensionName, XR_FB_PASSTHROUGH_EXTENSION_NAME))
-						hasPassthrough = true;
 #ifdef XR_EXT_user_presence
 					// Le casque sait quand on l'enlève (capteur de proximité) : le menu du jeu s'ouvre.
 					if (!strcmp(p.extensionName, XR_EXT_USER_PRESENCE_EXTENSION_NAME))
@@ -247,8 +243,7 @@ bool initXr(App &app) {
 		XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME,
 		XR_KHR_OPENGL_ES_ENABLE_EXTENSION_NAME,
 	};
-	if (hasPassthrough)
-		extensions.push_back(XR_FB_PASSTHROUGH_EXTENSION_NAME);
+	extensions.insert(extensions.end(), metaExtensions.begin(), metaExtensions.end());
 #ifdef XR_EXT_user_presence
 	if (hasPresence)
 		extensions.push_back(XR_EXT_USER_PRESENCE_EXTENSION_NAME);
@@ -319,7 +314,7 @@ bool initXr(App &app) {
 		}
 	}
 
-	if (hasPassthrough)
+	if (app.metaPassthroughExt)
 		initPassthrough(app);
 
 	// Format des images : sRGB si possible (couleurs fidèles et filtrage correct).

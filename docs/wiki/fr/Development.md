@@ -4,7 +4,7 @@
 
 ## Organisation du code
 
-- `app/` : l'application Quest (C++, OpenXR, OpenGL ES). `core_host.cpp` fait tourner ScummVM ; `main_xr.cpp` gère le casque, les manettes, les calques et les vibrations.
+- `app/` : l'application Quest (C++, OpenXR, OpenGL ES). `core_host.cpp` fait tourner ScummVM ; l'application du casque est découpée par thème, la liste en tête d'`app.h` (`xr_platform.cpp` le casque, `input.cpp` les manettes, `render.cpp` les calques, `game_events.cpp` les vibrations, `dungeon_view.cpp` le donjon 3D...). Ce qui est propre aux casques Meta (réalité mixte, manettes Touch) est regroupé dans `xr_meta.cpp` : un portage vers un autre casque autonome OpenXR commencerait là.
 - `app/src/scene.cpp`, `room.cpp`, `props.cpp`, `proctex.cpp`, `ambience.cpp`, `ui.cpp` : le rendu, la pièce et les objets, les textures générées, le son dans l'espace, les fenêtres, le clavier, la disquette du poignet et les réglages VR.
 - `app/src/dungeon.cpp`, `dungeon_data.cpp` : le donjon en 3D du mode immersif (textures tirées des dessins du moteur, maillage, sprites).
 - `app/test/` : des bancs d'essai qui tournent sur PC, sans casque.

@@ -160,7 +160,8 @@ struct App {
 	Swapchain eyeSwapchains[2];
 	Swapchain quadSwapchain;
 
-	// Réalité mixte (XR_FB_passthrough)
+	// Réalité mixte (XR_FB_passthrough, xr_meta.cpp)
+	bool metaPassthroughExt = false; // le casque la propose
 	bool passthroughSupported = false;
 	bool passthroughActive = false;
 	XrPassthroughFB passthrough = XR_NULL_HANDLE;
@@ -635,6 +636,9 @@ void pollXrEvents(App &app);
 void onAppCmd(android_app *androidApp, int32_t cmd);
 
 // xr_meta.cpp
+void metaPickExtensions(App &app, const std::vector<XrExtensionProperties> &offered, std::vector<const char *> &enable);
+bool suggestMetaTouchBindings(App &app, const std::vector<XrActionSuggestedBinding> &bindings);
+const XrCompositionLayerBaseHeader *metaPassthroughLayer(App &app);
 void initPassthrough(App &app);
 void setPassthrough(App &app, bool on);
 
