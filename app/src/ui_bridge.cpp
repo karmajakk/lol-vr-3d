@@ -1,0 +1,596 @@
+// lol-vr-3d — ui_bridge.cpp (voir app.h)
+#include "app.h"
+
+namespace lolvrapp {
+
+// Bord gauche du cadre d'un personnage dans l'image du jeu (même calcul que le jeu).
+int portraitX(int count, int index) {
+	int t = (235 - count * 66) / (count + 1);
+	return index * 66 + t * (index + 1) + 83;
+}
+
+// Le rayon du doigt dans le donjon 3D : le mur droit devant le groupe, ou le sol jusqu'à ce mur.
+// Renvoie la position correspondante dans l'image du jeu (0..1), et le point touché (monde).
+bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW, Vec3 &rightW, Vec3 &upW) {
+	const lolvr::LevelSnapshot &l = app.level;
+	app.pickFace = -1;
+	app.pickItem = -1;
+	if (l.level <= 0)
+		return false;
+	Mat4 model = lolvr::dungeonModel(app.roomPos, app.dunYaw, app.partyX, app.partyZ, app.partyYaw);
+	Vec3 c0{model.m[0], model.m[1], model.m[2]}, c1{model.m[4], model.m[5], model.m[6]}, c2{model.m[8], model.m[9], model.m[10]};
+	Vec3 t{model.m[12], model.m[13], model.m[14]};
+	auto toLevel = [&](Vec3 p) { Vec3 r = p - t; return Vec3{dot(c0, r), dot(c1, r), dot(c2, r)}; };
+	auto dirLevel = [&](Vec3 v) { return Vec3{dot(c0, v), dot(c1, v), dot(c2, v)}; };
+	Vec3 o = toLevel(tip), v = dirLevel(dir);
+	lolvr::DungeonPick pk;
+	lolvr::pickDungeon(l.walls, l.block, l.direction, app.dunTex, o, v, pk);
+	// Un objet posé par terre, visé sur son image : le clic va à l'endroit du sol où le jeu le dessine
+	// (sinon le rayon traverse l'objet et touche le sol derrière, une case plus loin).
+	if (app.headValid) {
+		const Vec3 cam = toLevel(app.headPos);
+		const float wallT = pk.px >= 0.0f ? length(pk.hit - o) : 1e30f;
+		float bestT = 1e30f;
+		for (size_t j = 0; j < app.spriteList.size(); j++) {
+			const lolvr::DungeonSprite &d = app.spriteList[j];
+			if (d.layer < 0 || (size_t)d.layer >= l.sprites.size() || l.sprites[d.layer].kind != 1)
+				continue;
+			if (d.ceiling || app.flightOf[j] >= 0)
+				continue;
+			// Posé dans une alcôve (en hauteur, contre le mur) : toute l'alcôve se clique, pas seulement
+			// les quelques pixels de l'objet que le jeu teste.
+			const bool niche = d.base > 0.02f;
+			if (niche && (l.sprites[d.layer].flying <= 1 || d.base > lolvr::kWallHeight * 0.8f))
+				continue;
+			float tx = cam.x - d.x, tz = cam.z - d.z;
+			const float tl = sqrtf(tx * tx + tz * tz);
+			if (tl < 1e-3f)
+				continue;
+			const float nx = tx / tl, nz = tz / tl, rx = nz, rz = -nx;
+			const float cx = d.x + rx * d.offset, cz = d.z + rz * d.offset;
+			const float den = v.x * nx + v.z * nz;
+			if (fabsf(den) < 1e-4f)
+				continue;
+			const float t = ((cx - o.x) * nx + (cz - o.z) * nz) / den;
+			// (posé dans la case devant, une porte ouverte : le rayon touche d'abord le plan du cadre, que
+			// l'on traverse ; l'objet de la case devant se prend quand même, comme dans le jeu)
+			const lolvr::LevelSprite &ls = l.sprites[d.layer];
+			static const int adx[4] = {0, 1, 0, -1}, adz[4] = {-1, 0, 1, 0};
+			const int aheadB = (l.block + adx[l.direction & 3] + adz[l.direction & 3] * 32) & 1023;
+			const bool inAhead = !niche && (((ls.y >> 8) & 31) * 32 + ((ls.x >> 8) & 31)) == aheadB;
+			if (t <= 0.0f || t >= bestT || (t > wallT + 0.02f && !inAhead))
+				continue;
+			const Vec3 h = o + v * t;
+			const float u = (h.x - cx) * rx + (h.z - cz) * rz;
+			// Une prise généreuse : un peu plus large que l'image, et plus haute (un petit objet se
+			// vise sans pointer le sol, et sans se pencher).
+			const float pad = 0.06f, top = fmaxf(d.height + pad, 0.28f);
+			const float halfW = niche ? fmaxf(d.width * 0.5f + pad, lolvr::kBlockSize * 0.22f) : d.width * 0.5f + pad;
+			const float below = niche ? 0.25f : pad, above = niche ? fmaxf(top, 0.7f) : top;
+			if (fabsf(u) > halfW || h.y < d.base - below || h.y > d.base + above)
+				continue;
+			float spx, spy;
+			if (!lolvr::floorGamePoint(l.block, l.direction, d.x, d.z, spx, spy))
+				continue;
+			bestT = t;
+			app.pickItem = l.sprites[d.layer].id;
+			pk.px = spx;
+			pk.py = spy;
+			pk.face = -1;
+			pk.hit = Vec3{d.x, 0.0f, d.z};
+			pk.forward = Vec3{0, 1, 0};
+			static const int ddx[4] = {0, 1, 0, -1}, ddz[4] = {-1, 0, 1, 0};
+			const int dd = l.direction & 3;
+			pk.right = Vec3{-(float)ddz[dd], 0.0f, (float)ddx[dd]};
+			if (niche) { // (le pointeur sur l'alcôve, pas au sol)
+				pk.hit = h;
+				pk.forward = Vec3{nx, 0.0f, nz};
+				pk.right = Vec3{rx, 0.0f, rz};
+			}
+		}
+	}
+	static const int dx[4] = {0, 1, 0, -1}, dz[4] = {-1, 0, 1, 0};
+	const int d = l.direction & 3;
+	const Vec3 fAhead{(float)dx[d], 0.0f, (float)dz[d]};
+	const float px = pk.px, py = pk.py;
+	const int face = pk.face;
+	const Vec3 hit = pk.hit, finalF = pk.forward, finalR = pk.right;
+	if (px < 0.0f)
+		return false;
+	app.pickFace = face;
+	gu = px / 320.0f;
+	gv = py / 200.0f;
+	hitW = transformPoint(model, hit);
+	rightW = normalize(transformDir(model, finalR));
+	upW = finalF.y > 0.5f ? normalize(transformDir(model, fAhead)) : normalize(transformDir(model, Vec3{0, 1, 0}));
+	return true;
+}
+
+void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool triggerPressed, XrVector2f rightStick, lolvr::UiFrameOutput &out) {
+	devFrame(app, now);
+	lolvr::UiFrameInput in;
+	in.dt = dt;
+	in.anchorPos = app.anchorPos;
+	in.anchorYaw = app.anchorYaw;
+	int hand = app.activeHand;
+	in.aimValid = pointer && app.aimValid[hand] && app.screenPlaced;
+	if (in.aimValid) {
+		Quat aimRot = toQuat(app.aimPose[hand].orientation);
+		in.tip = toVec3(app.aimPose[hand].position) + rotate(aimRot, lolvr::gloveFingertip(hand == kLeft, 0.0f));
+		in.dir = rotate(aimRot, {0, 0, -1});
+	}
+	in.triggerDown = pointer && app.triggerDown[hand];
+	for (int h = 0; h < 2; h++) {
+		in.pokeValid[h] = app.aimValid[h] && app.screenPlaced;
+		if (in.pokeValid[h])
+			in.poke[h] = toVec3(app.aimPose[h].position) + rotate(toQuat(app.aimPose[h].orientation), lolvr::gloveFingertip(h == kLeft, 0.0f));
+	}
+	in.triggerPressed = pointer && triggerPressed;
+	in.holdToMove = true;
+	{
+		const uint32_t sr = app.level.sceneRect;
+		in.spellsCovered = app.dungeonMode && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)(sr & 511) < 112;
+	}
+	in.stickX = rightStick.x;
+	in.stickY = rightStick.y;
+	in.screenPos = viewCenter(app);
+	in.basePos = app.screenPos;
+	in.fullW = screenWidth(app);
+	in.roomClamp = lolvr::isLibraryEnv(app.environment);
+	in.roomPos = app.roomPos;
+	in.roomYaw = app.anchorYaw;
+	in.screenRot = screenRot(app);
+	in.dispW = app.dispW;
+	in.dispH = app.dispH;
+	in.cropX = app.cropX; in.cropY = app.cropY; in.cropW = app.cropW; in.cropH = app.cropH;
+	in.bandH = app.bandH;
+	for (int i = 0; i < 4; i++)
+		in.bandRect[i] = app.bandRect[i];
+	in.crt = lolvr::isCrtEnv(app.environment);
+	in.split = app.split;
+	in.keyboardOpen = app.keyboardOpen;
+	in.devMode = app.devMode;
+	in.devItems = &app.devItems;
+	in.devNote = app.devNote;
+	in.devName = app.devName;
+	in.devStatus = app.devStatus;
+	if (app.inDungeon && app.characters > 0) {
+		in.partyMark[0] = (float)portraitX(app.characters, app.selectedChar);
+		in.partyMark[1] = 143.0f;
+		in.partyMark[2] = 66.0f;
+		in.partyMark[3] = 34.0f;
+		if (app.level.magicMenu >= 0 && app.level.magicMenu < app.characters) {
+			// Le niveau en surbrillance, dans la colonne des niveaux à droite du portrait
+			in.magicMark[0] = (float)portraitX(app.characters, app.level.magicMenu) + 44.0f;
+			in.magicMark[1] = 144.0f + 8.0f * (float)app.spellLevel;
+			in.magicMark[2] = 22.0f;
+			in.magicMark[3] = 8.0f;
+		}
+	}
+	app.ui.setOptions(app.fireOn, app.detached);
+	app.ui.setDungeonOption(app.dungeonMode);
+	app.ui.setHudMode(app.hudMode);
+	app.ui.setCinema(app.cinemaSize, app.cinemaIntro);
+	app.ui.setAtlasOption(app.atlasOn && !app.mapClassic);
+	app.ui.setMapClassic(app.mapClassic);
+	app.ui.setComfort(app.comfort);
+	if (!app.dungeonMode) {
+		// (classique, réalité mixte : l'inventaire d'origine du jeu, ses flèches comprises — avant, il restait
+		// dans celui du mode immersif, 48 places, quand on venait de ce mode : ses flèches ne répondaient plus)
+		CoreHost::get().inventoryDisable();
+	} else if (app.hudMode == 1) {
+		CoreHost::get().inventoryDisable(); // la ligne d'objets du jeu, avec ses flèches
+	} else {
+		CoreHost::get().inventoryEnable();
+		if (app.level.invSerial != 0 && app.level.invRgb.size() == 176 * 132 * 3) {
+			in.invRgb = app.level.invRgb.data();
+			in.invSerial = app.level.invSerial;
+		}
+	}
+	{
+		const lolvr::LevelSnapshot &l = app.level;
+		lolvr::UiMap &m = app.atlasMap;
+		if (l.map.serial != app.atlasMapSerial || l.wallsSerial != app.atlasWallsSerial || l.block != app.atlasBlock || l.direction != app.atlasDir) {
+			app.atlasMapSerial = l.map.serial;
+			app.atlasWallsSerial = l.wallsSerial;
+			app.atlasBlock = l.block;
+			app.atlasDir = l.direction;
+			m.serial++;
+			m.available = l.map.available && l.level > 0 && l.map.serial != 0;
+			m.block = l.block;
+			m.direction = l.direction;
+			m.flags = l.map.flags;
+			m.cls = l.map.cls;
+			m.walls = l.walls;
+			m.title = l.map.title;
+			m.rgb = l.map.rgb.size() >= 320 * 200 * 3 ? l.map.rgb.data() : nullptr;
+			m.legend.clear();
+			for (const lolvr::MapSnapshot::Legend &e : l.map.legend) {
+				lolvr::UiMap::Mark k;
+				k.trigger = e.trigger;
+				k.mark = e.mark;
+				k.text = e.text;
+				m.legend.push_back(k);
+			}
+		}
+		in.atlasOn = app.atlasOn && !app.mapClassic && (app.inDungeon || app.atlasLive);
+		in.atlasLive = app.atlasLive;
+		in.map = &app.atlasMap;
+	}
+	app.ui.setVrState(vrModeOf(app), classicViewOf(app));
+	app.ui.setLanguage(app.language);
+	// Menu du poignet : sur la main gauche, quand on la regarde.
+	in.palmValid = app.aimValid[kRight];
+	if (in.palmValid) {
+		in.palmPos = toVec3(app.aimPose[kRight].position);
+		in.palmRot = toQuat(app.aimPose[kRight].orientation);
+	}
+	in.wristValid = app.aimValid[kLeft];
+	// La disquette : une partie en cours (le donjon, une boutique, une fiche), aucun menu du jeu ouvert.
+	in.quickSaveOk = app.gameStarted && !app.gameMenuOpen && (app.inDungeon || app.charSheet || app.level.sceneBusy);
+	if (in.wristValid) {
+		in.wristPos = toVec3(app.aimPose[kLeft].position);
+		in.wristRot = toQuat(app.aimPose[kLeft].orientation);
+	}
+	in.headPos = app.headPos;
+	in.headDir = rotate(app.headRot, {0, 0, -1});
+	in.helpOpen = app.helpOpen;
+	in.compassBlank = app.split && app.charSheet;
+	in.textBoxActive = (app.bandShown && app.level.textRect != 0) || app.cutscene || (app.dungeonMode && app.level.sceneBusy && !app.charSheet) || app.atlasLive;
+	// (l'éclair fait flasher tout l'écran du jeu : les fenêtres de l'interface gardent l'image d'avant)
+	if (app.dungeonMode && app.level.spellBusy && app.level.spellKind == 6)
+		in.textBoxActive = true;
+	// (la boîte de texte du jeu redescend encore un instant sur les portraits après la scène, et le jeu
+	// noircit un moment le bord de son écran : les fenêtres gardent l'image d'avant, sans l'encadré jaune
+	// du personnage par-dessus la boîte, ni la barre noire)
+	if (in.textBoxActive)
+		app.textBoxUntil = now + 0.7;
+	else if (now < app.textBoxUntil && !app.charSheet && !app.atlasLive)
+		in.textBoxActive = true;
+	in.partyMarkOff = app.level.textRect != 0 || in.textBoxActive;
+	in.gameModal = app.gameMenuOpen; // (le menu du jeu, la défaite : les fenêtres gardent l'image d'avant)
+	if (!app.frame.rgba.empty()) {
+		in.gameRgba = app.frame.rgba.data();
+		in.gameW = app.frame.width;
+		in.gameH = app.frame.height;
+	}
+	in.gameSerial = app.frameSerial;
+	in.characters = app.inDungeon || app.cutscene ? app.characters : 0;
+	for (int i = 0; i < in.characters && i < 4; i++)
+		in.portraitX[i] = portraitX(in.characters, i);
+	in.gearHint = !app.gearKnown && !app.chooserOpen;
+	in.chooserOpen = app.chooserOpen;
+	in.screenHidden = !app.screenShown && app.cinema <= 0.0f;
+	in.curveRadius = app.cinema > 0.0f ? cinemaRadius(app) : 0.0f;
+	in.screenLocked = false; // (l'écran du mode cinéma se déplace et se redimensionne aussi)
+	in.cinemaOn = (app.cinemaWanted || app.cinema > 0.0f) && app.gameStarted;
+	if (in.cinemaOn) {
+		float dy = app.cinemaYaw - app.screenYaw;
+		while (dy > 3.14159265f) dy -= 6.2831853f;
+		while (dy < -3.14159265f) dy += 6.2831853f;
+		in.cinemaYaw = dy;
+		const Vec3 b = app.cinemaCenter - Vec3{0, app.dispH * 0.5f, 0} - app.anchorPos;
+		in.cinemaBottom = atan2f(b.y, sqrtf(b.x * b.x + b.z * b.z));
+	}
+	in.time = now;
+	app.ui.setInfo(app.imageInfo[0], app.imageInfo[1]);
+	if (!app.ui.hasLayout() && app.screenPlaced)
+		app.ui.resetLayout(in);
+	// La fenêtre du choix de la vue s'ouvre droit devant le joueur.
+	if (app.chooserOpen && !app.chooserPlaced && app.screenPlaced && app.ui.hasLayout()) {
+		Vec3 f = rotate(app.headRot, {0, 0, -1});
+		app.ui.placement[lolvr::kPanelHelp] = lolvr::Ui::defaultHelpPlacement(wrapAngle(atan2f(-f.x, -f.z) - app.anchorYaw));
+		app.chooserPlaced = true;
+	}
+	app.ui.update(in, out, app.ss);
+	placeBand(app, in, out);
+	// Donjon 3D : le doigt qui ne vise ni l'écran ni une fenêtre peut viser le mur droit devant le
+	// groupe (boutons, leviers, serrures, portes) ou le sol devant lui (objets à ramasser). Le clic
+	// part dans le jeu, là où le jeu dessinerait ce point.
+	app.aimOnUi = out.pointerValid || out.hitValid || out.dragging;
+	if (in.aimValid && !out.pointerValid && !out.hitValid && !out.dragging && app.dungeonVisible) {
+		float gu = 0, gv = 0;
+		Vec3 hit, hr, hu;
+		if (dungeonPick(app, in.tip, in.dir, gu, gv, hit, hr, hu)) {
+			out.pointerValid = true;
+			out.buttonsToGame = true;
+			out.gu = gu;
+			out.gv = gv;
+			out.hitValid = true;
+			out.hit = hit;
+			out.hitRight = hr;
+			out.hitUp = hu;
+			out.hitRadius = 0.012f * length(hit - in.tip);
+			out.pointerLong = false;
+			showHeldItem(app, hit);
+		}
+	}
+
+	if (cinemaPlaced(app)) {
+		// Mode cinéma : l'écran courbe se déplace autour du joueur (distance, hauteur ; le côté pour
+		// cette scène seulement) et se redimensionne ; distance, hauteur et taille sont gardées.
+		if (out.screenDragging) {
+			const Vec3 v = out.screenCenter - app.anchorPos;
+			const float hd = sqrtf(v.x * v.x + v.z * v.z);
+			if (hd > 0.1f) {
+				app.cinemaYawOff = wrapAngle(atan2f(-v.x, -v.z) - app.dunYaw);
+				app.cinemaR = clampf(hd, 0.6f, 4.0f);
+				// (librement, plus haut ou plus bas : l'espace est local, 0 est la hauteur de la tête au
+				// lancement ; la limite d'avant, 20 cm, bloquait l'écran sous les yeux)
+				app.cinemaY = clampf(out.screenCenter.y, app.anchorPos.y - 3.0f, app.anchorPos.y + 3.0f);
+				app.cinemaYSet = true;
+			}
+			app.cinemaZoom = clampf(app.cinemaZoom * out.screenZoom, 0.4f, 2.5f);
+			app.settingsDirty = true;
+		}
+		if (out.screenResizing) {
+			app.cinemaZoom = clampf(app.cinemaZoom * out.screenZoom, 0.4f, 2.5f);
+			app.settingsDirty = true;
+		}
+	} else {
+		if (out.screenDragging)
+			dragScreen(app, out.screenCenter - Vec3{0, app.viewLift, 0} - rotate(screenRot(app), {app.viewShift, 0, 0}), out.screenZoom);
+		if (out.screenResizing)
+			resizeScreen(app, out.screenZoom);
+	}
+	// Mode développeur : la fenêtre du rapport ouverte, le clavier écrit la note (rien ne va au jeu).
+	if (out.devReportOpen != app.devReportOpen) {
+		app.devReportOpen = out.devReportOpen;
+		if (out.devReportOpen && !app.keyboardOpen) {
+			app.keyboardOpen = true;
+			app.devKbAuto = true;
+		} else if (!out.devReportOpen) {
+			if (app.devKbAuto && app.keyboardOpen)
+				app.keyboardOpen = false;
+			app.devKbAuto = false;
+			app.devStatus.clear();
+		}
+	}
+	app.devItemSel = out.devItem;
+	if (out.devToggle >= 0 && out.devToggle < (int)app.devItems.size()) {
+		app.devItems[(size_t)out.devToggle].checked = !app.devItems[(size_t)out.devToggle].checked;
+		lolvr::devSaveChecks(app.devItems, app.devDir + "/liste.txt");
+	}
+	if (out.devSubmit && !app.devPending)
+		devStartReport(app, now);
+	for (int i = 0; i < out.keyCount; i++) {
+		if (app.devReportOpen && out.devFocus == 1) {
+			// le nom du rapport : lettres, chiffres, tirets (un espace devient un tiret)
+			const unsigned k = out.keys[i];
+			if (k == 8) {
+				if (!app.devName.empty())
+					app.devName.pop_back();
+			} else if (app.devName.size() < 40 && ((k >= 'a' && k <= 'z') || (k >= '0' && k <= '9') || k == '-' || k == '_' || k == ' ')) {
+				const bool letter = k >= 'a' && k <= 'z';
+				app.devName += k == ' ' ? '-' : (char)(letter && (out.keyMods[i] & lolvr::kUiModShift) ? k - 32 : k);
+			}
+			continue;
+		}
+		if (app.devReportOpen) {
+			const unsigned k = out.keys[i];
+			if (k == 8) {
+				while (!app.devNote.empty() && ((unsigned char)app.devNote.back() & 0xC0) == 0x80)
+					app.devNote.pop_back();
+				if (!app.devNote.empty())
+					app.devNote.pop_back();
+			} else if (k == 13) {
+				app.devNote += ' ';
+			} else if (k >= 32 && k < 127 && app.devNote.size() < 600) {
+				const bool letter = k >= 'a' && k <= 'z';
+				app.devNote += (char)(letter && (out.keyMods[i] & lolvr::kUiModShift) ? k - 32 : k);
+			}
+			continue;
+		}
+		typeKey(app, out.keys[i], out.keyMods[i], now);
+	}
+	// L'atlas du jeu ouvert par une flèche de la fenêtre d'atlas : on tourne la page demandée.
+	if (app.atlasBrowse != 0) {
+		if (app.automapOpen && now - app.atlasBrowseSince > 0.6) {
+			typeKey(app, app.atlasBrowse > 0 ? RETROK_RIGHT : RETROK_LEFT, 0, now);
+			app.atlasBrowse = 0;
+			app.atlasPageSentAt = now;
+		} else if (now - app.atlasBrowseSince > 4.0) {
+			app.atlasBrowse = 0;
+		}
+	}
+	if (out.invSlot >= 0)
+		CoreHost::get().inventoryClick(out.invSlot);
+	if (out.invSort)
+		CoreHost::get().inventorySort();
+	switch (out.action) {
+	case lolvr::kUiActionToggleFire:
+		app.fireOn = !app.fireOn;
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionToggleHelp:
+		app.helpOpen = !app.helpOpen;
+		if (app.helpOpen) {
+			// Les manettes s'ouvrent par-dessus l'écran du jeu (ou droit devant, l'écran caché),
+			// un peu en avant de lui, à la même taille apparente qu'avant.
+			const Vec3 target = app.screenShown ? viewCenter(app) : app.headPos + rotate(app.headRot, {0, 0, -1.5f});
+			const Vec3 v = target - app.anchorPos;
+			const float len = length(v) > 0.1f ? length(v) : 0.1f;
+			const float dist = clampf(len - 0.35f, 0.7f, 1.05f);
+			lolvr::UiPlacement pl = lolvr::Ui::defaultHelpPlacement(wrapAngle(atan2f(-v.x, -v.z) - app.anchorYaw));
+			pl.b = asinf(clampf(v.y / len, -0.9f, 0.9f));
+			pl.c = dist;
+			pl.scale *= dist / 1.05f;
+			app.ui.placement[lolvr::kPanelHelp] = pl;
+		}
+		break;
+	case lolvr::kUiActionOpenKeyboard:
+		app.keyboardOpen = true;
+		app.keyboardAuto = false;
+		break;
+	case lolvr::kUiActionToggleMapClassic:
+		app.mapClassic = !app.mapClassic;
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionComfortChanged:
+		app.comfort = app.ui.comfort();
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionCalibrateHeight:
+		// La hauteur seule (R3 recentre aussi la vue) : debout ou assis, tel que le joueur se tient.
+		if (app.headValid) {
+			updateFloor(app, time);
+			app.roomPos.y = app.floorY; // (le sol du donjon, ou de la pièce, sous les pieds ; la vue ne tourne pas)
+		}
+		pulse(app, kRight, 0.3f, 0.03f);
+		break;
+	case lolvr::kUiActionQuickSave:
+		// La disquette du poignet : une nouvelle sauvegarde, nommée de la date et de l'heure (la
+		// confirmation : trois petites vibrations de la main gauche, quand elle est faite).
+		CoreHost::get().quickSaveNew();
+		app.quickSaveAsked = now;
+		pulse(app, kLeft, 0.3f, 0.03f);
+		break;
+	case lolvr::kUiActionToggleAtlas:
+		app.atlasOn = !app.atlasOn;
+		if (!app.atlasOn && app.atlasLive)
+			typeKey(app, RETROK_ESCAPE, 0, now); // (l'atlas du jeu ouvert dans la fenêtre : il se ferme aussi)
+		break;
+	case lolvr::kUiActionAtlasPrev:
+	case lolvr::kUiActionAtlasNext:
+		if (!app.automapOpen) {
+			app.atlasBrowse = out.action == lolvr::kUiActionAtlasNext ? 1 : -1;
+			app.atlasBrowseSince = now;
+			typeKey(app, RETROK_m, 0, now);
+		}
+		break;
+	case lolvr::kUiActionCloseHelp:
+		app.helpOpen = false;
+		break;
+	case lolvr::kUiActionToggleLanguage:
+		app.language = app.language == lolvr::kLangFrench ? lolvr::kLangEnglish : lolvr::kLangFrench;
+		app.imagesCheckedAt = 0; // refaire les lignes d'information dans la nouvelle langue
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionToggleDetach:
+		// Le bouton Panneaux du clavier : grand écran ou fenêtres (depuis le PC 486 : les fenêtres)
+		if (app.dungeonMode)
+			app.detached = !app.detached;
+		else
+			setClassic(app, vrModeOf(app), classicViewOf(app) == 1 ? 0 : 1, time);
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionToggleHud:
+		// Mode immersif : tout regroupé, des fenêtres séparées, puis la barre du bas du jeu.
+		app.hudMode = app.hudMode == 0 ? 2 : app.hudMode == 2 ? 1 : 0;
+		app.ui.setHudMode(app.hudMode);
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionCycleCinema:
+		// Moyen, grand, petit, sans
+		app.cinemaSize = (app.cinemaSize + 1) % 4;
+		// (une taille choisie : l'écran revient à sa place et à sa taille d'origine)
+		app.cinemaZoom = 1.0f;
+		app.cinemaR = 1.5f;
+		app.cinemaLift = 0.0f;
+		app.cinemaYawOff = 0.0f;
+		app.cinemaYSet = false;
+		app.ui.setCinema(app.cinemaSize, app.cinemaIntro);
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionToggleCinemaIntro:
+		app.cinemaIntro = !app.cinemaIntro;
+		app.ui.setCinema(app.cinemaSize, app.cinemaIntro);
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionCycleView:
+		setClassic(app, vrModeOf(app), (classicViewOf(app) + 1) % 3, time);
+		break;
+	case lolvr::kUiActionResetLayout:
+		app.ui.resetLayout(in);
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionCloseKeyboard:
+		app.keyboardOpen = false;
+		app.keyboardAuto = false;
+		break;
+	case lolvr::kUiActionToggleDungeon: {
+		// Le mode VR suivant : immersif, classique, réalité mixte (si le casque la permet).
+		const int mode = vrModeOf(app);
+		if (mode == kVrImmersive)
+			setClassic(app, kVrClassic, classicViewOf(app), time);
+		else if (mode == kVrClassic && app.passthroughSupported)
+			setClassic(app, kVrMixed, classicViewOf(app), time);
+		else
+			setViewMode(app, 1, time);
+		break;
+	}
+	case lolvr::kUiActionChooseClassic:
+	case lolvr::kUiActionChooseMixed:
+	case lolvr::kUiActionChooseImmersive:
+		// (0.81 : le noir jusqu'à ce choix ; puis la bibliothèque, ta pièce, ou le noir de l'immersif — l'intro
+		// et les menus d'avant la partie y restent dans le noir)
+		if (out.action == lolvr::kUiActionChooseImmersive) {
+			setViewMode(app, 1, time);
+			app.cinemaIntro = true;
+			app.ui.setCinema(app.cinemaSize, app.cinemaIntro);
+		} else {
+			setClassic(app, out.action == lolvr::kUiActionChooseMixed ? kVrMixed : kVrClassic, classicViewOf(app), time);
+		}
+		app.viewChosen = true;
+		app.chooserOpen = false;
+		pulse(app, kRight, 0.3f, 0.03f);
+		break;
+	case lolvr::kUiActionChooseLanguage:
+		// La langue, dans la fenêtre du premier lancement : l'application, et le jeu avec elle.
+		if (out.language >= 0 && out.language <= 2) {
+			app.language = out.language;
+			app.langRequested = out.language;
+			app.langRequestAt = now;
+			if (app.coreStarted)
+				CoreHost::get().setGameLanguage(out.language);
+			app.settingsDirty = true;
+		}
+		pulse(app, kRight, 0.2f, 0.02f);
+		break;
+	case lolvr::kUiActionGameMenu:
+		// La disquette du poignet : le bouton des options du jeu (11..32, 179..199), ou referme le menu.
+		if (app.gameMenuOpen) {
+			typeKey(app, RETROK_ESCAPE, 0, now);
+		} else if (app.gameStarted && app.inDungeon && app.level.sceneBusy) {
+			// Une boutique, un dialogue : le menu du jeu ne s'y ouvre pas (la disquette, elle, y sauvegarde).
+		} else if (app.gameStarted && (app.inDungeon || app.charSheet)) {
+			app.synthU = 21.5f / 320.0f;
+			app.synthV = 189.0f / 200.0f;
+			app.synthClickUntil = now + 0.16;
+		}
+		pulse(app, kLeft, 0.3f, 0.03f);
+		break;
+	case lolvr::kUiActionToggleKeyboard:
+		app.keyboardOpen = !app.keyboardOpen;
+		app.keyboardAuto = false;
+		break;
+	default:
+		break;
+	}
+	if (out.gearMenuOpened && !app.gearKnown) {
+		app.gearKnown = true;
+		app.settingsDirty = true;
+	}
+	// Invitation du premier lancement : une petite vibration de la main gauche de temps en temps.
+	if (!app.gearKnown && app.screenPlaced && now >= app.gearNudgeAt) {
+		if (app.gearNudgeAt > 0)
+			pulse(app, kLeft, 0.35f, 0.06f);
+		app.gearNudgeAt = now + 8.0;
+	}
+	if (out.layoutChanged)
+		app.settingsDirty = true;
+	if (out.grabbed)
+		pulse(app, hand, 0.45f, 0.03f);
+	if (out.released)
+		pulse(app, hand, 0.25f, 0.02f);
+	if (out.clicked)
+		pulse(app, hand, 0.35f, 0.02f);
+	app.hitValid = out.hitValid;
+	app.hitPoint = out.hit;
+	app.hitRight = out.hitRight;
+	app.hitUp = out.hitUp;
+	app.hitRadius = out.hitRadius;
+	app.pointerLong = out.pointerLong;
+}
+
+} // namespace lolvrapp

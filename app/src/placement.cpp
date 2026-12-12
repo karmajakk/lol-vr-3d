@@ -1,0 +1,217 @@
+// lol-vr-3d — placement.cpp (voir app.h)
+#include "app.h"
+
+namespace lolvrapp {
+
+float &screenWidth(App &app) { return app.widths[app.environment]; }
+
+// Un menu du jeu montré seul (options, sauvegarde, défaite) a sa propre taille : agrandir l'écran
+// pour une cinématique ne le grossit pas.
+float &menuWidth(App &app) {
+	// (au départ, la taille de l'écran par défaut, pas celle d'un écran agrandi pour une cinématique)
+	static const float kDefault[kEnvCount] = {1.1f, 1.8f, 0.62f, 0.62f};
+	if (app.menuWidths[app.environment] <= 0.0f)
+		app.menuWidths[app.environment] = kDefault[app.environment];
+	return app.menuWidths[app.environment];
+}
+
+float &shownWidth(App &app) { return app.menuAlone && app.split ? menuWidth(app) : screenWidth(app); }
+
+float &screenDistance(App &app) { return app.distances[app.environment]; }
+
+float cinemaEyeOffset(const App &app) {
+	const float pic = app.cropH + app.bandH > 0.0f ? app.dispH * app.cropH / (app.cropH + app.bandH) : app.dispH;
+	return (0.5f - kCinemaEyeLine) * pic - 0.5f * app.dispH;
+}
+
+bool cinemaPlaced(const App &app) { return app.cinemaWanted || app.cinema > 0.0f; }
+
+Quat screenRot(const App &app) { return quatYaw(cinemaPlaced(app) ? app.cinemaYaw : app.screenYaw); }
+
+void updateHead(App &app, XrTime time) {
+	XrSpaceLocation head{XR_TYPE_SPACE_LOCATION};
+	app.headValid = XR_SUCCEEDED(xrLocateSpace(app.viewSpace, app.localSpace, time, &head)) &&
+	                (head.locationFlags & XR_SPACE_LOCATION_ORIENTATION_VALID_BIT) &&
+	                (head.locationFlags & XR_SPACE_LOCATION_POSITION_VALID_BIT);
+	if (app.headValid) {
+		app.headPos = toVec3(head.pose.position);
+		app.headRot = toQuat(head.pose.orientation);
+	}
+}
+
+// Hauteur du sol : donnée par le casque si possible, sinon on suppose un joueur assis.
+void updateFloor(App &app, XrTime time) {
+	if (app.dungeonMode) {
+		// Le donjon 3D : les yeux du joueur, assis ou debout, à la hauteur de ceux du jeu (l'horizon
+		// à mi-hauteur des murs, un peu au-dessus) ; R3 le refait.
+		app.floorY = app.headPos.y - lolvr::kWallHeight * 0.55f;
+		return;
+	}
+	float y = app.headPos.y - 1.25f;
+	if (app.stageSpace != XR_NULL_HANDLE) {
+		XrSpaceLocation loc{XR_TYPE_SPACE_LOCATION};
+		if (XR_SUCCEEDED(xrLocateSpace(app.stageSpace, app.localSpace, time, &loc)) &&
+		    (loc.locationFlags & XR_SPACE_LOCATION_POSITION_VALID_BIT)) {
+			float below = app.headPos.y - loc.pose.position.y;
+			if (below > 0.6f && below < 2.3f)
+				y = loc.pose.position.y;
+		}
+	}
+	app.floorY = y;
+}
+
+// Place l'écran devant le joueur. newAnchor : repart de la position et du regard actuels
+// (premier affichage, recentrage, changement de décor) ; sinon seule la distance a changé.
+void placeScreen(App &app, bool newAnchor) {
+	bool library = lolvr::isLibraryEnv(app.environment);
+	if (newAnchor) {
+		app.cinemaArmed = true; // (l'écran courbe du mode cinéma aussi, devant soi)
+		Vec3 fwd = rotate(app.headRot, {0, 0, -1});
+		float yaw = atan2f(-fwd.x, -fwd.z);
+		Vec3 flat = rotate(quatYaw(yaw), {0, 0, -1});
+		app.screenYaw = yaw;
+		app.anchorYaw = yaw;
+		app.anchorPos = app.headPos;
+		if (app.aimSaved[app.environment]) {
+			// Le joueur a déjà choisi où il veut l'écran : on le remet au même endroit par rapport à lui.
+			float y = yaw + app.aimYaw[app.environment], p = app.aimPitch[app.environment];
+			app.anchorDir = rotate(quatYaw(y), {0, 0, -1}) * cosf(p) + Vec3{0, sinf(p), 0};
+			app.screenYaw = y;
+		} else if (library) {
+			// Un peu sous la ligne des yeux, à portée de main : les fenêtres du jeu se logent dessous,
+			// et le donjon reste dégagé droit devant.
+			float d = screenDistance(app);
+			app.anchorDir = normalize(flat * d + Vec3{0, -0.12f * d, 0});
+		} else {
+			// En réalité mixte, l'écran se pose là où l'on regarde (sur un bureau, par exemple).
+			float pitch = clampf(asinf(clampf(fwd.y, -1.0f, 1.0f)), -0.6f, 0.45f);
+			app.anchorDir = flat * cosf(pitch) + Vec3{0, sinf(pitch), 0};
+		}
+		app.roomPos = {app.headPos.x, app.floorY, app.headPos.z};
+	}
+	Vec3 pos = app.anchorPos + app.anchorDir * screenDistance(app);
+	if (library) {
+		// Sans jamais toucher le plancher ni le plafond : on mesure le cadre réellement affiché
+		// (la vue du donjon seule est moins haute et remontée), moulure dorée comprise.
+		float w = screenWidth(app), h, lift, dw;
+		if (app.split) {
+			h = w * lolvr::kSplitViewHeight;
+			lift = w * lolvr::kSplitViewLift;
+			dw = h * 176.0f / (120.0f * 1.2f);
+		} else {
+			h = w * 0.75f;
+			lift = 0.0f;
+			dw = w;
+		}
+		float rim = 0.095f * dw;
+		float below = h * 0.5f - lift + rim + 0.03f; // du centre au bas du cadre, plus un doigt d'air
+		float above = h * 0.5f + lift + rim + 0.15f; // du centre au haut du cadre et à sa poignée
+		float lo = app.floorY + below, hi = app.floorY + lolvr::kRoomHeight - above;
+		pos.y = clampf(pos.y, lo, fmaxf(lo, hi));
+	}
+	app.screenPos = pos;
+	app.screenPlaced = true;
+}
+
+// Le joueur tient la poignée de l'écran : il le pose où il veut (et le joystick le rapproche ou l'agrandit).
+void dragScreen(App &app, Vec3 center, float zoom) {
+	const Limits &lim = kLimits[app.environment];
+	Vec3 v = center - app.anchorPos;
+	float dist = length(v);
+	if (dist < 1e-3f)
+		return;
+	Vec3 dir = v * (1.0f / dist);
+	if (lolvr::isLibraryEnv(app.environment)) {
+		// Dans la bibliothèque, l'écran reste devant le mur du fond.
+		float yaw = atan2f(-dir.x, -dir.z) - app.anchorYaw;
+		while (yaw > 3.14159265f) yaw -= 6.2831853f;
+		while (yaw < -3.14159265f) yaw += 6.2831853f;
+		yaw = clampf(yaw, -0.45f, 0.45f);
+		float pitch = clampf(asinf(clampf(dir.y, -1.0f, 1.0f)), -0.70f, 0.45f);
+		Vec3 flat = rotate(quatYaw(app.anchorYaw + yaw), {0, 0, -1});
+		dir = flat * cosf(pitch) + Vec3{0, sinf(pitch), 0};
+	}
+	app.anchorDir = dir;
+	screenDistance(app) = clampf(dist, lim.dMin, lim.dMax);
+	screenWidth(app) = clampf(screenWidth(app) * zoom, lim.wMin, lim.wMax);
+	// L'écran reste tourné vers le joueur.
+	app.screenYaw = atan2f(-dir.x, -dir.z);
+	float rel = app.screenYaw - app.anchorYaw;
+	while (rel > 3.14159265f) rel -= 6.2831853f;
+	while (rel < -3.14159265f) rel += 6.2831853f;
+	app.aimYaw[app.environment] = rel;
+	app.aimPitch[app.environment] = asinf(clampf(dir.y, -1.0f, 1.0f));
+	app.aimSaved[app.environment] = true;
+	placeScreen(app, false);
+}
+
+// Le joueur tient un coin de l'écran : seule sa taille change.
+void resizeScreen(App &app, float zoom) {
+	const Limits &lim = kLimits[app.environment];
+	shownWidth(app) = clampf(shownWidth(app) * zoom, lim.wMin, lim.wMax);
+	placeScreen(app, false);
+}
+
+bool usesPassthrough(int env) { return env == lolvr::kEnvPassthroughFrame || env == lolvr::kEnvPassthroughCrt; }
+
+void setEnvironment(App &app, int env, XrTime time) {
+	if (env < 0 || env >= kEnvCount)
+		env = lolvr::kEnvLibrary;
+	if (usesPassthrough(env) && !app.passthroughSupported)
+		env = lolvr::kEnvLibrary;
+	setPassthrough(app, usesPassthrough(env));
+	if (usesPassthrough(env) && !app.passthroughActive)
+		env = lolvr::kEnvLibrary;
+	app.environment = env;
+	LOGI("décor : %d", env);
+	if (app.headValid) {
+		updateFloor(app, time);
+		placeScreen(app, true);
+	}
+}
+
+// Vue classique (mode 0 : bibliothèque, réalité mixte ou PC 486, au choix) ou mode immersif (1 et 2 :
+// le donjon en 3D, une seule vue, sans réalité mixte ni PC 486).
+void setViewMode(App &app, int mode, XrTime time) {
+	const bool was = app.dungeonMode != 0, immersive = mode != 0;
+	if (immersive && !was)
+		app.classicEnv = app.environment;
+	app.dungeonMode = mode;
+	if (immersive != was)
+		setEnvironment(app, immersive ? lolvr::kEnvLibrary : app.classicEnv, time);
+	app.settingsDirty = true;
+}
+
+int vrModeOf(const App &app) { return app.dungeonMode ? kVrImmersive : usesPassthrough(app.classicEnv) ? kVrMixed : kVrClassic; }
+
+int classicViewOf(const App &app) { return lolvr::isCrtEnv(app.classicEnv) ? 2 : app.detached ? 1 : 0; }
+
+void setClassic(App &app, int mode, int view, XrTime time) {
+	if (mode == kVrMixed && !app.passthroughSupported)
+		mode = kVrClassic;
+	if (view != 2)
+		app.detached = view == 1;
+	app.classicEnv = mode == kVrMixed ? (view == 2 ? lolvr::kEnvPassthroughCrt : lolvr::kEnvPassthroughFrame)
+	                                  : (view == 2 ? lolvr::kEnvLibraryCrt : lolvr::kEnvLibrary);
+	if (app.dungeonMode)
+		setViewMode(app, 0, time);
+	else
+		setEnvironment(app, app.classicEnv, time);
+	app.classicEnv = app.environment; // (la réalité mixte peut avoir échoué)
+	// La première fois en vue classique ou en réalité mixte : rappeler que L3 change la vue.
+	const int bit = vrModeOf(app) == kVrMixed ? 2 : 1;
+	if (!(app.viewNotices & bit)) {
+		app.viewNotices |= bit;
+		app.ui.openViewNotice();
+	}
+	app.settingsDirty = true;
+}
+
+// La luminosité (le confort) : une puissance appliquée à la vue du jeu (< 1 éclaircit les ombres sans
+// brûler les clairs).
+float brightnessGamma(int step) {
+	static const float kGamma[lolvr::kBrightnessSteps] = {1.0f, 0.86f, 0.74f, 0.64f, 0.56f};
+	return kGamma[step < 0 ? 0 : step >= lolvr::kBrightnessSteps ? lolvr::kBrightnessSteps - 1 : step];
+}
+
+} // namespace lolvrapp

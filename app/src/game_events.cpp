@@ -1,0 +1,291 @@
+// lol-vr-3d — game_events.cpp (voir app.h)
+#include "app.h"
+
+namespace lolvrapp {
+
+void pulse(App &app, int hand, float amplitude, float seconds) {
+	if (app.sessionState != XR_SESSION_STATE_FOCUSED || app.hapticAction == XR_NULL_HANDLE)
+		return;
+	// (le réglage du confort : coupées, faibles, normales, fortes)
+	static const float kHapticGain[4] = {0.0f, 0.5f, 1.0f, 1.5f};
+	const int hg = app.comfort.haptics < 0 || app.comfort.haptics > 3 ? 2 : app.comfort.haptics;
+	if (hg == 0)
+		return;
+	XrHapticVibration vibration{XR_TYPE_HAPTIC_VIBRATION};
+	vibration.amplitude = clampf(amplitude * kHapticGain[hg], 0.0f, 1.0f);
+	vibration.duration = (XrDuration)(seconds * (hg == 3 ? 1.25f : 1.0f) * 1e9f);
+	vibration.frequency = XR_FREQUENCY_UNSPECIFIED;
+	XrHapticActionInfo info{XR_TYPE_HAPTIC_ACTION_INFO};
+	info.action = app.hapticAction;
+	info.subactionPath = app.handPaths[hand];
+	xrApplyHapticFeedback(app.session, &info, (const XrHapticBaseHeader *)&vibration);
+}
+
+// Classe un effet sonore du jeu d'après le nom de son fichier (version CD).
+int classifySfx(const char *name) {
+	struct Rule {
+		const char *prefix;
+		int kind;
+	};
+	static const Rule rules[] = {
+		{"DOOR", kSfxDoor}, {"DOR", kSfxDoor}, {"MTLDR", kSfxDoor}, {"PORTCUL", kSfxDoor},
+		{"LEVER", kSfxMechanism}, {"PRESS", kSfxMechanism}, {"PLATE", kSfxMechanism}, {"KEYOPEN", kSfxMechanism},
+		{"KEYLOCK", kSfxMechanism}, {"LOKPICK", kSfxMechanism}, {"CHEST", kSfxMechanism}, {"OPENBOX", kSfxMechanism},
+		{"SWING", kSfxSwing}, {"SHWING", kSfxSwing}, {"NUNCHUK", kSfxSwing}, {"THROW", kSfxSwing},
+		{"CROSSBOW", kSfxSwing}, {"BOW", kSfxSwing},
+		{"FIRESPL", kSfxSpell}, {"LITENIN", kSfxSpell}, {"ICESPEL", kSfxSpell}, {"SPELL", kSfxSpell},
+		{"3BOLTC", kSfxSpell}, {"2BOLTC", kSfxSpell}, {"1BOLTC", kSfxSpell}, {"DAWNSPL", kSfxSpell},
+		{"HEAL", kSfxSpell}, {"SHIELD", kSfxSpell}, {"MORPH", kSfxSpell},
+		{"EXPLODE", kSfxExplosion},
+	};
+	if (!name || !name[0])
+		return kSfxNone;
+	for (const Rule &r : rules)
+		if (!strncasecmp(name, r.prefix, strlen(r.prefix)))
+			return r.kind;
+	return kSfxNone;
+}
+
+// D'où vient le coup : l'angle (radians, 0 devant, + à droite, ±π derrière) du monstre `from` (sa place
+// fine dans le niveau) — vu de la tête du joueur dans le donjon 3D, sinon du groupe et de sa direction.
+bool hurtAngle(const App &app, int from, float &theta) {
+	const float S = lolvr::kBlockSize;
+	const float sx = (float)(from & 0x1FFF) / 256.0f * S, sz = (float)((from >> 13) & 0x1FFF) / 256.0f * S;
+	if (app.dungeonVisible && app.headValid) {
+		const Mat4 model = lolvr::dungeonModel(app.roomPos, app.dunYaw, app.partyX, app.partyZ, app.partyYaw);
+		const Vec3 w = transformPoint(model, {sx, 1.2f, sz});
+		Vec3 f = rotate(app.headRot, {0, 0, -1}), r = rotate(app.headRot, {1, 0, 0});
+		f.y = 0.0f;
+		r.y = 0.0f;
+		f = normalize(f);
+		r = normalize(r);
+		const Vec3 d = w - app.headPos;
+		if (fabsf(d.x) + fabsf(d.z) < 0.05f)
+			return false;
+		theta = atan2f(dot(d, r), dot(d, f));
+		return true;
+	}
+	float px, pz;
+	lolvr::blockCenter(app.level.block, px, pz);
+	const int dir = app.level.direction & 3;
+	const float fx = dir == 1 ? 1.0f : dir == 3 ? -1.0f : 0.0f, fz = dir == 0 ? -1.0f : dir == 2 ? 1.0f : 0.0f;
+	const float dx = sx - px, dz = sz - pz;
+	if (fabsf(dx) + fabsf(dz) < 0.05f)
+		return false;
+	theta = atan2f(dx * -fz + dz * fx, dx * fx + dz * fz);
+	return true;
+}
+
+// Une vibration un peu plus tard (le second coup d'un choc dans le dos).
+void delayedPulse(App &app, double at, int hand, float amplitude, float seconds) {
+	for (App::DelayedPulse &d : app.delayed)
+		if (d.at <= 0.0) {
+			d = {at, hand, amplitude, seconds};
+			return;
+		}
+}
+
+void updateGameEvents(App &app, double now) {
+	for (App::DelayedPulse &d : app.delayed)
+		if (d.at > 0.0 && now >= d.at) {
+			pulse(app, d.hand, d.amp, d.dur);
+			d.at = 0.0;
+		}
+	lolvr::GameState gs;
+	if (!app.coreStarted || !CoreHost::get().gameState(gs)) {
+		app.splitWanted = false;
+		app.gameStarted = false;
+		app.automapOpen = false;
+		return;
+	}
+
+	// L'interface se détache quand la partie est en cours et que l'écran a sa disposition
+	// habituelle : pas de scène sur toute la largeur, pas de carte ni de menu ouverts.
+	app.gameStarted = gs.level > 0;
+	memcpy(app.tileset, gs.tileset, sizeof(app.tileset));
+	app.tileset[sizeof(app.tileset) - 1] = 0;
+	if (gs.automapOpen && !app.automapOpen)
+		app.automapSince = now;
+	app.automapOpen = gs.automapOpen;
+	app.noteShown = gs.noteShown;
+	app.sleeping = gs.sleeping;
+	if (gs.doorAnim && !app.doorAnim)
+		app.doorLive = !(app.level.sceneBusy || app.level.scenePicture || app.cutscene || app.cinemaWanted || app.cinema > 0.0f || app.exitHold);
+	app.doorAnim = gs.doorAnim;
+	app.barrierAnim = gs.barrierAnim;
+	// L'atlas du jeu, ouvert par une flèche de la fenêtre d'atlas : revenu à la page du niveau du groupe,
+	// il se referme de lui-même, et la fenêtre montre de nouveau sa propre carte (sans EXIT à cliquer).
+	if (app.atlasLive && gs.atlasOther) {
+		app.atlasWentOther = true;
+		app.atlasPageSentAt = 0.0;
+	}
+	if (!gs.automapOpen)
+		app.atlasWentOther = false;
+	else if (app.atlasLive && app.atlasWentOther && !gs.atlasOther && app.atlasBrowse == 0) {
+		app.atlasWentOther = false;
+		typeKey(app, RETROK_ESCAPE, 0, now);
+	} else if (app.atlasLive && !app.atlasWentOther && app.atlasBrowse == 0 && app.atlasPageSentAt > 0.0 && now - app.atlasPageSentAt > 0.8) {
+		// (pas d'autre niveau dans l'atlas — on n'a encore vu que le château — : la page ne tourne pas ;
+		// l'atlas du jeu se referme, la fenêtre garde sa propre carte, sans EXIT par-dessus)
+		app.atlasPageSentAt = 0.0;
+		typeKey(app, RETROK_ESCAPE, 0, now);
+	}
+	if (!gs.automapOpen)
+		app.atlasPageSentAt = 0.0;
+	app.atlasLive = app.dungeonMode && gs.automapOpen && (app.atlasLive || app.atlasBrowse != 0);
+	app.gameMenuOpen = gs.menuOpen;
+	// La langue de l'application suit celle du jeu (son menu des options).
+	if (gs.gameLang >= 0) {
+		const int lang = gs.gameLang == 1 ? lolvr::kLangFrench : gs.gameLang == 2 ? lolvr::kLangGerman : lolvr::kLangEnglish;
+		// (une langue tout juste choisie dans le casque : le temps que le jeu la prenne)
+		const bool pending = app.langRequested >= 0 && lang != app.langRequested && now - app.langRequestAt < 3.0;
+		if (!pending)
+			app.langRequested = -1;
+		if (!pending && lang != app.language) {
+			app.language = lang;
+			app.settingsDirty = true;
+		}
+	}
+	// Le groupe marche contre un mur (le jeu refuse le pas) : une secousse dans les deux mains.
+	if (gs.bumpSerial != app.bumpSeen) {
+		if (app.bumpSeen >= 0) {
+			pulse(app, kLeft, 0.6f, 0.08f);
+			pulse(app, kRight, 0.6f, 0.08f);
+		}
+		app.bumpSeen = gs.bumpSerial;
+	}
+	// La sauvegarde rapide : faite, trois petites vibrations de la main gauche.
+	if (gs.quickSaveSerial != app.quickSaveSeen) {
+		if (app.quickSaveSeen >= 0 && app.quickSaveAsked >= 0 && now - app.quickSaveAsked < 5.0) {
+			pulse(app, kLeft, 0.5f, 0.05f);
+			app.quickSavePulses = 2;
+			app.quickSavePulseAt = now + 0.15;
+		}
+		app.quickSaveSeen = gs.quickSaveSerial;
+	}
+	if (app.quickSavePulses > 0 && now >= app.quickSavePulseAt) {
+		pulse(app, kLeft, 0.5f, 0.05f);
+		app.quickSavePulses--;
+		app.quickSavePulseAt = now + 0.15;
+	}
+	// « Réglages VR » choisi dans le menu du jeu : la fenêtre des réglages s'ouvre devant le joueur.
+	if (gs.vrMenuSerial != app.vrMenuSerial) {
+		if (app.vrMenuSerial >= 0)
+			app.ui.openMenu();
+		app.vrMenuSerial = gs.vrMenuSerial;
+	}
+	// Écrire le nom d'une sauvegarde : le clavier vient tout seul, et repart quand c'est fini (s'il
+	// n'était pas déjà ouvert, et si le joueur ne l'a pas fermé entre-temps).
+	if (gs.nameEntry != app.nameEntry) {
+		app.nameEntry = gs.nameEntry;
+		if (gs.nameEntry && !app.keyboardOpen) {
+			app.keyboardOpen = true;
+			app.keyboardAuto = true;
+		} else if (!gs.nameEntry) {
+			if (app.keyboardAuto && app.keyboardOpen)
+				app.keyboardOpen = false;
+			app.keyboardAuto = false;
+		}
+	}
+	bool wanted = app.gameStarted && gs.controlMode == 0 && !gs.automapOpen && !gs.menuOpen;
+	app.charSheet = gs.charSheet;
+	app.inDungeon = wanted && !gs.charSheet;
+	// Mode immersif : le menu du jeu (la disquette) se montre seul, sans le reste de l'image ni le cadre.
+	app.menuAlone = app.dungeonMode && gs.menuOpen && app.level.menuRect != 0 && !gs.automapOpen;
+	wanted = wanted || app.menuAlone || app.atlasLive;
+	// Une scène qui prend la main (rencontre, cinématique) : en mode immersif, elle reste dans le
+	// cadre de la vue, avec sa zone de texte dessous et la fenêtre des personnages à côté (leurs
+	// portraits d'avant la scène : le jeu les cache sous sa grande zone de texte).
+	app.cutscene = app.dungeonMode && app.gameStarted && gs.controlMode != 0 && !gs.automapOpen && !gs.menuOpen && !gs.charSheet;
+	wanted = wanted || app.cutscene;
+	app.characters = gs.characters >= 1 && gs.characters <= 4 ? gs.characters : 0;
+	if (app.selectedChar >= app.characters)
+		app.selectedChar = 0;
+	if (wanted != app.splitWanted) {
+		app.splitWanted = wanted;
+		app.splitWantedSince = now;
+	}
+
+	// Le décor change une fois la nouvelle zone bien installée (pas pendant un chargement).
+	int theme = lolvr::themeFromGame(gs.tileset, gs.level);
+	if (theme != app.wantedTheme) {
+		app.wantedTheme = theme;
+		app.wantedThemeSince = now;
+	}
+	if (app.shownTheme != app.wantedTheme && now - app.wantedThemeSince > 0.75) {
+		app.shownTheme = app.wantedTheme;
+		LOGI("zone du jeu : %s (niveau %d) -> décor « %s »", gs.tileset, gs.level, lolvr::themeInfo(app.shownTheme).name);
+	}
+
+	if (!app.eventsPrimed) {
+		app.eventsPrimed = true;
+		app.sfxSerial = gs.sfxSerial;
+		app.hurtSerial = gs.hurtSerial;
+		app.hitSerial = gs.hitSerial;
+		return;
+	}
+	int hand = app.activeHand, other = 1 - hand;
+	if (gs.hurtSerial != app.hurtSerial) {
+		// Un compagnon est blessé : une secousse d'où vient le coup (le monstre, par rapport à la tête du
+		// joueur en mode immersif, au groupe ailleurs). De face : les deux mains d'un coup sec ; de côté :
+		// réparti entre les deux ; de dos : deux coups rapprochés (gauche puis droite) et un éclair rouge
+		// discret au bord de la vue. Sans monstre (poison, piège) : les deux mains, comme avant.
+		app.hurtSerial = gs.hurtSerial;
+		const float a = clampf(0.55f + (float)gs.hurtDamage / 60.0f, 0.55f, 1.0f);
+		float theta = 0.0f;
+		const bool directed = gs.hurtFrom >= 0 && hurtAngle(app, gs.hurtFrom, theta);
+		if (!directed) {
+			pulse(app, kLeft, a, 0.22f);
+			pulse(app, kRight, a, 0.22f);
+		} else if (fabsf(theta) >= 2.36f) {
+			pulse(app, kLeft, a, 0.08f);
+			delayedPulse(app, now + 0.07, kRight, a, 0.08f);
+			app.hurtFlash = 1.0f;
+		} else if (fabsf(theta) <= 0.61f) {
+			pulse(app, kLeft, a, 0.12f);
+			pulse(app, kRight, a, 0.12f);
+		} else {
+			const float p = sinf(theta); // -1 à gauche .. +1 à droite
+			const float wl = clampf(1.0f - p, 0.0f, 1.0f), wr = clampf(1.0f + p, 0.0f, 1.0f);
+			if (wl > 0.05f)
+				pulse(app, kLeft, a * wl, 0.22f);
+			if (wr > 0.05f)
+				pulse(app, kRight, a * wr, 0.22f);
+		}
+		LOGI("blessé (%d) : %s %.0f°", gs.hurtDamage, directed ? "monstre à" : "sans direction", theta * 57.3f);
+	}
+	if (gs.hitSerial != app.hitSerial) {
+		// Le groupe touche un monstre : coup sec dans la main qui a frappé.
+		app.hitSerial = gs.hitSerial;
+		pulse(app, hand, 0.75f, 0.07f);
+		pulse(app, other, 0.25f, 0.05f);
+	}
+	if (gs.sfxSerial != app.sfxSerial) {
+		app.sfxSerial = gs.sfxSerial;
+		float v = 0.4f + 0.6f * clampf((float)gs.sfxVolume / 255.0f, 0.0f, 1.0f);
+		switch (classifySfx(gs.sfxName)) {
+		case kSfxDoor:
+			pulse(app, kLeft, 0.40f * v, 0.28f);
+			pulse(app, kRight, 0.40f * v, 0.28f);
+			break;
+		case kSfxMechanism:
+			pulse(app, hand, 0.40f * v, 0.05f);
+			break;
+		case kSfxSwing:
+			pulse(app, hand, 0.35f * v, 0.06f);
+			break;
+		case kSfxSpell:
+			pulse(app, kLeft, 0.50f * v, 0.18f);
+			pulse(app, kRight, 0.50f * v, 0.18f);
+			break;
+		case kSfxExplosion:
+			pulse(app, kLeft, 1.0f * v, 0.30f);
+			pulse(app, kRight, 1.0f * v, 0.30f);
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+} // namespace lolvrapp

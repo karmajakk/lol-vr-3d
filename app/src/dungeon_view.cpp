@@ -1,0 +1,845 @@
+// lol-vr-3d — dungeon_view.cpp (voir app.h)
+#include "app.h"
+
+namespace lolvrapp {
+
+// Les régions à ciel ouvert : pas de plafond, le ciel.
+bool isOutdoorTileset(const char *t) {
+	return !strcmp(t, "FOREST1") || !strcmp(t, "SWAMP") || !strcmp(t, "YVEL1");
+}
+
+// Le donjon en 3D : suit le niveau publié par le moteur, reconstruit les murs quand ils changent
+// (portes) et fait glisser le groupe d'une case à l'autre.
+int findFlight(App &app, int id) {
+	for (int i = 0; i < 8; i++)
+		if (app.flights[i].id == id && app.clock - app.flights[i].last < 1.0f)
+			return i;
+	return -1;
+}
+
+// Le vol d'un objet : la position où le jeu vient de le mettre devient la nouvelle cible ; on part
+// de là où on le montre, et on y arrive au rythme des pas du jeu.
+int flightFor(App &app, int id, float x, float z) {
+	const float now = app.clock;
+	int slot = -1, freeSlot = -1;
+	for (int i = 0; i < 8; i++) {
+		App::Flight &f = app.flights[i];
+		if (f.id == id && now - f.last < 1.0f)
+			slot = i;
+		else if (freeSlot < 0 && (f.id < 0 || now - f.last >= 1.0f))
+			freeSlot = i;
+	}
+	if (slot < 0) {
+		if (freeSlot < 0)
+			return -1;
+		App::Flight &f = app.flights[freeSlot];
+		f.id = id;
+		f.fx = f.tx = x;
+		f.fz = f.tz = z;
+		f.t0 = f.last = now;
+		f.interval = 0.1f;
+		return freeSlot;
+	}
+	App::Flight &f = app.flights[slot];
+	if (x != f.tx || z != f.tz) {
+		const float k = f.interval > 0.0f ? (now - f.t0) / f.interval : 1.0f;
+		const float c = k < 1.0f ? k : 1.0f;
+		f.fx = f.fx + (f.tx - f.fx) * c;
+		f.fz = f.fz + (f.tz - f.fz) * c;
+		const float gap = now - f.t0;
+		f.interval = 0.5f * f.interval + 0.5f * (gap < 0.03f ? 0.03f : gap > 0.3f ? 0.3f : gap);
+		f.tx = x;
+		f.tz = z;
+		f.t0 = now;
+	}
+	f.last = now;
+	return slot;
+}
+
+// Pose les objets en vol à leur position du moment, entre deux pas du jeu.
+void placeFlights(App &app) {
+	for (size_t i = 0; i < app.spriteList.size() && i < 32; i++) {
+		const int fl = app.flightOf[i];
+		if (fl < 0)
+			continue;
+		const App::Flight &f = app.flights[fl];
+		const float k = f.interval > 0.0f ? (app.clock - f.t0) / f.interval : 1.0f;
+		const float c = k < 0.0f ? 0.0f : k > 1.0f ? 1.0f : k;
+		app.spriteList[i].x = f.fx + (f.tx - f.fx) * c;
+		app.spriteList[i].z = f.fz + (f.tz - f.fz) * c;
+	}
+	{
+		static const int rdx[4] = {0, 1, 0, -1}, rdz[4] = {-1, 0, 1, 0};
+		const int d = app.level.direction & 3;
+		app.dungeon.setPartyRight((float)-rdz[d], (float)rdx[d]);
+	}
+	app.dungeon.setSprites(app.spriteList);
+}
+
+// Le son 3D (le confort, mode immersif) : le cœur mélange à part les bruitages venus d'une case, et
+// OpenAL les rend autour du joueur. Coupé ailleurs (vue classique, réalité mixte, avant la partie) : le
+// son du jeu reste tel quel.
+void updateSpatialGate(App &app) {
+	const bool want = app.comfort.spatialAudio && app.dungeonMode && app.gameStarted && app.dungeonVisible;
+	if (want != app.spatialOn) {
+		const bool ok = lolvr::Spatial::get().setEnabled(want, app.audioRate);
+		CoreHost::get().setSpatial(want && ok);
+		app.spatialOn = want;
+		LOGI("son 3D : %s", want ? (ok ? "actif" : "indisponible (OpenAL)") : "coupé");
+	}
+}
+
+// Où est chaque bruitage : le centre de sa case, à mi-hauteur, dans le monde ; étouffé si un mur plein
+// se trouve entre lui et le groupe.
+void updateSpatialSources(App &app, const lolvr::LevelSnapshot &l, const lolvr::DungeonGfx &g) {
+	if (!app.spatialOn)
+		return;
+	int blocks[lolvr::kSpatialSlots];
+	CoreHost::get().spatialSlots(blocks);
+	const Mat4 model = lolvr::dungeonModel(app.roomPos, app.dunYaw, app.partyX, app.partyZ, app.partyYaw);
+	for (int sIdx = 0; sIdx < lolvr::kSpatialSlots; sIdx++) {
+		const int b = blocks[sIdx];
+		if (b < 0 || (b >> 10) != l.level) {
+			lolvr::Spatial::get().setSource(sIdx, false, {0, 0, 0}, 0.0f);
+			continue;
+		}
+		const int block = b & 1023;
+		float bx, bz;
+		lolvr::blockCenter(block, bx, bz);
+		const Vec3 world = transformPoint(model, {bx, 1.2f, bz});
+		// (le long du trait de la case du groupe à celle du bruit, tous les quarts de case)
+		float occ = 0.0f;
+		const float dx = bx - app.partyX, dz = bz - app.partyZ;
+		const int steps = (int)(sqrtf(dx * dx + dz * dz) / (lolvr::kBlockSize * 0.25f));
+		for (int k = 1; k < steps && occ < 1.0f; k++) {
+			const float t = (float)k / (float)steps;
+			const int cx = (int)floorf((app.partyX + dx * t) / lolvr::kBlockSize), cz = (int)floorf((app.partyZ + dz * t) / lolvr::kBlockSize);
+			if (cx < 0 || cx > 31 || cz < 0 || cz > 31)
+				continue;
+			const int cb = cz * 32 + cx;
+			if (cb != block && cb != (int)l.block && lolvr::isSolidBlock(l.walls, cb, g))
+				occ = 1.0f;
+		}
+		lolvr::Spatial::get().setSource(sIdx, true, world, occ);
+	}
+}
+
+void updateDungeon(App &app, float dt) {
+	app.clock += dt;
+	app.dungeonVisible = false;
+	if (!app.coreStarted || !app.gameStarted)
+		return;
+	// Le niveau et le curseur du jeu, dans toutes les vues : en vue classique aussi, l'appli dessine
+	// le curseur elle-même (l'objet tenu), il doit suivre celui du jeu.
+	lolvr::LevelSnapshot &l = app.level;
+	const bool gotLevel = CoreHost::get().levelSnapshot(l);
+	// Un sort de plus (le jeu l'écrit sur le parchemin, avec son animation ; le premier fait apparaître
+	// le parchemin) : le livre de sorts s'ouvre. Pas au chargement d'une partie (le niveau change).
+	if (gotLevel && l.level > 0) {
+		if (app.spellsSeen >= 0 && l.spellCount > app.spellsSeen && l.level == app.spellsLevel && app.ui.spellsCollapsed()) {
+			app.ui.setSpellsCollapsed(false);
+			app.settingsDirty = true;
+		}
+		app.spellsSeen = l.spellCount;
+		app.spellsLevel = l.level;
+	}
+	if (gotLevel) {
+		// (la palette à l'écran : un fondu du jeu la change à chaque image)
+		uint32_t h = 2166136261u;
+		for (int i = 0; i < 768; i++)
+			h = (h ^ l.screenPalette[i]) * 16777619u;
+		if (h != app.palHash) {
+			app.palHash = h;
+			app.palChangedAt = nowSeconds();
+		}
+	}
+	if (gotLevel && l.level > 0) {
+		if (app.levelSeen > 0 && app.levelSeen != l.level)
+			app.cineFreezeUntil = app.clock + 0.6;
+		app.levelSeen = l.level;
+	}
+	if (!app.dungeonOk || !app.dungeonMode)
+		return;
+	if (!gotLevel || l.level <= 0 || l.vmp.empty())
+		return;
+	// Une porte qui vient de s'ouvrir (la herse du château de Richard) : le jeu montre encore un instant
+	// la porte ouverte avant de passer à l'autre région. La porte en 3D garde la vue du jeu jusque-là,
+	// au lieu de revenir une fraction de seconde au mur de la porte fermée.
+	if (app.doorAnim && app.doorLive) {
+		app.doorHoldUntil = app.clock + 0.8;
+		app.doorHoldBlock = l.block;
+		app.doorHoldDir = l.direction & 3;
+		app.doorHoldLevel = l.level;
+	}
+	app.doorHold = !app.doorAnim && app.clock < app.doorHoldUntil && l.block == app.doorHoldBlock &&
+	               (l.direction & 3) == app.doorHoldDir && l.level == app.doorHoldLevel;
+	if (!app.doorAnim && app.clock < app.doorHoldUntil && l.level != app.doorHoldLevel) {
+		// (passée par la porte, vers l'autre région : noir tout de suite, sans revoir l'ancien niveau)
+		app.lightLevel = 0.0f;
+		app.doorHoldUntil = 0.0;
+	}
+	lolvr::DungeonGfx g;
+	g.vmpMap = l.vmpMap;
+	g.wallFlags = l.wallFlags;
+	g.vmp = l.vmp.data();
+	g.vmpLen = (int)l.vmp.size();
+	g.vcn = l.vcn.data();
+	g.vcnShift = l.vcnShift.data();
+	g.vcnCount = (int)(l.vcn.size() / 32);
+	g.colTable = l.colTable;
+	g.palette = l.palette;
+	if (l.wallCaptureSerial == l.gfxSerial && l.wallSlots > 0) {
+		g.wallSlot = l.wallSlot;
+		g.wallPixels = l.wallPixels.data();
+		g.wallAlpha = l.wallAlpha.data();
+		g.wallSlots = l.wallSlots;
+		g.screenPalette = l.screenPalette;
+		if (!l.doorPixels.empty() && !l.doorAlpha.empty()) {
+			g.doorPixels = l.doorPixels.data();
+			g.doorAlpha = l.doorAlpha.data();
+			g.doorRaise = l.doorRaise;
+		}
+	}
+	g.outdoor = isOutdoorTileset(app.tileset);
+	g.ceilingStyle = lolvr::ceilingStyleOf(app.tileset);
+	g.stoneCeiling = !strncmp(app.tileset, "MINE", 4);
+	// Un nouveau décor (sortie du château, arrivée devant le garde) : les murs tels que le jeu les
+	// dessine arrivent un instant après ses graphismes. On attend ces dessins, la pièce dans le noir,
+	// plutôt que de montrer une fraction de seconde le décor tiré des seuls graphismes, puis l'autre.
+	// (le même niveau rechargé — retour d'une boutique, d'un lieu — : l'ancien décor est le bon, on le
+	// garde allumé ; seul un vrai changement de région attend dans le noir)
+	const bool sameScene = l.level == app.builtLevelNo && !strcmp(app.tileset, app.builtTileset);
+	if (l.gfxSerial != app.builtGfx && l.wallCaptureSerial != l.gfxSerial && !sameScene) {
+		if (app.gfxWaitSerial != l.gfxSerial) {
+			app.gfxWaitSerial = l.gfxSerial;
+			app.gfxWaitSince = app.clock;
+		}
+		if (app.clock - app.gfxWaitSince < 1.0) {
+			app.dungeonLight = 0.0f;
+			app.levelFadeIn = 0.0f;
+			app.gfxWaitAt = app.clock;
+			app.dungeonVisible = app.dungeon.hasContent(); // (l'ancien décor, éteint)
+			return;
+		}
+	}
+	const bool gfxChanged = l.gfxSerial != app.builtGfx || l.wallCaptureSerial != app.builtCapture;
+	if (gfxChanged && app.shownLevel != 0 && !sameScene)
+		app.levelFadeIn = 0.0f; // (le nouveau décor apparaît en fondu)
+	// Une image de lieu de plus (le jeu vient de la montrer) : seulement les textures et le maillage.
+	bool texChanged = gfxChanged || l.placeSerial != app.builtPlaces;
+	if (texChanged) {
+		app.builtCapture = l.wallCaptureSerial;
+		app.builtPlaces = l.placeSerial;
+		lolvr::decodeDungeonTextures(g, app.dunTex);
+		for (size_t i = 0; i < l.placeTypes.size() && (i + 1) * 176 * 120 * 3 <= l.placeRgb.size(); i++)
+			lolvr::applyPlacePicture(app.dunTex, l.placeTypes[i], &l.placeRgb[i * 176 * 120 * 3]);
+		// Les mêmes textures qu'avant (le niveau rechargé à la sortie d'une boutique) : rien à
+		// renvoyer à la carte graphique ni à refaire — c'était l'à-coup du retour.
+		uint64_t h = 1469598103934665603ull ^ (uint64_t)app.dunTex.layers;
+		for (size_t i = 0; i < app.dunTex.rgba.size(); i += 7)
+			h = (h ^ app.dunTex.rgba[i]) * 1099511628211ull;
+		for (int i = 0; i < 256; i++)
+			h = (h ^ (uint64_t)(app.dunTex.typeLayer[i] + 1)) * 1099511628211ull;
+		if (h == app.builtTexHash && app.builtLevelNo == l.level) {
+			texChanged = false;
+		} else {
+			app.builtTexHash = h;
+			app.dungeon.setTextures(app.dunTex);
+			LOGI("donjon 3D : niveau %d, %d textures, %d lieux", l.level, app.dunTex.layers, (int)l.placeTypes.size());
+		}
+		app.builtGfx = l.gfxSerial;
+		app.builtLevelNo = l.level;
+		memcpy(app.builtTileset, app.tileset, sizeof(app.builtTileset));
+	}
+	if (texChanged || l.wallsSerial != app.builtWalls || (l.direction & 3) != app.builtDir || app.openBlock != app.builtOpen) {
+		app.builtDir = l.direction & 3;
+		app.builtOpen = app.openBlock;
+		std::vector<lolvr::DungeonVertex> verts;
+		// Le bloc d'entrée où se tient le groupe : sans ses murs, comme le jeu le dessine de l'intérieur.
+		uint8_t walls[4096];
+		memcpy(walls, l.walls, sizeof(walls));
+		if (app.openBlock >= 0)
+			memset(walls + app.openBlock * 4, 0, 4);
+		lolvr::buildDungeonMesh(walls, g, app.dunTex, verts, app.builtDir);
+		app.dungeon.setMesh(verts);
+		app.builtWalls = l.wallsSerial;
+	}
+	// Monstres et objets proches : des images tournées vers le joueur.
+	if (l.spriteSerial != app.builtSprites || l.wallsSerial != app.spriteWalls) {
+		app.builtSprites = l.spriteSerial;
+		app.spriteWalls = l.wallsSerial;
+		static std::vector<uint8_t> rgba((size_t)lolvr::kSpriteTexW * lolvr::kSpriteTexH * 4);
+		std::vector<lolvr::DungeonSprite> list;
+		const size_t one = (size_t)lolvr::kSpriteW * lolvr::kSpriteH;
+		// (un autre niveau : ses monstres reprennent les mêmes numéros ; l'image d'un personnage du
+		// château pouvait réapparaître un instant devant la grotte)
+		if (l.level != app.spriteLevel) {
+			app.spriteLevel = l.level;
+			for (int i = 0; i < 32; i++) {
+				app.spriteVersion[i] = 0xFFFFFFFFu;
+				app.spriteId[i] = -1;
+			}
+		}
+		for (size_t i = 0; i < l.sprites.size() && i < (size_t)lolvr::kMaxSprites; i++) {
+			const lolvr::LevelSprite &s = l.sprites[i];
+			if ((i + 1) * one > l.spritePixels.size())
+				break;
+			if (app.spriteVersion[i] != s.version || app.spriteId[i] != s.id) {
+				lolvr::spriteToRgba(&l.spritePixels[i * one], &l.spriteAlpha[i * one], l.screenPalette, rgba.data());
+				app.dungeon.setSpriteImage((int)i, rgba.data());
+				app.spriteVersion[i] = s.version;
+				app.spriteId[i] = s.id;
+			}
+			lolvr::DungeonSprite d;
+			d.x = (float)s.x / 256.0f * lolvr::kBlockSize;
+			d.z = (float)s.y / 256.0f * lolvr::kBlockSize;
+			d.ceiling = s.ceiling;
+			d.layer = (int)i;
+			d.u0 = (float)s.x0 / lolvr::kSpriteTexW;
+			d.u1 = (float)s.x1 / lolvr::kSpriteTexW;
+			d.v0 = (float)s.y0 / lolvr::kSpriteTexH;
+			d.v1 = (float)s.y1 / lolvr::kSpriteTexH;
+			d.width = (float)(s.x1 - s.x0) * lolvr::kSpritePixel;
+			d.height = (float)(s.y1 - s.y0) * lolvr::kSpritePixel * 1.2f;
+			d.offset = ((float)(s.x0 + s.x1) * 0.5f - 88.0f) * lolvr::kSpritePixel;
+			d.faceParty = false; // (à plat dans la vue du groupe : de côté selon où l'on regarde ; ils restent tournés vers nous)
+			// Un effet de la case (un téléporteur des mines, numéro 0x4000 | type << 10 | case) : flotte au
+			// milieu de la case, à hauteur des yeux, comme le jeu le dessine
+			if (s.kind == 0 && (s.id & 0xC000) == 0x4000)
+				d.base = fmaxf(0.0f, lolvr::kWallHeight * 0.5f - d.height * 0.5f);
+			// Un objet rangé dans un mur (niche, cachette) : le jeu ne le montre que si ce côté du mur
+			// laisse voir les objets (drapeau 0x80), comme vu depuis la case voisine. On le pose alors
+			// contre le mur, là où il apparaît dans le jeu ; sinon il reste caché.
+			const int ob = ((s.y >> 8) & 31) * 32 + ((s.x >> 8) & 31);
+			bool inFlight = false;
+			for (const auto &fo : l.flights)
+				inFlight = inFlight || (fo.item && fo.item == s.id);
+			if (s.kind == 1 && !inFlight && lolvr::isSolidBlock(l.walls, ob, g)) {
+				static const int sdx[4] = {0, 1, 0, -1}, sdz[4] = {-1, 0, 1, 0};
+				int best = -1;
+				float bestD = 1e9f;
+				for (int k = 0; k < 4; k++) {
+					int nx = (ob & 31) + sdx[k], nz = (ob >> 5) + sdz[k];
+					if (nx < 0 || nx > 31 || nz < 0 || nz > 31 || lolvr::isSolidBlock(l.walls, nz * 32 + nx, g))
+						continue;
+					if (!(l.wallFlags[l.walls[ob * 4 + k]] & 0x80))
+						continue;
+					float cx, cz;
+					lolvr::blockCenter(nz * 32 + nx, cx, cz);
+					float dd = (cx - app.partyX) * (cx - app.partyX) + (cz - app.partyZ) * (cz - app.partyZ);
+					if (dd < bestD) {
+						bestD = dd;
+						best = k;
+					}
+				}
+				if (best < 0)
+					continue;
+				const float S = lolvr::kBlockSize, eyeY = lolvr::kWallHeight * 0.5f;
+				float vx, vz;
+				lolvr::blockCenter(ob + sdz[best] * 32 + sdx[best], vx, vz);
+				// Distances au mur et à l'objet, le long de la normale du mur.
+				float nx = (float)sdx[best], nz = (float)sdz[best];
+				float faceD = S * 0.5f;
+				float itemD = (vx - d.x) * nx + (vz - d.z) * nz;
+				if (itemD < faceD + 0.01f)
+					itemD = faceD + 0.01f;
+				// Le point du mur où l'œil, au centre de la case voisine, voit le pied de l'objet ; un
+				// peu en avant du mur.
+				float r = faceD / itemD;
+				d.x = vx + (d.x - vx) * r + nx * 0.012f;
+				d.z = vz + (d.z - vz) * r + nz * 0.012f;
+				d.base = eyeY * (1.0f - r);
+				// Posé en hauteur dans le mur (une alcôve) : le jeu le dessine plus haut, de 6 pixels par
+				// cran (pixels du mur vu de face : sa hauteur fait 96 pixels).
+				if (s.flying > 1) {
+					const float rows = (float)(s.flying - 1) * 6.0f - 13.0f + 5.0f; // (+5 : au fond de l'alcôve, pas sur son bord)
+					d.base += (rows > 0.0f ? rows : 0.0f) * lolvr::kWallHeight / 96.0f * r;
+				}
+				d.width *= r;
+				d.height *= r;
+				d.offset *= r;
+				d.ceiling = false;
+			}
+			int fl = -1;
+			if (s.kind == 1 && s.flying && inFlight) {
+				// En vol : à la hauteur où le jeu le dessine (un peu sous les yeux, comme lancé de la main),
+				// et sa position glisse d'un pas du jeu au suivant.
+				const float base = (float)(s.flying - 1) * 4.5f * lolvr::kSpritePixel;
+				d.base = base < lolvr::kWallHeight * 0.6f ? base : lolvr::kWallHeight * 0.6f;
+				d.ceiling = false;
+				// La position vient des pas du vol (exportés à chaque pas) ; la capture, plus lente,
+				// ne sert qu'à la première image.
+				fl = findFlight(app, s.id);
+				if (fl < 0)
+					fl = flightFor(app, s.id, d.x, d.z);
+			}
+			app.flightOf[list.size()] = fl;
+			list.push_back(d);
+		}
+		app.spriteList = list;
+		placeFlights(app);
+	}
+	if (l.flightSerial != app.seenFlights) {
+		app.seenFlights = l.flightSerial;
+		for (const auto &fo : l.flights)
+			if (fo.item)
+				flightFor(app, fo.item, (float)fo.x / 256.0f * lolvr::kBlockSize, (float)fo.y / 256.0f * lolvr::kBlockSize);
+	}
+	{
+		for (size_t i = 0; i < app.spriteList.size() && i < 32; i++)
+			if (app.flightOf[i] >= 0) {
+				placeFlights(app);
+				break;
+			}
+	}
+	// Le groupe glisse vers sa case (quelques dixièmes de seconde). Les virages ne glissent pas (cela
+	// donne mal au cœur) : un bref fondu au noir, et la pièce a pivoté. Quand le groupe se tourne de
+	// lui-même vers l'endroit que le joueur regarde, rien ne bouge. Un changement de niveau ou une
+	// téléportation pose le groupe directement.
+	if (!app.dunYawSet) {
+		app.dunYaw = app.anchorYaw;
+		app.dunYawSet = true;
+	}
+	// Un sort : ses effets (boule de feu, éclair, brume...) tels que le jeu les dessine sur sa vue,
+	// posés devant le groupe dans le donjon.
+	if (l.spellBusy && l.spellPixels.size() == (size_t)lolvr::kEffectW * lolvr::kEffectH) {
+		const int fxMode = l.spellKind < 0 ? lolvr::Dungeon::kEffectPerson : l.spellKind == 6 ? lolvr::Dungeon::kEffectRaised : lolvr::Dungeon::kEffectSpell;
+		if (l.spellSerial != app.builtSpell || !app.effectShown) {
+			app.builtSpell = l.spellSerial;
+			static std::vector<uint8_t> fx((size_t)lolvr::kEffectW * lolvr::kEffectH * 4);
+			lolvr::effectToRgba(l.spellPixels.data(), l.spellAlpha.data(), l.screenPalette, fx.data());
+			float bx, bz;
+			lolvr::blockCenter(app.visBlock >= 0 ? app.visBlock : l.block, bx, bz);
+			app.dungeon.setEffect(fx.data(), bx, bz, l.direction, fxMode);
+			app.effectShown = true;
+		}
+	} else if (app.effectShown) {
+		app.dungeon.setEffect(nullptr, 0, 0, 0);
+		app.effectShown = false;
+	}
+	// Porte d'une boutique, entrée d'une autre région : le jeu fait entrer le groupe dans un bloc
+	// plein. La vue reste devant, face à l'image ; le jeu montre la scène ou change de région.
+	// (un décor entier au fond d'un bloc plein qu'on ne traverse pas — le gouffre d'Yvel Wood, la sortie
+	// d'une grotte — : le jeu y fait entrer le groupe avant sa scène ou l'autre région ; la vue reste
+	// devant, au lieu d'entrer dans le décor)
+	updateSpatialSources(app, l, g);
+	app.dungeon.setRelief(app.comfort.spriteRelief); // (le relief des monstres et des personnages, le réglage)
+	bool sceneryBlock = lolvr::isSolidBlock(l.walls, l.block, g);
+	for (int k = 0; k < 4 && sceneryBlock; k++) {
+		const uint8_t t = l.walls[(l.block & 1023) * 4 + k];
+		// (un paysage au loin, drapeaux 0x84 — le gouffre d'Yvel Wood — : sans attendre que son image soit
+		// relevée ; avant, le premier pas entrait dans le décor, puis la vue en ressortait)
+		sceneryBlock = t == l.walls[(l.block & 1023) * 4] && app.dunTex.kind[t] == lolvr::kWallObject &&
+		               (app.dunTex.scenery[t] || (g.wallFlags[t] & 0x84) == 0x84);
+	}
+	const bool hold = lolvr::isHoldBlock(l.walls, l.block, g) || sceneryBlock;
+	// Un pas dans un grand décor (le gouffre) : le mode cinéma tout de suite (le noir), sa scène suit.
+	if (sceneryBlock && !app.atScenery && app.holdFromBlock >= 0 && app.holdFromBlock != (int)l.block && !l.sceneBusy && !l.scenePicture &&
+	    !gfxChanged && app.shownLevel == l.level)
+		app.sceneryEnterAt = nowSeconds();
+	app.atScenery = sceneryBlock;
+	{
+		// L'image du lieu de ce bloc, si le jeu l'a déjà montrée (sur le mur, en s'en approchant).
+		int pic = -1;
+		if (hold)
+			for (int k = 0; k < 4 && pic < 0; k++) {
+				const uint8_t t = l.walls[(l.block & 1023) * 4 + k];
+				if (t && app.dunTex.place[t])
+					for (size_t i = 0; i < l.placeTypes.size(); i++)
+						if (l.placeTypes[i] == (int)t && (i + 1) * 176 * 120 * 3 <= l.placeRgb.size())
+							pic = (int)i;
+			}
+		// (la vue du jeu montre-t-elle ce lieu ? sa porte où l'on clique, la hutte de Buck : oui ; un
+		// personnage qui parle devant le donjon à la sortie d'un lieu, Timothy : non, c'est la forêt)
+		app.holdPlaceShown = false;
+		const int fw = app.frame.width, fh = app.frame.height;
+		if (pic >= 0 && fw >= 320 && fh >= 200 && app.frame.rgba.size() >= (size_t)fw * fh * 4) {
+			const uint8_t *im = &l.placeRgb[(size_t)pic * 176 * 120 * 3];
+			double sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+			int n = 0;
+			for (int y = 4; y < 120; y += 7)
+				for (int x = 4; x < 176; x += 9, n++) {
+					const uint8_t *a = im + ((size_t)y * 176 + x) * 3;
+					const uint8_t *b = app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)((112 + x) * fw / 320)) * 4;
+					const double la = a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11, lb = b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11;
+					sa += la; sb += lb; saa += la * la; sbb += lb * lb; sab += la * lb;
+				}
+			const double ca = saa - sa * sa / n, cb = sbb - sb * sb / n, cab = sab - sa * sb / n;
+			app.holdPlaceShown = ca > 1e-6 && cb > 1e-6 && cab / sqrt(ca * cb) > 0.6;
+		}
+		// Un pas qui y entre, en marchant (pas la sortie d'une scène : le groupe sort de l'auberge et se
+		// retrouve sur ce bloc, tourné vers la forêt) : l'image du lieu en mode cinéma, tout de suite.
+		if (hold && !app.atHold && pic >= 0 && !gfxChanged && app.shownLevel == l.level && app.holdFromBlock >= 0 &&
+		    app.holdFromBlock != (int)l.block && app.clock - app.lastSceneSeen > 0.6 && !l.sceneBusy && !l.scenePicture) {
+			app.previewOn = true;
+			app.previewEntered = true;
+			app.previewPic = pic;
+			app.previewSince = app.clock;
+			// (0.81 : le noir d'un coup, sans fondu : en fondu, l'image du lieu sur le mur, en gros, se mêlait
+			// un instant à celle de l'écran de la scène, plus petite — comme une mise au point de caméra)
+			app.cinema = 1.0f;
+			app.cinemaSeenAt = nowSeconds();
+		}
+		// (0.80 : un pas dans un lieu dont le jeu montre déjà l'image — la marina — : le mode cinéma tout de
+		// suite, comme pour le gouffre ; avant, la vue avançait vers l'image du lieu sur le mur, en gros,
+		// puis reculait dans l'écran de la scène, comme une mise au point)
+		if (hold && !app.atHold && pic >= 0 && !gfxChanged && app.shownLevel == l.level && app.holdFromBlock >= 0 &&
+		    app.holdFromBlock != (int)l.block && app.clock - app.lastSceneSeen > 0.6) {
+			app.sceneryEnterAt = nowSeconds();
+			app.cinema = 1.0f;
+		}
+		// (jusqu'à ce que le jeu montre la sienne, ou qu'il passe à autre chose)
+		if (app.previewOn && (!hold || pic != app.previewPic || l.scenePicture || (l.sceneBusy && app.holdPlaceShown) ||
+		                      gfxChanged || app.shownLevel != l.level || app.clock - app.previewSince > 3.0))
+			app.previewOn = false;
+		if (l.sceneBusy || l.scenePicture || app.cutscene)
+			app.lastSceneSeen = app.clock;
+	}
+	if (!hold)
+		app.previewEntered = false;
+	app.holdFromBlock = hold ? app.holdFromBlock : (int)l.block;
+	if (hold && !app.atHold)
+		app.holdEnteredAt = nowSeconds();
+	app.atHold = hold;
+	{
+		static const int ddx[4] = {0, 1, 0, -1}, ddz[4] = {-1, 0, 1, 0};
+		const int d = l.direction & 3, ahead = (l.block + ddx[d] + ddz[d] * 32) & 1023;
+		const uint8_t t = l.walls[ahead * 4 + ((d + 2) & 3)];
+		app.liveWall = t && app.dunTex.place[t] && app.dunTex.typeLayer[t] >= 0 && !lolvr::isSolidBlock(l.walls, ahead, g) && !l.sceneBusy;
+		// (seulement quand le jeu la dessine vraiment : sa vue ressemble à l'image du lieu ; sinon,
+		// pendant qu'il tourne ou redessine, l'image fixe du mur reste)
+		if (app.liveWall) {
+			int pi = -1;
+			for (size_t i = 0; i < l.placeTypes.size(); i++)
+				if (l.placeTypes[i] == (int)t && (i + 1) * 176 * 120 * 3 <= l.placeRgb.size())
+					pi = (int)i;
+			const int fw = app.frame.width, fh = app.frame.height;
+			// (en clarté, et corrélées : la mine peut être assombrie par la lanterne)
+			double sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+			int n = 0;
+			if (pi >= 0 && fw >= 320 && fh >= 200 && app.frame.rgba.size() >= (size_t)fw * fh * 4) {
+				const uint8_t *pic = &l.placeRgb[(size_t)pi * 176 * 120 * 3];
+				for (int y = 4; y < 120; y += 7)
+					for (int x = 4; x < 176; x += 9, n++) {
+						const uint8_t *a = pic + ((size_t)y * 176 + x) * 3;
+						const uint8_t *b = app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)((112 + x) * fw / 320)) * 4;
+						const double la = a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11, lb = b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11;
+						sa += la; sb += lb; saa += la * la; sbb += lb * lb; sab += la * lb;
+					}
+			}
+			double corr = 0.0;
+			if (n > 0) {
+				const double ca = saa - sa * sa / n, cb = sbb - sb * sb / n, cab = sab - sa * sb / n;
+				corr = ca > 1e-6 && cb > 1e-6 ? cab / sqrt(ca * cb) : 0.0;
+			}
+			app.liveWall = corr > 0.6;
+		}
+		if (app.liveWall) {
+			float bx, bz;
+			lolvr::blockCenter(ahead, bx, bz);
+			const float S = lolvr::kBlockSize;
+			app.liveWallC = Vec3{bx - ddx[d] * (S * 0.5f - 0.03f), lolvr::kWallHeight * 0.5f, bz - ddz[d] * (S * 0.5f - 0.03f)};
+			app.liveWallR = Vec3{(float)-ddz[d], 0.0f, (float)ddx[d]};
+		}
+	}
+	// Une scène jouée sur ce bloc (l'intérieur de la hutte de Buck) : à la fin, le jeu y laisse le
+	// groupe tourné vers la sortie. C'est une arrivée, comme dans une nouvelle région.
+	bool leftScene = false;
+	// (la scène du lieu, avec son image. Après elle, un personnage qui parle devant le donjon — Timothy
+	// à la sortie de l'auberge, sans image — : la scène du lieu est finie, la vue rejoint le groupe tout
+	// de suite, dans le noir ; avant, elle le rejoignait après Timothy, comme un pas en arrière)
+	// (devant la porte de l'auberge, le jeu attend un clic sur sa porte : une scène sans image de scène,
+	// mais sa vue montre bien le lieu — elle continue)
+	if (!hold) {
+		// (0.81 : la sortie par EXIT pose le groupe sur la case d'avant, hors du lieu : c'est aussi une
+		// sortie de lieu ; avant, rien ne coupait l'écran de la scène, qui montrait la forêt un instant)
+		if (app.holdScene)
+			app.placeExitAt = nowSeconds();
+		app.holdScene = false;
+	} else if (l.sceneBusy && (l.scenePicture || app.holdPlaceShown || app.holdScene))
+		// (0.82 : une fois là, la scène du lieu le reste tant que le jeu la joue ; avant, l'image du lieu,
+		// comparée à celle du jeu, ratait d'un rien un instant — une animation, le curseur — : on « sortait »
+		// du lieu, l'écran de la scène se coupait au noir, puis revenait, un peu ailleurs)
+		app.holdScene = true;
+	else if (app.holdScene) {
+		app.holdScene = false;
+		leftScene = true;
+		app.placeExitAt = nowSeconds();
+	}
+	// Un bloc plein qu'on traverse (ses murs portent le drapeau 0x80 : un faux mur, l'entrée d'une
+	// maison à Yvel) : le jeu y fait entrer le groupe et dessine ce qui l'entoure ; ici aussi.
+	const bool fake = !hold && lolvr::isSolidBlock(l.walls, l.block, g);
+	// (sauf la sortie d'un niveau dans un tel bloc — la porte de la Tour blanche vers Yvel Wood — : le jeu
+	// éteint sa vue dès ce pas, puis charge l'autre région. La vue reste devant, et s'éteint tout de suite,
+	// sans entrer dans le bloc ni revoir les murs autour.)
+	// (un portail — une case aux quatre côtés du même type qu'on traverse, drapeau 0x80 — : le jeu éteint sa
+	// vue dès le pas et téléporte le groupe une seconde plus tard ; on ne reste pas pris dans l'image du
+	// portail : tout devient noir tout de suite, comme à la sortie d'un niveau)
+	const uint8_t *pw = l.walls + (l.block & 1023) * 4;
+	const bool portal = !hold && pw[0] && pw[0] == pw[1] && pw[1] == pw[2] && pw[2] == pw[3] && (g.wallFlags[pw[0]] & 0x80);
+	// (0.82 : un portail, dès le pas, même si le jeu n'éteint sa vue qu'un peu plus tard — certains
+	// portails des mines, une demi-seconde après : on y restait pris un instant)
+	if ((portal || (fake && l.light < 64)) && !gfxChanged && app.shownLevel == l.level && app.visBlock >= 0 && app.visBlock != (int)l.block && !app.exitStep) {
+		app.exitStep = true;
+		app.exitStepBlock = l.block;
+		app.exitStepAt = app.clock;
+		app.exitStepPortal = portal;
+	}
+	if (app.exitStep && (l.block != app.exitStepBlock || gfxChanged || app.shownLevel != l.level ||
+	                     (portal && l.light >= 64 && app.clock - app.exitStepAt > 2.5)))
+		app.exitStep = false; // (un portail qui n'emmène nulle part : la vue revient)
+	// De la porte d'un lieu (le bloc de l'image) à l'intérieur (l'auberge, la marina) : le groupe fait un
+	// pas hors du bloc de l'image et le jeu y joue sa scène. La vue reste devant l'image du lieu, comme
+	// avant ; autrement on voit, derrière la scène, le mur de forêt de la case où le groupe est entré.
+	{
+		const bool pictureScene = l.sceneBusy && l.scenePicture;
+		// (seulement quand une scène est en cours : celle du lieu, qui va montrer son intérieur ; en
+		// repartant d'une porte, ou après la sortie d'un lieu, la vue suit le groupe aussitôt)
+		if (app.prevHold && !hold && l.sceneBusy && !gfxChanged && app.shownLevel == l.level && app.visBlock >= 0) {
+			app.holdOver = true;
+			app.holdOverScene = false;
+			app.holdOverUntil = app.clock + 1.0;
+			app.holdOverBlock = l.block;
+			app.holdOverIdle = 0.0;
+		}
+		app.prevHold = hold;
+		if (app.holdOver) {
+			if (pictureScene) {
+				app.holdOverScene = true;
+				app.holdOverUntil = app.clock + 120.0;
+			}
+			if (!l.sceneBusy && !app.holdOverScene) {
+				if (app.holdOverIdle <= 0.0)
+					app.holdOverIdle = app.clock;
+			} else {
+				app.holdOverIdle = 0.0;
+			}
+			if ((app.holdOverIdle > 0.0 && app.clock - app.holdOverIdle > 0.2) || gfxChanged || app.shownLevel != l.level || hold || (!app.holdOverScene && l.block != app.holdOverBlock) || (app.holdOverScene && !pictureScene) || app.clock > app.holdOverUntil)
+				app.holdOver = false;
+		}
+	}
+	if (app.holdOver) {
+		// (la vue ne bouge pas)
+	} else if (((app.doorAnim && app.doorLive) || app.doorHold) && app.visBlock >= 0 && !gfxChanged && app.shownLevel == l.level) {
+		// (une porte qui s'ouvre, la herse du château : la vue reste devant elle le temps qu'elle s'ouvre)
+	} else if (app.exitStep) {
+		// (la vue ne bouge pas)
+	} else if (gfxChanged || app.shownLevel != l.level || app.visBlock < 0 || !hold || leftScene) {
+		app.visBlock = l.block;
+		// Arrivée sur une entrée (le bloc de l'image, à la sortie du château, du manoir, de la hutte de
+		// Buck) : comme le jeu, on se tient dans ce bloc, ouvert (ses murs ne se voient que de dehors).
+		// On en repart comme d'une case ordinaire, et les clics visent les murs autour.
+		app.openBlock = hold || fake ? l.block : -1;
+	} else if (!hold || app.openBlock != l.block) {
+		app.openBlock = -1;
+	}
+	float tx, tz;
+	lolvr::blockCenter(app.visBlock, tx, tz);
+	const int dir = l.direction & 3;
+	float dx = tx - app.partyX, dz = tz - app.partyZ;
+	{
+		// Pas au-delà du bord du plan (le jeu passe à la case suivante de sa suite de 1024 : une forêt
+		// qui boucle) : la case d'arrivée est à côté, dans la bordure recopiée ; on y reporte le groupe
+		// pour qu'il y marche comme ailleurs.
+		const float S = lolvr::kBlockSize;
+		const int cbx = (int)floorf(app.partyX / S), cbz = (int)floorf(app.partyZ / S);
+		const int vbx = app.visBlock & 31, vbz = app.visBlock >> 5;
+		if (!gfxChanged && app.shownLevel == l.level && (abs(vbx - cbx) > 16 || abs(vbz - cbz) > 16)) {
+			int delta = (app.visBlock - (cbz * 32 + cbx)) & 1023;
+			if (delta >= 512)
+				delta -= 1024;
+			const int dzv = (int)lroundf((float)delta / 32.0f), dxv = delta - dzv * 32;
+			if (abs(dxv) <= 2 && abs(dzv) <= 2) {
+				const float vtx = ((float)(cbx + dxv) + 0.5f) * S, vtz = ((float)(cbz + dzv) + 0.5f) * S;
+				app.partyX += tx - vtx;
+				app.partyZ += tz - vtz;
+				dx = tx - app.partyX;
+				dz = tz - app.partyZ;
+			}
+		}
+	}
+	bool snap = gfxChanged || app.shownLevel != l.level || app.shownDir < 0 ||
+	            dx * dx + dz * dz > 1.6f * lolvr::kBlockSize * 1.6f * lolvr::kBlockSize;
+	auto wrapPi = [](float a) {
+		while (a > 3.14159265f) a -= 6.2831853f;
+		while (a < -3.14159265f) a += 6.2831853f;
+		return a;
+	};
+	// (pendant un fondu de virage, le lacet du groupe n'a pas encore rejoint sa cible : c'est d'elle
+	// qu'on part, sinon deux virages rapprochés — ceux mis en attente pendant un repos, par exemple —
+	// décalaient la pièce d'un quart de tour par rapport au jeu, jusqu'au rechargement)
+	const float yawBase = app.turnFade > 0.0f ? app.turnTarget : app.partyYaw;
+	const float dyaw = wrapPi((float)dir * 1.5707963f - yawBase);
+	if (snap) {
+		app.partyX = tx;
+		app.partyZ = tz;
+		app.partyYaw = yawBase + dyaw;
+		app.turnFade = 0;
+		app.stepFade = 0;
+	} else {
+		// Les pas (le confort) : glissés (d'origine), en fondu au noir, ou instantanés.
+		if (app.comfort.step == 2) {
+			app.partyX = tx;
+			app.partyZ = tz;
+			app.stepFade = 0;
+		} else if (app.comfort.step == 1) {
+			const bool away = fabsf(tx - app.partyX) > 0.002f || fabsf(tz - app.partyZ) > 0.002f;
+			if (away && (app.stepFade <= 0.0f || app.stepFadeX != tx || app.stepFadeZ != tz)) {
+				// (une nouvelle case pendant que la vue revient : elle s'assombrit de nouveau, d'où elle en est)
+				if (app.stepFade <= 0.0f)
+					app.stepFade = 0.0001f;
+				else if (app.stepFade > 0.5f)
+					app.stepFade = 1.0f - app.stepFade;
+				app.stepFadeX = tx;
+				app.stepFadeZ = tz;
+			}
+		} else {
+			float k = clampf(dt * 12.0f, 0.0f, 1.0f);
+			app.partyX += dx * k;
+			app.partyZ += dz * k;
+			if (fabsf(tx - app.partyX) < 0.002f && fabsf(tz - app.partyZ) < 0.002f)
+				app.partyX = tx, app.partyZ = tz;
+			app.stepFade = 0;
+		}
+		if (dir != app.shownDir && app.comfort.step == 2 && !(app.alignTurn != 0 && dir == app.alignExpect)) {
+			// Virages instantanés : la pièce a pivoté, sans fondu.
+			app.partyYaw = yawBase + dyaw;
+			app.turnTarget = app.partyYaw;
+			app.turnFade = 0;
+		} else if (dir != app.shownDir) {
+			if (app.alignTurn != 0 && dir == app.alignExpect) {
+				app.dunYaw -= dyaw; // le monde reste immobile : c'est le groupe qui s'est tourné
+				app.partyYaw += dyaw;
+				if (app.turnFade > 0.0f)
+					app.turnTarget += dyaw;
+				app.alignTurn = 0;
+			} else {
+				app.turnTarget = yawBase + dyaw;
+				if (app.turnFade <= 0.0f)
+					app.turnFade = 0.0001f;
+			}
+		}
+	}
+	app.shownDir = dir;
+	if (app.alignTurn != 0 && nowSeconds() > app.alignUntil)
+		app.alignTurn = 0;
+	// Garde-fou : hors virage, la pièce suit toujours la direction du jeu.
+	if (app.turnFade <= 0.0f) {
+		const float drift = wrapPi((float)dir * 1.5707963f - app.partyYaw);
+		if (fabsf(drift) > 0.01f)
+			app.partyYaw += drift;
+	}
+	float light = 1.0f;
+	if (app.turnFade > 0.0f) {
+		app.turnFade += dt / 0.22f;
+		if (app.turnFade >= 0.5f)
+			app.partyYaw = app.turnTarget;
+		if (app.turnFade >= 1.0f)
+			app.turnFade = 0.0f;
+		light = app.turnFade > 0.0f ? clampf(fabsf(app.turnFade - 0.5f) * 2.0f, 0.0f, 1.0f) : 1.0f;
+	}
+	if (app.stepFade > 0.0f) {
+		// Un pas en fondu : au plus sombre, le groupe est sur sa case.
+		app.stepFade += dt / 0.22f;
+		if (app.stepFade >= 0.5f) {
+			app.partyX = app.stepFadeX;
+			app.partyZ = app.stepFadeZ;
+		}
+		if (app.stepFade >= 1.0f)
+			app.stepFade = 0.0f;
+		light = fminf(light, app.stepFade > 0.0f ? clampf(fabsf(app.stepFade - 0.5f) * 2.0f, 0.0f, 1.0f) : 1.0f);
+	}
+	{
+		// La vignette (le confort) : le groupe bouge — il glisse vers sa case, il tourne, un fondu de pas.
+		const bool moving = fabsf(tx - app.partyX) > 0.01f || fabsf(tz - app.partyZ) > 0.01f || app.turnFade > 0.0f || app.stepFade > 0.0f;
+		const float rate = moving ? 10.0f : 3.0f; // (vite en place, doucement retirée)
+		app.motion += ((moving ? 1.0f : 0.0f) - app.motion) * clampf(dt * rate, 0.0f, 1.0f);
+	}
+	// La tête du joueur entre dans un mur (il s'est penché, ou a marché dans sa pièce) : pénombre.
+	{
+		Vec3 rel = app.headPos - app.roomPos;
+		Vec3 p = rotate(quatYaw(-(app.dunYaw + app.partyYaw)), rel);
+		float lx = p.x + app.partyX, lz = p.z + app.partyZ;
+		const float S = lolvr::kBlockSize, m = 0.20f;
+		bool inWall = false;
+		for (int k = 0; k < 4 && !inWall; k++) {
+			float sx = lx + ((k & 1) ? m : -m), sz = lz + ((k & 2) ? m : -m);
+			int bx = (int)floorf(sx / S), bz = (int)floorf(sz / S);
+			const int wb = (bz * 32 + bx) & 1023; // au bord, la case suivante
+			inWall = wb != app.openBlock && lolvr::isSolidBlock(l.walls, wb, g);
+		}
+		app.wallDim += ((inWall ? 1.0f : 0.0f) - app.wallDim) * clampf(dt * 8.0f, 0.0f, 1.0f);
+		light *= 1.0f - 0.92f * app.wallDim;
+	}
+	// (une sortie du niveau — l'entrée d'une grotte, de la mine — : le moteur éteint le donjon dès le pas
+	// qui y mène ; un grand décor qu'on traverse — la forêt, la grotte du Draracle — ne l'éteint plus,
+	// ce qui faisait un bref éclair noir en marchant)
+	// Pénombre du jeu (lieux sombres, lampe, fondus) : la clarté de la palette à l'écran.
+	// (the view cleared by the game — a level exit about to load the next one — : dark at once)
+	// (un menu montré seul — la défaite, où le jeu éteint tout — : comme dans le jeu, tout le reste est
+	// noir autour de la boîte)
+	float lightTarget = (float)l.light / 256.0f;
+	// (un pas vers l'image d'un lieu, dans la forêt : le jeu éteint sa vue un instant, le temps de dessiner
+	// la suivante — un quart de seconde — ; le donjon en 3D ne suit pas ce noir, c'était le bref éclair
+	// noir en marchant. Un noir qui dure — une sortie du niveau — l'éteint, un tiers de seconde plus tard.)
+	if (lightTarget < 0.25f && !app.sleeping) {
+		if (app.darkSince < 0.0)
+			app.darkSince = app.clock;
+		if (app.clock - app.darkSince < 0.3 && !app.exitStep)
+			lightTarget = app.lightLevel;
+	} else {
+		app.darkSince = -1.0;
+	}
+	if (app.exitStep && app.exitStepPortal)
+		lightTarget = 0.0f;
+	// (le groupe dort : le jeu noircit sa vue, le donjon s'éteint en fondu jusqu'au réveil)
+	if (app.sleeping)
+		lightTarget = 0.0f;
+	app.lightLevel += (lightTarget - app.lightLevel) * clampf(dt * (lightTarget > 0.0f || app.sleeping ? 6.0f : 25.0f), 0.0f, 1.0f);
+	light *= app.lightLevel;
+	if (app.levelFadeIn < 1.0f) {
+		app.levelFadeIn = fminf(1.0f, app.levelFadeIn + dt / 0.30f);
+		light *= app.levelFadeIn;
+	}
+	app.dungeonLight = light;
+	// La lanterne dans un lieu sombre : pleine d'huile, on voit loin ; presque vide, moins ; éteinte,
+	// comme dans le jeu : une pénombre où l'on voit encore la case devant, sans plus. Sa flamme vacille un peu.
+	{
+		static const float reachOf[9] = {10.0f, 10.0f, 8.5f, 8.5f, 7.0f, 7.0f, 6.0f, 6.0f, 4.8f};
+		float want = l.lamp < 0 || l.lamp > 8 ? 11.0f : reachOf[l.lamp];
+		if (l.lamp >= 0 && l.lamp < 8) {
+			const float t = (float)app.clock;
+			want *= 1.0f + 0.035f * sinf(t * 13.1f) + 0.025f * sinf(t * 7.3f + 1.0f);
+		}
+		app.dungeonReach += (want - app.dungeonReach) * clampf(dt * 3.0f, 0.0f, 1.0f);
+	}
+	// Un sort qui change les couleurs de toute la vue du jeu (Freeze : tout en bleu, par la palette) : le
+	// donjon aussi.
+	{
+		if (l.spellTint)
+			memcpy(app.dungeonTint, l.spellMatrix, sizeof(float) * 9);
+		app.dungeonTint[9] += ((l.spellTint ? 1.0f : 0.0f) - app.dungeonTint[9]) * clampf(dt * 12.0f, 0.0f, 1.0f);
+	}
+	app.shownLevel = l.level;
+	app.dungeonVisible = app.dungeon.hasContent();
+}
+
+// La barrière de Scotia (un objet sur certains côtés seulement de sa case), à un ou deux pas devant le
+// groupe immobile : sa vue du jeu, en direct, la montre sur sa face (voir le panneau des portes).
+bool barrierWallAhead(const App &app) {
+	if (!app.dungeonMode || app.visBlock < 0 || app.visBlock != (int)app.level.block || app.alignTurn != 0 || app.level.sceneBusy)
+		return false;
+	static const int ddx[4] = {0, 1, 0, -1}, ddz[4] = {-1, 0, 1, 0};
+	const int d = app.level.direction & 3;
+	int bb = app.visBlock;
+	for (int k = 1; k <= 2; k++) {
+		bb = (bb + ddx[d] + ddz[d] * 32) & 1023;
+		const uint8_t *w = &app.level.walls[(size_t)bb * 4];
+		const uint8_t t = w[(d + 2) & 3];
+		if (t)
+			return app.dunTex.kind[t] == lolvr::kWallObject && app.dunTex.typeLayer[t] >= 0 && !(w[0] == w[1] && w[1] == w[2] && w[2] == w[3]);
+	}
+	return false;
+}
+
+} // namespace lolvrapp

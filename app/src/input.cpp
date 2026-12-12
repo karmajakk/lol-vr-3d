@@ -1,0 +1,472 @@
+// lol-vr-3d — input.cpp (voir app.h)
+#include "app.h"
+
+namespace lolvrapp {
+
+float getFloat(App &app, XrAction action, int hand) {
+	XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
+	info.action = action;
+	info.subactionPath = app.handPaths[hand];
+	XrActionStateFloat state{XR_TYPE_ACTION_STATE_FLOAT};
+	if (XR_FAILED(xrGetActionStateFloat(app.session, &info, &state)) || !state.isActive)
+		return 0.0f;
+	return state.currentState;
+}
+
+bool getBool(App &app, XrAction action, int hand) {
+	XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
+	info.action = action;
+	if (hand >= 0)
+		info.subactionPath = app.handPaths[hand];
+	XrActionStateBoolean state{XR_TYPE_ACTION_STATE_BOOLEAN};
+	if (XR_FAILED(xrGetActionStateBoolean(app.session, &info, &state)) || !state.isActive)
+		return false;
+	return state.currentState == XR_TRUE;
+}
+
+XrVector2f getStick(App &app, int hand) {
+	XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
+	info.action = app.stickAction;
+	info.subactionPath = app.handPaths[hand];
+	XrActionStateVector2f state{XR_TYPE_ACTION_STATE_VECTOR2F};
+	if (XR_FAILED(xrGetActionStateVector2f(app.session, &info, &state)) || !state.isActive)
+		return {0, 0};
+	return state.currentState;
+}
+
+// Seuil avec hystérésis : évite les rebonds autour de la valeur limite.
+bool threshold(bool wasDown, float value) {
+	return wasDown ? value > 0.35f : value > 0.6f;
+}
+
+void setKey(Button &b, bool down, unsigned key, unsigned mods) {
+	if (down == b.down)
+		return;
+	b.down = down;
+	CoreHost::get().key(key, down, mods);
+}
+
+// Envoie au jeu une touche du clavier virtuel (appui bref).
+void typeKey(App &app, unsigned key, unsigned mods, double now) {
+	unsigned retroMods = (mods & lolvr::kUiModShift) ? (unsigned)RETROKMOD_SHIFT : 0u;
+	CoreHost::get().key(key, true, retroMods);
+	app.pendingKeys.push_back({key, retroMods, now + 0.07});
+}
+
+void releaseTypedKeys(App &app, double now, bool all) {
+	for (size_t i = 0; i < app.pendingKeys.size();) {
+		if (all || now >= app.pendingKeys[i].releaseAt) {
+			CoreHost::get().key(app.pendingKeys[i].key, false, app.pendingKeys[i].mods);
+			app.pendingKeys.erase(app.pendingKeys.begin() + (long)i);
+		} else {
+			i++;
+		}
+	}
+}
+
+void updateInput(App &app, XrTime time, float dt, double now) {
+	XrActiveActionSet active{app.actionSet, XR_NULL_PATH};
+	XrActionsSyncInfo sync{XR_TYPE_ACTIONS_SYNC_INFO};
+	sync.countActiveActionSets = 1;
+	sync.activeActionSets = &active;
+	xrSyncActions(app.session, &sync);
+
+	// Les boutons changeables : ce que fait chacun selon le profil de manettes (Réglages VR,
+	// Manettes et boutons). fnDown[f] : un bouton qui fait f est enfoncé.
+	bool fnDown[lolvr::kFnCount] = {false};
+	{
+		const uint8_t *map = app.ui.buttonMap();
+		// (les poignées, des deux mains ; « personnage suivant » : voir plus bas, gauche et droite)
+		const bool slot[lolvr::kSlotCount] = {getBool(app, app.aAction, -1), getBool(app, app.bAction, -1), getBool(app, app.xAction, -1),
+		                                      getBool(app, app.yAction, -1), app.squeezeDown[kLeft] || app.squeezeDown[kRight],
+		                                      getBool(app, app.stickClickAction, kLeft), getBool(app, app.stickClickAction, kRight)};
+		for (int i = 0; i < lolvr::kSlotCount; i++)
+			if (slot[i] && map[i] < lolvr::kFnCount && !(i == lolvr::kSlotGrip && map[i] == lolvr::kFnNextChar))
+				fnDown[map[i]] = true;
+	}
+	bool fnPressed[lolvr::kFnCount];
+	for (int i = 0; i < lolvr::kFnCount; i++) {
+		fnPressed[i] = fnDown[i] && !app.fnWasDown[i];
+		app.fnWasDown[i] = fnDown[i];
+	}
+	// Recentrer : l'écran (et la pièce) devant soi.
+	const bool r3Raw = fnDown[lolvr::kFnRecenter];
+	bool recenter = r3Raw;
+	if (app.headValid && recenter && !app.recenterDown) {
+		updateFloor(app, time);
+		placeScreen(app, true);
+		app.dunYaw = app.anchorYaw; // le groupe regarde de nouveau droit devant
+		pulse(app, kRight, 0.3f, 0.03f);
+	}
+	app.recenterDown = r3Raw;
+
+	// Position des manettes (les gants les suivent)
+	for (int h = 0; h < 2; h++) {
+		XrSpaceLocation loc{XR_TYPE_SPACE_LOCATION};
+		app.aimValid[h] = XR_SUCCEEDED(xrLocateSpace(app.aimSpaces[h], app.localSpace, time, &loc)) &&
+		                  (loc.locationFlags & XR_SPACE_LOCATION_ORIENTATION_VALID_BIT) &&
+		                  (loc.locationFlags & XR_SPACE_LOCATION_POSITION_VALID_BIT);
+		if (app.aimValid[h])
+			app.aimPose[h] = loc.pose;
+	}
+
+	// Gâchette = clic gauche ; la main qui clique devient le pointeur. Les poignées : ce que dit le
+	// profil (« Classique » : le personnage d'avant à gauche, le suivant à droite).
+	bool clicked[2] = {false, false};
+	bool gripPressed[2] = {false, false};
+	for (int h = 0; h < 2; h++) {
+		app.triggerValue[h] = getFloat(app, app.triggerAction, h);
+		app.squeezeValue[h] = getFloat(app, app.squeezeAction, h);
+		bool trigger = threshold(app.triggerDown[h], app.triggerValue[h]);
+		bool squeeze = threshold(app.squeezeDown[h], app.squeezeValue[h]);
+		gripPressed[h] = squeeze && !app.squeezeDown[h];
+		bool pressedNow = trigger && !app.triggerDown[h];
+		int other = 1 - h;
+		if (pressedNow && app.aimValid[h] && !app.triggerDown[other] && !app.squeezeDown[other])
+			app.activeHand = h;
+		clicked[h] = pressedNow;
+		app.triggerDown[h] = trigger;
+		app.squeezeDown[h] = squeeze;
+	}
+	if (!app.aimValid[app.activeHand] && app.aimValid[1 - app.activeHand])
+		app.activeHand = 1 - app.activeHand;
+
+	// Le pointeur part du bout de l'index du gant : panneaux, poignées, clavier ou écran.
+	int hand = app.activeHand;
+	XrVector2f left = getStick(app, kLeft);
+	XrVector2f right = getStick(app, kRight);
+	lolvr::UiFrameOutput ui;
+	updateUi(app, time, dt, now, true, clicked[hand] && app.triggerDown[hand], right, ui);
+	bool toGame = ui.buttonsToGame && !ui.dragging;
+	if (ui.pokeHand >= 0)
+		pulse(app, ui.pokeHand, 0.35f, 0.02f); // une touche du clavier touchée du doigt
+	if (ui.restClick) {
+		// Le repos (ZZZ) de la paume droite : un clic bref sur le bouton du jeu.
+		app.synthU = 44.0f / 320.0f;
+		app.synthV = 189.0f / 200.0f;
+		app.synthClickUntil = now + 0.16;
+		app.clickPulse = 1.0f;
+		pulse(app, kRight, 0.30f, 0.02f);
+	}
+	if (ui.gameClick && ui.pointerValid) {
+		// Un appui bref sur une fenêtre (la gâchette maintenue la déplace) : le clic, au relâcher.
+		app.synthU = ui.gu;
+		app.synthV = ui.gv;
+		app.synthClickUntil = now + 0.16;
+		app.clickPulse = 1.0f;
+		pulse(app, hand, 0.28f, 0.018f);
+	}
+	// Le curseur du jeu : l'app le dessine elle-même sur l'écran ou la fenêtre visée, et nulle part
+	// ailleurs (dans l'image du jeu, il débordait sur deux fenêtres voisines).
+	{
+		const bool own = app.level.cursorW > 0 && app.level.cursorRgba.size() >= (size_t)app.level.cursorW * app.level.cursorH * 4;
+		CoreHost::get().setOwnCursor(own);
+		// (mode cinéma : pas de flèche sur la scène, le pointeur suffit ; un objet tenu reste montré)
+		const bool cinemaArrow = cinemaPlaced(app) && !app.level.itemInHand;
+		if (own && ui.pointerValid && ui.hitPixel > 0.0f && CoreHost::get().cursorShown() && !cinemaArrow)
+			drawGameCursor(app, ui.hit, ui.hitRight, ui.hitUp, ui.hitPixel);
+	}
+	// Un objet posé visé (sur la case du groupe ou celle devant), la main vide : le jeu le met dans la
+	// main directement (sans chercher ses pixels dans la vue, de près comme de loin).
+	if (clicked[hand] && toGame && app.dungeonVisible && !app.aimOnUi && app.pickItem > 0 && !app.level.itemInHand && app.inDungeon) {
+		CoreHost::get().pickupItem(app.pickItem);
+		app.holdTrigger = true; // (pas de clic dans le jeu pour cette pression)
+	}
+	// Un mur de côté visé en 3D : se tourner vers lui, puis cliquer (voir pendingFace).
+	if (clicked[hand] && toGame && app.dungeonVisible && !app.aimOnUi && app.pickFace >= 0 && app.inDungeon &&
+	    app.pickFace != (app.level.direction & 3) && app.alignTurn == 0) {
+		const int pd = app.level.direction & 3, diff = (app.pickFace - pd) & 3;
+		if (diff == 1 || diff == 3) {
+			const bool leftTurn = diff == 3;
+			typeKey(app, leftTurn ? RETROK_HOME : RETROK_PAGEUP, 0, now);
+			app.alignTurn = leftTurn ? 1 : -1;
+			app.alignExpect = app.pickFace;
+			app.alignUntil = now + 1.0;
+			app.moveBlockUntil = now + 0.30;
+			app.pendingFace = app.pickFace;
+			app.pendingFrom = pd;
+			app.pendingU = ui.gu;
+			app.pendingV = ui.gv;
+			app.pendingUntil = now + 1.5;
+			app.holdTrigger = true;
+		}
+	}
+	if (app.holdTrigger) {
+		if (!app.triggerDown[hand])
+			app.holdTrigger = false;
+		toGame = false;
+	}
+	if (app.pendingFace >= 0) {
+		if (now > app.pendingUntil) {
+			app.pendingFace = -1;
+		} else if ((app.level.direction & 3) == app.pendingFace && app.alignTurn == 0 && now >= app.synthClickUntil) {
+			app.synthU = app.pendingU;
+			app.synthV = app.pendingV;
+			app.synthClickUntil = now + 0.16;
+			app.pendingFace = -1;
+			// Puis se retourner : sans ça, le groupe restait tourné vers ce mur, le monde immobile,
+			// et « devant » n'était plus devant le joueur (marcher menait au mur ; après un repos
+			// réveillé par un tel clic, par exemple) jusqu'au recentrage.
+			app.returnFace = app.pendingFrom;
+			app.returnAt = now + 0.45;
+		}
+	}
+	if (app.returnFace >= 0) {
+		const int pd = app.level.direction & 3, diff = (app.returnFace - pd) & 3;
+		if (diff == 0 || now > app.returnAt + 3.0) {
+			app.returnFace = -1;
+		} else if (now >= app.returnAt && app.alignTurn == 0 && !app.level.sceneBusy && (diff == 1 || diff == 3)) {
+			const bool leftTurn = diff == 3;
+			typeKey(app, leftTurn ? RETROK_HOME : RETROK_PAGEUP, 0, now);
+			app.alignTurn = leftTurn ? 1 : -1;
+			app.alignExpect = app.returnFace;
+			app.alignUntil = now + 1.0;
+			app.moveBlockUntil = now + 0.30;
+			app.returnFace = -1;
+		}
+	}
+	if (now < app.synthClickUntil) {
+		// Bouton de magie : un clic bref sur le bouton du personnage, à la place du pointeur.
+		CoreHost::get().setPointer(app.synthU, app.synthV);
+		CoreHost::get().setMouseButtons(app.synthClickUntil - now > 0.06, false);
+	} else {
+		if (ui.pointerValid)
+			CoreHost::get().setPointer(ui.gu, ui.gv);
+		// Clic droit (boire une potion, utiliser un objet) : les boutons du profil qui le font
+		// (dans « Classique », X).
+		bool xRight = fnDown[lolvr::kFnRightClick] && ui.pointerValid && !ui.dragging && !(app.inDungeon && app.characters > 0 && app.level.magicMenu >= 0);
+		CoreHost::get().setMouseButtons(app.triggerDown[hand] && toGame && !ui.pressPending, xRight);
+		if (xRight && !app.keyboardButtonDown) {
+			app.clickPulse = 1.0f;
+			pulse(app, hand, 0.28f, 0.018f);
+		}
+		app.keyboardButtonDown = xRight;
+	}
+	if (clicked[hand] && toGame) {
+		app.clickPulse = 1.0f;
+		pulse(app, hand, 0.28f, 0.018f);
+	}
+	float w = screenWidth(app);
+
+	// Joysticks : gauche = avancer/reculer/pas de côté, droit = tourner.
+	bool zoomMode = fnDown[lolvr::kFnView];
+	bool stickBusy = zoomMode || ui.dragging; // le joystick droit règle l'écran ou un panneau
+	// Une seule direction à la fois : celle où le joystick penche le plus. La direction tenue garde
+	// l'avantage, pour qu'un pas un peu en biais ne change pas de direction en route.
+	{
+		float ax = fabsf(left.x), ay = fabsf(left.y);
+		float m = ax > ay ? ax : ay;
+		bool pushed = m > (app.moveDir ? 0.35f : 0.55f);
+		int dir = 0; // 1 avant, 2 arrière, 3 gauche, 4 droite (par rapport au groupe)
+		// Donjon 3D : on marche vers là où l'on regarde. Le joystick indique une direction par rapport
+		// au regard ; on prend la direction du donjon (nord, est, sud, ouest) la plus proche, et on
+		// envoie au jeu le pas correspondant (avant, arrière ou de côté) selon l'orientation du groupe.
+		const bool gaze3d = app.dungeonVisible && app.headValid;
+		const int pdir = app.level.direction & 3;
+		float gaze = 0.0f;
+		// (le joystick suit la direction du groupe, pas la tête ; le groupe ne se tourne plus de
+		// lui-même vers le regard)
+		if (gaze3d)
+			gaze = app.dunYaw;
+		if (!pushed) {
+			app.moveAbs = -1;
+		} else if (gaze3d) {
+			float want = gaze + atan2f(-left.x, left.y); // angle positif : vers la gauche
+			auto roomYawOf = [&](int d) { return app.dunYaw - (float)((d - pdir) & 3) * 1.5707963f; };
+			if (app.moveAbs < 0 || fabsf(wrapAngle(want - roomYawOf(app.moveAbs))) > 1.05f) {
+				int r = (int)lroundf(wrapAngle(want - app.dunYaw) / 1.5707963f); // +1 : à gauche du groupe
+				app.moveAbs = (pdir - r) & 3;
+			}
+			int rel = (app.moveAbs - pdir) & 3; // 0 devant, 1 à droite, 2 derrière, 3 à gauche
+			dir = rel == 0 ? 1 : rel == 1 ? 4 : rel == 2 ? 2 : 3;
+		} else {
+			bool horizontal = ax > ay;
+			if (app.moveDir == 1 || app.moveDir == 2)
+				horizontal = ax > ay * 1.5f;
+			else if (app.moveDir == 3 || app.moveDir == 4)
+				horizontal = ax * 1.5f > ay;
+			dir = horizontal ? (left.x < 0 ? 3 : 4) : (left.y > 0 ? 1 : 2);
+		}
+		// À l'arrêt, le groupe se tourne de lui-même vers l'endroit que le joueur regarde (sans que la
+		// pièce bouge) : les clics, les attaques et le mur « devant » sont ainsi ceux qu'il voit. Pas
+		// quand il vise une fenêtre ou l'écran (il consulte l'inventaire, il ne se détourne pas).
+		bool canAlign = gaze3d && !pushed && !app.aimOnUi && app.alignTurn == 0 && !app.level.sceneBusy && !app.charSheet && !app.automapOpen &&
+		                app.turnFade <= 0.0f && !stickBusy && fabsf(right.x) < 0.3f;
+		float off = gaze3d ? wrapAngle(gaze - app.dunYaw) : 0.0f;
+		if (canAlign && fabsf(off) > 0.87f) {
+			if (app.gazeOffSince <= 0.0)
+				app.gazeOffSince = now;
+			if (now - app.gazeOffSince > 0.35) {
+				bool leftTurn = off > 0.0f;
+				typeKey(app, leftTurn ? RETROK_HOME : RETROK_PAGEUP, 0, now);
+				app.alignTurn = leftTurn ? 1 : -1;
+				app.alignExpect = (pdir + (leftTurn ? 3 : 1)) & 3;
+				app.alignUntil = now + 1.0;
+				app.moveBlockUntil = now + 0.30;
+				app.gazeOffSince = 0.0;
+			}
+		} else {
+			app.gazeOffSince = 0.0;
+		}
+		app.moveDir = dir;
+		bool moveOk = now >= app.moveBlockUntil && app.alignTurn == 0;
+		setKey(app.kUp, dir == 1 && moveOk, RETROK_UP);
+		setKey(app.kDown, dir == 2 && moveOk, RETROK_DOWN);
+		setKey(app.kSlideL, dir == 3 && moveOk, RETROK_LEFT);
+		setKey(app.kSlideR, dir == 4 && moveOk, RETROK_RIGHT);
+	}
+	setKey(app.kTurnL, !stickBusy && threshold(app.kTurnL.down, -right.x), RETROK_HOME);
+	setKey(app.kTurnR, !stickBusy && threshold(app.kTurnR.down, right.x), RETROK_PAGEUP);
+
+	// Clic du joystick gauche :
+	//   - maintenu + joystick droit haut/bas : taille de l'écran ; gauche/droite : distance ;
+	//   - simple clic bref : décor suivant (bibliothèque, réalité mixte, moniteur cathodique).
+	if (zoomMode && !app.zoomDown) {
+		app.zoomSince = now;
+		app.zoomUsed = false;
+	}
+	if (zoomMode && cinemaPlaced(app)) {
+		// Mode cinéma : haut/bas la taille, gauche/droite la distance (gardées).
+		if (fabsf(right.y) > 0.3f && fabsf(right.y) >= fabsf(right.x)) {
+			app.cinemaZoom = clampf(app.cinemaZoom * (1.0f + right.y * 0.8f * dt), 0.4f, 2.5f);
+			app.zoomUsed = true;
+			app.settingsDirty = true;
+		} else if (fabsf(right.x) > 0.3f) {
+			app.cinemaR = clampf(app.cinemaR * (1.0f + right.x * 0.6f * dt), 0.6f, 4.0f);
+			app.zoomUsed = true;
+			app.settingsDirty = true;
+		}
+	} else if (zoomMode) {
+		const Limits &lim = kLimits[app.environment];
+		if (fabsf(right.y) > 0.3f && fabsf(right.y) >= fabsf(right.x)) {
+			shownWidth(app) = clampf(shownWidth(app) * (1.0f + right.y * 0.8f * dt), lim.wMin, lim.wMax); // (un menu seul : sa taille à lui)
+			app.zoomUsed = true;
+		} else if (fabsf(right.x) > 0.3f) {
+			screenDistance(app) = clampf(screenDistance(app) * (1.0f + right.x * 0.6f * dt), lim.dMin, lim.dMax);
+			app.zoomUsed = true;
+		}
+		if (app.zoomUsed)
+			placeScreen(app, false);
+	} else if (app.zoomDown) {
+		if (!app.zoomUsed && now - app.zoomSince < 0.6 && !app.dungeonMode) { // le mode immersif n'a qu'une vue
+			setClassic(app, vrModeOf(app), (classicViewOf(app) + 1) % 3, time); // la vue suivante
+			pulse(app, kLeft, 0.3f, 0.03f);
+		} else if (!app.zoomUsed && now - app.zoomSince < 0.6 && app.dungeonMode && app.inDungeon) {
+			// En immersif, L3 : le sort suivant ; menu des niveaux ouvert, le niveau suivant.
+			if (app.level.magicMenu >= 0) {
+				const int n = app.level.magicLevels > 0 ? app.level.magicLevels : 1;
+				app.spellLevel = (app.spellLevel + 1) % n;
+			} else {
+				CoreHost::get().nextSpell();
+			}
+			pulse(app, kLeft, 0.25f, 0.02f);
+		}
+		app.settingsDirty = true;
+	}
+	app.zoomDown = zoomMode;
+
+	// Boutons
+	// A et B : dans le donjon, attaque et magie du personnage choisi (joystick droit haut/bas pour
+	// en changer) ; partout ailleurs (menus, cinématiques, carte, fiche), Entrée et Échap.
+	bool aDown = fnDown[lolvr::kFnAttack], bDown = fnDown[lolvr::kFnMagic];
+	bool combat = app.inDungeon && app.characters > 0;
+	if (combat) {
+		if (aDown && !app.attackDown) {
+			typeKey(app, (unsigned)RETROK_F1 + (unsigned)app.selectedChar, 0, now);
+			pulse(app, kRight, 0.35f, 0.03f);
+		}
+		const int menu = app.level.magicMenu;
+		if (menu != app.spellMenuChar) {
+			// Le menu vient de s'ouvrir (ou de se fermer) : niveau 1 en surbrillance
+			app.spellMenuChar = menu;
+			app.spellLevel = 0;
+		}
+		if (bDown && !app.magicDown) {
+			if (menu >= 0 && menu < app.characters) {
+				// 2e appui : lancer le niveau en surbrillance
+				app.synthU = ((float)portraitX(app.characters, menu) + 44.0f + 11.0f) / 320.0f;
+				app.synthV = (144.0f + 8.0f * (float)app.spellLevel + 4.0f) / 200.0f;
+			} else {
+				// 1er appui : ouvrir le menu des niveaux du sort choisi
+				app.synthU = ((float)portraitX(app.characters, app.selectedChar) + 44.0f + 11.0f) / 320.0f;
+				app.synthV = (160.0f + 8.5f) / 200.0f;
+			}
+			app.synthClickUntil = now + 0.16;
+			pulse(app, kRight, 0.25f, 0.03f);
+		}
+		// Le bouton du clic droit, menu des niveaux ouvert : le niveau suivant parmi ceux que le
+		// personnage peut lancer (et pas de clic droit). (« Classique » : X, voir kFnNextSpell)
+		const bool lv = fnDown[lolvr::kFnRightClick];
+		if (lv && !app.r3Down && menu >= 0) {
+			const int n = app.level.magicLevels > 0 ? app.level.magicLevels : 1;
+			app.spellLevel = (app.spellLevel + 1) % n;
+			pulse(app, kRight, 0.20f, 0.02f);
+		}
+		app.r3Down = lv;
+		// Changer de personnage : poignée gauche, celui d'avant (vers le haut) ; poignée droite, le
+		// suivant (vers le bas) ; ou un bouton qui le fait dans le profil. Le joystick droit vers le
+		// haut ou le bas ne le fait plus (il partait en plein combat).
+		const bool gripsChar = app.ui.buttonMap()[lolvr::kSlotGrip] == lolvr::kFnNextChar;
+		const bool prev = gripsChar && gripPressed[kLeft], next = (gripsChar && gripPressed[kRight]) || fnPressed[lolvr::kFnNextChar];
+		if (prev != next) {
+			app.selectedChar = (app.selectedChar + (next ? 1 : app.characters - 1)) % app.characters;
+			pulse(app, prev ? kLeft : kRight, 0.30f, 0.02f);
+		}
+		app.charFlick = false;
+	} else {
+		app.charFlick = false;
+	}
+	app.attackDown = aDown;
+	app.magicDown = bDown;
+	setKey(app.kEnter, (aDown && !combat) || fnDown[lolvr::kFnEnter], RETROK_RETURN);
+	setKey(app.kEsc, (bDown && !combat) || fnDown[lolvr::kFnEscape], RETROK_ESCAPE);
+	// La carte (bouton « Carte » ou « Fenêtre de l'atlas ») : la fenêtre de l'atlas, pas la page plein écran.
+	if (fnPressed[lolvr::kFnMap] || fnPressed[lolvr::kFnAtlas]) {
+		if (app.atlasMap.available)
+			app.atlasOn = !app.atlasOn;
+		else
+			app.atlasOn = false;
+	if (!app.atlasOn && app.atlasLive)
+			typeKey(app, RETROK_ESCAPE, 0, now);
+	}
+	setKey(app.kMap, false, RETROK_m);
+	// X (« Classique ») : le sort suivant, en tout temps ; menu des niveaux ouvert, le niveau suivant
+	// (B lance celui en surbrillance).
+	if (fnPressed[lolvr::kFnNextSpell]) {
+		if (app.inDungeon && app.characters > 0 && app.level.magicMenu >= 0) {
+			const int n = app.level.magicLevels > 0 ? app.level.magicLevels : 1;
+			app.spellLevel = (app.spellLevel + 1) % n;
+		} else {
+			CoreHost::get().nextSpell();
+		}
+		pulse(app, kLeft, 0.25f, 0.02f);
+	}
+	if (fnPressed[lolvr::kFnKeyboard]) {
+		app.keyboardOpen = !app.keyboardOpen;
+		app.keyboardAuto = false;
+	}
+	// X = clic droit (voir plus haut) ; le clavier s'ouvre depuis le menu du poignet. Bouton menu = menu ScummVM.
+	CoreHost::get().setSpecialButtons(false, getBool(app, app.menuAction, -1));
+	releaseTypedKeys(app, now, false);
+}
+
+void releaseAllKeys(App &app) {
+	Button *all[] = {&app.kUp, &app.kDown, &app.kSlideL, &app.kSlideR, &app.kTurnL, &app.kTurnR,
+	                 &app.kEsc, &app.kMap, &app.kEnter};
+	const unsigned keys[] = {RETROK_UP, RETROK_DOWN, RETROK_LEFT, RETROK_RIGHT, RETROK_HOME, RETROK_PAGEUP,
+	                         RETROK_ESCAPE, RETROK_m, RETROK_RETURN};
+	for (int i = 0; i < 9; i++)
+		setKey(*all[i], false, keys[i]);
+	CoreHost::get().setSpecialButtons(false, false);
+	app.triggerDown[0] = app.triggerDown[1] = false;
+	app.squeezeDown[0] = app.squeezeDown[1] = false;
+	app.triggerValue[0] = app.triggerValue[1] = 0.0f;
+	app.squeezeValue[0] = app.squeezeValue[1] = 0.0f;
+	app.zoomDown = false;
+	app.recenterDown = false;
+	app.keyboardButtonDown = false;
+	releaseTypedKeys(app, 0.0, true);
+	CoreHost::get().setMouseButtons(false, false);
+}
+
+} // namespace lolvrapp

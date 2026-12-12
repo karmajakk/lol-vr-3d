@@ -1,0 +1,617 @@
+// lol-vr-3d — render.cpp (voir app.h)
+#include "app.h"
+
+namespace lolvrapp {
+
+// L'image d'un lieu, montrée en mode cinéma dès le pas qui y mène : à la place de la vue du jeu
+// (320 x 200, le reste noir), comme le jeu la montrera.
+void uploadPreview(App &app) {
+	const lolvr::LevelSnapshot &l = app.level;
+	if (!app.previewOn || app.previewPic < 0 || (size_t)(app.previewPic + 1) * 176 * 120 * 3 > l.placeRgb.size())
+		return;
+	if (app.previewTex && app.previewTexPic == app.previewPic && app.previewTexSerial == l.placeSerial)
+		return;
+	static std::vector<uint8_t> img;
+	img.assign((size_t)320 * 200 * 4, 0);
+	const uint8_t *pic = &l.placeRgb[(size_t)app.previewPic * 176 * 120 * 3];
+	for (int y = 0; y < 200; y++)
+		for (int x = 0; x < 320; x++) {
+			uint8_t *d = &img[((size_t)y * 320 + x) * 4];
+			d[3] = 255;
+			if (x >= 112 && x < 288 && y < 120) {
+				const uint8_t *q = pic + ((size_t)y * 176 + (x - 112)) * 3;
+				d[0] = q[0]; d[1] = q[1]; d[2] = q[2];
+			}
+		}
+	if (!app.previewTex) {
+		glGenTextures(1, &app.previewTex);
+		glBindTexture(GL_TEXTURE_2D, app.previewTex);
+		glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, 320, 200, 0, GL_RGBA, GL_UNSIGNED_BYTE, img.data());
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	} else {
+		glBindTexture(GL_TEXTURE_2D, app.previewTex);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 320, 200, GL_RGBA, GL_UNSIGNED_BYTE, img.data());
+	}
+	glBindTexture(GL_TEXTURE_2D, 0);
+	app.previewTexPic = app.previewPic;
+	app.previewTexSerial = l.placeSerial;
+}
+
+void uploadFrame(App &app) {
+	if (!app.frameDirty || app.frame.width <= 0 || app.frame.height <= 0)
+		return;
+	app.frameDirty = false;
+	glBindTexture(GL_TEXTURE_2D, app.srcTex);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	if (app.srcTexW != app.frame.width || app.srcTexH != app.frame.height) {
+		app.srcTexW = app.frame.width;
+		app.srcTexH = app.frame.height;
+		glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, app.srcTexW, app.srcTexH, 0,
+		             GL_RGBA, GL_UNSIGNED_BYTE, app.frame.rgba.data());
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	} else {
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, app.srcTexW, app.srcTexH, GL_RGBA, GL_UNSIGNED_BYTE, app.frame.rgba.data());
+	}
+	glBindTexture(GL_TEXTURE_2D, 0);
+	// Mode cinéma : la copie de l'image pour l'écran courbe, tant que la scène dure.
+	// (une scène qui mène dans une autre région — la porte de Gladstone — : dès que le niveau change,
+	// l'écran garde sa dernière image ; la vue du jeu montre déjà l'intérieur du château)
+	// (et le noir du jeu entre deux scènes — la marina, puis le bateau — : l'écran le suit, au lieu de
+	// garder la dernière image de la scène d'avant, qui reparaissait un instant)
+	const bool cineNow = app.cinemaLive && app.clock >= app.cineFreezeUntil &&
+	                     (!app.gameStarted || (app.level.sceneCinema && app.level.scenePicture && (app.level.sceneBusy || app.cutscene)) ||
+	                      app.cropLuma < 0.03f ||
+	                      // (une lettre, un parchemin : sans image de scène, mais c'est elle qu'on montre ; l'écran
+	                      // restait noir, un cadre vide ; de même un lieu, ou le garde du début)
+	                      (app.dungeonMode && (app.noteShown || app.holdScene || app.forceCinema || (app.mapClassic && app.automapOpen))));
+	if (cineNow) {
+		if (!app.cinemaTex)
+			glGenTextures(1, &app.cinemaTex);
+		glBindTexture(GL_TEXTURE_2D, app.cinemaTex);
+		if (app.cinemaTexW != app.frame.width || app.cinemaTexH != app.frame.height) {
+			app.cinemaTexW = app.frame.width;
+			app.cinemaTexH = app.frame.height;
+			glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, app.cinemaTexW, app.cinemaTexH, 0, GL_RGBA, GL_UNSIGNED_BYTE, app.frame.rgba.data());
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		} else {
+			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, app.cinemaTexW, app.cinemaTexH, GL_RGBA, GL_UNSIGNED_BYTE, app.frame.rgba.data());
+		}
+		glBindTexture(GL_TEXTURE_2D, 0);
+		app.cinemaTexFresh = true;
+	}
+
+	if (app.guardPhase) {
+		if (!app.guardTex)
+			glGenTextures(1, &app.guardTex);
+		glBindTexture(GL_TEXTURE_2D, app.guardTex);
+		if (app.guardTexW != app.frame.width || app.guardTexH != app.frame.height) {
+			app.guardTexW = app.frame.width;
+			app.guardTexH = app.frame.height;
+			glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, app.guardTexW, app.guardTexH, 0, GL_RGBA, GL_UNSIGNED_BYTE, app.frame.rgba.data());
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		} else {
+			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, app.guardTexW, app.guardTexH, GL_RGBA, GL_UNSIGNED_BYTE, app.frame.rgba.data());
+		}
+		glBindTexture(GL_TEXTURE_2D, 0);
+		app.guardHasFrame = true;
+	}
+
+	// Couleur moyenne de l'image : l'écran éclaire doucement les gants et la pièce.
+	const uint8_t *px = app.frame.rgba.data();
+	const size_t count = (size_t)app.frame.width * (size_t)app.frame.height;
+	float sum[3] = {0, 0, 0};
+	size_t n = 0;
+	for (size_t i = 0; i < count; i += 53, n++)
+		for (int k = 0; k < 3; k++) {
+			float c = (float)px[i * 4 + k] * (1.0f / 255.0f);
+			sum[k] += c * c; // approximation de la conversion sRGB -> linéaire
+		}
+	if (n > 0) {
+		Vec3 avg{sum[0] / (float)n, sum[1] / (float)n, sum[2] / (float)n};
+		app.screenGlow = lolvr::lerp(app.screenGlow, avg, 0.25f);
+	}
+	// Mode cinéma : la couleur de chaque bord de la partie montrée (une bande de 6 pixels), pour le
+	// halo autour de l'écran courbe. Lissée, pour qu'il ne papillote pas.
+	if (cineNow) {
+		const int W = app.frame.width, Hh = app.frame.height;
+		const float sx = (float)W / 320.0f, sy = (float)Hh / 200.0f;
+		const int x0 = (int)(app.cropX * sx), y0 = (int)(app.cropY * sy);
+		const int x1 = std::min(W, (int)((app.cropX + app.cropW) * sx)), y1 = std::min(Hh, (int)((app.cropY + app.cropH) * sy));
+		const int bw = std::max(1, (int)(6 * sx)), bh = std::max(1, (int)(6 * sy));
+		const int boxes[4][4] = {{x0, y0, x0 + bw, y1}, {x1 - bw, y0, x1, y1}, {x0, y0, x1, y0 + bh}, {x0, y1 - bh, x1, y1}};
+		for (int k = 0; k < 4; k++) {
+			float acc[3] = {0, 0, 0};
+			int cnt = 0;
+			for (int y = std::max(0, boxes[k][1]); y < std::min(Hh, boxes[k][3]); y += 2)
+				for (int x = std::max(0, boxes[k][0]); x < std::min(W, boxes[k][2]); x += 2, cnt++)
+					for (int c = 0; c < 3; c++) {
+						const float v = (float)px[((size_t)y * W + x) * 4 + c] * (1.0f / 255.0f);
+						acc[c] += v * v;
+					}
+			if (cnt > 0)
+				app.cinemaEdge[k] = lolvr::lerp(app.cinemaEdge[k], Vec3{acc[0] / cnt, acc[1] / cnt, acc[2] / cnt}, 0.2f);
+		}
+	}
+}
+
+bool acquireImage(Swapchain &sc, uint32_t &index) {
+	XrSwapchainImageAcquireInfo acquire{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
+	if (XR_FAILED(xrAcquireSwapchainImage(sc.handle, &acquire, &index)))
+		return false;
+	XrSwapchainImageWaitInfo wait{XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
+	wait.timeout = XR_INFINITE_DURATION;
+	if (XR_FAILED(xrWaitSwapchainImage(sc.handle, &wait))) {
+		XrSwapchainImageReleaseInfo release{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
+		xrReleaseSwapchainImage(sc.handle, &release);
+		return false;
+	}
+	return true;
+}
+
+void releaseImage(Swapchain &sc) {
+	XrSwapchainImageReleaseInfo release{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
+	xrReleaseSwapchainImage(sc.handle, &release);
+}
+
+bool renderQuad(App &app) {
+	uint32_t index = 0;
+	if (!acquireImage(app.quadSwapchain, index))
+		return false;
+	const int sw = app.quadSwapchain.width, sh = app.quadSwapchain.height;
+	// L'image occupe le centre du calque, au format de ce qui est affiché, entourée d'une petite
+	// marge noire cachée sous le cadre.
+	float aspect = app.dispW / app.dispH;
+	int vh = kQuadImageH, vw = (int)((float)vh * aspect + 0.5f);
+	if (vw > kQuadImageW) {
+		vw = kQuadImageW;
+		vh = (int)((float)vw / aspect + 0.5f);
+	}
+	// (un menu montré seul, sans cadre — la boîte de la défaite — : sans marge, sinon ses bords noirs
+	// faisaient deux bandes dessus et dessous)
+	const bool frameless = app.menuAlone && app.split;
+	const int mX = frameless ? 0 : kQuadMarginX, mY = frameless ? 0 : kQuadMarginY;
+	int vx = mX, vy = mY;
+	app.quadRectW = vw + 2 * mX;
+	app.quadRectH = vh + 2 * mY;
+	app.quadScaleX = (float)app.quadRectW / (float)vw;
+	app.quadScaleY = (float)app.quadRectH / (float)vh;
+	(void)sh;
+	glBindFramebuffer(GL_FRAMEBUFFER, app.fbo);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, app.quadSwapchain.images[index].image, 0);
+	glViewport(0, 0, sw, app.quadSwapchain.height);
+	glClearColor(0, 0, 0, 1);
+	glClear(GL_COLOR_BUFFER_BIT);
+	if (app.srcTexW > 0) {
+		glViewport(vx, vy, vw, vh);
+		glUseProgram(app.blitProgram);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, app.srcTex);
+		glUniform2f(app.blitTexSize, (float)app.srcTexW, (float)app.srcTexH);
+		glUniform1f(app.blitGamma, brightnessGamma(app.comfort.brightness));
+		glUniform2f(app.blitOutSize, (float)vw, (float)vh);
+		float sx = (float)app.srcTexW / 320.0f, sy = (float)app.srcTexH / 200.0f;
+		// Avec la ligne de messages collée dessous : la scène en haut, la ligne en bas.
+		int bandPx = app.bandH > 0.0f ? (int)((float)vh * app.bandH / (app.cropH + app.bandH) + 0.5f) : 0;
+		glViewport(vx, vy + bandPx, vw, vh - bandPx);
+		glUniform2f(app.blitOutSize, (float)vw, (float)(vh - bandPx));
+		glUniform4f(app.blitRect, app.cropX * sx, app.cropY * sy, app.cropW * sx, app.cropH * sy);
+		glDrawArrays(GL_TRIANGLES, 0, 3);
+		if (bandPx > 0) {
+			glViewport(vx, vy, vw, bandPx);
+			glUniform2f(app.blitOutSize, (float)vw, (float)bandPx);
+			glUniform4f(app.blitRect, app.bandRect[0] * sx, app.bandRect[1] * sy, app.bandRect[2] * sx, app.bandRect[3] * sy);
+			glDrawArrays(GL_TRIANGLES, 0, 3);
+		}
+		glBindTexture(GL_TEXTURE_2D, 0);
+	}
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	releaseImage(app.quadSwapchain);
+	return true;
+}
+
+void fillSceneState(App &app, double now, bool focused) {
+	SceneState &s = app.ss;
+	// (premier lancement : le noir autour de l'écran, ni bibliothèque ni pièce, jusqu'au choix de la vue)
+	s.environment = app.viewChosen ? app.environment : 99;
+	s.theme = app.shownTheme;
+	s.time = now - app.startTime;
+	s.screenPos = viewCenter(app);
+	s.screenRot = screenRot(app);
+	s.screenWidth = app.dispW;
+	s.screenAspect = app.dispH / app.dispW;
+	s.hitRight = app.hitRight;
+	s.hitUp = app.hitUp;
+	s.hitRadius = app.hitRadius;
+	s.pointerLong = app.pointerLong;
+	s.roomPos = app.roomPos;
+	s.roomYaw = app.anchorYaw;
+	// Le donjon : la case du groupe sous les pieds du joueur, la direction du groupe droit devant lui.
+	s.dungeonVisible = app.dungeonVisible;
+	s.dungeonModel = lolvr::dungeonModel(app.roomPos, app.dunYaw, app.partyX, app.partyZ, app.partyYaw);
+	s.dungeonLight = app.dungeonLight;
+	s.dungeonReach = app.dungeonReach;
+	memcpy(s.dungeonTint, app.dungeonTint, sizeof(s.dungeonTint));
+	// Le confort : la luminosité de la vue du jeu, la vignette pendant que le groupe bouge.
+	s.gamma = brightnessGamma(app.comfort.brightness);
+	// Un coup dans le dos : l'éclair rouge au bord de la vue, qui s'éteint en un tiers de seconde.
+	{
+		static double last = now;
+		app.hurtFlash = fmaxf(0.0f, app.hurtFlash - (float)(now - last) / 0.35f);
+		last = now;
+		s.flash = app.hurtFlash;
+	}
+	{
+		const int v = app.comfort.vignette;
+		s.vignette = v > 0 && app.dungeonVisible && app.cinema < 0.5f ? app.motion * (v == 2 ? 1.0f : 0.85f) : 0.0f;
+		s.vignetteInner = v == 2 ? 0.45f : 0.90f;
+		s.vignetteOuter = v == 2 ? 1.05f : 1.60f;
+	}
+	{
+		lolvr::SceneState::Panel &p = s.panels[lolvr::SceneState::kMaxPanels - 3];
+		p = lolvr::SceneState::Panel();
+		if (app.liveWall && app.dungeonVisible && app.inDungeon && app.cinema <= 0.0f && app.srcTexW > 0) {
+			p.visible = true;
+			p.center = lolvr::transformPoint(s.dungeonModel, app.liveWallC);
+			p.right = normalize(lolvr::transformDir(s.dungeonModel, app.liveWallR));
+			p.up = normalize(lolvr::transformDir(s.dungeonModel, Vec3{0, 1, 0}));
+			p.halfW = lolvr::kBlockSize * 0.5f;
+			p.halfH = lolvr::kWallHeight * 0.5f;
+			p.u0 = 112.0f / 320.0f; p.v0 = 0.0f; p.u1 = 288.0f / 320.0f; p.v1 = 120.0f / 200.0f;
+			p.border = 0.0f;
+			p.layer = -1;
+		} else if ((((app.doorAnim && app.doorLive) || app.doorHold) || barrierWallAhead(app)) && !app.level.scenePicture && app.dungeonVisible && app.inDungeon && app.cinema <= 0.0f && app.srcTexW > 0 && app.visBlock >= 0) {
+			// Une porte qui s'ouvre (une boutique du château, la herse) : le jeu l'anime sur sa vue ; la porte
+			// en 3D montre la vue du jeu en direct, la part du mur à un pas (comme les murs capturés).
+			static const int ddx[4] = {0, 1, 0, -1}, ddz[4] = {-1, 0, 1, 0};
+			const int d = app.level.direction & 3, ahead = (app.visBlock + ddx[d] + ddz[d] * 32) & 1023;
+			float bx, bz;
+			lolvr::blockCenter(ahead, bx, bz);
+			const float S = lolvr::kBlockSize;
+			const Vec3 c{bx - ddx[d] * (S * 0.5f + 0.03f), lolvr::kWallHeight * 0.5f, bz - ddz[d] * (S * 0.5f + 0.03f)};
+			p.visible = true;
+			p.center = lolvr::transformPoint(s.dungeonModel, c);
+			p.right = normalize(lolvr::transformDir(s.dungeonModel, Vec3{(float)-ddz[d], 0.0f, (float)ddx[d]}));
+			p.up = normalize(lolvr::transformDir(s.dungeonModel, Vec3{0, 1, 0}));
+			p.halfW = S * 0.5f;
+			p.halfH = lolvr::kWallHeight * 0.5f;
+			p.u0 = 136.0f / 320.0f; p.v0 = 8.0f / 200.0f; p.u1 = 264.0f / 320.0f; p.v1 = 104.0f / 200.0f;
+			// Une porte au fond de son renfoncement (les boutiques, le trône, le bureau du writ) : la vue du
+			// jeu posée exactement comme la porte en 3D — au même plan, en profondeur, avec la même part du
+			// dessin du jeu sur toute la largeur et la hauteur de la case. (Avant : la part du mur à un pas,
+			// sur la face ; la porte du jeu, dessinée plus loin, y paraissait surélevée.)
+			const int wt = app.level.walls[(size_t)ahead * 4 + ((d + 2) & 3)];
+			const bool barrierWall = app.barrierAnim || barrierWallAhead(app);
+			if (!barrierWall && wt > 0 && wt < 256 && app.dunTex.planeDepth[wt] > 0.0f && app.dunTex.typeLayer[wt] >= 0 &&
+			    app.dunTex.planeFoot[wt] > app.dunTex.planeTop[wt] + 0.05f) {
+				const float r = app.dunTex.planeDepth[wt], H = lolvr::kWallHeight, T = (float)lolvr::kDunTexSize;
+				// (le même haut que la porte en 3D : sous le linteau, vu des yeux du jeu)
+				const float fRows = (float)lolvr::kDunWallRows * (S * 0.5f) / H;
+				const float yPlane = std::max(H, H * 0.5f + (56.0f - (8.0f + app.dunTex.planeTop[wt] * T)) / fRows * (S * 0.5f * r));
+				const Vec3 cp{bx - ddx[d] * (S * 0.5f - (r - 1.0f) * S * 0.5f + 0.01f), yPlane * 0.5f,
+				              bz - ddz[d] * (S * 0.5f - (r - 1.0f) * S * 0.5f + 0.01f)};
+				p.center = lolvr::transformPoint(s.dungeonModel, cp);
+				p.halfH = yPlane * 0.5f;
+				p.u0 = (136.0f + app.dunTex.planeU0[wt] * T) / 320.0f;
+				p.u1 = (136.0f + app.dunTex.planeU1[wt] * T) / 320.0f;
+				p.v0 = (8.0f + app.dunTex.planeTop[wt] * T) / 200.0f;
+				p.v1 = (8.0f + app.dunTex.planeFoot[wt] * T) / 200.0f;
+			}
+			if (barrierWall) {
+				// (0.81 : pas seulement pendant son animation — tout le temps qu'on lui fait face, à un ou deux
+				// pas : un mur qui montre ce que le jeu en montre, sans contraste quand elle disparaît)
+				// La barrière de Scotia : le jeu la dessine sur la face de sa case (à un pas : la face entière,
+				// 136..264 x 8..104 ; à deux pas : 160..240 x 20..83). Sa vue en direct, cette part-là, posée
+				// sur la barrière en 3D, à la même face (avant : toute la vue, sur un mur à un pas devant le
+				// groupe, comme un nouveau mur en gros plan).
+				int n = 0, bb = app.visBlock;
+				for (int k = 1; k <= 2 && !n; k++) {
+					bb = (bb + ddx[d] + ddz[d] * 32) & 1023;
+					if (app.level.walls[(size_t)bb * 4 + ((d + 2) & 3)])
+						n = k;
+				}
+				if (!n) {
+					p.visible = false;
+				} else {
+					float qx, qz;
+					lolvr::blockCenter(bb, qx, qz);
+					const Vec3 cq{qx - ddx[d] * (S * 0.5f + 0.03f), lolvr::kWallHeight * 0.5f, qz - ddz[d] * (S * 0.5f + 0.03f)};
+					p.center = lolvr::transformPoint(s.dungeonModel, cq);
+					p.halfW = S * 0.5f;
+					p.halfH = lolvr::kWallHeight * 0.5f;
+					if (n == 1) {
+						p.u0 = 136.0f / 320.0f; p.v0 = 8.0f / 200.0f; p.u1 = 264.0f / 320.0f; p.v1 = 104.0f / 200.0f;
+						// (0.82 : gardée telle que le jeu la montre à un pas — de plus loin, il la dessine en plus
+						// petit, moins détaillée : le mur changeait d'image en s'approchant)
+						const int fw = app.frame.width, fh = app.frame.height;
+						if (!app.barrierAnim && fw >= 320 && fh >= 200 && app.frame.rgba.size() >= (size_t)fw * fh * 4) {
+							static std::vector<uint8_t> img((size_t)128 * 96 * 4);
+							for (int y = 0; y < 96; y++)
+								for (int x = 0; x < 128; x++)
+									memcpy(&img[((size_t)y * 128 + x) * 4], app.frame.rgba.data() + ((size_t)((8 + y) * fh / 200) * fw + (size_t)((136 + x) * fw / 320)) * 4, 4);
+							if (!app.barrierTex) {
+								glGenTextures(1, &app.barrierTex);
+								glBindTexture(GL_TEXTURE_2D, app.barrierTex);
+								glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, 128, 96, 0, GL_RGBA, GL_UNSIGNED_BYTE, img.data());
+								glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+								glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+								glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+								glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+							} else {
+								glBindTexture(GL_TEXTURE_2D, app.barrierTex);
+								glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+								glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 96, GL_RGBA, GL_UNSIGNED_BYTE, img.data());
+							}
+							glBindTexture(GL_TEXTURE_2D, 0);
+							app.barrierTexBlock = bb;
+							app.barrierTexLevel = app.level.level;
+						}
+					} else if (!app.barrierAnim && app.barrierTex && app.barrierTexBlock == bb && app.barrierTexLevel == app.level.level) {
+						p.texture = app.barrierTex;
+						p.texW = 128;
+						p.texH = 96;
+						p.u0 = 0.0f; p.v0 = 0.0f; p.u1 = 1.0f; p.v1 = 1.0f;
+					} else {
+						p.u0 = 160.0f / 320.0f; p.v0 = 20.0f / 200.0f; p.u1 = 240.0f / 320.0f; p.v1 = 83.0f / 200.0f;
+					}
+				}
+			}
+			p.border = 0.0f;
+			p.layer = -1;
+		}
+	}
+	// Mode cinéma : l'écran plat (calque quad) laisse la place à l'écran courbe.
+	s.screenVisible = app.screenShown && app.cinema <= 0.0f;
+	s.cinema = app.cinema * app.cinema * (3.0f - 2.0f * app.cinema);
+	s.cinemaScreenAlpha = app.cinemaScreen * app.cinemaScreen * (3.0f - 2.0f * app.cinemaScreen);
+	if (app.cinema > 0.0f) {
+		// (pendant la scène, la place et la taille suivent ; après, elles restent figées)
+		if (app.cinemaLive || app.cineShowHalfH <= 0.0f) {
+			app.cineShowPos = viewCenter(app);
+			app.cineShowRot = screenRot(app);
+			app.cineShowHalfA = atanf(app.dispW * 0.5f / cinemaRadius(app));
+			app.cineShowHalfH = app.dispH * 0.5f;
+			app.cineShowRect[0] = app.cropX / 320.0f;
+			app.cineShowRect[1] = app.cropY / 200.0f;
+			app.cineShowRect[2] = (app.cropX + app.cropW) / 320.0f;
+			app.cineShowRect[3] = (app.cropY + app.cropH) / 200.0f;
+			app.cineShowBandFrac = app.bandH > 0.0f ? app.bandH / (app.cropH + app.bandH) : 0.0f;
+			app.cineShowBand[0] = app.bandRect[0] / 320.0f;
+			app.cineShowBand[1] = app.bandRect[1] / 200.0f;
+			app.cineShowBand[2] = (app.bandRect[0] + app.bandRect[2]) / 320.0f;
+			app.cineShowBand[3] = (app.bandRect[1] + app.bandRect[3]) / 200.0f;
+		}
+		s.cinemaBandFrac = app.cineShowBandFrac;
+		for (int k = 0; k < 4; k++)
+			s.cinemaBandRect[k] = app.cineShowBand[k];
+		s.cinemaPos = app.cineShowPos;
+		s.cinemaRot = app.cineShowRot;
+		s.cinemaRadius = cinemaRadius(app);
+		s.cinemaHalfAngle = app.cineShowHalfA;
+		s.cinemaHalfH = app.cineShowHalfH;
+		for (int k = 0; k < 4; k++)
+			s.cinemaRect[k] = app.cineShowRect[k];
+		s.cinemaTexture = app.cinemaTexFresh ? app.cinemaTex : 0; // (0 : l'image du jeu, à jour)
+		s.cinemaBlack = app.cineStale && app.dungeonMode && !app.previewOn;
+		if (app.previewOn && app.previewTex && app.previewTexPic == app.previewPic)
+			s.cinemaTexture = app.previewTex; // (l'image du lieu, avant celle du jeu)
+		s.cinemaPrevTexture = 0;
+		s.cinemaPrevMix = 0.0f;
+		// (de l'image connue d'un lieu à celle du jeu, la marina : un court fondu, sans saut)
+		if (app.previewTex && now - app.previewEndAt < 0.3) {
+			s.cinemaPrevTexture = app.previewTex;
+			const float t = clampf((float)((now - app.previewEndAt) / 0.3), 0.0f, 1.0f);
+			s.cinemaPrevMix = 1.0f - t * t * (3.0f - 2.0f * t);
+		}
+		if (app.guardTex && now - app.guardFadeAt < 0.6) {
+			s.cinemaPrevTexture = app.guardTex;
+			const float t = clampf((float)((now - app.guardFadeAt) / 0.6), 0.0f, 1.0f);
+			s.cinemaPrevMix = 1.0f - t * t * (3.0f - 2.0f * t);
+		}
+		Vec3 mean{0, 0, 0};
+		for (int k = 0; k < 4; k++) {
+			s.cinemaEdge[k] = app.cinemaEdge[k];
+			mean = mean + app.cinemaEdge[k] * 0.25f;
+		}
+		// Le fond : un noir teinté des couleurs de la scène, à peine.
+		s.cinemaVoid = mean * (0.035f * s.cinemaScreenAlpha);
+	}
+	s.screenFrameless = app.menuAlone && app.split;
+	for (int h = 0; h < 2; h++) {
+		lolvr::HandState &hand = s.hands[h];
+		bool pointing = h == app.activeHand;
+		hand.visible = focused && app.aimValid[h];
+		hand.pos = toVec3(app.aimPose[h].position);
+		hand.rot = toQuat(app.aimPose[h].orientation);
+		// L'index qui vise ne se replie qu'un peu au clic, pour que le pointeur ne bouge pas.
+		hand.trigger = pointing ? app.triggerValue[h] * 0.3f : app.triggerValue[h];
+		hand.grip = app.squeezeValue[h];
+		hand.pointing = pointing;
+	}
+	s.hitValid = focused && app.hitValid;
+	s.hit = app.hitPoint;
+	s.clickPulse = app.clickPulse;
+	s.screenGlow = app.screenGlow;
+	s.gameTexture = app.srcTexW > 0 ? app.srcTex : 0;
+	s.gameWidth = app.srcTexW > 0 ? app.srcTexW : 320;
+	s.gameHeight = app.srcTexH > 0 ? app.srcTexH : 200;
+}
+
+void renderFrame(App &app, float dt, int savedEnvironment) {
+	XrFrameWaitInfo waitInfo{XR_TYPE_FRAME_WAIT_INFO};
+	XrFrameState frameState{XR_TYPE_FRAME_STATE};
+	if (XR_FAILED(xrWaitFrame(app.session, &waitInfo, &frameState)))
+		return;
+	XrFrameBeginInfo beginInfo{XR_TYPE_FRAME_BEGIN_INFO};
+	if (XR_FAILED(xrBeginFrame(app.session, &beginInfo)))
+		return;
+
+	XrCompositionLayerPassthroughFB passthroughLayer{XR_TYPE_COMPOSITION_LAYER_PASSTHROUGH_FB};
+	XrCompositionLayerQuad quadLayer{XR_TYPE_COMPOSITION_LAYER_QUAD};
+	XrCompositionLayerProjection projLayer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
+	XrCompositionLayerProjectionView projViews[2] = {{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
+	std::vector<const XrCompositionLayerBaseHeader *> layers;
+
+	if (frameState.shouldRender) {
+		const XrTime time = frameState.predictedDisplayTime;
+		const double now = nowSeconds();
+		const bool focused = app.sessionState == XR_SESSION_STATE_FOCUSED;
+		const bool visible = focused || app.sessionState == XR_SESSION_STATE_VISIBLE;
+
+		updateHead(app, time);
+		// Au premier affichage : on retrouve le décor choisi la dernière fois et on place l'écran.
+		if (!app.environmentRestored && app.headValid) {
+			app.environmentRestored = true;
+			app.classicEnv = savedEnvironment;
+			setEnvironment(app, app.dungeonMode ? lolvr::kEnvLibrary : savedEnvironment, time);
+			// Premier lancement : le joueur choisit sa vue, droit devant lui.
+			if (!app.viewChosen) {
+				app.chooserOpen = true;
+				app.helpOpen = false;
+			}
+		}
+		if (app.headValid && !app.screenPlaced) {
+			updateFloor(app, time);
+			placeScreen(app, true);
+		}
+
+		updateGameEvents(app, now);
+		updateLayout(app, now);
+		if (app.scene.ready() && now - app.imagesCheckedAt > 4.0) {
+			// Images du joueur (facultatives) : on regarde de temps en temps si elles sont arrivées.
+			app.imagesCheckedAt = now;
+			scanDecorImages(app);
+		}
+		if (focused) {
+			updateInput(app, time, dt, now);
+		} else {
+			// (le clic du menu ouvert au retrait du casque passe aussi sans le regard du joueur)
+			if (now < app.synthClickUntil) {
+				CoreHost::get().setPointer(app.synthU, app.synthV);
+				CoreHost::get().setMouseButtons(app.synthClickUntil - now > 0.06, false);
+			} else {
+				CoreHost::get().setMouseButtons(false, false);
+			}
+			lolvr::UiFrameOutput ui;
+			updateUi(app, time, dt, now, false, false, XrVector2f{0, 0}, ui);
+			releaseTypedKeys(app, now, true);
+		}
+		app.clickPulse *= expf(-dt * 7.0f);
+		if (app.settingsDirty)
+			saveSettings(app);
+
+		uploadFrame(app);
+		uploadPreview(app);
+		updateDungeon(app, dt);
+		updateScreenShown(app, now);
+		fillSceneState(app, now, focused);
+		app.scene.prepare(app.ss);
+
+		// Son : l'auditeur est la tête du joueur ; le son du jeu vient de l'écran.
+		Ambience &ambience = Ambience::get();
+		if (app.headValid)
+			ambience.setListener(app.headPos, app.headRot);
+		if (app.headValid)
+			lolvr::Spatial::get().setListener(app.headPos, app.headRot);
+		updateSpatialGate(app);
+		ambience.setScreen(viewCenter(app), screenRot(app), app.dispW);
+		ambience.setRoom(app.roomPos, app.anchorYaw);
+		ambience.setFire(app.fireOn && !app.dungeonVisible);
+		ambience.setMood(visible && lolvr::isLibraryEnv(app.environment) && app.scene.ready() && !app.dungeonVisible, app.shownTheme);
+
+		// Calques, du fond vers l'avant : vraie pièce (réalité mixte), image du jeu, décor.
+		if (app.passthroughActive) {
+			passthroughLayer.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+			passthroughLayer.space = XR_NULL_HANDLE;
+			passthroughLayer.layerHandle = app.passthroughLayer;
+			layers.push_back((const XrCompositionLayerBaseHeader *)&passthroughLayer);
+		}
+		if (app.screenPlaced && app.screenShown && app.cinema <= 0.0f && Scene::usesQuadLayer(app.environment) && renderQuad(app)) {
+			quadLayer.space = app.localSpace;
+			quadLayer.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+			quadLayer.subImage.swapchain = app.quadSwapchain.handle;
+			quadLayer.subImage.imageRect.offset = {0, 0};
+			quadLayer.subImage.imageRect.extent = {app.quadRectW, app.quadRectH};
+			quadLayer.pose.orientation = toXr(screenRot(app));
+			quadLayer.pose.position = toXr(viewCenter(app));
+			quadLayer.size = {app.dispW * app.quadScaleX, app.dispH * app.quadScaleY};
+			layers.push_back((const XrCompositionLayerBaseHeader *)&quadLayer);
+		}
+
+		XrViewLocateInfo locateInfo{XR_TYPE_VIEW_LOCATE_INFO};
+		locateInfo.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
+		locateInfo.displayTime = time;
+		locateInfo.space = app.localSpace;
+		XrViewState viewState{XR_TYPE_VIEW_STATE};
+		XrView views[2] = {{XR_TYPE_VIEW}, {XR_TYPE_VIEW}};
+		uint32_t viewCount = 0;
+		bool viewsOk = XR_SUCCEEDED(xrLocateViews(app.session, &locateInfo, &viewState, 2, &viewCount, views)) && viewCount == 2 &&
+		               (viewState.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT) &&
+		               (viewState.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT);
+		if (viewsOk && app.screenPlaced) {
+			bool ok = true;
+			for (int eye = 0; eye < 2 && ok; eye++) {
+				Swapchain &sc = app.eyeSwapchains[eye];
+				uint32_t index = 0;
+				if (!acquireImage(sc, index)) {
+					ok = false;
+					break;
+				}
+				bindEyeTarget(app, eye, sc.images[index].image);
+				glViewport(0, 0, sc.width, sc.height);
+				const XrFovf &fov = views[eye].fov;
+				Mat4 proj = lolvr::projectionFromTangents(tanf(fov.angleLeft), tanf(fov.angleRight), tanf(fov.angleDown), tanf(fov.angleUp), 0.05f, 60.0f);
+				Mat4 view = lolvr::viewFromPose(toVec3(views[eye].pose.position), toQuat(views[eye].pose.orientation));
+				app.scene.render(view, proj, app.ss);
+				if (eye == 0 && app.devCaptureWanted) {
+					// Mode développeur : la vue de l'œil gauche pour le rapport (une seule fois).
+					app.devViewW = sc.width;
+					app.devViewH = sc.height;
+					app.devView.assign((size_t)sc.width * sc.height * 4, 0);
+					glPixelStorei(GL_PACK_ALIGNMENT, 1);
+					glReadPixels(0, 0, sc.width, sc.height, GL_RGBA, GL_UNSIGNED_BYTE, app.devView.data());
+					app.devCaptureWanted = false;
+				}
+				const GLenum discard[] = {GL_DEPTH_ATTACHMENT};
+				glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, discard);
+				glBindFramebuffer(GL_FRAMEBUFFER, 0);
+				releaseImage(sc);
+				projViews[eye].pose = views[eye].pose;
+				projViews[eye].fov = views[eye].fov;
+				projViews[eye].subImage.swapchain = sc.handle;
+				projViews[eye].subImage.imageRect.offset = {0, 0};
+				projViews[eye].subImage.imageRect.extent = {sc.width, sc.height};
+			}
+			if (ok) {
+				// Le décor est en alpha prémultiplié : là où il est transparent (l'ouverture du
+				// cadre, ou tout ce qui entoure l'écran en réalité mixte), on voit les calques du dessous.
+				projLayer.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+				projLayer.space = app.localSpace;
+				projLayer.viewCount = 2;
+				projLayer.views = projViews;
+				layers.push_back((const XrCompositionLayerBaseHeader *)&projLayer);
+			}
+		}
+	}
+
+	XrFrameEndInfo endInfo{XR_TYPE_FRAME_END_INFO};
+	endInfo.displayTime = frameState.predictedDisplayTime;
+	endInfo.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
+	endInfo.layerCount = (uint32_t)layers.size();
+	endInfo.layers = layers.empty() ? nullptr : layers.data();
+	xrEndFrame(app.session, &endInfo);
+}
+
+} // namespace lolvrapp
