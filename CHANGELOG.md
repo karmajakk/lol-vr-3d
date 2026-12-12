@@ -3,6 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.84.0] — 3D sound, new gear
+
+- VR controls, Comfort: "3D sound" (off by default, immersive mode). The sound effects the game
+  plays from a square of the dungeon (monsters, doors, levers...) come from that square, around
+  you, with binaural rendering (OpenAL Soft, HRTF), muffled behind a solid wall. Their loudness stays
+  the game's own (distance, walls); music, voices and the party's own sounds are unchanged.
+- The gear of the left wrist: steel, bigger, six broad teeth.
+
 ## [0.83.0] — Comfort: vignette, steps, brightness, quick save, pause
 
 - Left wrist: two buttons. The gear opens the game menu (as the floppy did); the floppy next to it

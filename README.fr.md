@@ -87,7 +87,7 @@ l'engrenage pour le menu du jeu ; on y trouve « Réglages VR », les réglages 
 la vue en Classique et en Réalité mixte, confort, manettes et boutons). La disquette, à côté, fait
 une sauvegarde rapide (une nouvelle à chaque fois, nommée de la date et de l'heure). « Confort »
 règle la vignette pendant les mouvements, les pas (glissés, en fondu, instantanés), les vibrations,
-la luminosité et ta hauteur ; enlever le casque ouvre le menu du jeu (le jeu en pause). L'application parle la langue choisie dans les options du jeu (anglais,
+la luminosité, ta hauteur et le son 3D (les bruitages du donjon autour de toi) ; enlever le casque ouvre le menu du jeu (le jeu en pause). L'application parle la langue choisie dans les options du jeu (anglais,
 français ou allemand). Le clavier apparaît tout seul pour nommer une sauvegarde.
 
 Dans le donjon, la position du groupe est sous tes pieds. Tu marches là où tu regardes : le joystick

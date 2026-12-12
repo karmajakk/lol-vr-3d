@@ -88,7 +88,7 @@ Zahnrad für das Spielmenü; dort findest du „VR-Optionen“, die Einstellunge
 die Ansicht in Klassisch und Mixed Reality, Komfort, Steuerung und Tasten). Die Diskette daneben
 speichert schnell (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt). „Komfort“
 regelt die Vignette beim Bewegen, die Schritte (gleiten, Blende, sofort), die Vibration, die
-Helligkeit und deine Höhe; das Headset abnehmen öffnet das Spielmenü (das Spiel pausiert). Die App spricht die Sprache, die in den Optionen des Spiels gewählt
+Helligkeit, deine Höhe und den 3D-Klang (die Geräusche des Dungeons um dich herum); das Headset abnehmen öffnet das Spielmenü (das Spiel pausiert). Die App spricht die Sprache, die in den Optionen des Spiels gewählt
 ist (Englisch, Französisch oder Deutsch). Die Tastatur erscheint von selbst, um einen Spielstand zu
 benennen.
 

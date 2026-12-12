@@ -80,8 +80,8 @@ potion, use an item), left stick to walk, right stick to turn, A to attack, B fo
 map. Look at your left hand and click the gear for the game menu; in it, "VR controls" holds the
 headset settings (VR mode, the view in Classic and Mixed reality, comfort, controller mapping). The
 floppy next to it makes a quick save (a new one each time, named with the date and time). "Comfort"
-sets the vignette while moving, the steps (glide, fade, instant), vibrations, brightness and your
-height; taking the headset off opens the game menu (the game pauses). The app speaks the language set in the game's options (English, French or German). The
+sets the vignette while moving, the steps (glide, fade, instant), vibrations, brightness, your
+height and 3D sound (the dungeon's sound effects around you); taking the headset off opens the game menu (the game pauses). The app speaks the language set in the game's options (English, French or German). The
 keyboard comes up by itself to name a save.
 
 In the dungeon, the party's position is under your feet. You walk where you look: the left stick

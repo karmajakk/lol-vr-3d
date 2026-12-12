@@ -8,7 +8,10 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(poignet1|Confort|Poignet gauche|Deux boutons : l'engrenage ouvre le menu du jeu ; la disquette fait trois petites vibrations et une nouvelle sauvegarde « Rapide jj/mm hh:mm » apparaît dans Charger.
+static const char *const kChecklist = R"(son3d1|Confort|Confort : Son 3D sur Oui, puis un monstre ou une porte sur le côté, puis derrière toi|Le bruit vient de sa case ; tourne la tête : il reste à sa place. Derrière un mur : étouffé.
+son3d2|Confort|Son 3D : la musique, les voix, tes coups et tes sorts|Inchangés (pas déplacés), aucun craquement.
+engrenage2|Confort|Poignet gauche|Le nouvel engrenage d'acier, gros, à six dents.
+poignet1|Confort|Poignet gauche|Deux boutons : l'engrenage ouvre le menu du jeu ; la disquette fait trois petites vibrations et une nouvelle sauvegarde « Rapide jj/mm hh:mm » apparaît dans Charger.
 retrait1|Confort|Enlève le casque en plein donjon, puis remets-le|Le menu du jeu est ouvert (le jeu en pause) ; dans une boutique : le jeu figé, il reprend au retour.
 confort1|Confort|Réglages VR, Confort : vignette légère puis forte, en marchant et en tournant|Les bords s'assombrissent pendant le mouvement seulement ; rien à l'arrêt.
 confort2|Confort|Confort : pas en fondu, puis instantanés|Fondu : un bref noir à chaque pas et virage. Instantanés : la pièce saute d'une case, les virages aussi.
