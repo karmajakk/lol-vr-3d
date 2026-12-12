@@ -3,6 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.86.0] — Monster relief (to try)
+
+- VR controls, Comfort: "Monster relief" (off by default, immersive mode). Monsters and characters
+  are no longer flat cut-outs: their picture bulges toward you, thick in the middle and thin at the
+  edges, a little more where it is light, with a soft shade at the edges. Worked out from the game's
+  own picture as it is drawn (no extra files); the outline stays exactly the game's. An experiment:
+  it may go away if it does not convince.
+
 ## [0.85.0] — Directional jolts
 
 - When a monster hurts a companion, the controllers tell you where the blow came from, seen from

@@ -43,6 +43,9 @@ public:
 	// Image d'un monstre ou d'un objet : kSpriteTexW x kSpriteTexH pixels RGBA (alpha 0 = transparent).
 	void setSpriteImage(int layer, const uint8_t *rgba);
 	void setSprites(const std::vector<DungeonSprite> &sprites);
+	// Le relief des monstres et des personnages (réglage) : leur image bombée vers l'œil, d'après sa
+	// silhouette (plus épaisse loin des bords) et un peu sa clarté. Rien d'autre que l'image du jeu.
+	void setRelief(bool on);
 	// Effets d'un sort, tels que le jeu les dessine sur tout son écran (320 x 200 : les boules de feu
 	// d'un bâton partent des portraits) : posés devant le groupe (case du groupe, direction 0 nord ..
 	// 3 ouest), la vue du jeu à la place de la vue, le reste autour. rgba nul : plus d'effet.

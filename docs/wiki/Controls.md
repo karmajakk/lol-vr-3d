@@ -37,6 +37,7 @@ At the bottom of that menu, left of "Resume game", **VR controls** opens the hea
   - **Brightness** `<` `>`: Normal to +4. Lightens the game's view (the 3D dungeon, the game screen, the cinema screen) without burning the bright parts; the app's windows and menus stay the same.
   - **Calibrate my height**: stand or sit as you play and click: your eyes are put at the game's eye height (R3 does it too, and also recenters the view).
   - **Pause when removed**: Yes or No (see above).
+  - **Monster relief**: Yes or No (immersive mode). Monsters and characters bulge toward you (thicker in the middle, thin at the edges) instead of being flat pictures; worked out from the game's picture, the outline unchanged. An experiment.
   - **3D sound**: Yes or No (immersive mode). The sound effects the game plays from a square of the dungeon (monsters, doors, levers...) come from that square, around you (binaural rendering), and sound muffled behind a solid wall. Their loudness stays the game's; music, voices and the party's own sounds are not moved.
 - **Controller mapping**: a panel summing up every button for the profile in use. **Customize** opens the button editor:
   - **Profile** `<` `>`: choose a profile (it is used at once). **Classic**, the default, is always there and cannot be changed or deleted.

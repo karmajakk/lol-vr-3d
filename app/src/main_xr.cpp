@@ -1514,9 +1514,10 @@ void loadSettings(App &app, int &environment) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;
 		} else if (!strcmp(name, "confort")) {
-			int v = 0, st = 0, h = 2, b = 0, pp = 1, sp = 0;
-			if (sscanf(rest, "%d %d %d %d %d %d", &v, &st, &h, &b, &pp, &sp) >= 5) {
+			int v = 0, st = 0, h = 2, b = 0, pp = 1, sp = 0, rl = 0;
+			if (sscanf(rest, "%d %d %d %d %d %d %d", &v, &st, &h, &b, &pp, &sp, &rl) >= 5) {
 				app.comfort.spatialAudio = sp != 0;
+				app.comfort.spriteRelief = rl != 0;
 				app.comfort.vignette = v >= 0 && v <= 2 ? v : 0;
 				app.comfort.step = st >= 0 && st <= 2 ? st : 0;
 				app.comfort.haptics = h >= 0 && h <= 3 ? h : 2;
@@ -1590,8 +1591,8 @@ void saveSettings(App &app) {
 	fprintf(f, "panneaux %d\n", app.detached ? 1 : 0);
 	fprintf(f, "interface %d\n", app.hudMode);
 	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);
-	fprintf(f, "confort %d %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0,
-	        app.comfort.spatialAudio ? 1 : 0);
+	fprintf(f, "confort %d %d %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0,
+	        app.comfort.spatialAudio ? 1 : 0, app.comfort.spriteRelief ? 1 : 0);
 	fprintf(f, "cinema %d\n", app.cinemaSize);
 	fprintf(f, "cinema_avant %d\n", app.cinemaIntro ? 1 : 0);
 	fprintf(f, "cinema_ecran %.3f %.3f %.3f\n", app.cinemaZoom, app.cinemaR, app.cinemaLift);
@@ -4458,6 +4459,7 @@ void updateDungeon(App &app, float dt) {
 	// d'une grotte — : le jeu y fait entrer le groupe avant sa scène ou l'autre région ; la vue reste
 	// devant, au lieu d'entrer dans le décor)
 	updateSpatialSources(app, l, g);
+	app.dungeon.setRelief(app.comfort.spriteRelief); // (le relief des monstres et des personnages, le réglage)
 	bool sceneryBlock = lolvr::isSolidBlock(l.walls, l.block, g);
 	for (int k = 0; k < 4 && sceneryBlock; k++) {
 		const uint8_t t = l.walls[(l.block & 1023) * 4 + k];

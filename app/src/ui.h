@@ -53,6 +53,7 @@ struct UiComfort {
 	int brightness = 0; // luminosité de la vue du jeu : 0 normale .. 4 (+4)
 	bool presencePause = true; // casque enlevé : le menu du jeu s'ouvre (le jeu en pause)
 	bool spatialAudio = false; // son 3D : les bruitages du donjon autour du joueur (mode immersif)
+	bool spriteRelief = false; // le relief des monstres et des personnages (mode immersif)
 };
 const int kBrightnessSteps = 5;
 

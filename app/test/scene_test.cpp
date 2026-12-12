@@ -1034,11 +1034,11 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
-				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (9.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, neuf lignes)");
+				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, dix lignes)");
 				m = pm;
-				rows = 9;
+				rows = 10;
 				UiComfort c0 = ui.comfort();
-				check(c0.vignette == 0 && c0.step == 0 && c0.haptics == 2 && c0.brightness == 0 && c0.presencePause && !c0.spatialAudio,
+				check(c0.vignette == 0 && c0.step == 0 && c0.haptics == 2 && c0.brightness == 0 && c0.presencePause && !c0.spatialAudio && !c0.spriteRelief,
 				      "confort : tout désactivé par défaut (vibrations normales, pause au retrait)");
 				UiFrameOutput v1 = click(1);
 				check(v1.action == kUiActionComfortChanged && ui.comfort().vignette == 1, "confort : la vignette (aucune, légère, forte)");
@@ -1053,8 +1053,9 @@ int main(int argc, char **argv) {
 				check(click(5).action == kUiActionCalibrateHeight, "confort : calibrer ma hauteur");
 				check(click(6).action == kUiActionComfortChanged && !ui.comfort().presencePause, "confort : la pause au retrait du casque");
 				check(click(7).action == kUiActionComfortChanged && ui.comfort().spatialAudio, "confort : le son 3D");
+				check(click(8).action == kUiActionComfortChanged && ui.comfort().spriteRelief, "confort : le relief des monstres");
 				ui.setComfort(UiComfort());
-				UiFrameOutput back = click(8);
+				UiFrameOutput back = click(9);
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
 				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "confort : retour aux réglages VR");
@@ -1078,7 +1079,7 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
-				check(fabsf(pm.halfH / pm.halfW - (9.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
+				check(fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
 				ui.openMenu(); // (rouvert : la page des réglages)
 				ui.update(in, o, tmp);
 			}

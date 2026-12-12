@@ -3,6 +3,8 @@
 
 #include <GLES3/gl3.h>
 #include <math.h>
+#include <algorithm>
+#include <vector>
 #include <string>
 
 #ifdef __ANDROID__
@@ -96,6 +98,8 @@ GLuint compileShader(GLenum type, const std::string &src) {
 
 } // namespace
 
+const int kReliefCell = 4; // (le relief : un nœud tous les 4 pixels de l'image)
+
 struct Dungeon::Impl {
 	bool srgb = false;
 	GLuint program = 0, vao = 0, vbo = 0, tex = 0;
@@ -105,6 +109,9 @@ struct Dungeon::Impl {
 	float effectX = 0, effectZ = 0;
 	int effectDir = 0;
 	std::vector<DungeonSprite> sprites;
+	// Le relief : pour chaque image, la hauteur (0 .. 1) aux nœuds d'une grille de kReliefCell pixels.
+	bool relief = false;
+	std::vector<float> reliefH[kMaxSprites];
 	GLint uViewProj = -1, uModel = -1, uEye = -1, uLight = -1, uReach = -1, uTex = -1, uTintM = -1, uTintW = -1, uGamma = -1;
 	GLsizei count = 0;
 	int layers = 0;
@@ -189,9 +196,68 @@ bool Dungeon::init(bool srgbTarget) {
 	return true;
 }
 
+// Le relief d'une image : la distance de chaque pixel au bord de la silhouette (chanfrein 3-4), en dôme
+// (épais au milieu, mince aux bords), un peu plus en avant pour les parties claires ; relevée aux nœuds
+// de la grille (moyenne des quatre pixels autour), 0 hors de la silhouette.
+static void computeRelief(const uint8_t *rgba, std::vector<float> &out) {
+	const int W = kSpriteTexW, H = kSpriteTexH, inf = 1 << 20;
+	std::vector<int> dist((size_t)W * H);
+	for (int i = 0; i < W * H; i++)
+		dist[i] = rgba[i * 4 + 3] >= 128 ? inf : 0;
+	auto at = [&](int x, int y) { return x < 0 || y < 0 || x >= W || y >= H ? 0 : dist[(size_t)y * W + x]; };
+	for (int y = 0; y < H; y++)
+		for (int x = 0; x < W; x++) {
+			int &v = dist[(size_t)y * W + x];
+			if (!v)
+				continue;
+			v = std::min({v, at(x - 1, y) + 3, at(x, y - 1) + 3, at(x - 1, y - 1) + 4, at(x + 1, y - 1) + 4});
+		}
+	int dmax = 0;
+	for (int y = H - 1; y >= 0; y--)
+		for (int x = W - 1; x >= 0; x--) {
+			int &v = dist[(size_t)y * W + x];
+			if (!v)
+				continue;
+			v = std::min({v, at(x + 1, y) + 3, at(x, y + 1) + 3, at(x + 1, y + 1) + 4, at(x - 1, y + 1) + 4});
+			dmax = std::max(dmax, v);
+		}
+	const float R = std::max(9.0f, 0.75f * (float)dmax); // (en tiers de pixel, comme les distances)
+	const int GW = W / kReliefCell + 1, GH = H / kReliefCell + 1;
+	out.assign((size_t)GW * GH, 0.0f);
+	for (int gy = 0; gy < GH; gy++)
+		for (int gx = 0; gx < GW; gx++) {
+			float sum = 0.0f, lum = 0.0f;
+			int n = 0, solid = 0;
+			for (int oy = -1; oy <= 0; oy++)
+				for (int ox = -1; ox <= 0; ox++) {
+					const int x = gx * kReliefCell + ox, y = gy * kReliefCell + oy;
+					if (x < 0 || y < 0 || x >= W || y >= H)
+						continue;
+					n++;
+					const int dv = dist[(size_t)y * W + x];
+					if (!dv)
+						continue;
+					solid++;
+					const float t = std::min((float)dv / R, 1.0f);
+					sum += sqrtf(1.0f - (1.0f - t) * (1.0f - t));
+					const uint8_t *p = rgba + ((size_t)y * W + x) * 4;
+					lum += (0.30f * p[0] + 0.59f * p[1] + 0.11f * p[2]) / 255.0f;
+				}
+			if (n == 0 || solid < n)
+				continue; // (un nœud au bord de la silhouette reste à plat : la découpe ne bouge pas)
+			const float h = sum / (float)n, l = lum / (float)solid;
+			out[(size_t)gy * GW + gx] = std::min(1.0f, std::max(0.0f, h * (0.88f + 0.24f * l)));
+		}
+}
+
+void Dungeon::setRelief(bool on) {
+	d->relief = on;
+}
+
 void Dungeon::setSpriteImage(int layer, const uint8_t *rgba) {
 	if (!d->spriteTex || layer < 0 || layer >= kMaxSprites)
 		return;
+	computeRelief(rgba, d->reliefH[layer]);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, d->spriteTex);
 	glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, layer, kSpriteTexW, kSpriteTexH, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
@@ -308,6 +374,40 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 			float y0 = s.ceiling ? kWallHeight - s.height : s.base, y1 = y0 + s.height;
 			float L = (float)s.layer;
 			float ax = cx - rx * hw, az = cz - rz * hw, bx = cx + rx * hw, bz = cz + rz * hw;
+			const std::vector<float> &rh = s.layer >= 0 && s.layer < kMaxSprites ? d->reliefH[s.layer] : d->reliefH[0];
+			if (d->relief && s.faceParty && !rh.empty() && s.u1 > s.u0 && s.v1 > s.v0) {
+				// Le relief : la grille de l'image (un nœud tous les kReliefCell pixels), chaque nœud avancé
+				// vers l'œil (à l'horizontale) de sa hauteur ; les bords restent dans le plan de l'image. Un
+				// peu plus sombre aux bords, comme une ombre douce.
+				float nx = -rz, nz = rx;
+				if (nx * tx + nz * tz < 0.0f)
+					nx = -nx, nz = -nz;
+				const float depth = 0.16f * s.height;
+				const int GW = kSpriteTexW / kReliefCell + 1;
+				const int gx0 = (int)floorf(s.u0 * kSpriteTexW / kReliefCell), gx1 = (int)ceilf(s.u1 * kSpriteTexW / kReliefCell);
+				const int gy0 = (int)floorf(s.v0 * kSpriteTexH / kReliefCell), gy1 = (int)ceilf(s.v1 * kSpriteTexH / kReliefCell);
+				auto node = [&](int gx, int gy) {
+					// (la grille de l'image, ramenée sur le quad : u0..u1 de a à b, v1..v0 de y0 à y1)
+					const float u = clampf((float)(gx * kReliefCell) / kSpriteTexW, s.u0, s.u1);
+					const float vv = clampf((float)(gy * kReliefCell) / kSpriteTexH, s.v0, s.v1);
+					const float fu = (u - s.u0) / (s.u1 - s.u0), fv = (vv - s.v0) / (s.v1 - s.v0);
+					const float h = gx >= 0 && gy >= 0 && gx < GW && gy * GW + gx < (int)rh.size() ? rh[(size_t)gy * GW + gx] : 0.0f;
+					DungeonVertex dv;
+					dv.pos[0] = ax + (bx - ax) * fu + nx * h * depth;
+					dv.pos[1] = y1 + (y0 - y1) * fv;
+					dv.pos[2] = az + (bz - az) * fu + nz * h * depth;
+					dv.uvl[0] = u; dv.uvl[1] = vv; dv.uvl[2] = L;
+					dv.shade = 0.80f + 0.20f * h;
+					return dv;
+				};
+				for (int gy = gy0; gy < gy1; gy++)
+					for (int gx = gx0; gx < gx1; gx++) {
+						const DungeonVertex p00 = node(gx, gy), p10 = node(gx + 1, gy), p01 = node(gx, gy + 1), p11 = node(gx + 1, gy + 1);
+						v.push_back(p01); v.push_back(p11); v.push_back(p10);
+						v.push_back(p01); v.push_back(p10); v.push_back(p00);
+					}
+				continue;
+			}
 			put(ax, y0, az, s.u0, s.v1, L);
 			put(bx, y0, bz, s.u1, s.v1, L);
 			put(bx, y1, bz, s.u1, s.v0, L);

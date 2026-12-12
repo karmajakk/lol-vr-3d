@@ -494,8 +494,8 @@ struct Ui::Impl {
 	// et prérequis, fermer.
 	// Mode immersif : deux lignes de plus, le mode cinéma (taille de l'écran) et l'avant-partie.
 	// Le confort : une ligne de plus (le sous-menu), avant les manettes.
-	// La page « Confort » (menuPage 1) : le titre, sept réglages, « Retour ».
-	int menuRows() const { return menuPage == 1 ? 9 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); }
+	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
+	int menuRows() const { return menuPage == 1 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); }
 	int menuPage = 0;
 	UiComfort comfort;
 	double calibratedAt = -10.0, menuTime = 0.0; // (« Hauteur calibrée » un instant sur son bouton)
@@ -511,7 +511,7 @@ struct Ui::Impl {
 	// 1 mode, 2 vue, 3 cinéma, 4 avant-partie, 10 la carte (immersif), 11 le confort, 5 manettes, 6 crédits, 7 fermer ; mode
 	// développeur : 8 la liste de contrôle, 9 signaler un bug, juste avant « Fermer ». La page du confort : 21 la vignette, 22 les
 	// pas, 23 les vibrations, 24 la luminosité, 25 calibrer la hauteur, 26 la pause au retrait du casque, 27 le son 3D,
-	// 28 retour.
+	// 28 le relief des monstres, 29 retour.
 	int menuItem(int row) const {
 		if (menuPage == 1)
 			return 20 + row;
@@ -1542,6 +1542,8 @@ void Ui::Impl::renderMenu() {
 				setting(latin1(tr(L, "Pause when removed", "Pause casque retiré", "Pause abgenommen")), latin1(yesNo[lg][c.presencePause ? 1 : 0]), ty, by0, by1);
 			else if (i == 27)
 				setting(latin1(tr(L, "3D sound", "Son 3D", "3D-Klang")), latin1(yesNo[lg][c.spatialAudio ? 1 : 0]), ty, by0, by1);
+			else if (i == 28)
+				setting(latin1(tr(L, "Monster relief", "Relief monstres", "Monster-Relief")), latin1(yesNo[lg][c.spriteRelief ? 1 : 0]), ty, by0, by1);
 			else {
 				const std::string l = latin1(i == 25 ? (calibratedShown ? tr(L, "Height calibrated", "Hauteur calibrée", "Höhe kalibriert") : tr(L, "Calibrate my height", "Calibrer ma hauteur", "Meine Höhe kalibrieren")) :
 				                             tr(L, "Back", "Retour", "Zurück"));
@@ -1937,7 +1939,7 @@ void Ui::setAtlasCollapsed(bool collapsed) {
 void Ui::setComfort(const UiComfort &c) {
 	UiComfort &o = d->comfort;
 	if (c.vignette != o.vignette || c.step != o.step || c.haptics != o.haptics || c.brightness != o.brightness || c.presencePause != o.presencePause ||
-	    c.spatialAudio != o.spatialAudio) {
+	    c.spatialAudio != o.spatialAudio || c.spriteRelief != o.spriteRelief) {
 		o = c;
 		d->menuDirty = true;
 	}
@@ -3240,12 +3242,12 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			if (in.triggerPressed && row >= 1) {
 				out.clicked = true;
 				UiComfort &c = d->comfort;
-				if (row == 11 || row == 28) {
+				if (row == 11 || row == 29) {
 					// Le sous-menu du confort, et le retour aux réglages
 					d->menuPage = row == 11 ? 1 : 0;
 					d->menuHot = -1;
 					d->menuDirty = true;
-				} else if (row >= 21 && row <= 27) {
+				} else if (row >= 21 && row <= 28) {
 					if (row == 21)
 						c.vignette = (c.vignette + 1) % 3;
 					else if (row == 22)
@@ -3261,6 +3263,8 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 						c.presencePause = !c.presencePause;
 					else if (row == 27)
 						c.spatialAudio = !c.spatialAudio;
+					else if (row == 28)
+						c.spriteRelief = !c.spriteRelief;
 					if (row == 25) {
 						out.action = kUiActionCalibrateHeight;
 						d->calibratedAt = in.time;

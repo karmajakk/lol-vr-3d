@@ -8,7 +8,9 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(coup1|Confort|Laisse un monstre te frapper de face, puis de côté, puis de dos (tourne-toi)|Face : les deux mains d'un coup. Côté : surtout la main de ce côté. Dos : deux coups gauche-droite et un bord rouge discret.
+static const char *const kChecklist = R"(relief1|Confort|Confort : Relief monstres sur Oui, devant un monstre puis un personnage ; bouge la tête de côté|Ils ont du volume (le milieu plus proche que les bords), la silhouette ne change pas ; pas de trou ni de pointe.
+relief2|Confort|Relief : un monstre qui s'anime, qui se tourne|Le relief suit chaque image, sans clignotement.
+coup1|Confort|Laisse un monstre te frapper de face, puis de côté, puis de dos (tourne-toi)|Face : les deux mains d'un coup. Côté : surtout la main de ce côté. Dos : deux coups gauche-droite et un bord rouge discret.
 coup2|Confort|Poison ou piège|Les deux mains, sans bord rouge.
 son3d1|Confort|Confort : Son 3D sur Oui, puis un monstre ou une porte sur le côté, puis derrière toi|Le bruit vient de sa case ; tourne la tête : il reste à sa place. Derrière un mur : étouffé.
 son3d2|Confort|Son 3D : la musique, les voix, tes coups et tes sorts|Inchangés (pas déplacés), aucun craquement.

@@ -122,6 +122,8 @@ int main(int argc, char **argv) {
 	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
 	Dungeon dun;
 	dun.init(true);
+	// LOLVR_RELIEF=1 : le relief des monstres et des personnages (le réglage)
+	dun.setRelief(getenv("LOLVR_RELIEF") != nullptr);
 
 	Frame f;
 	LevelSnapshot lvl;
