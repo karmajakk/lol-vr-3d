@@ -654,6 +654,13 @@ struct App {
 	float stepFadeX = 0.0f, stepFadeZ = 0.0f;
 	float motion = 0.0f;         // le groupe bouge (pas, virage), adouci : la vignette
 	int bumpSeen = -1;           // le groupe a marché contre un mur : une secousse dans les deux mains
+	struct DelayedPulse {
+		double at = 0.0; // 0 : libre
+		int hand = 0;
+		float amp = 0.0f, dur = 0.0f;
+	};
+	DelayedPulse delayed[4];
+	float hurtFlash = 0.0f;      // un coup dans le dos : l'éclair rouge au bord de la vue (1 .. 0)
 	bool spatialOn = false;      // le son 3D est en marche (réglage, mode immersif, partie en cours)
 	int atlasBrowse = 0;         // flèche de la fenêtre d'atlas : l'atlas du jeu s'ouvre, puis tourne d'une page
 	bool atlasWentOther = false;        // l'atlas du jeu a montré un autre niveau
@@ -1856,7 +1863,51 @@ int classifySfx(const char *name) {
 // Suit ce qui se passe dans le jeu : zone traversée (décor), coups et sons (vibrations).
 void typeKey(App &app, unsigned key, unsigned mods, double now);
 
+// D'où vient le coup : l'angle (radians, 0 devant, + à droite, ±π derrière) du monstre `from` (sa place
+// fine dans le niveau) — vu de la tête du joueur dans le donjon 3D, sinon du groupe et de sa direction.
+bool hurtAngle(const App &app, int from, float &theta) {
+	const float S = lolvr::kBlockSize;
+	const float sx = (float)(from & 0x1FFF) / 256.0f * S, sz = (float)((from >> 13) & 0x1FFF) / 256.0f * S;
+	if (app.dungeonVisible && app.headValid) {
+		const Mat4 model = lolvr::dungeonModel(app.roomPos, app.dunYaw, app.partyX, app.partyZ, app.partyYaw);
+		const Vec3 w = transformPoint(model, {sx, 1.2f, sz});
+		Vec3 f = rotate(app.headRot, {0, 0, -1}), r = rotate(app.headRot, {1, 0, 0});
+		f.y = 0.0f;
+		r.y = 0.0f;
+		f = normalize(f);
+		r = normalize(r);
+		const Vec3 d = w - app.headPos;
+		if (fabsf(d.x) + fabsf(d.z) < 0.05f)
+			return false;
+		theta = atan2f(dot(d, r), dot(d, f));
+		return true;
+	}
+	float px, pz;
+	lolvr::blockCenter(app.level.block, px, pz);
+	const int dir = app.level.direction & 3;
+	const float fx = dir == 1 ? 1.0f : dir == 3 ? -1.0f : 0.0f, fz = dir == 0 ? -1.0f : dir == 2 ? 1.0f : 0.0f;
+	const float dx = sx - px, dz = sz - pz;
+	if (fabsf(dx) + fabsf(dz) < 0.05f)
+		return false;
+	theta = atan2f(dx * -fz + dz * fx, dx * fx + dz * fz);
+	return true;
+}
+
+// Une vibration un peu plus tard (le second coup d'un choc dans le dos).
+void delayedPulse(App &app, double at, int hand, float amplitude, float seconds) {
+	for (App::DelayedPulse &d : app.delayed)
+		if (d.at <= 0.0) {
+			d = {at, hand, amplitude, seconds};
+			return;
+		}
+}
+
 void updateGameEvents(App &app, double now) {
+	for (App::DelayedPulse &d : app.delayed)
+		if (d.at > 0.0 && now >= d.at) {
+			pulse(app, d.hand, d.amp, d.dur);
+			d.at = 0.0;
+		}
 	lolvr::GameState gs;
 	if (!app.coreStarted || !CoreHost::get().gameState(gs)) {
 		app.splitWanted = false;
@@ -1992,11 +2043,33 @@ void updateGameEvents(App &app, double now) {
 	}
 	int hand = app.activeHand, other = 1 - hand;
 	if (gs.hurtSerial != app.hurtSerial) {
-		// Un compagnon est blessé : forte secousse dans les deux mains.
+		// Un compagnon est blessé : une secousse d'où vient le coup (le monstre, par rapport à la tête du
+		// joueur en mode immersif, au groupe ailleurs). De face : les deux mains d'un coup sec ; de côté :
+		// réparti entre les deux ; de dos : deux coups rapprochés (gauche puis droite) et un éclair rouge
+		// discret au bord de la vue. Sans monstre (poison, piège) : les deux mains, comme avant.
 		app.hurtSerial = gs.hurtSerial;
-		float a = clampf(0.55f + (float)gs.hurtDamage / 60.0f, 0.55f, 1.0f);
-		pulse(app, kLeft, a, 0.22f);
-		pulse(app, kRight, a, 0.22f);
+		const float a = clampf(0.55f + (float)gs.hurtDamage / 60.0f, 0.55f, 1.0f);
+		float theta = 0.0f;
+		const bool directed = gs.hurtFrom >= 0 && hurtAngle(app, gs.hurtFrom, theta);
+		if (!directed) {
+			pulse(app, kLeft, a, 0.22f);
+			pulse(app, kRight, a, 0.22f);
+		} else if (fabsf(theta) >= 2.36f) {
+			pulse(app, kLeft, a, 0.08f);
+			delayedPulse(app, now + 0.07, kRight, a, 0.08f);
+			app.hurtFlash = 1.0f;
+		} else if (fabsf(theta) <= 0.61f) {
+			pulse(app, kLeft, a, 0.12f);
+			pulse(app, kRight, a, 0.12f);
+		} else {
+			const float p = sinf(theta); // -1 à gauche .. +1 à droite
+			const float wl = clampf(1.0f - p, 0.0f, 1.0f), wr = clampf(1.0f + p, 0.0f, 1.0f);
+			if (wl > 0.05f)
+				pulse(app, kLeft, a * wl, 0.22f);
+			if (wr > 0.05f)
+				pulse(app, kRight, a * wr, 0.22f);
+		}
+		LOGI("blessé (%d) : %s %.0f°", gs.hurtDamage, directed ? "monstre à" : "sans direction", theta * 57.3f);
 	}
 	if (gs.hitSerial != app.hitSerial) {
 		// Le groupe touche un monstre : coup sec dans la main qui a frappé.
@@ -5119,6 +5192,13 @@ void fillSceneState(App &app, double now, bool focused) {
 	memcpy(s.dungeonTint, app.dungeonTint, sizeof(s.dungeonTint));
 	// Le confort : la luminosité de la vue du jeu, la vignette pendant que le groupe bouge.
 	s.gamma = brightnessGamma(app.comfort.brightness);
+	// Un coup dans le dos : l'éclair rouge au bord de la vue, qui s'éteint en un tiers de seconde.
+	{
+		static double last = now;
+		app.hurtFlash = fmaxf(0.0f, app.hurtFlash - (float)(now - last) / 0.35f);
+		last = now;
+		s.flash = app.hurtFlash;
+	}
 	{
 		const int v = app.comfort.vignette;
 		s.vignette = v > 0 && app.dungeonVisible && app.cinema < 0.5f ? app.motion * (v == 2 ? 1.0f : 0.85f) : 0.0f;

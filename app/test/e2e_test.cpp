@@ -129,6 +129,7 @@ int main(int argc, char **argv) {
 	int builtDir = -1;
 	uint32_t builtGfx = 0, builtWalls = 0, builtCapture = 0, builtPlaces = 0;
 	int16_t audio[960];
+	uint32_t lastHurt = 0;
 	// Le son 3D (op « son3d FICHIER ») : à partir de là, tout le son lu passe par le rendu 3D et est
 	// écrit dans un .wav ; chaque nouveau bruitage placé est noté (sa place, sa case, sa direction).
 	FILE *wav = nullptr;
@@ -263,6 +264,12 @@ int main(int argc, char **argv) {
 				host.levelSnapshot(w);
 				char line[256];
 				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d atlas %d%d note %d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy, (int)gs.automapOpen, (int)gs.atlasOther, (int)gs.noteShown);
+				// (un compagnon blessé : par quel monstre, d'où — sa case)
+				if (gs.hurtSerial != lastHurt) {
+					lastHurt = gs.hurtSerial;
+					printf("  %5d ms : blessé n°%u (%d), monstre en %d\n", i * 10, gs.hurtSerial, gs.hurtDamage,
+					       gs.hurtFrom < 0 ? -1 : ((gs.hurtFrom >> 13) / 256) * 32 + (gs.hurtFrom & 0x1FFF) / 256);
+				}
 				if (last != line) {
 					last = line;
 					printf("  %5d ms : %s\n", i * 10, line);

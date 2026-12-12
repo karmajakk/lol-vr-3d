@@ -455,12 +455,13 @@ const char *kVignetteFs = R"(
 precision mediump float;
 uniform vec4 uProj;   // m[0], m[5], m[8], m[9]
 uniform vec3 uVig;    // force, bord intérieur, bord extérieur (tangentes)
+uniform vec3 uVigColor; // (noir ; rouge pour un coup dans le dos)
 in vec2 vNdc;
 out vec4 oColor;
 void main() {
 	vec2 t = vec2((vNdc.x + uProj.z) / uProj.x, (vNdc.y + uProj.w) / uProj.y);
 	float a = smoothstep(uVig.y, uVig.z, length(t)) * uVig.x;
-	oColor = vec4(0.0, 0.0, 0.0, a);
+	oColor = vec4(uVigColor, a);
 }
 )";
 
@@ -574,7 +575,7 @@ struct Scene::Impl {
 	bool srgb = true;
 	const Dungeon *dungeon = nullptr;
 	GLuint litProgram = 0, fxProgram = 0, crtProgram = 0, flatProgram = 0, panelProgram = 0, haloProgram = 0, vignetteProgram = 0;
-	GLint vigProj = -1, vigParams = -1;
+	GLint vigProj = -1, vigParams = -1, vigColor = -1;
 	struct {
 		GLint viewProj, half, reach, alpha, edge, bandTop;
 	} halo;
@@ -762,6 +763,7 @@ bool Scene::init(bool srgbTarget) {
 	d->vignetteProgram = link(kVignetteVs, kVignetteFs, false);
 	d->vigProj = glGetUniformLocation(d->vignetteProgram, "uProj");
 	d->vigParams = glGetUniformLocation(d->vignetteProgram, "uVig");
+	d->vigColor = glGetUniformLocation(d->vignetteProgram, "uVigColor");
 	// L'image du jeu et la destination ont le même encodage : pas de conversion à faire.
 	d->panelProgram = link(kPanelVs, kPanelFs, false);
 	d->panel.viewProj = glGetUniformLocation(d->panelProgram, "uViewProj");
@@ -1500,16 +1502,28 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 	}
 	// 4. Pointeur
 	drawFx(fxAmbient, fxTotal - fxAmbient);
-	// 5. La vignette (le confort), par-dessus tout : elle suit la tête.
-	if (s.vignette > 0.001f && d->vignetteProgram) {
+	// 5. La vignette (le confort), par-dessus tout : elle suit la tête. Puis l'éclair rouge d'un coup
+	//    dans le dos, discret, sur les bords seulement.
+	if ((s.vignette > 0.001f || s.flash > 0.001f) && d->vignetteProgram) {
 		glDisable(GL_DEPTH_TEST);
 		glDisable(GL_CULL_FACE);
 		glUseProgram(d->vignetteProgram);
 		glUniform4f(d->vigProj, proj.m[0], proj.m[5], proj.m[8], proj.m[9]);
-		glUniform3f(d->vigParams, clampf(s.vignette, 0.0f, 1.0f), s.vignetteInner, s.vignetteOuter);
 		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
 		glBindVertexArray(d->fullMesh.vao);
-		glDrawArrays(GL_TRIANGLES, 0, d->fullMesh.count);
+		if (s.vignette > 0.001f) {
+			glUniform3f(d->vigParams, clampf(s.vignette, 0.0f, 1.0f), s.vignetteInner, s.vignetteOuter);
+			glUniform3f(d->vigColor, 0.0f, 0.0f, 0.0f);
+			glDrawArrays(GL_TRIANGLES, 0, d->fullMesh.count);
+		}
+		if (s.flash > 0.001f) {
+			Vec3 red = {0.55f, 0.02f, 0.02f};
+			if (d->manualSrgb)
+				red = {powf(red.x, 1.0f / 2.2f), powf(red.y, 1.0f / 2.2f), powf(red.z, 1.0f / 2.2f)};
+			glUniform3f(d->vigParams, 0.45f * clampf(s.flash, 0.0f, 1.0f), 0.95f, 1.75f);
+			glUniform3f(d->vigColor, red.x, red.y, red.z);
+			glDrawArrays(GL_TRIANGLES, 0, d->fullMesh.count);
+		}
 		glEnable(GL_DEPTH_TEST);
 	}
 	glBindVertexArray(0);

@@ -33,7 +33,7 @@ At the bottom of that menu, left of "Resume game", **VR controls** opens the hea
 - **Comfort**: a page of its own (Back returns to VR controls):
   - **Vignette**: None, Light or Strong: the edges of the view darken while the party steps or turns.
   - **Steps**: Glide (the party slides to the next square), Fade (a short fade to black at each step and turn) or Instant (no movement at all, the room jumps). Turns fade, except in Instant.
-  - **Vibrations**: Off, Weak, Normal or Strong. The controllers buzz when a companion is hurt, when you hit a monster, for doors, levers, spells, explosions, and when you walk into a wall.
+  - **Vibrations**: Off, Weak, Normal or Strong. The controllers buzz when you hit a monster, for doors, levers, spells, explosions, when you walk into a wall, and when a companion is hurt — from where the blow came: from the front both hands at once, from a side mostly the hand on that side, from behind two close jolts (left, then right) with a discreet red glow at the edges of your view.
   - **Brightness** `<` `>`: Normal to +4. Lightens the game's view (the 3D dungeon, the game screen, the cinema screen) without burning the bright parts; the app's windows and menus stay the same.
   - **Calibrate my height**: stand or sit as you play and click: your eyes are put at the game's eye height (R3 does it too, and also recenters the view).
   - **Pause when removed**: Yes or No (see above).

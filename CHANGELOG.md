@@ -3,6 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.85.0] — Directional jolts
+
+- When a monster hurts a companion, the controllers tell you where the blow came from, seen from
+  your head in the 3D dungeon (from the party elsewhere): from the front, a sharp jolt in both
+  hands; from a side, shared out between the hands (the near one stronger); from behind, two close
+  jolts, left then right, and a discreet red glow at the edges of your view. Poison, traps and the
+  like still shake both hands. The Vibrations setting of Comfort applies.
+
 ## [0.84.0] — 3D sound, new gear
 
 - VR controls, Comfort: "3D sound" (off by default, immersive mode). The sound effects the game

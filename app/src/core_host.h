@@ -53,6 +53,7 @@ struct GameState {
 	int vrMenuSerial = 0;     // change à chaque clic sur « Réglages VR » dans le menu du jeu
 	int quickSaveSerial = 0;  // change à chaque sauvegarde faite depuis le casque (boutiques)
 	int bumpSerial = 0;       // change quand le groupe marche contre un mur (le jeu refuse le pas)
+	int hurtFrom = -1;        // le monstre qui a blessé : sa place fine (x | y << 13 ; case * 256 + fin), -1 aucun
 	int gameLang = -1;        // la langue du jeu (0 anglais, 1 français, 2 allemand ; -1 pas encore connue)
 };
 

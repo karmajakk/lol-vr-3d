@@ -8,7 +8,9 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(son3d1|Confort|Confort : Son 3D sur Oui, puis un monstre ou une porte sur le côté, puis derrière toi|Le bruit vient de sa case ; tourne la tête : il reste à sa place. Derrière un mur : étouffé.
+static const char *const kChecklist = R"(coup1|Confort|Laisse un monstre te frapper de face, puis de côté, puis de dos (tourne-toi)|Face : les deux mains d'un coup. Côté : surtout la main de ce côté. Dos : deux coups gauche-droite et un bord rouge discret.
+coup2|Confort|Poison ou piège|Les deux mains, sans bord rouge.
+son3d1|Confort|Confort : Son 3D sur Oui, puis un monstre ou une porte sur le côté, puis derrière toi|Le bruit vient de sa case ; tourne la tête : il reste à sa place. Derrière un mur : étouffé.
 son3d2|Confort|Son 3D : la musique, les voix, tes coups et tes sorts|Inchangés (pas déplacés), aucun craquement.
 engrenage2|Confort|Poignet gauche|Le nouvel engrenage d'acier, gros, à six dents.
 poignet1|Confort|Poignet gauche|Deux boutons : l'engrenage ouvre le menu du jeu ; la disquette fait trois petites vibrations et une nouvelle sauvegarde « Rapide jj/mm hh:mm » apparaît dans Charger.

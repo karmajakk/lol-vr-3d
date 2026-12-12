@@ -40,6 +40,7 @@ void retro_lolvr_spatial_enable(int on);
 int retro_lolvr_spatial_enabled(void);
 int retro_lolvr_spatial_read(int16_t *out, int frames);
 uint32_t retro_lolvr_spatial_slots(int *out);
+int retro_lolvr_hurt_source(void); // le monstre qui a blessé (patches/0003, inflictDamage)
 
 // Un monstre ou un objet près du groupe (voir patches/0003).
 struct LolvrSprite {
@@ -830,6 +831,7 @@ bool CoreHost::gameState(GameState &out) const {
 	out.vrMenuSerial = (s->reserved[2] >> 8) & 0xFF;
 	out.quickSaveSerial = (s->reserved[2] >> 24) & 15;
 	out.bumpSerial = (int)(((uint32_t)s->reserved[2] >> 28) & 15);
+	out.hurtFrom = retro_lolvr_hurt_source();
 	out.gameLang = (s->reserved[2] & 0x40000) ? (s->reserved[2] >> 16) & 3 : -1;
 	memcpy(out.tileset, s->tileset, sizeof(out.tileset));
 	memcpy(out.sfxName, s->sfxName, sizeof(out.sfxName));
