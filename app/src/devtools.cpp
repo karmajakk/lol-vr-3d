@@ -8,17 +8,12 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(scotia5|North wood|Scotia (save 080)|Ses cheveux pleins des deux côtés (le côté gauche, vu de toi, surtout).
-miseaupoint|Divers|Entrer dans l'auberge, dans la marina (saves 082, 081)|Le noir d'un coup, puis l'écran de la scène ; plus d'effet de mise au point.
-bord1px|Divers|Timothy à l'auberge|Une seule rangée de pixels bruns autour du texte, seulement sous une scène en 16:9.
-sortie3|Divers|Sortie de l'auberge par EXIT (save 082 : deux pas, puis EXIT)|Directement la forêt, aucune fenêtre de scène.
-barriere5|Upper Opinwood|Barrière de Scotia (save 076)|Face à elle, à un ou deux pas : le mur montre la barrière comme le jeu ; l'animation y enchaîne sans contraste.
-bateau3|Southern wood|De la dame au bateau (save 081)|Plus d'image de la dame après le fondu au noir.
-inventaire|Divers|Inventaire en vue classique et en réalité mixte|Ses flèches font défiler les objets, à gauche et à droite.
-carte|Divers|Réglages VR, ligne « Carte » (mode immersif)|« Classique » : pas de minicarte ; le livre de l'atlas ouvre la carte du jeu, en mode cinéma.
-premier|Divers|Premier lancement (réglages effacés)|Le noir autour, jusqu'au choix : Classique, la bibliothèque ; Réalité mixte, ta pièce ; Immersif, le noir.
-boutons|Divers|Boutons du profil Classique|X : le sort suivant (menu des niveaux ouvert : le niveau suivant) ; Y : boire, utiliser ; plus de bouton pour la carte.
-descend|Mine|Escalier qui descend (niveau 12)|De vraies marches qui descendent dans une cage, jusqu'au noir.
+static const char *const kChecklist = R"(auberge2|Divers|Arrivée à l'auberge (save 082 : un pas)|L'écran de la scène apparaît une seule fois, d'un coup ; plus de noir au milieu ni de saut de place.
+sortie4|Divers|Sortie de l'auberge par EXIT|Le fondu au noir du jeu, puis directement le donjon ; plus d'écran avec le cadre du jeu.
+marina4|Southern wood|Marina (save 081) : l'arrivée, puis payer la dame|Une seule apparition de l'écran à l'arrivée ; plus d'image de la dame entre le noir et le bateau.
+barriere6|Upper Opinwood|Barrière de Scotia (save 076)|La même image du mur à un pas ou à deux pas (approche-toi une fois, puis recule).
+portail3|Mine|Portail (save 100)|Le noir dès le pas dans le portail, comme les autres.
+descend2|Mine|Escalier qui descend (save 101)|Le même escalier 3D que les autres.
 devmode|Divers|Mode développeur|« Liste » et « Signaler » dans le menu du poignet ; un rapport crée un .zip dans le dossier rapports.
 )";
 

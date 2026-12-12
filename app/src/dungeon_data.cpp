@@ -58,16 +58,27 @@ bool cutStairsHole(Rgba *img, const uint8_t *al, float hole[4]) {
 		const Rgba &c = img[y * N + x];
 		return al[y * N + x] && c.r + c.g + c.b < 30;
 	};
-	// le trou : une colonne noire au milieu, dans le bas du mur
+	// le trou : une colonne noire au milieu, dans le bas du mur — la plus longue, à deux pixels clairs
+	// près (0.82 : l'escalier de pierre du niveau 14 a un liseré clair au bas de son trou, et un trait
+	// sombre dessous : seul ce trait était trouvé)
 	int yb1 = -1, yb0 = -1;
-	for (int y = R - 4; y > R / 3; y--) {
-		if (dark(N / 2, y)) {
-			if (yb1 < 0)
-				yb1 = y;
-			yb0 = y;
-		} else if (yb1 >= 0) {
-			break;
+	{
+		int cur1 = -1, cur0 = -1, gap = 0;
+		for (int y = R - 4; y > R / 3; y--) {
+			if (dark(N / 2, y)) {
+				if (cur1 < 0)
+					cur1 = y;
+				cur0 = y;
+				gap = 0;
+			} else if (cur1 >= 0 && ++gap > 2) {
+				if (cur1 - cur0 > yb1 - yb0)
+					yb1 = cur1, yb0 = cur0;
+				cur1 = cur0 = -1;
+				gap = 0;
+			}
 		}
+		if (cur1 >= 0 && cur1 - cur0 > yb1 - yb0)
+			yb1 = cur1, yb0 = cur0;
 	}
 	if (yb1 < 0 || yb1 - yb0 < 12 || yb1 < R / 2)
 		return false;
@@ -84,7 +95,7 @@ bool cutStairsHole(Rgba *img, const uint8_t *al, float hole[4]) {
 	for (int y = yb0; y <= yb1; y++)
 		for (int x = xb0; x <= xb1; x++)
 			blackCount += dark(x, y) ? 1 : 0;
-	if (blackCount * 10 < W * H * 9)
+	if (blackCount * 10 < W * H * 8) // (80 % : le trou de pierre du niveau 14 touche la roche sombre au-dessus)
 		return false;
 	// Le haut du passage, noir dans le dessin du jeu (son plafond, vu en perspective) : sur un mur plat,
 	// des planches sombres, de la couleur du bois du cadre.

@@ -3,6 +3,20 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.82.0] — Places without double screens, barrier, portals, stairs
+
+- Arriving at a place (the inn, the marina): the scene's screen appears once, at once. The place's
+  scene no longer "ends" for an instant when the game's picture briefly differs from the known one
+  (an animation, the cursor), which cut the screen to black and brought it back elsewhere.
+- Leaving a place by EXIT: the scene's screen never shows the game's dungeon frame; straight to
+  the 3D dungeon after the game's fade to black.
+- Marina, from the lady to the boat: the lady's picture stays hidden while it fades back in, dim.
+- Scotia's barrier: the wall keeps the picture the game shows one step away, also from two steps
+  (the game draws it smaller and less detailed from further away).
+- Portals: black as soon as you step in, even where the game darkens its view half a second later.
+- Stairs going down: the stone stairs of level 14 are detected too (a light edge at the bottom of
+  their hole hid them).
+
 ## [0.81.0] — Stairs going down, new first launch, classic map, new buttons
 
 - Mines: stairs going down are real 3D steps, in a stairwell going down into the dark (the mirror
