@@ -147,6 +147,7 @@ struct UiFrameInput {
 	// Poignet gauche : l'engrenage (le menu du jeu) et la disquette (une sauvegarde rapide).
 	bool wristValid = false;
 	bool quickSaveOk = false; // la disquette sert (une partie en cours, pas de menu du jeu ouvert)
+	bool gearOk = true;       // l'engrenage ouvre le menu du jeu (pas dans une scène, une boutique : grisé)
 	Vec3 wristPos = {0, 0, 0};
 	Quat wristRot = {0, 0, 0, 1};
 	// Main droite (manette droite, visée) : le repos (ZZZ) apparaît sur son dessus tourné vers soi.
@@ -291,6 +292,7 @@ public:
 	void placeParty(const UiFrameInput &in);
 	// Les réglages VR (choisis dans le menu du jeu) : la fenêtre s'ouvre devant le joueur.
 	void openMenu();
+	bool settingsOpen() const; // les réglages VR (ou un de leurs sous-menus) sont ouverts
 	// Le mode VR (0 immersif, 1 classique, 2 réalité mixte) et, hors immersif, la vue (0 grand écran,
 	// 1 fenêtres, 2 PC 486), montrés dans les réglages VR.
 	void setVrState(int mode, int view);

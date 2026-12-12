@@ -8,10 +8,15 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(signaux1|Lieux|0.88 : l'auberge de Southwood — entrer, puis EXIT|Un seul passage au mode cinéma ; à la sortie, la forêt tout de suite, sans écran ni image du jeu.
-signaux2|Lieux|0.88 : la marina — la dame, puis le bateau|Pas de micro-image de la dame entre son fondu et le bateau.
-signaux3|Lieux|0.88 : la hutte de Buck, une boutique, le bureau du writ, la porte du trône|Comme en 0.87 : l'image du lieu, puis sa scène, puis la sortie.
-signaux4|Lieux|0.88 : la barrière de Scotia, un portail, un escalier, l'intro|Comme en 0.87.
+static const char *const kChecklist = R"(relief3|Confort|0.89 : Relief monstres sur Oui, devant un monstre ou un garde ; bouge la tête de côté|Le corps a du volume (il bombe vers toi) ; avec Non, plat comme avant.
+dos1|Confort|0.89 : laisse un monstre te frapper de dos|Trois petites vibrations rapides dans les deux mains, et un bord rouge bien visible autour de la vue.
+auberge3|Lieux|0.89 : un pas vers l'auberge, puis vers la marina|Du mur à l'écran de la scène d'un coup, déjà allumé ; plus de fondu ni d'effet de mise au point.
+sortie5|Lieux|0.89 : sortie de l'auberge par EXIT|Le noir, puis la forêt en 3D ; jamais l'écran du jeu avec le panneau de pierre, pas de deuxième noir.
+marina5|Lieux|0.89 : la marina — payer la dame, puis le bateau|Son fondu, le noir, puis le bateau ; elle ne revient pas un instant en rouge.
+poignet2|Confort|0.89 : poignet gauche, en partie|La disquette côté main, l'engrenage côté coude, à la même hauteur.
+poignet3|Confort|0.89 : dans une boutique ou une scène|L'engrenage grisé (rien au clic) ; la disquette marche encore. Dehors, l'engrenage normal.
+modes1|Général|0.89 : immersif (fenêtres déplacées ou agrandies), puis classique, puis immersif|Les fenêtres reviennent où elles étaient, à leur taille, groupées ou séparées comme avant.
+pause1|Général|0.89 : menu du jeu → Réglages VR, puis Confort, puis Manettes ; attends devant un monstre|Le jeu reste en pause tant que ces fenêtres sont ouvertes ; il reprend à la fermeture.
 rangement1|Général|0.87 (rangement) : un tour rapide — menu de l'engrenage, mode immersif, réalité mixte, une boutique, une sauvegarde rapide|Tout se comporte exactement comme en 0.86.
 relief1|Confort|Confort : Relief monstres sur Oui, devant un monstre puis un personnage ; bouge la tête de côté|Ils ont du volume (le milieu plus proche que les bords), la silhouette ne change pas ; pas de trou ni de pointe.
 relief2|Confort|Relief : un monstre qui s'anime, qui se tourne|Le relief suit chaque image, sans clignotement.

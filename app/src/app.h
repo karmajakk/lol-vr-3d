@@ -317,7 +317,10 @@ struct App {
 	bool doorEdgeSet = false;
 	// La dernière image d'une scène avant le noir du jeu : la même qui revient un instant juste après (la
 	// dame de la marina, entre son fondu et le bateau) reste noire.
-	uint32_t brightHash = 0, blackHash = 0; // (les pixels de la vue, dits par le moteur : la dernière image claire, celle d'avant le noir)
+	// (les pixels de la vue, dits par le moteur : les dernières images montrées, celles d'avant le noir ;
+	// 0.89 : plusieurs — la dame de la marina parle pendant son fondu, sa bouche bouge)
+	uint32_t brightHash[8] = {0}, blackHash[8] = {0};
+	int brightPos = 0;
 	bool cropWasBlack = false, cineStale = false;
 	double cropBlackAt = -10.0, cineStaleSince = -10.0, relightAt = -10.0;
 	// La sortie d'une scène du mode cinéma : le noir reste jusqu'à ce que le jeu ait fini de revenir au
@@ -393,6 +396,7 @@ struct App {
 	lolvr::UiComfort comfort;    // le confort (vignette, pas, vibrations, luminosité, pause au retrait du casque)
 	// Casque enlevé (XR_EXT_user_presence) : le menu du jeu ouvert, ou à défaut le jeu figé jusqu'au retour.
 	bool presenceExt = false, userPresent = true, presenceFroze = false, presenceMenuWanted = false;
+	bool vrMenuPaused = false; // (0.89) le jeu en pause tant que les réglages VR sont ouverts
 	double presenceSince = 0.0;
 	float stepFade = 0.0f;       // les pas en fondu : bref fondu au noir, le groupe posé sur sa case au plus sombre
 	float stepFadeX = 0.0f, stepFadeZ = 0.0f;
@@ -403,7 +407,7 @@ struct App {
 		int hand = 0;
 		float amp = 0.0f, dur = 0.0f;
 	};
-	DelayedPulse delayed[4];
+	DelayedPulse delayed[8];
 	float hurtFlash = 0.0f;      // un coup dans le dos : l'éclair rouge au bord de la vue (1 .. 0)
 	bool spatialOn = false;      // le son 3D est en marche (réglage, mode immersif, partie en cours)
 	int atlasBrowse = 0;         // flèche de la fenêtre d'atlas : l'atlas du jeu s'ouvre, puis tourne d'une page
@@ -501,6 +505,7 @@ struct App {
 	// la case voisine. On y montre alors la vue du jeu elle-même. Repère local du niveau.
 	bool liveWall = false;
 	double holdEnteredAt = -10.0; // le pas dans un lieu (le noir du mode cinéma d'un coup)
+	double holdSnapFor = -10.0;   // (0.89) le pas pour lequel l'écran de la scène a été allumé d'un coup
 	Vec3 liveWallC = {0, 0, 0}, liveWallR = {1, 0, 0};
 	int openBlock = -1;       // bloc d'entrée où l'on se tient (montré ouvert), -1 sinon
 	int builtOpen = -1;
@@ -629,6 +634,7 @@ void bindEyeTarget(App &app, int eye, GLuint texture);
 bool initGl(App &app);
 bool sessionActive(const App &app);
 void presenceFreeze(App &app, bool freeze);
+void applyCorePause(App &app);
 void presenceChanged(App &app, bool present, double now);
 void updatePresence(App &app, double now);
 void pollXrEvents(App &app);

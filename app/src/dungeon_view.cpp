@@ -307,6 +307,10 @@ void updateDungeon(App &app, float dt) {
 			// milieu de la case, à hauteur des yeux, comme le jeu le dessine
 			if (s.kind == 0 && (s.id & 0xC000) == 0x4000)
 				d.base = fmaxf(0.0f, lolvr::kWallHeight * 0.5f - d.height * 0.5f);
+			// (0.89 : le relief pour les monstres et les personnages — les gardes en sont —, pas pour les objets
+			// ni les effets d'une case ; il n'était demandé qu'aux images « à plat dans la vue du groupe »,
+			// qu'aucune n'est plus depuis la 0.64 : aucun effet)
+			d.relief = s.kind == 0 && (s.id & 0xC000) != 0x4000;
 			// Un objet rangé dans un mur (niche, cachette) : le jeu ne le montre que si ce côté du mur
 			// laisse voir les objets (drapeau 0x80), comme vu depuis la case voisine. On le pose alors
 			// contre le mur, là où il apparaît dans le jeu ; sinon il reste caché.

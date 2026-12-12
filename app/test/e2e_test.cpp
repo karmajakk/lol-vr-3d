@@ -753,6 +753,17 @@ int main(int argc, char **argv) {
 					g.stoneCeiling = !strncmp(gs.tileset, "MINE", 4);
 			}
 			printf("  murs dessinés par le moteur : %d (n°%u)\n", lvl.wallSlots, lvl.wallCaptureSerial);
+			if (getenv("LOLVR_SONDE")) { // (sonde : la case, ses murs, lieu ou non)
+				DungeonTextures tt; decodeDungeonTextures(g, tt);
+				for (size_t i = 0; i < lvl.placeTypes.size() && (i + 1) * 176 * 120 * 3 <= lvl.placeRgb.size(); i++)
+					applyPlacePicture(tt, lvl.placeTypes[i], &lvl.placeRgb[i * 176 * 120 * 3]);
+				for (int b : {(int)lvl.block, (int)((lvl.block + 1) & 1023), (int)((lvl.block - 1) & 1023), (int)((lvl.block - 32) & 1023), (int)((lvl.block + 32) & 1023)}) {
+					printf("  SONDE case %d hold %d solide %d murs", b, (int)isHoldBlock(lvl.walls, b, g), (int)isSolidBlock(lvl.walls, b, g));
+					for (int k = 0; k < 4; k++) { int t = lvl.walls[b * 4 + k]; printf(" %d(lieu %d)", t, (int)tt.place[t]); }
+					printf("\n");
+				}
+				printf("  SONDE lieux :"); for (int t : lvl.placeTypes) printf(" %d", t); printf("\n");
+			}
 			if (lvl.gfxSerial != builtGfx || lvl.wallCaptureSerial != builtCapture || lvl.placeSerial != builtPlaces) {
 				builtCapture = lvl.wallCaptureSerial;
 				builtPlaces = lvl.placeSerial;
@@ -890,6 +901,7 @@ int main(int argc, char **argv) {
 					d.offset = ((float)(s.x0 + s.x1) * 0.5f - 88.0f) * kSpritePixel;
 					if (s.kind == 0 && (s.id & 0xC000) == 0x4000) // (comme l'app : un téléporteur flotte à hauteur des yeux)
 						d.base = fmaxf(0.0f, kWallHeight * 0.5f - d.height * 0.5f);
+					d.relief = s.kind == 0 && (s.id & 0xC000) != 0x4000; // (comme l'app)
 					bool inFlight = false;
 					for (const auto &fo : lvl.flights)
 						inFlight = inFlight || (fo.item && fo.item == s.id);
@@ -1031,6 +1043,14 @@ int main(int argc, char **argv) {
 			} else {
 				saveGl(out + "/" + name + "_3d.ppm");
 				saveFrame(f, out + "/" + name + "_jeu.ppm");
+				// LOLVR_RELIEF : la même image, sans le relief, à côté (même instant : la comparaison est juste)
+				if (getenv("LOLVR_RELIEF")) {
+					dun.setRelief(false);
+					glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+					dun.render(multiply(proj, view), model, eye, 1.0f, 11.0f, nullptr, 1.0f);
+					saveGl(out + "/" + name + "_3d_plat.ppm");
+					dun.setRelief(true);
+				}
 			}
 			bool placeAhead = false; // une image de lieu en grand : la 3D ne montre pas le même dessin que le jeu
 			{

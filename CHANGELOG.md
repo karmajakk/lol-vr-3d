@@ -3,6 +3,27 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.89.0] — Fixes after testing 0.88
+
+- Monster relief (Comfort) now really applies: since 0.86 it was tied to a sprite flag that was
+  never set, so monsters and characters stayed flat.
+- Hit from behind: three quick pulses in both hands and a clearly visible red on the edges of the
+  view (the old red sat mostly outside the field of view).
+- Stepping into the inn or the marina: the scene screen appears at once with the place's picture,
+  instead of fading in after the black (the "focus" effect).
+- Leaving the inn by EXIT: no more game screen showing its dungeon (stone panel) for an instant,
+  and no second black before the forest.
+- Marina: the lady no longer shows again for an instant, in the boat's colours, between her fade
+  and the boat.
+- Left wrist: the floppy is now next to the hand, the gear toward the elbow, both at the same
+  height on the arm.
+- The gear is greyed out where the game menu cannot open (a scene, a shop, the intro); the floppy
+  stays active wherever quick save works.
+- Immersive → classic → immersive: the windows come back where they were, at their size, in the
+  same layout.
+- The game stays paused while the VR controls (and their sub-menus, controller help) are open,
+  including when opened from the game menu.
+
 ## [0.88.0] — The engine tells what its view shows
 
 - The game engine now says what its view (the scene window) shows, from its exact pixels (palette

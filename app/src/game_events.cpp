@@ -174,6 +174,17 @@ void updateGameEvents(App &app, double now) {
 			app.ui.openMenu();
 		app.vrMenuSerial = gs.vrMenuSerial;
 	}
+	// (0.89) Tant que les réglages VR sont ouverts (et leurs sous-menus : confort, boutons), le jeu reste
+	// en pause, comme dans son menu ; il reprend quand on les ferme.
+	{
+		const bool vrPause = app.gameStarted && (app.ui.settingsOpen() || app.helpOpen); // (les manettes : un sous-menu)
+		if (vrPause != app.vrMenuPaused) {
+			app.vrMenuPaused = vrPause;
+			if (vrPause)
+				releaseAllKeys(app);
+			applyCorePause(app);
+		}
+	}
 	// Écrire le nom d'une sauvegarde : le clavier vient tout seul, et repart quand c'est fini (s'il
 	// n'était pas déjà ouvert, et si le joueur ne l'a pas fermé entre-temps).
 	if (gs.nameEntry != app.nameEntry) {
@@ -238,8 +249,15 @@ void updateGameEvents(App &app, double now) {
 			pulse(app, kLeft, a, 0.22f);
 			pulse(app, kRight, a, 0.22f);
 		} else if (fabsf(theta) >= 2.36f) {
-			pulse(app, kLeft, a, 0.08f);
-			delayedPulse(app, now + 0.07, kRight, a, 0.08f);
+			// (0.89 : trois coups rapides dans les deux mains, bien distincts du coup sec de face ; avant,
+			// gauche puis droite à 70 ms : on ne sentait pas la différence)
+			for (int k = 0; k < 3; k++)
+				for (int h = 0; h < 2; h++) {
+					if (k == 0)
+						pulse(app, h, a, 0.05f);
+					else
+						delayedPulse(app, now + 0.1 * k, h, a, 0.05f);
+				}
 			app.hurtFlash = 1.0f;
 		} else if (fabsf(theta) <= 0.61f) {
 			pulse(app, kLeft, a, 0.12f);

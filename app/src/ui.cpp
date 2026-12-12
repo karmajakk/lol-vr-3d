@@ -326,6 +326,7 @@ struct Ui::Impl {
 
 	// Poignée tenue : -1 aucune, 0..kUiPanelCount-1 un panneau, kScreenTarget l'écran.
 	static const int kScreenTarget = 100;
+	GLuint gearOffTex = 0; // (0.89) l'engrenage grisé : le menu du jeu ne s'ouvre pas là
 	GLuint helpTex = 0, gearTex = 0, floppyTex = 0, menuTex = 0, hintTex = 0, chooserTex = 0, noticeTex = 0;
 	// Les boutons hors des fenêtres (déplier l'inventaire, trier, détacher) : une petite image de
 	// leurs icônes (22 x 22 chacune : vers le bas, vers le haut, le tri, la chaîne ; dessous, survolées).
@@ -458,6 +459,10 @@ struct Ui::Impl {
 	int vrMode = 1, classicView = 0;
 	int hudMode = 0; // mode immersif : 0 tout regroupé, 1 classique (la barre du bas du jeu), 2 fenêtres séparées
 	bool partyReplace = false;
+	// (0.89) la disposition des fenêtres de chaque mode (0 classique, 1 immersif), gardée en passant de
+	// l'un à l'autre : en revenant à l'immersif, ses fenêtres reviennent où elles étaient, à leur taille
+	UiPlacement modePlacement[2][kUiPanelCount];
+	bool modeSaved[2] = {false, false};
 	bool classicBar() const { return hudMode == 1 && dungeonMode; } // la barre du bas, comme dans le jeu
 	// Le grand bloc (tout regroupé dans un cadre) : en mode immersif s'il est choisi, et toujours dans
 	// la vue « Fenêtres » des modes classique et réalité mixte. Sinon (2), des fenêtres séparées.
@@ -1492,6 +1497,16 @@ void Ui::Impl::renderGear() {
 					cv.rect(px, py, px + sc, py + sc, col);
 				}
 		upload(which == 0 ? gearTex : floppyTex, cv.px, N, N, which == 0 ? "engrenage" : "disquette");
+		if (which == 0) {
+			// (grisé : gris, plus sombre, un peu transparent)
+			std::vector<uint8_t> off = cv.px;
+			for (size_t i = 0; i + 3 < off.size(); i += 4) {
+				const int g = (off[i] * 30 + off[i + 1] * 59 + off[i + 2] * 11) / 100;
+				off[i] = off[i + 1] = off[i + 2] = (uint8_t)(g * 45 / 100);
+				off[i + 3] = (uint8_t)(off[i + 3] * 70 / 100);
+			}
+			upload(gearOffTex, off, N, N, "engrenage grisé");
+		}
 	}
 }
 
@@ -1908,6 +1923,8 @@ void Ui::openMenu() {
 	d->menuDirty = true;
 }
 
+bool Ui::settingsOpen() const { return d->menuOpen; }
+
 bool Ui::spellsCollapsed() const {
 	return d->spellsCollapsed;
 }
@@ -1965,9 +1982,21 @@ void Ui::setAtlasOption(bool on) {
 
 void Ui::setDungeonOption(int mode) {
 	if (mode != d->dungeonMode) {
+		const int oldK = d->dungeonMode ? 1 : 0, newK = mode ? 1 : 0;
+		bool restored = false;
+		if (placed && oldK != newK) {
+			for (int i = 0; i < kUiPanelCount; i++)
+				d->modePlacement[oldK][i] = placement[i];
+			d->modeSaved[oldK] = true;
+			if (d->modeSaved[newK]) {
+				for (int i = 0; i < kUiPanelCount; i++)
+					placement[i] = d->modePlacement[newK][i];
+				restored = true;
+			}
+		}
 		d->dungeonMode = mode;
 		d->menuDirty = true;
-		if (d->hudMode != 0 && placed)
+		if (d->hudMode != 0 && placed && !restored)
 			d->partyReplace = true; // (la barre du bas et les fenêtres séparées n'existent qu'en mode immersif)
 	}
 }
@@ -2708,12 +2737,17 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	if (placed && in.wristValid) {
 		gearVisible = true;
 		// Tant que le joueur ne l'a jamais ouverte, la montre bat doucement pour se faire remarquer.
+		// (0.89 : la disquette côté main, sur le bracelet ; l'engrenage à côté, vers le coude, à la même
+		// hauteur : décalé le long de la surface du bras — perpendiculaire à la normale des boutons —, et
+		// non tout droit vers le coude, qui le soulevait au-dessus du bras)
+		const Vec3 n0 = wristButtonNormal();
+		const Vec3 along = Vec3{0.0f, -n0.z, n0.y} * 0.054f;
 		watch(in.wristPos, in.wristRot, 1.0f, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f);
-		// La disquette, juste à côté, vers le coude : une sauvegarde rapide (là où elle sert).
+		gearQ.c = in.wristPos + rotate(in.wristRot, wristButtonOffset(true) + along);
+		// La disquette : une sauvegarde rapide (là où elle sert).
 		if (in.quickSaveOk) {
 			floppyVisible = true;
 			watch(in.wristPos, in.wristRot, 1.0f, floppyQ, 0.024f);
-			floppyQ.c = in.wristPos + rotate(in.wristRot, wristButtonOffset(true) + Vec3{0.0f, 0.0f, 0.054f});
 		}
 	}
 	d->gearShown = gearVisible;
@@ -3227,7 +3261,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				out.clicked = true;
 			}
 		} else if (hitIndex == 0) {
-			if (in.triggerPressed) {
+			if (in.triggerPressed && (in.gearOk || d->menuOpen)) {
 				// L'engrenage : le menu du jeu (sauvegarder, charger, et les réglages VR).
 				out.action = kUiActionGameMenu;
 				out.gearMenuOpened = true;
@@ -3720,7 +3754,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		p.halfW = q.hw;
 		p.halfH = q.hh;
 		p.border = w == 0 || w == 3 ? 0.0f : 0.004f;
-		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : d->floppyTex;
+		p.texture = w == 0 ? (in.gearOk || d->menuOpen ? d->gearTex : d->gearOffTex) : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : d->floppyTex;
 		p.texW = w == 0 || w == 3 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
 		p.texH = w == 0 || w == 3 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
 		if (w == 1 && d->menuHot >= 1) {

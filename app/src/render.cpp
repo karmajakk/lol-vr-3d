@@ -249,7 +249,7 @@ void fillSceneState(App &app, double now, bool focused) {
 	// Un coup dans le dos : l'éclair rouge au bord de la vue, qui s'éteint en un tiers de seconde.
 	{
 		static double last = now;
-		app.hurtFlash = fmaxf(0.0f, app.hurtFlash - (float)(now - last) / 0.35f);
+		app.hurtFlash = fmaxf(0.0f, app.hurtFlash - (float)(now - last) / 0.6f);
 		last = now;
 		s.flash = app.hurtFlash;
 	}

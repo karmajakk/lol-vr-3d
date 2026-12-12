@@ -351,21 +351,27 @@ void frameLuma(App &app) {
 	// donjon qu'il vient de dessiner (avant : deviné d'après le panneau de pierre à gauche de la vue).
 	app.frameIsDungeon = app.level.viewKind == 0 && app.level.viewSerial != 0;
 	const double now = nowSeconds();
-	if (app.cropLuma > 0.08f && !app.cineStale) {
-		app.brightHash = app.level.viewHash;
+	// (0.89 : toute image qui n'est pas noire, même à demi éteinte par le fondu : la dernière avant le noir
+	// en fait partie ; avant, seulement les claires — la dame, rallumée un instant dans les couleurs du
+	// bateau, avait une bouche d'une image plus tôt : « pas la même », elle se montrait)
+	if (app.cropLuma >= 0.03f && !app.cineStale && app.level.viewHash != app.brightHash[app.brightPos]) {
+		app.brightPos = (app.brightPos + 1) & 7;
+		app.brightHash[app.brightPos] = app.level.viewHash;
 	}
 	if (app.cropLuma < 0.03f) {
 		if (!app.cropWasBlack) {
 			app.cropWasBlack = true;
 			app.cropBlackAt = now;
-			app.blackHash = app.brightHash;
+			memcpy(app.blackHash, app.brightHash, sizeof(app.blackHash));
 		}
 		app.cineStale = false;
 	} else {
 		// La même image qu'avant le noir revient (la dame de la marina, entre son fondu et le bateau) : le
 		// moteur le dit — les mêmes pixels, quelle que soit la palette — (0.88 ; avant : deviné d'après la
 		// forme de l'image, ses clartés ; la même image à demi rallumée l'est aussi : mêmes pixels).
-		const bool same = app.level.viewHash == app.blackHash || app.cropLuma < 0.06f;
+		bool same = app.cropLuma < 0.06f;
+		for (int k = 0; k < 8 && !same; k++)
+			same = app.blackHash[k] != 0 && app.level.viewHash == app.blackHash[k];
 		if (app.cropWasBlack && app.relightAt < app.cropBlackAt)
 			app.relightAt = now;
 		if (app.cropWasBlack && now - app.cropBlackAt < 2.0) {
@@ -561,6 +567,13 @@ void updateScreenShown(App &app, double now) {
 		app.cinemaScreen = 0.0f;
 		app.cinemaSeenAt = -10.0;
 		app.doorSceneBlock = -1;
+		// (0.89 : et pas d'écran ordinaire non plus — la sortie de l'auberge : le mode cinéma coupé, le grand
+		// écran du jeu, encore « demandé » par la scène qui venait de finir, montrait un instant son donjon,
+		// panneau de pierre compris ; puis le jeu gardait encore 80 ms son drapeau d'image, et le noir
+		// revenait avant la forêt en 3D)
+		app.cinemaSceneAt = -10.0;
+		app.screenNeededAt = -10.0;
+		show = need;
 	}
 	if (app.exitHold) {
 		const bool settled = !(app.level.scenePicture && app.level.sceneCinema) && !app.doorAnim && !app.cutscene &&
@@ -602,9 +615,16 @@ void updateScreenShown(App &app, double now) {
 		// le mur, en gros, se mêlait à l'écran de la scène, plus petit : une mise au point de caméra)
 		// (0.82 : et l'écran de la scène aussi, d'un coup, quand son image est là : un seul passage, net, du
 		// mur à l'écran ; avant, le noir complet, puis l'écran en fondu)
+		// (0.89 : au premier instant du pas, une seule fois ; avant, la condition « le noir pas encore
+		// complet » n'était jamais vraie — le pas met déjà le noir —, et l'écran arrivait en fondu : l'image
+		// du mur, le noir, puis la même image qui se rallumait plus petite — la mise au point de l'auberge)
 		if (app.cinemaWanted && app.dungeonMode && app.atHold && now - app.holdEnteredAt < 2.0) {
-			if (app.cinema < 1.0f && (app.previewOn || app.cropLuma > 0.05f))
-				app.cinemaScreen = 1.0f;
+			if (app.holdSnapFor != app.holdEnteredAt) {
+				app.holdSnapFor = app.holdEnteredAt;
+				// (l'image du lieu déjà connue, ou celle que le jeu montre déjà ; jamais sa vue du donjon)
+				if (app.previewOn || (app.cropLuma > 0.05f && !app.frameIsDungeon && app.level.scenePicture))
+					app.cinemaScreen = 1.0f;
+			}
 			app.cinema = 1.0f;
 		}
 		// L'écran lui-même : seulement quand il y a une scène (ou l'avant-partie) à montrer.

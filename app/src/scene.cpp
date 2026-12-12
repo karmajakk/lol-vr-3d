@@ -1517,10 +1517,11 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			glDrawArrays(GL_TRIANGLES, 0, d->fullMesh.count);
 		}
 		if (s.flash > 0.001f) {
-			Vec3 red = {0.55f, 0.02f, 0.02f};
+			// (0.89 : nettement visible — avant, presque tout hors du champ de vision du casque)
+			Vec3 red = {0.75f, 0.01f, 0.01f};
 			if (d->manualSrgb)
 				red = {powf(red.x, 1.0f / 2.2f), powf(red.y, 1.0f / 2.2f), powf(red.z, 1.0f / 2.2f)};
-			glUniform3f(d->vigParams, 0.45f * clampf(s.flash, 0.0f, 1.0f), 0.95f, 1.75f);
+			glUniform3f(d->vigParams, 0.8f * clampf(s.flash, 0.0f, 1.0f), 0.30f, 1.00f);
 			glUniform3f(d->vigColor, red.x, red.y, red.z);
 			glDrawArrays(GL_TRIANGLES, 0, d->fullMesh.count);
 		}

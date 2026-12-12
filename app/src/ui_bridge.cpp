@@ -228,6 +228,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.wristValid = app.aimValid[kLeft];
 	// La disquette : une partie en cours (le donjon, une boutique, une fiche), aucun menu du jeu ouvert.
 	in.quickSaveOk = app.gameStarted && !app.gameMenuOpen && (app.inDungeon || app.charSheet || app.level.sceneBusy);
+	// (0.89 : l'engrenage grisé là où le menu du jeu ne s'ouvre pas — une scène, une boutique, l'intro ;
+	// voir kUiActionGameMenu)
+	in.gearOk = app.gameMenuOpen || (app.gameStarted && (app.inDungeon || app.charSheet) && !(app.inDungeon && app.level.sceneBusy));
 	if (in.wristValid) {
 		in.wristPos = toVec3(app.aimPose[kLeft].position);
 		in.wristRot = toQuat(app.aimPose[kLeft].orientation);

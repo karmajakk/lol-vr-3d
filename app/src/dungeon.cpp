@@ -375,7 +375,7 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 			float L = (float)s.layer;
 			float ax = cx - rx * hw, az = cz - rz * hw, bx = cx + rx * hw, bz = cz + rz * hw;
 			const std::vector<float> &rh = s.layer >= 0 && s.layer < kMaxSprites ? d->reliefH[s.layer] : d->reliefH[0];
-			if (d->relief && s.faceParty && !rh.empty() && s.u1 > s.u0 && s.v1 > s.v0) {
+			if (d->relief && s.relief && !rh.empty() && s.u1 > s.u0 && s.v1 > s.v0) {
 				// Le relief : la grille de l'image (un nœud tous les kReliefCell pixels), chaque nœud avancé
 				// vers l'œil (à l'horizontale) de sa hauteur ; les bords restent dans le plan de l'image. Un
 				// peu plus sombre aux bords, comme une ombre douce.
