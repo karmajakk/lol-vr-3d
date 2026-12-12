@@ -6,10 +6,10 @@
 Expected at first launch. Copy the CD content into `Android/data/com.karmajakk.lolvr3d/files/lol` (see [Installation](Installation.md)). With the GOG version, open `GAME.DAT` with 7-Zip first.
 
 **The app is in the wrong language.**
-The app follows the game: floppy on your left wrist, "Game controls", then "Language is".
+The app follows the game: gear on your left wrist, "Game controls", then "Language is".
 
 **I don't remember the buttons.**
-Look at your left hand, click the floppy, then "VR controls" and "Controller mapping". See also [Controls](Controls.md).
+Look at your left hand, click the gear, then "VR controls" and "Controller mapping". See also [Controls](Controls.md).
 
 **My pictures (window, portrait) don't show up.**
 Check that the files are in `Android/data/com.karmajakk.lolvr3d/files/decor`, in PNG or JPEG (not WebP or HEIC). See [Scenery and pictures](Scenery-and-pictures.md).

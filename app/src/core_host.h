@@ -52,6 +52,7 @@ struct GameState {
 	bool nameEntry = false;   // le joueur écrit le nom d'une sauvegarde
 	int vrMenuSerial = 0;     // change à chaque clic sur « Réglages VR » dans le menu du jeu
 	int quickSaveSerial = 0;  // change à chaque sauvegarde faite depuis le casque (boutiques)
+	int bumpSerial = 0;       // change quand le groupe marche contre un mur (le jeu refuse le pas)
 	int gameLang = -1;        // la langue du jeu (0 anglais, 1 français, 2 allemand ; -1 pas encore connue)
 };
 
@@ -179,6 +180,7 @@ public:
 	void inventorySort();
 	void testKillParty(); // (le banc d'essai : tout le groupe tombe)
 	void quickSave(int slot); // une sauvegarde à cet emplacement, même dans une boutique
+	void quickSaveNew();      // une nouvelle sauvegarde (la première place libre), nommée de la date et de l'heure
 	void turnAround();        // le groupe fait demi-tour (sortie d'une pièce : dos à sa porte)
 	void nextSpell(); // le sort suivant du parchemin
 	// L'app dessine elle-même le curseur du jeu, là où vise le joueur (le cœur ne le met plus dans l'image).

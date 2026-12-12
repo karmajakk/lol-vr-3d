@@ -326,7 +326,7 @@ struct Ui::Impl {
 
 	// Poignée tenue : -1 aucune, 0..kUiPanelCount-1 un panneau, kScreenTarget l'écran.
 	static const int kScreenTarget = 100;
-	GLuint helpTex = 0, gearTex = 0, menuTex = 0, hintTex = 0, chooserTex = 0, noticeTex = 0;
+	GLuint helpTex = 0, gearTex = 0, floppyTex = 0, menuTex = 0, hintTex = 0, chooserTex = 0, noticeTex = 0;
 	// Les boutons hors des fenêtres (déplier l'inventaire, trier, détacher) : une petite image de
 	// leurs icônes (22 x 22 chacune : vers le bas, vers le haut, le tri, la chaîne ; dessous, survolées).
 	GLuint buttonTex = 0;
@@ -493,7 +493,13 @@ struct Ui::Impl {
 	// Lignes : le titre, le mode VR, la vue (en mode immersif : l'interface), les manettes, crédits
 	// et prérequis, fermer.
 	// Mode immersif : deux lignes de plus, le mode cinéma (taille de l'écran) et l'avant-partie.
-	int menuRows() const { return (dungeonMode ? 9 : 6) + (devMode ? 2 : 0); }
+	// Le confort : une ligne de plus (le sous-menu), avant les manettes.
+	// La page « Confort » (menuPage 1) : le titre, six réglages, « Retour ».
+	int menuRows() const { return menuPage == 1 ? 8 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); }
+	int menuPage = 0;
+	UiComfort comfort;
+	double calibratedAt = -10.0, menuTime = 0.0; // (« Hauteur calibrée » un instant sur son bouton)
+	bool calibratedShown = false;
 	bool mapClassic = false; // la carte comme dans le jeu (mode immersif)
 	int cinemaSize = 0;     // 0 moyen, 1 grand, 2 petit, 3 sans
 	float cinePitch = 0.0f;  // mode cinéma : la descente des fenêtres du jeu (radians)
@@ -502,9 +508,12 @@ struct Ui::Impl {
 	bool cinemaIntro = false; // l'intro et les menus d'avant la partie dans le noir aussi
 	// (dessous, sans bouton, les remerciements)
 	int menuH() const { return kMenuRowH * menuRows() + kMenuFootH; }
-	// 1 mode, 2 vue, 3 cinéma, 4 avant-partie, 10 la carte (immersif), 5 manettes, 6 crédits, 7 fermer ; mode développeur : 8 la
-	// liste de contrôle, 9 signaler un bug, juste avant « Fermer »
+	// 1 mode, 2 vue, 3 cinéma, 4 avant-partie, 10 la carte (immersif), 11 le confort, 5 manettes, 6 crédits, 7 fermer ; mode
+	// développeur : 8 la liste de contrôle, 9 signaler un bug, juste avant « Fermer ». La page du confort : 21 la vignette, 22 les
+	// pas, 23 les vibrations, 24 la luminosité, 25 calibrer la hauteur, 26 la pause au retrait du casque, 27 retour.
 	int menuItem(int row) const {
+		if (menuPage == 1)
+			return 20 + row;
 		const int rows = menuRows();
 		if (devMode && row == rows - 3)
 			return 8;
@@ -514,8 +523,8 @@ struct Ui::Impl {
 			return 7;
 		// (mode immersif : 10, la carte, après l'avant-partie)
 		if (dungeonMode)
-			return row <= 4 ? row : row == 5 ? 10 : row - 1;
-		return row < 3 ? row : row + 2;
+			return row <= 4 ? row : row == 5 ? 10 : row == 6 ? 11 : row - 2;
+		return row < 3 ? row : row == 3 ? 11 : row + 1;
 	}
 	// Colonne du groupe recomposée
 	int chooserHot = -1; // bouton visé dans la fenêtre du choix de la vue
@@ -657,7 +666,9 @@ static std::string latin1(const char *utf8) {
 void Ui::Impl::upload(GLuint &tex, const std::vector<uint8_t> &px, int w, int h, const char *name) {
 	// Banc d'essai : chaque fenêtre dessinée est aussi écrite en image (LOLVR_UI_DUMP = dossier).
 	if (const char *dir = getenv("LOLVR_UI_DUMP")) {
-		std::string path = std::string(dir) + "/" + name + ".ppm";
+		// (LOLVR_UI_DUMP_SEQ : chaque version gardée, numérotée)
+		static int seq = 0;
+		std::string path = std::string(dir) + "/" + name + (getenv("LOLVR_UI_DUMP_SEQ") ? "_" + std::to_string(seq++) : std::string()) + ".ppm";
 		if (FILE *f = fopen(path.c_str(), "wb")) {
 			fprintf(f, "P6\n%d %d\n255\n", w, h);
 			for (int i = 0; i < w * h; i++)
@@ -1177,9 +1188,9 @@ void Ui::Impl::renderChooser() {
 		drawFlag(cv, b, (x0 + x1) / 2 - 48 + (on ? 1 : 0), kLangY0 + 33 + (on ? 1 : 0), 96, 64);
 	}
 	int y = 426;
-	for (const std::string &l : Canvas::wrap(latin1(tr(language, "You can change this later: the floppy on your left hand opens the game menu, then \"VR controls\".",
-	                                                   "Tu pourras changer plus tard : la disquette sur ta main gauche ouvre le menu du jeu, puis \"Réglages VR\".",
-	                                                   "Du kannst das später ändern: Die Diskette an deiner linken Hand öffnet das Spielmenü, dann \"VR-Optionen\".")),
+	for (const std::string &l : Canvas::wrap(latin1(tr(language, "You can change this later: the gear on your left wrist opens the game menu, then \"VR controls\".",
+	                                                   "Tu pourras changer plus tard : l'engrenage sur ton poignet gauche ouvre le menu du jeu, puis \"Réglages VR\".",
+	                                                   "Du kannst das später ändern: Das Zahnrad an deinem linken Handgelenk öffnet das Spielmenü, dann \"VR-Optionen\".")),
 	                                         kHelpW - 48, 2)) {
 		cv.gcenter(l, 0, kHelpW, y, 2, kGold);
 		y += 22;
@@ -1283,8 +1294,9 @@ void Ui::Impl::renderHelp() {
 		line(tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "walk where you look", "marcher là où l'on regarde", "dorthin gehen, wohin du schaust")),
 		line(tr(L, "Right stick (sideways)", "Joystick droit (côtés)", "Rechter Stick (seitlich)"), tr(L, "turn", "tourner", "drehen")),
 		line(tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "save, load, quit", "sauver, charger, quitter", "speichern, laden, beenden")),
-		line(tr(L, "Left watch (floppy)", "Montre gauche (disquette)", "Linke Uhr (Diskette)"), tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen")),
-		line(tr(L, "Right watch (ZZZ)", "Montre droite (ZZZ)", "Rechte Uhr (ZZZ)"), tr(L, "rest", "se reposer", "rasten")),
+		line(tr(L, "Left wrist (gear)", "Poignet gauche (engrenage)", "Linkes Handgelenk (Zahnrad)"), tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen")),
+		line(tr(L, "Left wrist (floppy)", "Poignet gauche (disquette)", "Linkes Handgelenk (Diskette)"), tr(L, "quick save", "sauvegarde rapide", "Schnellspeichern")),
+		line(tr(L, "Right wrist (ZZZ)", "Poignet droit (ZZZ)", "Rechtes Handgelenk (ZZZ)"), tr(L, "rest", "se reposer", "rasten")),
 		line(tr(L, "Brass bar + hold trigger", "Barrette + gâchette tenue", "Messingleiste + Abzug halten"), tr(L, "move a window", "déplacer une fenêtre", "Fenster verschieben")),
 		line(tr(L, "Corner + hold trigger", "Coin + gâchette tenue", "Ecke + Abzug halten"), tr(L, "resize", "agrandir, réduire", "Größe ändern")),
 		"",
@@ -1401,7 +1413,36 @@ void Ui::Impl::renderEditor() {
 	editDirty = false;
 }
 
-// Un engrenage de laiton sur fond sombre.
+// Un engrenage de laiton (24 x 24, deux pixels du casque par point) : huit dents, un moyeu percé,
+// éclairé d'en haut à gauche. '.' vide, 'G' laiton, 'H' reflet, 'S' ombre, 'D' le trou du moyeu.
+const int kGearGrid = 24;
+static char gearCell(int x, int y) {
+	const float C = kGearGrid * 0.5f, R0 = 7.2f, R1 = 10.6f, hole = 3.0f;
+	int cov = 0;
+	for (int sy = 0; sy < 4; sy++)
+		for (int sx = 0; sx < 4; sx++) {
+			const float cx = (float)x + ((float)sx + 0.5f) / 4.0f - C, cy = (float)y + ((float)sy + 0.5f) / 4.0f - C;
+			const float r = sqrtf(cx * cx + cy * cy), a = atan2f(cy, cx) + 3.14159265f / 8.0f;
+			float ph = a * 8.0f / 6.2831853f;
+			ph -= floorf(ph);
+			const float R = fabsf(ph - 0.5f) < 0.25f ? R1 : R0;
+			if (r >= hole && r <= R)
+				cov++;
+		}
+	const float cx = (float)x + 0.5f - C, cy = (float)y + 0.5f - C, r = sqrtf(cx * cx + cy * cy);
+	if (cov < 8)
+		return r < hole ? 'D' : '.';
+	const float d = (cx + cy) / fmaxf(r, 1e-3f);
+	if (r < hole + 1.2f)
+		return d < 0.0f ? 'S' : 'H';
+	if (d < -0.55f && r > R0 - 1.6f)
+		return 'H';
+	if (d > 0.55f && r > R0 - 1.6f)
+		return 'S';
+	return 'G';
+}
+static Rgb gearColor(char c) { return c == 'H' ? Rgb{250, 214, 120} : c == 'S' ? Rgb{140, 96, 28} : c == 'D' ? Rgb{40, 26, 12} : Rgb{196, 146, 52}; }
+
 // Une disquette, comme le bouton des options du jeu : un bouton de terre cuite, la disquette bleu
 // nuit à étiquette lavande, ombre à gauche et dessous.
 static const char *const kFloppy[16] = {
@@ -1424,23 +1465,29 @@ static const char *const kFloppy[16] = {
 };
 
 void Ui::Impl::renderGear() {
+	// Deux boutons de terre cuite, sans cadre : l'engrenage (le menu du jeu) et la disquette (une
+	// sauvegarde rapide).
 	const int N = kGearSize, S = 3, ox = (N - 16 * S) / 2 + 1, oy = (N - 16 * S) / 2;
-	Canvas cv{N, N, std::vector<uint8_t>((size_t)N * N * 4)};
-	cv.bevel(0, 0, N, N, 3, true); // (le bouton de terre cuite, sans cadre autour)
-	for (int pass = 0; pass < 2; pass++)
-		for (int y = 0; y < 16; y++)
-			for (int x = 0; x < 16; x++) {
-				const char c = kFloppy[y][x];
-				if (c == '.')
-					continue;
-				Rgb col = kDark; // ombre
-				if (pass) {
-					col = c == 'L' ? Rgb{184, 176, 216} : c == 'W' ? Rgb{150, 142, 190} : c == 'S' ? Rgb{168, 168, 184} : c == 'D' ? Rgb{48, 48, 64} : Rgb{56, 60, 104};
+	for (int which = 0; which < 2; which++) {
+		Canvas cv{N, N, std::vector<uint8_t>((size_t)N * N * 4)};
+		cv.bevel(0, 0, N, N, 3, true);
+		const int n = which == 0 ? kGearGrid : 16, sc = which == 0 ? 2 : S, gx = which == 0 ? (N - n * sc) / 2 + 1 : ox, gy = which == 0 ? (N - n * sc) / 2 : oy;
+		for (int pass = 0; pass < 2; pass++)
+			for (int y = 0; y < n; y++)
+				for (int x = 0; x < n; x++) {
+					const char c = which == 0 ? gearCell(x, y) : kFloppy[y][x];
+					if (c == '.' || (which == 0 && !pass && c == 'D'))
+						continue;
+					Rgb col = kDark; // ombre
+					if (pass && which == 0)
+						col = gearColor(c);
+					else if (pass)
+						col = c == 'L' ? Rgb{184, 176, 216} : c == 'W' ? Rgb{150, 142, 190} : c == 'S' ? Rgb{168, 168, 184} : c == 'D' ? Rgb{48, 48, 64} : Rgb{56, 60, 104};
+					const int px = gx + x * sc - (pass ? 0 : 2), py = gy + y * sc + (pass ? 0 : 2);
+					cv.rect(px, py, px + sc, py + sc, col);
 				}
-				const int px = ox + x * S - (pass ? 0 : 2), py = oy + y * S + (pass ? 0 : 2);
-				cv.rect(px, py, px + S, py + S, col);
-			}
-	upload(gearTex, cv.px, N, N, "disquette");
+		upload(which == 0 ? gearTex : floppyTex, cv.px, N, N, which == 0 ? "engrenage" : "disquette");
+	}
 }
 
 void Ui::Impl::renderMenu() {
@@ -1457,6 +1504,45 @@ void Ui::Impl::renderMenu() {
 	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), dungeonMode ? tr(L, "Interface", "Interface", "Oberfläche") : tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
 	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? huds[lg][hudMode < 0 || hudMode > 2 ? 0 : hudMode] : views[lg][view]};
 	const int split = 196, th = Canvas::textH(2);
+	auto setting = [&](const std::string &n, const std::string &v, int ty, int by0, int by1) {
+		cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
+		cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
+		cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
+	};
+	if (menuPage == 1) {
+		// Le confort : le nom du réglage à gauche, sa valeur à droite (un clic : la suivante) ; la
+		// luminosité : moins à gauche du bouton, plus à droite.
+		cv.gcenter(latin1(tr(L, "Comfort", "Confort", "Komfort")), 0, kMenuW, (kMenuRowH - th) / 2 + 2, 2, kWhite);
+		static const char *const vigs[3][3] = {{"None", "Light", "Strong"}, {"Aucune", "Légère", "Forte"}, {"Keine", "Leicht", "Stark"}};
+		static const char *const steps[3][3] = {{"Glide", "Fade", "Instant"}, {"Glissés", "Fondu", "Instantanés"}, {"Gleiten", "Blende", "Sofort"}};
+		static const char *const haps[3][4] = {{"Off", "Weak", "Normal", "Strong"}, {"Coupées", "Faibles", "Normales", "Fortes"}, {"Aus", "Schwach", "Normal", "Stark"}};
+		static const char *const yesNo[3][2] = {{"No", "Yes"}, {"Non", "Oui"}, {"Nein", "Ja"}};
+		const UiComfort &c = comfort;
+		for (int r = 1; r < kMenuRows; r++) {
+			const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
+			if (i == 21)
+				setting(latin1(tr(L, "Vignette", "Vignette", "Vignette")), latin1(vigs[lg][c.vignette < 0 || c.vignette > 2 ? 0 : c.vignette]), ty, by0, by1);
+			else if (i == 22)
+				setting(latin1(tr(L, "Steps", "Pas", "Schritte")), latin1(steps[lg][c.step < 0 || c.step > 2 ? 0 : c.step]), ty, by0, by1);
+			else if (i == 23)
+				setting(latin1(tr(L, "Vibrations", "Vibrations", "Vibration")), latin1(haps[lg][c.haptics < 0 || c.haptics > 3 ? 2 : c.haptics]), ty, by0, by1);
+			else if (i == 24) {
+				char v[24];
+				if (c.brightness <= 0)
+					snprintf(v, sizeof v, "<   %s   >", tr(L, "Normal", "Normale", "Normal"));
+				else
+					snprintf(v, sizeof v, "<   +%d   >", c.brightness);
+				setting(latin1(tr(L, "Brightness", "Luminosité", "Helligkeit")), latin1(v), ty, by0, by1);
+			} else if (i == 26)
+				setting(latin1(tr(L, "Pause when removed", "Pause casque retiré", "Pause abgenommen")), latin1(yesNo[lg][c.presencePause ? 1 : 0]), ty, by0, by1);
+			else {
+				const std::string l = latin1(i == 25 ? (calibratedShown ? tr(L, "Height calibrated", "Hauteur calibrée", "Höhe kalibriert") : tr(L, "Calibrate my height", "Calibrer ma hauteur", "Meine Höhe kalibrieren")) :
+				                             tr(L, "Back", "Retour", "Zurück"));
+				cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
+				cv.gcenter(l, 12, kMenuW - 12, ty, 2, i == 25 && calibratedShown ? kWhite : kGold);
+			}
+		}
+	} else {
 	cv.gcenter(latin1(tr(L, "VR controls", "Réglages VR", "VR-Optionen")), 0, kMenuW, (kMenuRowH - th) / 2 + 2, 2, kWhite);
 	for (int r = 1; r < kMenuRows; r++) {
 		const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
@@ -1476,10 +1562,12 @@ void Ui::Impl::renderMenu() {
 			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
 		} else {
 			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 6 ? creditsTitle(L) :
+			                             i == 11 ? tr(L, "Comfort", "Confort", "Komfort") :
 			                             i == 8 ? "Liste de contrôle" : i == 9 ? "Signaler un bug" : tr(L, "Close", "Fermer", "Schließen"));
 			cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(l, 12, kMenuW - 12, ty, 2, kGold);
 		}
+	}
 	}
 	// Les remerciements
 	{
@@ -1678,19 +1766,19 @@ void Ui::Impl::renderNotice() {
 void Ui::Impl::renderHint() {
 	Canvas cv{kHintW, kHintH, std::vector<uint8_t>((size_t)kHintW * kHintH * 4)};
 	cv.window();
-	// La disquette du poignet, à gauche
+	// L'engrenage du poignet, à gauche
 	for (int pass = 0; pass < 2; pass++)
-		for (int y = 0; y < 16; y++)
-			for (int x = 0; x < 16; x++) {
-				const char c = kFloppy[y][x];
-				if (c == '.')
+		for (int y = 0; y < kGearGrid; y++)
+			for (int x = 0; x < kGearGrid; x++) {
+				const char c = gearCell(x, y);
+				if (c == '.' || (!pass && c == 'D'))
 					continue;
-				const Rgb col = !pass ? kDark : c == 'L' ? Rgb{184, 176, 216} : c == 'W' ? Rgb{150, 142, 190} : c == 'S' ? Rgb{168, 168, 184} : c == 'D' ? Rgb{48, 48, 64} : Rgb{56, 60, 104};
-				const int px = 16 + x * 3 - (pass ? 0 : 2), py = (kHintH - 48) / 2 + y * 3 + (pass ? 0 : 2);
-				cv.rect(px, py, px + 3, py + 3, col);
+				const Rgb col = !pass ? kDark : gearColor(c);
+				const int px = 16 + x * 2 - (pass ? 0 : 2), py = (kHintH - 48) / 2 + y * 2 + (pass ? 0 : 2);
+				cv.rect(px, py, px + 2, py + 2, col);
 			}
-	const std::string l1 = latin1(tr(language, "Look at your left watch:", "Regarde ta montre gauche :", "Schau auf deine linke Uhr:"));
-	const std::string l2 = latin1(tr(language, "the floppy opens the game menu.", "la disquette ouvre le menu du jeu.", "die Diskette öffnet das Spielmenü."));
+	const std::string l1 = latin1(tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));
+	const std::string l2 = latin1(tr(language, "the gear opens the game menu.", "l'engrenage ouvre le menu du jeu.", "das Zahnrad öffnet das Spielmenü."));
 	cv.gtext(l1, 80, 18, Canvas::fit(l1, kHintW - 92, 2), kWhite);
 	cv.gtext(l2, 80, 46, Canvas::fit(l2, kHintW - 92, 2), kGold);
 	upload(hintTex, cv.px, kHintW, kHintH, "invitation");
@@ -1806,6 +1894,7 @@ void Ui::setOptions(bool fireOn, bool detached) {
 
 void Ui::openMenu() {
 	d->menuOpen = true;
+	d->menuPage = 0;
 	d->menuAhead = true;
 	d->menuDirty = true;
 }
@@ -1836,6 +1925,18 @@ void Ui::setAtlasCollapsed(bool collapsed) {
 		d->atlasCollapsed = collapsed;
 		d->atlasKey = -1;
 	}
+}
+
+void Ui::setComfort(const UiComfort &c) {
+	UiComfort &o = d->comfort;
+	if (c.vignette != o.vignette || c.step != o.step || c.haptics != o.haptics || c.brightness != o.brightness || c.presencePause != o.presencePause) {
+		o = c;
+		d->menuDirty = true;
+	}
+}
+
+const UiComfort &Ui::comfort() const {
+	return d->comfort;
 }
 
 void Ui::setMapClassic(bool on) {
@@ -2229,6 +2330,10 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		d->menuKeyboard = in.keyboardOpen;
 		d->menuDirty = true;
 	}
+	if (d->calibratedShown && in.time - d->calibratedAt > 1.5) {
+		d->calibratedShown = false;
+		d->menuDirty = true;
+	}
 	if (d->menuDirty || !d->menuTex)
 		d->renderMenu();
 	if (d->noticeOpen && (d->noticeDirty || !d->noticeTex))
@@ -2588,12 +2693,18 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		q.r = normalize(cross(q.u, n));
 		q.hw = q.hh = half;
 	};
-	bool gearVisible = false;
-	Quad gearQ, menuQ;
+	bool gearVisible = false, floppyVisible = false;
+	Quad gearQ, menuQ, floppyQ;
 	if (placed && in.wristValid) {
 		gearVisible = true;
 		// Tant que le joueur ne l'a jamais ouverte, la montre bat doucement pour se faire remarquer.
 		watch(in.wristPos, in.wristRot, 1.0f, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f);
+		// La disquette, juste à côté, vers le coude : une sauvegarde rapide (là où elle sert).
+		if (in.quickSaveOk) {
+			floppyVisible = true;
+			watch(in.wristPos, in.wristRot, 1.0f, floppyQ, 0.024f);
+			floppyQ.c = in.wristPos + rotate(in.wristRot, wristButtonOffset(true) + Vec3{0.0f, 0.0f, 0.054f});
+		}
 	}
 	d->gearShown = gearVisible;
 	bool palmVisible = false;
@@ -2770,11 +2881,11 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			}
 		}
 		// L'engrenage et le menu du poignet
-		for (int w = 0; w < 4; w++) {
-			if (w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : !palmVisible)
+		for (int w = 0; w < 5; w++) {
+			if (w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : w == 3 ? !palmVisible : !floppyVisible)
 				continue;
 			float t, x, y;
-			if (rayQuad(in.tip, in.dir, w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : palmQ, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
+			if (rayQuad(in.tip, in.dir, w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : w == 3 ? palmQ : floppyQ, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
 				bestT = t; hitKind = kHitWrist; hitIndex = w; hx = x; hy = y;
 			}
 		}
@@ -3067,13 +3178,19 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			}
 		}
 	} else if (hitKind == kHitWrist) {
-		const Quad &q = hitIndex == 0 ? gearQ : hitIndex == 1 ? menuQ : hitIndex == 2 ? noticeQ : palmQ;
+		const Quad &q = hitIndex == 0 ? gearQ : hitIndex == 1 ? menuQ : hitIndex == 2 ? noticeQ : hitIndex == 3 ? palmQ : floppyQ;
 		out.hitValid = true;
 		out.hit = q.c + q.r * (hx * q.hw) + q.u * (hy * q.hh) + cross(q.r, q.u) * 0.001f;
 		out.hitRight = q.r;
 		out.hitUp = q.u;
 		out.hitRadius = 0.010f * bestT;
-		if (hitIndex == 3) {
+		if (hitIndex == 4) {
+			// La disquette : une sauvegarde rapide (une nouvelle sauvegarde à chaque fois)
+			if (in.triggerPressed) {
+				out.action = kUiActionQuickSave;
+				out.clicked = true;
+			}
+		} else if (hitIndex == 3) {
 			// Le repos : le bouton ZZZ du jeu
 			if (in.triggerPressed) {
 				out.restClick = true;
@@ -3101,7 +3218,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			}
 		} else if (hitIndex == 0) {
 			if (in.triggerPressed) {
-				// La disquette : le menu du jeu (sauvegarder, charger, et les réglages VR).
+				// L'engrenage : le menu du jeu (sauvegarder, charger, et les réglages VR).
 				out.action = kUiActionGameMenu;
 				out.gearMenuOpened = true;
 				out.clicked = true;
@@ -3114,7 +3231,35 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			const int row = hotRow < 0 ? -1 : d->menuItem(hotRow);
 			if (in.triggerPressed && row >= 1) {
 				out.clicked = true;
-				if (row == 1) {
+				UiComfort &c = d->comfort;
+				if (row == 11 || row == 27) {
+					// Le sous-menu du confort, et le retour aux réglages
+					d->menuPage = row == 11 ? 1 : 0;
+					d->menuHot = -1;
+					d->menuDirty = true;
+				} else if (row >= 21 && row <= 26) {
+					if (row == 21)
+						c.vignette = (c.vignette + 1) % 3;
+					else if (row == 22)
+						c.step = (c.step + 1) % 3;
+					else if (row == 23)
+						c.haptics = (c.haptics + 1) % 4;
+					else if (row == 24) {
+						// (moins sur la moitié gauche du bouton, plus sur la droite)
+						const float px = (hx + 1.0f) * 0.5f * (float)kMenuW;
+						const int dir = px < (196.0f + (float)(kMenuW - 12)) * 0.5f ? -1 : 1;
+						c.brightness = c.brightness + dir < 0 ? 0 : c.brightness + dir >= kBrightnessSteps ? kBrightnessSteps - 1 : c.brightness + dir;
+					} else if (row == 26)
+						c.presencePause = !c.presencePause;
+					if (row == 25) {
+						out.action = kUiActionCalibrateHeight;
+						d->calibratedAt = in.time;
+						d->calibratedShown = true;
+					} else {
+						out.action = kUiActionComfortChanged;
+					}
+					d->menuDirty = true;
+				} else if (row == 1) {
 					out.action = kUiActionToggleDungeon; // le mode VR suivant
 				} else if (row == 2) {
 					out.action = d->dungeonMode ? kUiActionToggleHud : kUiActionCycleView;
@@ -3548,10 +3693,10 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		p.texW = 20;
 		p.texH = 20;
 	}
-	for (int w = 0; w < 3; w++) {
-		if ((w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : !d->noticeOpen) || np >= SceneState::kMaxPanels - 3)
+	for (int w = 0; w < 4; w++) {
+		if ((w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : !floppyVisible) || np >= SceneState::kMaxPanels - 3)
 			continue;
-		const Quad &q = w == 0 ? gearQ : w == 1 ? menuQ : noticeQ;
+		const Quad &q = w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : floppyQ;
 		SceneState::Panel &p = scene.panels[np++];
 		p = SceneState::Panel();
 		p.visible = true;
@@ -3560,10 +3705,10 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		p.up = q.u;
 		p.halfW = q.hw;
 		p.halfH = q.hh;
-		p.border = w == 0 ? 0.0f : 0.004f;
-		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : d->noticeTex;
-		p.texW = w == 0 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
-		p.texH = w == 0 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
+		p.border = w == 0 || w == 3 ? 0.0f : 0.004f;
+		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : d->floppyTex;
+		p.texW = w == 0 || w == 3 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
+		p.texH = w == 0 || w == 3 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
 		if (w == 1 && d->menuHot >= 1) {
 			p.hot[0] = 0.0f;
 			p.hot[1] = (float)(d->menuHot * kMenuRowH) / (float)d->menuH();

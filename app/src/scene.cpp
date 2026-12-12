@@ -229,6 +229,7 @@ uniform sampler2D uGame;
 uniform vec2 uGameSize;
 uniform float uTime;
 uniform float uHasGame;
+uniform float uGamma;
 in vec2 vUv;
 in float vFresnel;
 out vec4 oColor;
@@ -241,7 +242,7 @@ void main() {
 	vec2 region = 0.5 - 0.5 / sharp;
 	vec2 tc = tf - 0.5;
 	vec2 fpp = (tc - clamp(tc, -region, region)) * sharp + 0.5;
-	vec3 c = texture(uGame, (ti + fpp) / uGameSize).rgb * uHasGame;
+	vec3 c = pow(texture(uGame, (ti + fpp) / uGameSize).rgb, vec3(uGamma)) * uHasGame;
 #ifdef MANUAL_SRGB
 	c = pow(c, vec3(2.2));
 #endif
@@ -294,6 +295,7 @@ uniform float uMode;
 uniform float uGlow;
 uniform sampler2D uPrev;   // (mode cinéma) une image d'avant, en fondu par-dessus
 uniform float uPrevMix;
+uniform float uGamma;     // la luminosité de l'image du jeu (le confort ; 1 pour les fenêtres de l'application)
 uniform float uEdgeBrown; // un bord brun (pixels du jeu) : la zone de texte, sans les lignes claires de son cadre
 uniform vec4 uEdgeBlack; // (mode cinéma) épaisseur, en pixels du jeu, d'un bord noir à gauche, en haut, à droite, en bas
 in vec2 vUv;
@@ -346,6 +348,7 @@ void main() {
 			vec2 fpp = (tc - clamp(tc, -region, region)) * k + 0.5;
 			c = texture(uGame, clamp((ti + fpp) / uGameSize, uRect.xy, uRect.zw)).rgb;
 		}
+		c = pow(c, vec3(uGamma));
 		if (uGlow > 0.5 && uGlow < 1.5)
 			c = vec3(0.0);
 		if (uPrevMix > 0.0)
@@ -433,6 +436,31 @@ uniform vec4 uColor;
 out vec4 oColor;
 void main() {
 	oColor = uColor;
+}
+)";
+
+// La vignette (le confort) : les bords de la vue assombris pendant un pas ou un virage. Le quad
+// couvre tout l'œil ; la distance au centre du regard se mesure en tangente de l'angle (uProj : les
+// termes de la projection, champ de vision asymétrique compris).
+const char *kVignetteVs = R"(
+layout(location = 0) in vec3 aPos;
+out vec2 vNdc;
+void main() {
+	vNdc = aPos.xy;
+	gl_Position = vec4(aPos.xy, 0.0, 1.0);
+}
+)";
+
+const char *kVignetteFs = R"(
+precision mediump float;
+uniform vec4 uProj;   // m[0], m[5], m[8], m[9]
+uniform vec3 uVig;    // force, bord intérieur, bord extérieur (tangentes)
+in vec2 vNdc;
+out vec4 oColor;
+void main() {
+	vec2 t = vec2((vNdc.x + uProj.z) / uProj.x, (vNdc.y + uProj.w) / uProj.y);
+	float a = smoothstep(uVig.y, uVig.z, length(t)) * uVig.x;
+	oColor = vec4(0.0, 0.0, 0.0, a);
 }
 )";
 
@@ -545,7 +573,8 @@ struct TexJob {
 struct Scene::Impl {
 	bool srgb = true;
 	const Dungeon *dungeon = nullptr;
-	GLuint litProgram = 0, fxProgram = 0, crtProgram = 0, flatProgram = 0, panelProgram = 0, haloProgram = 0;
+	GLuint litProgram = 0, fxProgram = 0, crtProgram = 0, flatProgram = 0, panelProgram = 0, haloProgram = 0, vignetteProgram = 0;
+	GLint vigProj = -1, vigParams = -1;
 	struct {
 		GLint viewProj, half, reach, alpha, edge, bandTop;
 	} halo;
@@ -555,14 +584,14 @@ struct Scene::Impl {
 	float cinemaKey[12] = {0};
 	bool manualSrgb = false;
 	struct {
-		GLint viewProj, game, gameSize, rect, border, alpha, hot, mode, glow, edgeBlack, edgeBrown, prev, prevMix;
+		GLint viewProj, game, gameSize, rect, border, alpha, hot, mode, glow, edgeBlack, edgeBrown, prev, prevMix, gamma;
 	} panel;
 	// Panneaux et poignées à dessiner pour l'image courante (triés du plus loin au plus près).
 	struct PanelDraw {
 		int first = 0, count = 0;
 		float rect[4] = {0, 0, 1, 1}, border[2] = {0.01f, 0.01f}, alpha = 1.0f, hot[4] = {0, 0, 0, 0};
 		float mode = 0.0f, glow = 0.0f, edgeBrown = 0.0f;
-		bool onTop = false;
+		bool onTop = false, game = false; // (game : l'image du jeu, éclaircie par la luminosité)
 		int layer = 0;
 		GLuint texture = 0;
 		float texSize[2] = {320, 200};
@@ -581,7 +610,7 @@ struct Scene::Impl {
 		GLint viewProj, camRight, camUp, camPos, time, fade;
 	} fx;
 	struct {
-		GLint viewProj, model, camPos, game, gameSize, time, hasGame;
+		GLint viewProj, model, camPos, game, gameSize, time, hasGame, gamma;
 	} crt;
 	struct {
 		GLint mvp, color;
@@ -730,6 +759,9 @@ bool Scene::init(bool srgbTarget) {
 	d->fxProgram = link(kFxVs, kFxFs, manual);
 	d->crtProgram = link(kCrtVs, kCrtFs, manual);
 	d->flatProgram = link(kFlatVs, kFlatFs, false);
+	d->vignetteProgram = link(kVignetteVs, kVignetteFs, false);
+	d->vigProj = glGetUniformLocation(d->vignetteProgram, "uProj");
+	d->vigParams = glGetUniformLocation(d->vignetteProgram, "uVig");
 	// L'image du jeu et la destination ont le même encodage : pas de conversion à faire.
 	d->panelProgram = link(kPanelVs, kPanelFs, false);
 	d->panel.viewProj = glGetUniformLocation(d->panelProgram, "uViewProj");
@@ -745,6 +777,7 @@ bool Scene::init(bool srgbTarget) {
 	d->panel.edgeBrown = glGetUniformLocation(d->panelProgram, "uEdgeBrown");
 	d->panel.prev = glGetUniformLocation(d->panelProgram, "uPrev");
 	d->panel.prevMix = glGetUniformLocation(d->panelProgram, "uPrevMix");
+	d->panel.gamma = glGetUniformLocation(d->panelProgram, "uGamma");
 	d->haloProgram = link(kHaloVs, kHaloFs, manual);
 	d->halo.viewProj = glGetUniformLocation(d->haloProgram, "uViewProj");
 	d->halo.half = glGetUniformLocation(d->haloProgram, "uHalf");
@@ -776,6 +809,7 @@ bool Scene::init(bool srgbTarget) {
 	d->crt.gameSize = glGetUniformLocation(d->crtProgram, "uGameSize");
 	d->crt.time = glGetUniformLocation(d->crtProgram, "uTime");
 	d->crt.hasGame = glGetUniformLocation(d->crtProgram, "uHasGame");
+	d->crt.gamma = glGetUniformLocation(d->crtProgram, "uGamma");
 	d->flat.mvp = glGetUniformLocation(d->flatProgram, "uMvp");
 	d->flat.color = glGetUniformLocation(d->flatProgram, "uColor");
 
@@ -1091,6 +1125,7 @@ void Scene::prepare(const SceneState &s) {
 		for (int k = 0; k < 4; k++)
 			pd.hot[k] = pn.hot[k];
 		pd.texture = tex;
+		pd.game = pn.texture == 0;
 		pd.texSize[0] = (float)(pn.texture ? pn.texW : s.gameWidth);
 		pd.texSize[1] = (float)(pn.texture ? pn.texH : s.gameHeight);
 		pd.center = pn.center;
@@ -1206,7 +1241,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 	const float cine = clampf(s.cinema, 0.0f, 1.0f);
 	const bool worldHidden = cine >= 0.999f;
 	if (inDungeon && !worldHidden) {
-		d->dungeon->render(viewProj, s.dungeonModel, camPos, s.dungeonLight, s.dungeonReach, s.dungeonTint);
+		d->dungeon->render(viewProj, s.dungeonModel, camPos, s.dungeonLight, s.dungeonReach, s.dungeonTint, s.gamma);
 		glClear(GL_DEPTH_BUFFER_BIT);
 		glEnable(GL_CULL_FACE);
 	}
@@ -1276,6 +1311,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glUniform2f(d->crt.gameSize, (float)s.gameWidth, (float)s.gameHeight);
 		glUniform1f(d->crt.time, (float)fmod(s.time, 1000.0));
 		glUniform1f(d->crt.hasGame, s.gameTexture ? 1.0f : 0.0f);
+		glUniform1f(d->crt.gamma, s.gamma);
 		glUniform1i(d->crt.game, 0);
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, s.gameTexture);
@@ -1335,6 +1371,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glUniform4f(d->panel.hot, 0, 0, 0, 0);
 		glUniform1f(d->panel.mode, 0.0f);
 		glUniform1f(d->panel.glow, s.cinemaBlack ? 1.0f : 0.0f);
+		glUniform1f(d->panel.gamma, s.gamma);
 		glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 		// (un pixel du jeu tout noir autour ; avec la bande de texte dessous, le bas passe à elle)
 		const bool band = d->cinemaBandMesh.count > 0;
@@ -1450,6 +1487,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			glUniform1f(d->panel.mode, pd.mode);
 			glUniform1f(d->panel.glow, pd.glow);
 			glUniform1f(d->panel.edgeBrown, pd.edgeBrown);
+			glUniform1f(d->panel.gamma, pd.game ? s.gamma : 1.0f);
 			if (pd.onTop)
 				glDisable(GL_DEPTH_TEST);
 			glDrawArrays(GL_TRIANGLES, pd.first, pd.count);
@@ -1462,6 +1500,18 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 	}
 	// 4. Pointeur
 	drawFx(fxAmbient, fxTotal - fxAmbient);
+	// 5. La vignette (le confort), par-dessus tout : elle suit la tête.
+	if (s.vignette > 0.001f && d->vignetteProgram) {
+		glDisable(GL_DEPTH_TEST);
+		glDisable(GL_CULL_FACE);
+		glUseProgram(d->vignetteProgram);
+		glUniform4f(d->vigProj, proj.m[0], proj.m[5], proj.m[8], proj.m[9]);
+		glUniform3f(d->vigParams, clampf(s.vignette, 0.0f, 1.0f), s.vignetteInner, s.vignetteOuter);
+		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+		glBindVertexArray(d->fullMesh.vao);
+		glDrawArrays(GL_TRIANGLES, 0, d->fullMesh.count);
+		glEnable(GL_DEPTH_TEST);
+	}
 	glBindVertexArray(0);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
 	glUseProgram(0);

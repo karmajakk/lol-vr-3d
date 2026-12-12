@@ -13,25 +13,35 @@
 | Y | Map |
 | **X** | **Right click** where you aim: drink a potion, use an item |
 | Menu button (left controller) | ScummVM menu: save, load, quit |
-| **Floppy, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, controller mapping |
+| **Gear, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, comfort, controller mapping |
+| **Floppy, next to the gear** | Quick save: a new save each time, named with the date and time (three short buzzes when done) |
 | **ZZZ, side of the right wrist** | Always there: look at the side of your wrist (thumb side) and click it with the left hand to rest |
 | Right stick click | Recenter the screen, the room and the windows in front of you; in immersive mode it also puts your eyes at the party's height, seated or standing. With the spell levels open (classic and mixed reality): next level |
 | Short left stick click (L3) | Immersive mode: next spell of the spellbook; with the spell levels open, next level. Classic and mixed reality: next view (big screen → windows → 486 PC) |
 | Left stick click held + right stick | Up/down: screen size; left/right: distance |
 
-## Floppy on the wrist, VR controls
+## Gear and floppy on the wrist, VR controls
 
-Turn your left hand to look at its back, as you would read a watch: a small floppy disk appears on it (not when the hand just rests in your lap), like the game's options button (which is no longer in the party window). At first launch, a note under your gaze and a light buzz in the left controller point you to it, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the floppy again to close it.
+Two buttons sit on the side of your left wrist, as on a watch: a brass gear and, next to it toward the elbow, a floppy disk. At first launch, a note under your gaze and a light buzz in the left controller point you to the gear, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the gear again to close it. The floppy (shown while a game is going on) makes a quick save: a new save each time, in the first free place, named with the date and time ("Quick 12/31 21:05"); load it from the game's Load menu as any other.
+
+Taking the headset off opens the game menu, so the game waits for you (in a shop, a scene or the intro, where that menu does not open, the game freezes until you put the headset back on). This can be switched off in Comfort.
 
 At the bottom of that menu, left of "Resume game", **VR controls** opens the headset's settings in front of you, laid out like the game's options (setting on the left, its value on a button):
 
 - **VR mode**: **Immersive** (you walk in the dungeon rebuilt in 3D, see [Immersive mode](Immersive-mode.md)), **Classic** (the game in a medieval library) or **Mixed reality** (the game in your real room). The first time you pick Classic or Mixed reality, a note reminds you that L3 changes the view.
 - In Classic and Mixed reality, **View (L3)**: **Big screen** (the whole game image, like the original game), **Windows** (the interface windows float on their own) or **486 PC** (the game on a curved 90s monitor standing on a 486 PC). A short click of the left stick does the same.
+- **Comfort**: a page of its own (Back returns to VR controls):
+  - **Vignette**: None, Light or Strong: the edges of the view darken while the party steps or turns.
+  - **Steps**: Glide (the party slides to the next square), Fade (a short fade to black at each step and turn) or Instant (no movement at all, the room jumps). Turns fade, except in Instant.
+  - **Vibrations**: Off, Weak, Normal or Strong. The controllers buzz when a companion is hurt, when you hit a monster, for doors, levers, spells, explosions, and when you walk into a wall.
+  - **Brightness** `<` `>`: Normal to +4. Lightens the game's view (the 3D dungeon, the game screen, the cinema screen) without burning the bright parts; the app's windows and menus stay the same.
+  - **Calibrate my height**: stand or sit as you play and click: your eyes are put at the game's eye height (R3 does it too, and also recenters the view).
+  - **Pause when removed**: Yes or No (see above).
 - **Controller mapping**: a panel summing up every button for the profile in use. **Customize** opens the button editor:
   - **Profile** `<` `>`: choose a profile (it is used at once). **Classic**, the default, is always there and cannot be changed or deleted.
   - A, B, X, Y, the grips (Classic: change character) and the two stick clicks: click an action to switch to the next one (the left arrow goes back): attack, magic, right click, map, recenter, view, Enter, Escape, atlas window, next character, keyboard or nothing. The buttons work that way right away.
   - **Save** (your own profiles), **Save as new** (type a name on the keyboard, Enter saves), **Delete**, **Back**. Changes not saved are dropped when the panel closes.
-  - The trigger, the sticks (walk, turn), the menu button and the floppy always stay the same.
+  - The trigger, the sticks (walk, turn), the menu button, the gear and the floppy always stay the same.
 - **Credits & Requirements**: a short note on what the mod runs on and who made it possible (also on the first-launch window).
 - **Close**.
 

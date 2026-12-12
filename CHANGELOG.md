@@ -3,6 +3,22 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.83.0] — Comfort: vignette, steps, brightness, quick save, pause
+
+- Left wrist: two buttons. The gear opens the game menu (as the floppy did); the floppy next to it
+  makes a quick save, a new one each time, named with the date and time, loadable from the game's
+  Load menu (three short buzzes when it is done). It works in shops too.
+- Taking the headset off opens the game menu, so the game waits (the headset's presence sensor).
+  Where that menu does not open (a shop, a scene, the intro), the game freezes until you are back.
+- VR controls, new "Comfort" page, everything off by default:
+  - Vignette (none, light, strong): the edges of the view darken while the party steps or turns.
+  - Steps: glide (as before), fade (a short fade to black at each step and turn) or instant.
+  - Vibrations: off, weak, normal, strong; a jolt when the party walks into a wall.
+  - Brightness, normal to +4: lightens the game's view (3D dungeon, game screen, cinema screen),
+    not the app's windows.
+  - Calibrate my height: eyes at the game's eye height, without turning the view.
+  - Pause when the headset is removed: yes or no.
+
 ## [0.82.0] — Places without double screens, barrier, portals, stairs
 
 - Arriving at a place (the inn, the marina): the scene's screen appears once, at once. The place's

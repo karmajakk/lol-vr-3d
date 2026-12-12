@@ -5,7 +5,7 @@
 *Lands of Lore: The Throne of Chaos* (Westwood, 1993) sur Meta Quest 3, en autonome, sans PC.
 Le jeu original tourne sur [ScummVM](https://www.scummvm.org) et décide de tout (combats,
 objets, sorts, sauvegardes). Deux façons de jouer, à changer quand on veut dans « Réglages VR », dans
-le menu du jeu (la disquette sur ton poignet gauche) :
+le menu du jeu (l'engrenage sur ton poignet gauche) :
 
 - **Mode immersif** : le donjon reconstruit **en vraie 3D autour de toi**, à taille réelle, à partir
   du niveau chargé par le jeu. Une seule vue ; l'écran du jeu apparaît au besoin (boutiques,
@@ -32,7 +32,7 @@ Démo en développement. Ce qui fonctionne :
 - Les déplacements et les rotations du groupe glissent en douceur ; les portes qui s'ouvrent ou se
   ferment mettent les murs à jour.
 - Tout ce que faisait lol-vr : l'écran du jeu, les fenêtres détachées, les manettes, le clavier, la
-  disquette du poignet gauche (menu du jeu). Les fenêtres sont disposées pour le donjon en 3D : à
+  poignet gauche : l'engrenage (menu du jeu) et la disquette (sauvegarde rapide). Les fenêtres sont disposées pour le donjon en 3D : à
   gauche le parchemin des sorts avec la ligne de messages collée dessous ; à droite les personnages
   l'un sous l'autre, la colonne de l'atlas (lanterne, bourse) à côté et le bouton du repos sous la
   bourse, dans une seule fenêtre ; l'inventaire en dessous.
@@ -82,9 +82,12 @@ tes sauvegardes de lol-vr.
 
 Comme dans lol-vr : vise et appuie sur la gâchette pour cliquer, X (ou la poignée) pour un clic
 droit (boire une potion, utiliser un objet), joystick gauche pour marcher, joystick droit pour
-tourner, A pour attaquer, B pour la magie, Y pour la carte. Regarde ta main gauche et clique sur la
-disquette pour le menu du jeu ; on y trouve « Réglages VR », les réglages du casque (mode VR,
-la vue en Classique et en Réalité mixte, manettes et boutons). L'application parle la langue choisie dans les options du jeu (anglais,
+tourner, A pour attaquer, B pour la magie, Y pour la carte. Regarde ta main gauche et clique sur
+l'engrenage pour le menu du jeu ; on y trouve « Réglages VR », les réglages du casque (mode VR,
+la vue en Classique et en Réalité mixte, confort, manettes et boutons). La disquette, à côté, fait
+une sauvegarde rapide (une nouvelle à chaque fois, nommée de la date et de l'heure). « Confort »
+règle la vignette pendant les mouvements, les pas (glissés, en fondu, instantanés), les vibrations,
+la luminosité et ta hauteur ; enlever le casque ouvre le menu du jeu (le jeu en pause). L'application parle la langue choisie dans les options du jeu (anglais,
 français ou allemand). Le clavier apparaît tout seul pour nommer une sauvegarde.
 
 Dans le donjon, la position du groupe est sous tes pieds. Tu marches là où tu regardes : le joystick

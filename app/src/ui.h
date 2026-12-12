@@ -42,7 +42,18 @@ const Vec3 kWristFloppy = {0.016f, -0.0045f, 0.1447f}; // (un peu en saillie, ho
 inline Vec3 wristButtonOffset(bool left) { return {left ? -kWristFloppy.x : kWristFloppy.x, kWristFloppy.y, kWristFloppy.z}; }
 inline Vec3 wristButtonNormal() { return {0.0f, 0.941f, 0.339f}; }
 
-enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed };
+enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave };
+
+// Les réglages de confort (sous-menu « Confort » des réglages VR). Tous désactivés par défaut, sauf la
+// pause au retrait du casque.
+struct UiComfort {
+	int vignette = 0;   // bords assombris pendant un pas ou un virage : 0 aucune, 1 légère, 2 forte
+	int step = 0;       // les pas : 0 glissés, 1 fondu au noir, 2 instantanés (les virages : fondu, fondu, instantanés)
+	int haptics = 2;    // vibrations : 0 coupées, 1 faibles, 2 normales, 3 fortes
+	int brightness = 0; // luminosité de la vue du jeu : 0 normale .. 4 (+4)
+	bool presencePause = true; // casque enlevé : le menu du jeu s'ouvre (le jeu en pause)
+};
+const int kBrightnessSteps = 5;
 
 // Les boutons qu'on peut changer dans un profil de manettes, et ce que chacun peut faire. La gâchette,
 // les joysticks (marcher, tourner), le bouton menu et la disquette restent fixes.
@@ -131,8 +142,9 @@ struct UiFrameInput {
 	std::string devNote;   // la note du rapport, écrite au clavier
 	std::string devName;   // le nom du rapport (celui de son fichier)
 	std::string devStatus; // une ligne sous la note : « Rapport enregistré : ... »
-	// Poignet : une disquette apparaît sur la main gauche quand on la regarde ; elle ouvre le menu du jeu.
+	// Poignet gauche : l'engrenage (le menu du jeu) et la disquette (une sauvegarde rapide).
 	bool wristValid = false;
+	bool quickSaveOk = false; // la disquette sert (une partie en cours, pas de menu du jeu ouvert)
 	Vec3 wristPos = {0, 0, 0};
 	Quat wristRot = {0, 0, 0, 1};
 	// Main droite (manette droite, visée) : le repos (ZZZ) apparaît sur son dessus tourné vers soi.
@@ -293,6 +305,9 @@ public:
 	void setAtlasCollapsed(bool collapsed);
 	void setAtlasOption(bool on);
 	void setMapClassic(bool on); // la carte comme dans le jeu : pas de minicarte, la page du jeu en mode cinéma
+	// Le confort (sous-menu des réglages VR) : montré, et changé par le joueur (kUiActionComfortChanged).
+	void setComfort(const UiComfort &c);
+	const UiComfort &comfort() const;
 	// Profils de manettes : « Classique » (toujours là, intouchable) et ceux du joueur. buttonMap :
 	// ce que fait chaque bouton (UiButtonSlot -> UiButtonFn) en ce moment, changements en cours dans
 	// la fenêtre de modification compris.

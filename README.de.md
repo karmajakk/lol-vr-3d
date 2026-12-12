@@ -5,7 +5,7 @@
 *Lands of Lore: The Throne of Chaos* (Westwood, 1993) auf der Meta Quest 3, eigenständig, ohne PC.
 Das Originalspiel läuft in [ScummVM](https://www.scummvm.org) und entscheidet alles (Kämpfe,
 Gegenstände, Zauber, Spielstände). Zwei Arten zu spielen, jederzeit umschaltbar unter
-„VR-Optionen“ im Spielmenü (die Diskette an deinem linken Handgelenk):
+„VR-Optionen“ im Spielmenü (das Zahnrad an deinem linken Handgelenk):
 
 - **Immersiver Modus**: der Dungeon **in echtem 3D um dich herum** nachgebaut, in Originalgröße, aus
   dem Level, das das Spiel geladen hat. Nur eine Ansicht; der Spielbildschirm erscheint bei Bedarf
@@ -34,7 +34,7 @@ Frühe Demo. Was funktioniert:
 - Die Schritte und Drehungen der Gruppe gleiten sanft; Türen, die sich öffnen oder schließen,
   aktualisieren die Wände.
 - Alles aus lol-vr: der Spielbildschirm, die losgelösten Fenster, die Controller, die Tastatur, die
-  Diskette (Spielmenü) an der linken Hand. Die Fenster sind für den 3D-Dungeon angeordnet: links die
+  linke Handgelenk: das Zahnrad (Spielmenü) und die Diskette (Schnellspeichern). Die Fenster sind für den 3D-Dungeon angeordnet: links die
   Zauberrolle mit der Nachrichtenzeile darunter; rechts die Figuren untereinander, daneben die
   Atlas-Spalte (Laterne, Geldbeutel) und unter dem Geldbeutel der Rast-Knopf, in einem einzigen
   Fenster; darunter das Inventar.
@@ -83,9 +83,12 @@ Spielstände aus lol-vr dorthin kopieren.
 
 Wie in lol-vr: zielen und den Abzug drücken, um zu klicken, X (oder der Griff) für einen
 Rechtsklick (Trank trinken, Gegenstand benutzen), linker Stick zum Gehen, rechter Stick zum Drehen,
-A zum Angreifen, B für Magie, Y für die Karte. Schau auf deine linke Hand und klicke auf die
-Diskette für das Spielmenü; dort findest du „VR-Optionen“, die Einstellungen des Headsets (VR-Modus,
-die Ansicht in Klassisch und Mixed Reality, Steuerung und Tasten). Die App spricht die Sprache, die in den Optionen des Spiels gewählt
+A zum Angreifen, B für Magie, Y für die Karte. Schau auf deine linke Hand und klicke auf das
+Zahnrad für das Spielmenü; dort findest du „VR-Optionen“, die Einstellungen des Headsets (VR-Modus,
+die Ansicht in Klassisch und Mixed Reality, Komfort, Steuerung und Tasten). Die Diskette daneben
+speichert schnell (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt). „Komfort“
+regelt die Vignette beim Bewegen, die Schritte (gleiten, Blende, sofort), die Vibration, die
+Helligkeit und deine Höhe; das Headset abnehmen öffnet das Spielmenü (das Spiel pausiert). Die App spricht die Sprache, die in den Optionen des Spiels gewählt
 ist (Englisch, Französisch oder Deutsch). Die Tastatur erscheint von selbst, um einen Spielstand zu
 benennen.
 

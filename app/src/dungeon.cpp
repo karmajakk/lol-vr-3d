@@ -44,6 +44,7 @@ uniform float uLight;
 uniform float uReach;
 uniform mat3 uTintM;
 uniform float uTintW;
+uniform float uGamma; // la luminosité (le confort) : < 1 éclaircit les ombres
 in vec3 vUvl;
 in float vShade;
 in float vDist;
@@ -70,6 +71,7 @@ void main() {
 		k = k * k * (3.0 - 2.0 * k);
 		c *= vShade * uLight * mix(uReach < 5.5 ? 0.10 : 0.04, uReach < 5.5 ? 0.75 : 1.0, k);
 	}
+	c = pow(max(c, vec3(0.0)), vec3(uGamma));
 #ifdef MANUAL_SRGB
 	c = pow(c, vec3(1.0 / 2.2));
 #endif
@@ -103,7 +105,7 @@ struct Dungeon::Impl {
 	float effectX = 0, effectZ = 0;
 	int effectDir = 0;
 	std::vector<DungeonSprite> sprites;
-	GLint uViewProj = -1, uModel = -1, uEye = -1, uLight = -1, uReach = -1, uTex = -1, uTintM = -1, uTintW = -1;
+	GLint uViewProj = -1, uModel = -1, uEye = -1, uLight = -1, uReach = -1, uTex = -1, uTintM = -1, uTintW = -1, uGamma = -1;
 	GLsizei count = 0;
 	int layers = 0;
 };
@@ -140,6 +142,7 @@ bool Dungeon::init(bool srgbTarget) {
 	d->uReach = glGetUniformLocation(d->program, "uReach");
 	d->uTintM = glGetUniformLocation(d->program, "uTintM");
 	d->uTintW = glGetUniformLocation(d->program, "uTintW");
+	d->uGamma = glGetUniformLocation(d->program, "uGamma");
 	d->uTex = glGetUniformLocation(d->program, "uTex");
 	glGenVertexArrays(1, &d->vao);
 	glGenBuffers(1, &d->vbo);
@@ -244,7 +247,7 @@ bool Dungeon::hasContent() const {
 	return d->program && d->tex && d->count > 0;
 }
 
-void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float light, float reach, const float *tint) const {
+void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float light, float reach, const float *tint, float gamma) const {
 	if (!hasContent())
 		return;
 	glUseProgram(d->program);
@@ -253,6 +256,7 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 	glUniform3f(d->uEye, eye.x, eye.y, eye.z);
 	glUniform1f(d->uLight, light);
 	glUniform1f(d->uReach, reach);
+	glUniform1f(d->uGamma, gamma);
 	{
 		// (tint : la matrice par lignes, puis sa part ; GLSL la veut par colonnes)
 		static const float ident[10] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0};

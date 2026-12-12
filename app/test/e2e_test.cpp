@@ -268,7 +268,7 @@ int main(int argc, char **argv) {
 				host.gameState(gs);
 				host.levelSnapshot(w);
 				char line[256];
-				snprintf(line, sizeof line, "case %d dir %d clarté %d décor %u/%u murs %u lieux %u scène %d image %d anim %d", w.block, w.direction, w.light, w.gfxSerial, w.wallCaptureSerial, w.wallsSerial, w.placeSerial, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, (int)w.animBusy);
+				snprintf(line, sizeof line, "case %d dir %d clarté %d décor %u/%u murs %u lieux %u scène %d image %d anim %d son %s#%u heurt %d", w.block, w.direction, w.light, w.gfxSerial, w.wallCaptureSerial, w.wallsSerial, w.placeSerial, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, (int)w.animBusy, gs.sfxName, gs.sfxSerial, gs.bumpSerial);
 				if (last != line) {
 					last = line;
 					printf("  %5d ms : %s\n", ms, line);
@@ -388,6 +388,20 @@ int main(int argc, char **argv) {
 					seen += (m.map.flags[b] & 7) == 7;
 				printf("  atlas : carte %s, %d cases vues, %d lieux, titre \"%s\"\n", m.map.available ? "oui" : "non", seen, (int)m.map.legend.size(), m.map.title.c_str());
 			}
+		} else if (op == "rapide") {
+			// rapide : la disquette du poignet, une nouvelle sauvegarde (première place libre) ; sa confirmation
+			GameState g0;
+			host.gameState(g0);
+			host.quickSaveNew();
+			bool ok = false;
+			for (int i = 0; i < 40 && !ok; i++) {
+				pump(0.05);
+				GameState g1;
+				ok = host.gameState(g1) && g1.quickSaveSerial != g0.quickSaveSerial;
+			}
+			printf("  sauvegarde rapide nouvelle : %s\n", ok ? "faite" : "ÉCHEC");
+			if (!ok)
+				failures++;
 		} else if (op == "sauverapide") {
 			// sauverapide N : la sauvegarde du casque (boutiques) à l'emplacement N ; on attend sa confirmation
 			int slot = 990;
@@ -829,7 +843,8 @@ int main(int argc, char **argv) {
 					memcpy(tint, lvl.spellMatrix, sizeof(float) * 9);
 					tint[9] = 1.0f;
 				}
-				dun.render(multiply(proj, view), model, eye, 1.0f, 11.0f, tint);
+				// LOLVR_GAMMA=g : la luminosité du confort (une puissance, < 1 éclaircit)
+				dun.render(multiply(proj, view), model, eye, 1.0f, 11.0f, tint, getenv("LOLVR_GAMMA") ? (float)atof(getenv("LOLVR_GAMMA")) : 1.0f);
 			}
 			if (getenv("LOLVR_NOIR")) {
 				// Pas d'image : la part de vide (rien de dessiné, la couleur de fond) au milieu de la vue

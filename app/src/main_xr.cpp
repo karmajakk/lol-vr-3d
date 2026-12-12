@@ -289,6 +289,7 @@ uniform sampler2D uTex;
 uniform vec2 uTexSize;
 uniform vec2 uOutSize;
 uniform vec4 uRect; // portion copiée, en pixels de l'image du jeu : x, y, largeur, hauteur
+uniform float uGamma; // la luminosité (le confort)
 in vec2 vUv;
 out vec4 oColor;
 void main() {
@@ -300,7 +301,7 @@ void main() {
 	vec2 c = f - 0.5;
 	vec2 fpp = (c - clamp(c, -region, region)) * scale + 0.5;
 	vec2 p = clamp(i + fpp, uRect.xy + 0.5, uRect.xy + uRect.zw - 0.5);
-	oColor = vec4(texture(uTex, p / uTexSize).rgb, 1.0);
+	oColor = vec4(pow(texture(uTex, p / uTexSize).rgb, vec3(uGamma)), 1.0);
 }
 )";
 
@@ -440,7 +441,7 @@ struct App {
 	RenderbufferStorageMultisampleFn renderbufferStorageMultisample = nullptr;
 	FramebufferTexture2DMultisampleFn framebufferTexture2DMultisample = nullptr;
 	GLuint blitProgram = 0;
-	GLint blitTexSize = -1, blitOutSize = -1, blitRect = -1;
+	GLint blitTexSize = -1, blitOutSize = -1, blitRect = -1, blitGamma = -1;
 	GLuint srcTex = 0;
 	int srcTexW = 0, srcTexH = 0;
 
@@ -635,6 +636,14 @@ struct App {
 	double cinemaSceneAt = -100.0; // la dernière scène vraiment en cours, en mode cinéma
 	bool atlasLive = false;      // l'atlas du jeu, ouvert par une flèche de la fenêtre d'atlas, y est montré
 	bool mapClassic = false;     // la carte comme dans le jeu : pas de minicarte ; la page du jeu, en mode cinéma
+	lolvr::UiComfort comfort;    // le confort (vignette, pas, vibrations, luminosité, pause au retrait du casque)
+	// Casque enlevé (XR_EXT_user_presence) : le menu du jeu ouvert, ou à défaut le jeu figé jusqu'au retour.
+	bool presenceExt = false, userPresent = true, presenceFroze = false, presenceMenuWanted = false;
+	double presenceSince = 0.0;
+	float stepFade = 0.0f;       // les pas en fondu : bref fondu au noir, le groupe posé sur sa case au plus sombre
+	float stepFadeX = 0.0f, stepFadeZ = 0.0f;
+	float motion = 0.0f;         // le groupe bouge (pas, virage), adouci : la vignette
+	int bumpSeen = -1;           // le groupe a marché contre un mur : une secousse dans les deux mains
 	int atlasBrowse = 0;         // flèche de la fenêtre d'atlas : l'atlas du jeu s'ouvre, puis tourne d'une page
 	bool atlasWentOther = false;        // l'atlas du jeu a montré un autre niveau
 	double atlasPageSentAt = 0.0;       // quand la page de l'atlas du jeu a été tournée (0 : rien en attente)
@@ -1007,15 +1016,22 @@ bool initXr(App &app) {
 	XR_CHECK(initLoader((const XrLoaderInitInfoBaseHeaderKHR *)&loaderInfo));
 
 	// Extensions facultatives proposées par le casque
-	bool hasPassthrough = false;
+	bool hasPassthrough = false, hasPresence = false;
 	{
 		uint32_t count = 0;
 		if (XR_SUCCEEDED(xrEnumerateInstanceExtensionProperties(nullptr, 0, &count, nullptr)) && count > 0) {
 			std::vector<XrExtensionProperties> props(count, XrExtensionProperties{XR_TYPE_EXTENSION_PROPERTIES});
 			if (XR_SUCCEEDED(xrEnumerateInstanceExtensionProperties(nullptr, count, &count, props.data()))) {
 				for (const XrExtensionProperties &p : props)
+				{
 					if (!strcmp(p.extensionName, XR_FB_PASSTHROUGH_EXTENSION_NAME))
 						hasPassthrough = true;
+#ifdef XR_EXT_user_presence
+					// Le casque sait quand on l'enlève (capteur de proximité) : le menu du jeu s'ouvre.
+					if (!strcmp(p.extensionName, XR_EXT_USER_PRESENCE_EXTENSION_NAME))
+						hasPresence = true;
+#endif
+				}
 			}
 		}
 	}
@@ -1026,6 +1042,10 @@ bool initXr(App &app) {
 	};
 	if (hasPassthrough)
 		extensions.push_back(XR_FB_PASSTHROUGH_EXTENSION_NAME);
+#ifdef XR_EXT_user_presence
+	if (hasPresence)
+		extensions.push_back(XR_EXT_USER_PRESENCE_EXTENSION_NAME);
+#endif
 	XrInstanceCreateInfoAndroidKHR androidInfo{XR_TYPE_INSTANCE_CREATE_INFO_ANDROID_KHR};
 	androidInfo.applicationVM = activity->vm;
 	androidInfo.applicationActivity = activity->clazz;
@@ -1043,6 +1063,16 @@ bool initXr(App &app) {
 	XrSystemGetInfo systemInfo{XR_TYPE_SYSTEM_GET_INFO};
 	systemInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
 	XR_CHECK(xrGetSystem(app.instance, &systemInfo, &app.systemId));
+#ifdef XR_EXT_user_presence
+	if (hasPresence) {
+		XrSystemUserPresencePropertiesEXT presence{XR_TYPE_SYSTEM_USER_PRESENCE_PROPERTIES_EXT};
+		XrSystemProperties props{XR_TYPE_SYSTEM_PROPERTIES};
+		props.next = &presence;
+		if (XR_SUCCEEDED(xrGetSystemProperties(app.instance, app.systemId, &props)))
+			app.presenceExt = presence.supportsUserPresence == XR_TRUE;
+		LOGI("présence de l'utilisateur : %s", app.presenceExt ? "oui" : "non");
+	}
+#endif
 
 	// Appel obligatoire avant de créer la session.
 	PFN_xrGetOpenGLESGraphicsRequirementsKHR getRequirements = nullptr;
@@ -1172,6 +1202,7 @@ bool initGl(App &app) {
 	app.blitTexSize = glGetUniformLocation(app.blitProgram, "uTexSize");
 	app.blitOutSize = glGetUniformLocation(app.blitProgram, "uOutSize");
 	app.blitRect = glGetUniformLocation(app.blitProgram, "uRect");
+	app.blitGamma = glGetUniformLocation(app.blitProgram, "uGamma");
 	glGenTextures(1, &app.srcTex);
 	glDisable(GL_DEPTH_TEST);
 	glDisable(GL_CULL_FACE);
@@ -1464,6 +1495,15 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "carte_classique")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;
+		} else if (!strcmp(name, "confort")) {
+			int v = 0, st = 0, h = 2, b = 0, pp = 1;
+			if (sscanf(rest, "%d %d %d %d %d", &v, &st, &h, &b, &pp) == 5) {
+				app.comfort.vignette = v >= 0 && v <= 2 ? v : 0;
+				app.comfort.step = st >= 0 && st <= 2 ? st : 0;
+				app.comfort.haptics = h >= 0 && h <= 3 ? h : 2;
+				app.comfort.brightness = b >= 0 && b < lolvr::kBrightnessSteps ? b : 0;
+				app.comfort.presencePause = pp != 0;
+			}
 		} else if (!strcmp(name, "panneaux")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.detached = iv != 0;
@@ -1531,6 +1571,7 @@ void saveSettings(App &app) {
 	fprintf(f, "panneaux %d\n", app.detached ? 1 : 0);
 	fprintf(f, "interface %d\n", app.hudMode);
 	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);
+	fprintf(f, "confort %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0);
 	fprintf(f, "cinema %d\n", app.cinemaSize);
 	fprintf(f, "cinema_avant %d\n", app.cinemaIntro ? 1 : 0);
 	fprintf(f, "cinema_ecran %.3f %.3f %.3f\n", app.cinemaZoom, app.cinemaR, app.cinemaLift);
@@ -1744,15 +1785,27 @@ void setClassic(App &app, int mode, int view, XrTime time) {
 	app.settingsDirty = true;
 }
 
+// La luminosité (le confort) : une puissance appliquée à la vue du jeu (< 1 éclaircit les ombres sans
+// brûler les clairs).
+float brightnessGamma(int step) {
+	static const float kGamma[lolvr::kBrightnessSteps] = {1.0f, 0.86f, 0.74f, 0.64f, 0.56f};
+	return kGamma[step < 0 ? 0 : step >= lolvr::kBrightnessSteps ? lolvr::kBrightnessSteps - 1 : step];
+}
+
 // ---------------------------------------------------------------------------
 // Vibrations
 
 void pulse(App &app, int hand, float amplitude, float seconds) {
 	if (app.sessionState != XR_SESSION_STATE_FOCUSED || app.hapticAction == XR_NULL_HANDLE)
 		return;
+	// (le réglage du confort : coupées, faibles, normales, fortes)
+	static const float kHapticGain[4] = {0.0f, 0.5f, 1.0f, 1.5f};
+	const int hg = app.comfort.haptics < 0 || app.comfort.haptics > 3 ? 2 : app.comfort.haptics;
+	if (hg == 0)
+		return;
 	XrHapticVibration vibration{XR_TYPE_HAPTIC_VIBRATION};
-	vibration.amplitude = clampf(amplitude, 0.0f, 1.0f);
-	vibration.duration = (XrDuration)(seconds * 1e9f);
+	vibration.amplitude = clampf(amplitude * kHapticGain[hg], 0.0f, 1.0f);
+	vibration.duration = (XrDuration)(seconds * (hg == 3 ? 1.25f : 1.0f) * 1e9f);
 	vibration.frequency = XR_FREQUENCY_UNSPECIFIED;
 	XrHapticActionInfo info{XR_TYPE_HAPTIC_ACTION_INFO};
 	info.action = app.hapticAction;
@@ -1846,7 +1899,15 @@ void updateGameEvents(App &app, double now) {
 			app.settingsDirty = true;
 		}
 	}
-	// La sauvegarde rapide d'une boutique : faite, trois petites vibrations de la main gauche.
+	// Le groupe marche contre un mur (le jeu refuse le pas) : une secousse dans les deux mains.
+	if (gs.bumpSerial != app.bumpSeen) {
+		if (app.bumpSeen >= 0) {
+			pulse(app, kLeft, 0.6f, 0.08f);
+			pulse(app, kRight, 0.6f, 0.08f);
+		}
+		app.bumpSeen = gs.bumpSerial;
+	}
+	// La sauvegarde rapide : faite, trois petites vibrations de la main gauche.
 	if (gs.quickSaveSerial != app.quickSaveSeen) {
 		if (app.quickSaveSeen >= 0 && app.quickSaveAsked >= 0 && now - app.quickSaveAsked < 5.0) {
 			pulse(app, kLeft, 0.5f, 0.05f);
@@ -2860,6 +2921,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	app.ui.setCinema(app.cinemaSize, app.cinemaIntro);
 	app.ui.setAtlasOption(app.atlasOn && !app.mapClassic);
 	app.ui.setMapClassic(app.mapClassic);
+	app.ui.setComfort(app.comfort);
 	if (!app.dungeonMode) {
 		// (classique, réalité mixte : l'inventaire d'origine du jeu, ses flèches comprises — avant, il restait
 		// dans celui du mode immersif, 48 places, quand on venait de ce mode : ses flèches ne répondaient plus)
@@ -2912,6 +2974,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		in.palmRot = toQuat(app.aimPose[kRight].orientation);
 	}
 	in.wristValid = app.aimValid[kLeft];
+	// La disquette : une partie en cours (le donjon, une boutique, une fiche), aucun menu du jeu ouvert.
+	in.quickSaveOk = app.gameStarted && !app.gameMenuOpen && (app.inDungeon || app.charSheet || app.level.sceneBusy);
 	if (in.wristValid) {
 		in.wristPos = toVec3(app.aimPose[kLeft].position);
 		in.wristRot = toQuat(app.aimPose[kLeft].orientation);
@@ -3110,6 +3174,25 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.mapClassic = !app.mapClassic;
 		app.settingsDirty = true;
 		break;
+	case lolvr::kUiActionComfortChanged:
+		app.comfort = app.ui.comfort();
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionCalibrateHeight:
+		// La hauteur seule (R3 recentre aussi la vue) : debout ou assis, tel que le joueur se tient.
+		if (app.headValid) {
+			updateFloor(app, time);
+			app.roomPos.y = app.floorY; // (le sol du donjon, ou de la pièce, sous les pieds ; la vue ne tourne pas)
+		}
+		pulse(app, kRight, 0.3f, 0.03f);
+		break;
+	case lolvr::kUiActionQuickSave:
+		// La disquette du poignet : une nouvelle sauvegarde, nommée de la date et de l'heure (la
+		// confirmation : trois petites vibrations de la main gauche, quand elle est faite).
+		CoreHost::get().quickSaveNew();
+		app.quickSaveAsked = now;
+		pulse(app, kLeft, 0.3f, 0.03f);
+		break;
 	case lolvr::kUiActionToggleAtlas:
 		app.atlasOn = !app.atlasOn;
 		if (!app.atlasOn && app.atlasLive)
@@ -3217,10 +3300,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		if (app.gameMenuOpen) {
 			typeKey(app, RETROK_ESCAPE, 0, now);
 		} else if (app.gameStarted && app.inDungeon && app.level.sceneBusy) {
-			// Une boutique, un dialogue : le menu du jeu ne s'y ouvre pas. Une sauvegarde rapide
-			// (emplacement 990, « VR - quick save ») ; la charger ramène devant la boutique.
-			CoreHost::get().quickSave(990);
-			app.quickSaveAsked = now;
+			// Une boutique, un dialogue : le menu du jeu ne s'y ouvre pas (la disquette, elle, y sauvegarde).
 		} else if (app.gameStarted && (app.inDungeon || app.charSheet)) {
 			app.synthU = 21.5f / 320.0f;
 			app.synthV = 189.0f / 200.0f;
@@ -3850,6 +3930,7 @@ bool renderQuad(App &app) {
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, app.srcTex);
 		glUniform2f(app.blitTexSize, (float)app.srcTexW, (float)app.srcTexH);
+		glUniform1f(app.blitGamma, brightnessGamma(app.comfort.brightness));
 		glUniform2f(app.blitOutSize, (float)vw, (float)vh);
 		float sx = (float)app.srcTexW / 320.0f, sy = (float)app.srcTexH / 200.0f;
 		// Avec la ligne de messages collée dessous : la scène en haut, la ligne en bas.
@@ -4493,13 +4574,38 @@ void updateDungeon(App &app, float dt) {
 		app.partyZ = tz;
 		app.partyYaw = yawBase + dyaw;
 		app.turnFade = 0;
+		app.stepFade = 0;
 	} else {
-		float k = clampf(dt * 12.0f, 0.0f, 1.0f);
-		app.partyX += dx * k;
-		app.partyZ += dz * k;
-		if (fabsf(tx - app.partyX) < 0.002f && fabsf(tz - app.partyZ) < 0.002f)
-			app.partyX = tx, app.partyZ = tz;
-		if (dir != app.shownDir) {
+		// Les pas (le confort) : glissés (d'origine), en fondu au noir, ou instantanés.
+		if (app.comfort.step == 2) {
+			app.partyX = tx;
+			app.partyZ = tz;
+			app.stepFade = 0;
+		} else if (app.comfort.step == 1) {
+			const bool away = fabsf(tx - app.partyX) > 0.002f || fabsf(tz - app.partyZ) > 0.002f;
+			if (away && (app.stepFade <= 0.0f || app.stepFadeX != tx || app.stepFadeZ != tz)) {
+				// (une nouvelle case pendant que la vue revient : elle s'assombrit de nouveau, d'où elle en est)
+				if (app.stepFade <= 0.0f)
+					app.stepFade = 0.0001f;
+				else if (app.stepFade > 0.5f)
+					app.stepFade = 1.0f - app.stepFade;
+				app.stepFadeX = tx;
+				app.stepFadeZ = tz;
+			}
+		} else {
+			float k = clampf(dt * 12.0f, 0.0f, 1.0f);
+			app.partyX += dx * k;
+			app.partyZ += dz * k;
+			if (fabsf(tx - app.partyX) < 0.002f && fabsf(tz - app.partyZ) < 0.002f)
+				app.partyX = tx, app.partyZ = tz;
+			app.stepFade = 0;
+		}
+		if (dir != app.shownDir && app.comfort.step == 2 && !(app.alignTurn != 0 && dir == app.alignExpect)) {
+			// Virages instantanés : la pièce a pivoté, sans fondu.
+			app.partyYaw = yawBase + dyaw;
+			app.turnTarget = app.partyYaw;
+			app.turnFade = 0;
+		} else if (dir != app.shownDir) {
 			if (app.alignTurn != 0 && dir == app.alignExpect) {
 				app.dunYaw -= dyaw; // le monde reste immobile : c'est le groupe qui s'est tourné
 				app.partyYaw += dyaw;
@@ -4530,6 +4636,23 @@ void updateDungeon(App &app, float dt) {
 		if (app.turnFade >= 1.0f)
 			app.turnFade = 0.0f;
 		light = app.turnFade > 0.0f ? clampf(fabsf(app.turnFade - 0.5f) * 2.0f, 0.0f, 1.0f) : 1.0f;
+	}
+	if (app.stepFade > 0.0f) {
+		// Un pas en fondu : au plus sombre, le groupe est sur sa case.
+		app.stepFade += dt / 0.22f;
+		if (app.stepFade >= 0.5f) {
+			app.partyX = app.stepFadeX;
+			app.partyZ = app.stepFadeZ;
+		}
+		if (app.stepFade >= 1.0f)
+			app.stepFade = 0.0f;
+		light = fminf(light, app.stepFade > 0.0f ? clampf(fabsf(app.stepFade - 0.5f) * 2.0f, 0.0f, 1.0f) : 1.0f);
+	}
+	{
+		// La vignette (le confort) : le groupe bouge — il glisse vers sa case, il tourne, un fondu de pas.
+		const bool moving = fabsf(tx - app.partyX) > 0.01f || fabsf(tz - app.partyZ) > 0.01f || app.turnFade > 0.0f || app.stepFade > 0.0f;
+		const float rate = moving ? 10.0f : 3.0f; // (vite en place, doucement retirée)
+		app.motion += ((moving ? 1.0f : 0.0f) - app.motion) * clampf(dt * rate, 0.0f, 1.0f);
 	}
 	// La tête du joueur entre dans un mur (il s'est penché, ou a marché dans sa pièce) : pénombre.
 	{
@@ -4932,6 +5055,14 @@ void fillSceneState(App &app, double now, bool focused) {
 	s.dungeonLight = app.dungeonLight;
 	s.dungeonReach = app.dungeonReach;
 	memcpy(s.dungeonTint, app.dungeonTint, sizeof(s.dungeonTint));
+	// Le confort : la luminosité de la vue du jeu, la vignette pendant que le groupe bouge.
+	s.gamma = brightnessGamma(app.comfort.brightness);
+	{
+		const int v = app.comfort.vignette;
+		s.vignette = v > 0 && app.dungeonVisible && app.cinema < 0.5f ? app.motion * (v == 2 ? 1.0f : 0.85f) : 0.0f;
+		s.vignetteInner = v == 2 ? 0.45f : 0.90f;
+		s.vignetteOuter = v == 2 ? 1.05f : 1.60f;
+	}
 	{
 		lolvr::SceneState::Panel &p = s.panels[lolvr::SceneState::kMaxPanels - 3];
 		p = lolvr::SceneState::Panel();
@@ -5170,7 +5301,13 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 		if (focused) {
 			updateInput(app, time, dt, now);
 		} else {
-			CoreHost::get().setMouseButtons(false, false);
+			// (le clic du menu ouvert au retrait du casque passe aussi sans le regard du joueur)
+			if (now < app.synthClickUntil) {
+				CoreHost::get().setPointer(app.synthU, app.synthV);
+				CoreHost::get().setMouseButtons(app.synthClickUntil - now > 0.06, false);
+			} else {
+				CoreHost::get().setMouseButtons(false, false);
+			}
 			lolvr::UiFrameOutput ui;
 			updateUi(app, time, dt, now, false, false, XrVector2f{0, 0}, ui);
 			releaseTypedKeys(app, now, true);
@@ -5300,6 +5437,63 @@ void releaseAllKeys(App &app) {
 	CoreHost::get().setMouseButtons(false, false);
 }
 
+// Casque enlevé (le confort, « Pause casque retiré ») : le menu du jeu s'ouvre — le jeu est en pause,
+// et il y reste quand on remet le casque. Là où il ne s'ouvre pas (une boutique, une scène, l'intro), ou
+// s'il ne s'est pas ouvert, le jeu est figé jusqu'au retour du joueur.
+bool sessionActive(const App &app) {
+	return app.sessionState == XR_SESSION_STATE_VISIBLE || app.sessionState == XR_SESSION_STATE_FOCUSED;
+}
+
+void presenceFreeze(App &app, bool freeze) {
+	if (freeze == app.presenceFroze)
+		return;
+	app.presenceFroze = freeze;
+	CoreHost::get().setPaused(freeze || !sessionActive(app));
+	LOGI("casque %s : jeu %s", freeze ? "enlevé" : "remis", freeze ? "figé" : "repris");
+}
+
+void presenceChanged(App &app, bool present, double now) {
+	if (present == app.userPresent)
+		return;
+	app.userPresent = present;
+	LOGI("présence de l'utilisateur : %s", present ? "là" : "partie");
+	if (present) {
+		app.presenceMenuWanted = false;
+		presenceFreeze(app, false);
+		return;
+	}
+	if (!app.comfort.presencePause)
+		return;
+	releaseAllKeys(app);
+	lolvr::GameState gs;
+	const bool menuOpen = CoreHost::get().gameState(gs) && gs.menuOpen;
+	if (menuOpen)
+		return; // (déjà en pause)
+	if (app.gameStarted && (app.inDungeon || app.charSheet) && !app.level.sceneBusy && !app.chooserOpen) {
+		// Le bouton des options du jeu, comme l'engrenage du poignet.
+		app.synthU = 21.5f / 320.0f;
+		app.synthV = 189.0f / 200.0f;
+		app.synthClickUntil = now + 0.16;
+		app.presenceMenuWanted = true;
+		app.presenceSince = now;
+	} else {
+		presenceFreeze(app, true);
+	}
+}
+
+void updatePresence(App &app, double now) {
+	if (app.userPresent || !app.presenceMenuWanted)
+		return;
+	lolvr::GameState gs;
+	if (CoreHost::get().gameState(gs) && gs.menuOpen) {
+		app.presenceMenuWanted = false;
+	} else if (now - app.presenceSince > 1.0) {
+		// (le clic n'est pas passé : le casque ne dessine plus rien, ou le jeu était occupé)
+		app.presenceMenuWanted = false;
+		presenceFreeze(app, true);
+	}
+}
+
 void pollXrEvents(App &app) {
 	XrEventDataBuffer event{XR_TYPE_EVENT_DATA_BUFFER};
 	while (xrPollEvent(app.instance, &event) == XR_SUCCESS) {
@@ -5330,13 +5524,20 @@ void pollXrEvents(App &app) {
 			}
 			// Le jeu ne tourne que lorsque le casque est porté et l'application visible.
 			bool active = changed->state == XR_SESSION_STATE_VISIBLE || changed->state == XR_SESSION_STATE_FOCUSED;
-			CoreHost::get().setPaused(!active);
+			CoreHost::get().setPaused(!active || app.presenceFroze);
 			if (!active)
 				Ambience::get().setMood(false, app.shownTheme);
 			if (changed->state != XR_SESSION_STATE_FOCUSED)
 				releaseAllKeys(app);
 			break;
 		}
+#ifdef XR_EXT_user_presence
+		case XR_TYPE_EVENT_DATA_USER_PRESENCE_CHANGED_EXT: {
+			const XrEventDataUserPresenceChangedEXT *changed = (const XrEventDataUserPresenceChangedEXT *)&event;
+			presenceChanged(app, changed->isUserPresent == XR_TRUE, nowSeconds());
+			break;
+		}
+#endif
 		case XR_TYPE_EVENT_DATA_INSTANCE_LOSS_PENDING:
 			app.exitRequested = true;
 			ANativeActivity_finish(app.androidApp->activity);
@@ -5430,6 +5631,7 @@ void android_main(android_app *androidApp) {
 
 		pollXrEvents(app);
 		updateGame(app);
+		updatePresence(app, nowSeconds());
 
 		double now = nowSeconds();
 		float dt = (float)fmin(now - lastTime, 0.1);

@@ -968,13 +968,35 @@ int main(int argc, char **argv) {
 			aimAt(gearPos);
 			in.triggerDown = in.triggerPressed = true;
 			ui.update(in, o, tmp);
-			check(o.gearMenuOpened && o.action == kUiActionGameMenu, "poignet : la disquette ouvre le menu du jeu (l'invitation ne reviendra plus)");
+			check(o.gearMenuOpened && o.action == kUiActionGameMenu, "poignet : l'engrenage ouvre le menu du jeu (l'invitation ne reviendra plus)");
 			in.gearHint = false;
 			in.triggerDown = in.triggerPressed = false;
 			ui.update(in, o, tmp);
 			int shown3 = 0;
 			for (int i = 0; i < SceneState::kMaxPanels; i++) shown3 += tmp.panels[i].visible ? 1 : 0;
-			check(shown3 == shown2, "poignet : la disquette n'ouvre pas la fenêtre des réglages VR");
+			check(shown3 == shown2, "poignet : l'engrenage n'ouvre pas la fenêtre des réglages VR");
+			// La disquette, à côté de l'engrenage (une partie en cours) : une sauvegarde rapide
+			{
+				UiFrameInput qi = in;
+				qi.quickSaveOk = true;
+				ui.update(qi, o, tmp);
+				int withFloppy = 0, floppy = -1;
+				for (int i = 0; i < SceneState::kMaxPanels; i++)
+					if (tmp.panels[i].visible) { withFloppy++; if (tmp.panels[i].texW == 64 && length(tmp.panels[i].center - gearPos) > 0.03f) floppy = i; }
+				check(withFloppy == shown3 + 1 && floppy >= 0 && length(tmp.panels[floppy].center - gearPos) < 0.08f, "poignet : la disquette juste à côté de l'engrenage");
+				if (floppy >= 0) {
+					const Vec3 fp = tmp.panels[floppy].center;
+					qi.tip = in.tip;
+					qi.dir = normalize(fp - qi.tip);
+					qi.triggerDown = qi.triggerPressed = true;
+					ui.update(qi, o, tmp);
+					check(o.action == kUiActionQuickSave && !o.buttonsToGame, "poignet : la disquette, une sauvegarde rapide");
+					qi.triggerDown = qi.triggerPressed = false;
+					ui.update(qi, o, tmp);
+				}
+				qi.quickSaveOk = false;
+				ui.update(qi, o, tmp);
+			}
 			// « Réglages VR » choisi dans le menu du jeu : la fenêtre s'ouvre devant le joueur
 			in.headDir = {0, 0, -1};
 			ui.openMenu();
@@ -984,12 +1006,13 @@ int main(int argc, char **argv) {
 				if (tmp.panels[i].visible) { shown4++; menu = i; }
 			SceneState::Panel m = tmp.panels[menu];
 			check(shown4 >= shown + 1 && m.center.z < in.headPos.z - 0.4f && fabsf(m.center.x - in.headPos.x) < 0.05f, "réglages VR : la fenêtre s'ouvre devant le joueur");
-			int rows = 9; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, manettes, crédits, fermer
-			check(fabsf(m.halfH / m.halfW - (9.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : mode immersif, neuf lignes (l'interface, le cinéma, la carte)");
+			int rows = 10; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, confort, manettes, crédits, fermer
+			check(fabsf(m.halfH / m.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : mode immersif, dix lignes (l'interface, le cinéma, la carte, le confort)");
 			auto row = [&](int r) { return m.center + m.up * ((1.0f - 2.0f * (r + 0.5f) * 44.0f / (44.0f * rows + 38.0f)) * m.halfH); };
 			in.tip = in.headPos + Vec3{0.15f, -0.15f, 0.0f};
+			float clickX = 180.0f; // (où viser dans la ligne, en pixels de la fenêtre : le milieu)
 			auto click = [&](int r) {
-				aimAt(row(r));
+				aimAt(row(r) + m.right * ((clickX / 180.0f - 1.0f) * m.halfW));
 				in.triggerDown = in.triggerPressed = true;
 				ui.update(in, o, tmp);
 				UiFrameOutput r1 = o;
@@ -1005,25 +1028,65 @@ int main(int argc, char **argv) {
 			check(click(3).action == kUiActionCycleCinema, "réglages VR (immersif) : troisième ligne, la taille du mode cinéma");
 			check(click(4).action == kUiActionToggleCinemaIntro, "réglages VR (immersif) : quatrième ligne, l'avant-partie dans le noir");
 			check(click(5).action == kUiActionToggleMapClassic, "réglages VR (immersif) : cinquième ligne, la carte (minicarte ou classique)");
-			check(click(6).action == kUiActionToggleHelp, "réglages VR (immersif) : sixième ligne, les manettes");
+			// Le confort : un sous-menu (titre, six réglages, retour)
+			{
+				UiFrameOutput cf = click(6);
+				SceneState::Panel pm = m;
+				for (int i = 0; i < SceneState::kMaxPanels; i++)
+					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
+				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (8.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, huit lignes)");
+				m = pm;
+				rows = 8;
+				UiComfort c0 = ui.comfort();
+				check(c0.vignette == 0 && c0.step == 0 && c0.haptics == 2 && c0.brightness == 0 && c0.presencePause, "confort : tout désactivé par défaut (vibrations normales, pause au retrait)");
+				UiFrameOutput v1 = click(1);
+				check(v1.action == kUiActionComfortChanged && ui.comfort().vignette == 1, "confort : la vignette (aucune, légère, forte)");
+				check(click(2).action == kUiActionComfortChanged && ui.comfort().step == 1, "confort : les pas (glissés, fondu, instantanés)");
+				check(click(3).action == kUiActionComfortChanged && ui.comfort().haptics == 3, "confort : les vibrations (coupées .. fortes)");
+				clickX = 330.0f;
+				click(4);
+				check(click(4).action == kUiActionComfortChanged && ui.comfort().brightness == 2, "confort : la luminosité, plus à droite du bouton");
+				clickX = 215.0f;
+				check(click(4).action == kUiActionComfortChanged && ui.comfort().brightness == 1, "confort : la luminosité, moins à gauche");
+				clickX = 180.0f;
+				check(click(5).action == kUiActionCalibrateHeight, "confort : calibrer ma hauteur");
+				check(click(6).action == kUiActionComfortChanged && !ui.comfort().presencePause, "confort : la pause au retrait du casque");
+				ui.setComfort(UiComfort());
+				UiFrameOutput back = click(7);
+				for (int i = 0; i < SceneState::kMaxPanels; i++)
+					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
+				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "confort : retour aux réglages VR");
+				m = pm;
+				rows = 10;
+			}
+			check(click(7).action == kUiActionToggleHelp, "réglages VR (immersif) : septième ligne, les manettes");
 			ui.setDungeonOption(0);
 			ui.setVrState(1, 0);
 			ui.openMenu();
 			ui.update(in, o, tmp);
 			for (int i = 0; i < SceneState::kMaxPanels; i++)
 				if (tmp.panels[i].visible && tmp.panels[i].texW == 360) m = tmp.panels[i];
-			rows = 6;
-			check(fabsf(m.halfH / m.halfW - (6.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : vue classique, six lignes");
+			rows = 7;
+			check(fabsf(m.halfH / m.halfW - (7.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : vue classique, sept lignes");
 			check(click(2).action == kUiActionCycleView, "réglages VR : deuxième ligne, la vue (classique, réalité mixte)");
 			ui.openMenu();
 			ui.update(in, o, tmp);
-			check(click(3).action == kUiActionToggleHelp, "réglages VR : troisième ligne, les manettes (et la fenêtre se ferme)");
+			{
+				click(3);
+				SceneState::Panel pm = m;
+				for (int i = 0; i < SceneState::kMaxPanels; i++)
+					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
+				check(fabsf(pm.halfH / pm.halfW - (8.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
+				ui.openMenu(); // (rouvert : la page des réglages)
+				ui.update(in, o, tmp);
+			}
+			check(click(4).action == kUiActionToggleHelp, "réglages VR : quatrième ligne, les manettes (et la fenêtre se ferme)");
 			ui.openMenu();
 			ui.update(in, o, tmp);
 			int shown4b = 0;
 			for (int i = 0; i < SceneState::kMaxPanels; i++) shown4b += tmp.panels[i].visible ? 1 : 0;
 			{
-				UiFrameOutput cr = click(4);
+				UiFrameOutput cr = click(5);
 				int withNotice = 0;
 				for (int i = 0; i < SceneState::kMaxPanels; i++) withNotice += tmp.panels[i].visible ? 1 : 0;
 				ui.update(in, o, tmp);
@@ -1040,7 +1103,7 @@ int main(int argc, char **argv) {
 				ui.openMenu();
 				ui.update(in, o, tmp);
 			}
-			UiFrameOutput c4 = click(5);
+			UiFrameOutput c4 = click(6);
 			int shown5 = 0;
 			for (int i = 0; i < SceneState::kMaxPanels; i++) shown5 += tmp.panels[i].visible ? 1 : 0;
 			check(c4.action == kUiActionNone && shown5 == shown4b - 1, "réglages VR : dernière ligne, fermer");

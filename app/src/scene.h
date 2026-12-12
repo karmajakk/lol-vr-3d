@@ -71,7 +71,7 @@ struct SceneState {
 		float edgeBrown = 0.0f;               // un bord brun, en pixels du jeu, à la place des siens (la zone de texte)
 		int layer = 0;                        // ordre de dessin : rapproché de 4 cm par cran (-1 le cadre d'un groupe, 1 l'inventaire ouvert, 2 les onglets)
 	};
-	static const int kMaxPanels = 19;         // 16 pour l'interface (fenêtres, boutons, poignets), un mur vivant, la bande de texte, le curseur du jeu
+	static const int kMaxPanels = 20;         // 17 pour l'interface (fenêtres, boutons, poignets), un mur vivant, la bande de texte, le curseur du jeu
 	Panel panels[kMaxPanels];
 
 	// Poignées en laiton : on les attrape pour déplacer un panneau ou l'écran.
@@ -119,6 +119,11 @@ struct SceneState {
 	float cinemaBandRect[4] = {0, 0, 1, 1};
 	float cinemaScreenAlpha = 1.0f;  // l'écran et son halo (éteints quand rien n'est à montrer)
 	Vec3 cinemaVoid = {0, 0, 0};     // la teinte du fond (linéaire), presque noire
+
+	// --- Confort ---
+	float gamma = 1.0f;     // luminosité de la vue du jeu (donjon 3D, écran, mode cinéma) : une puissance < 1 l'éclaircit
+	float vignette = 0.0f;  // bords de la vue assombris (0 aucun .. 1), pendant un pas ou un virage
+	float vignetteInner = 0.8f, vignetteOuter = 1.4f; // (en tangente de l'angle depuis l'axe du regard)
 };
 
 // L'écran courbe du mode cinéma : le point (repère local de l'écran) à l'angle a (radians, 0 au

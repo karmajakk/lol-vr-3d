@@ -661,6 +661,13 @@ void CoreHost::testKillParty() { retro_lolvr_inventory(99, 0); }
 void CoreHost::inventoryClick(int slot) { retro_lolvr_inventory(1, slot); }
 void CoreHost::inventorySort() { retro_lolvr_inventory(2, 0); }
 void CoreHost::quickSave(int slot) { retro_lolvr_inventory(6, slot); }
+void CoreHost::quickSaveNew() {
+	// (la date et l'heure locales, pour son nom : l'horloge du cœur n'est pas celle du casque)
+	const time_t now = time(nullptr);
+	struct tm lt;
+	localtime_r(&now, &lt);
+	retro_lolvr_inventory(8, (((lt.tm_mon + 1) * 32 + lt.tm_mday) * 32 + lt.tm_hour) * 64 + lt.tm_min);
+}
 void CoreHost::turnAround() { retro_lolvr_inventory(7, 0); }
 void CoreHost::nextSpell() { retro_lolvr_inventory(3, 0); }
 void CoreHost::setOwnCursor(bool own) { retro_lolvr_hide_cursor(own ? 1 : 0); }
@@ -788,6 +795,7 @@ bool CoreHost::gameState(GameState &out) const {
 	out.nameEntry = (s->reserved[2] & 8) != 0;
 	out.vrMenuSerial = (s->reserved[2] >> 8) & 0xFF;
 	out.quickSaveSerial = (s->reserved[2] >> 24) & 15;
+	out.bumpSerial = (int)(((uint32_t)s->reserved[2] >> 28) & 15);
 	out.gameLang = (s->reserved[2] & 0x40000) ? (s->reserved[2] >> 16) & 3 : -1;
 	memcpy(out.tileset, s->tileset, sizeof(out.tileset));
 	memcpy(out.sfxName, s->sfxName, sizeof(out.sfxName));
