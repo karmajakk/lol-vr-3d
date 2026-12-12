@@ -8,6 +8,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$ROOT/build"
 SCUMMVM_TAG="v2026.4.0"
+OPENAL_TAG="1.25.2"
 VERSION_NAME="${LOLVR_VERSION_NAME:-0.1-dev}"
 VERSION_CODE="${LOLVR_VERSION_CODE:-1}"
 JOBS="$(nproc)"
@@ -72,6 +73,23 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+step "2b/6 OpenAL Soft $OPENAL_TAG (son 3D, chargé à la demande par l'application)"
+OPENAL_SRC="$BUILD/openal-soft"
+OPENAL_OUT="$BUILD/openal-build"
+if [ ! -f "$OPENAL_OUT/libopenal.so" ]; then
+	[ -d "$OPENAL_SRC/.git" ] || git clone --depth 1 --branch "$OPENAL_TAG" https://github.com/kcat/openal-soft.git "$OPENAL_SRC"
+	cmake -S "$OPENAL_SRC" -B "$OPENAL_OUT" -DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a \
+		-DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_static \
+		-DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF -DALSOFT_INSTALL=OFF \
+		-DALSOFT_INSTALL_CONFIG=OFF -DALSOFT_INSTALL_HRTF_DATA=OFF -DALSOFT_INSTALL_AMBDEC_PRESETS=OFF \
+		-DALSOFT_BACKEND_OBOE=OFF -DALSOFT_EMBED_HRTF_DATA=ON
+	cmake --build "$OPENAL_OUT" -j"$JOBS"
+fi
+[ -f "$OPENAL_OUT/libopenal.so" ] || { echo "libopenal.so introuvable"; exit 1; }
+"$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)" --strip-unneeded -o "$PREBUILT/libopenal.so" "$OPENAL_OUT/libopenal.so"
+
+# ---------------------------------------------------------------------------
 step "3/6 Dépendances du cœur et vérification rapide du code de l'application"
 # Un premier passage de ndk-build à vide télécharge les dépendances du cœur (libretro-common),
 # dont l'en-tête libretro.h nécessaire à l'application.
@@ -82,7 +100,7 @@ cp "$LIBRETRO_H" "$PREBUILT/include/"
 # Compilation à blanc (sans édition de liens) : détecte les erreurs en quelques secondes,
 # avant la longue compilation de ScummVM.
 CLANG="$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/clang++ | head -1)"
-for src in main_xr.cpp core_host.cpp scene.cpp room.cpp props.cpp mesh.cpp proctex.cpp ambience.cpp ui.cpp; do
+for src in main_xr.cpp core_host.cpp scene.cpp room.cpp props.cpp mesh.cpp proctex.cpp ambience.cpp ui.cpp spatial.cpp; do
 	"$CLANG" --target=aarch64-linux-android29 -std=c++17 -fsyntax-only -Wall -Wextra -Wno-missing-field-initializers \
 		-I"$PREBUILT/include" -I"$NDK/sources/android/native_app_glue" "$ROOT/app/src/$src"
 done
@@ -108,6 +126,7 @@ APK_DIR="$BUILD/apk"
 rm -rf "$APK_DIR" "$BUILD"/*.apk
 mkdir -p "$APK_DIR/lib/arm64-v8a" "$APK_DIR/assets/scummvm/theme" "$APK_DIR/assets/scummvm/extra"
 cp "$ROOT/android/libs/arm64-v8a/"*.so "$APK_DIR/lib/arm64-v8a/"
+cp "$PREBUILT/libopenal.so" "$APK_DIR/lib/arm64-v8a/"
 # Données de ScummVM : thèmes de l'interface, données du moteur Kyra, clavier virtuel.
 cp "$SCUMMVM"/gui/themes/scummmodern.zip "$SCUMMVM"/gui/themes/scummclassic.zip "$SCUMMVM"/gui/themes/scummremastered.zip \
    "$SCUMMVM"/gui/themes/gui-icons.dat "$SCUMMVM"/gui/themes/translations.dat "$APK_DIR/assets/scummvm/theme/"

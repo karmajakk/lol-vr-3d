@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include "spatial.h"
 #include "core_host.h"
 #include "dungeon.h"
 #include "dungeon_data.h"
@@ -128,11 +129,80 @@ int main(int argc, char **argv) {
 	int builtDir = -1;
 	uint32_t builtGfx = 0, builtWalls = 0, builtCapture = 0, builtPlaces = 0;
 	int16_t audio[960];
+	// Le son 3D (op « son3d FICHIER ») : à partir de là, tout le son lu passe par le rendu 3D et est
+	// écrit dans un .wav ; chaque nouveau bruitage placé est noté (sa place, sa case, sa direction).
+	FILE *wav = nullptr;
+	size_t wavFrames = 0;
+	uint32_t slotSeq = 0;
+	int16_t slots[480 * 6];
+	auto readAud = [&]() {
+		if (!wav) {
+			host.readAudio(audio, 480);
+			return;
+		}
+		host.readAudio(audio, 480, slots);
+		int blocks[6];
+		const uint32_t seq = host.spatialSlots(blocks);
+		LevelSnapshot w;
+		const bool hasL = host.levelSnapshot(w);
+		// (l'auditeur au centre de la case du groupe, tourné comme lui ; le nord = -z)
+		float px = 0, pz = 0;
+		if (hasL)
+			blockCenter(w.block, px, pz);
+		const float yaw = hasL ? (float)(w.direction & 3) * 1.5707963f : 0.0f;
+		for (int k = 0; k < 6; k++) {
+			const bool on = hasL && blocks[k] >= 0 && (blocks[k] >> 10) == w.level;
+			float bx = 0, bz = 0;
+			if (on)
+				blockCenter(blocks[k] & 1023, bx, bz);
+			// (dans le repère du groupe : devant = -z)
+			const float dx = bx - px, dz = bz - pz, c = cosf(yaw), sn = sinf(yaw);
+			lolvr::Spatial::get().setSource(k, on, {dx * c + dz * sn, 0.0f, -dx * sn + dz * c}, 0.0f);
+		}
+		if (seq != slotSeq) {
+			slotSeq = seq;
+			int newest = -1;
+			for (int k = 0; k < 6; k++)
+				if (blocks[k] >= 0)
+					newest = k;
+			printf("  son 3D : bruitage n°%u, places :", seq);
+			for (int k = 0; k < 6; k++)
+				printf(" %d", blocks[k] < 0 ? -1 : blocks[k] & 1023);
+			printf(" (groupe en %d dir %d)\n", hasL ? (int)w.block : -1, hasL ? (int)w.direction : -1);
+			(void)newest;
+		}
+		long energy = 0;
+		for (int i = 0; i < 480 * 6; i++)
+			energy += slots[i] < 0 ? -slots[i] : slots[i];
+		static long lastE = -1;
+		static int peak = 0;
+		for (int i = 0; i < 480 * 6; i++)
+			peak = std::max(peak, (int)abs(slots[i]));
+		if ((energy > 0) != (lastE > 0)) {
+			printf("  son 3D : places %s (crête %d)\n", energy > 0 ? "actives" : "muettes", peak);
+			peak = 0;
+		}
+		lastE = energy;
+		int16_t before[960];
+		memcpy(before, audio, sizeof before);
+		lolvr::Spatial::get().process(audio, slots, 480);
+		fwrite(audio, sizeof(int16_t), 960, wav);
+		// (le rendu 3D seul, à côté : gauche, droite)
+		static FILE *only = nullptr;
+		if (!only)
+			only = fopen((out + "/son3d_seul.raw").c_str(), "wb");
+		int16_t diff[960];
+		for (int i = 0; i < 960; i++)
+			diff[i] = (int16_t)(audio[i] - before[i]);
+		if (only)
+			fwrite(diff, sizeof(int16_t), 960, only), fflush(only);
+		wavFrames += 480;
+	};
 	auto pump = [&](double seconds) {
 		int steps = (int)(seconds * 100);
 		for (int i = 0; i < steps && !host.finished(); i++) {
 			usleep(10000);
-			host.readAudio(audio, 480);
+			readAud();
 			host.fetchFrame(f);
 		}
 	};
@@ -155,7 +225,7 @@ int main(int argc, char **argv) {
 			uint32_t seen = 0;
 			for (int i = 0; i < (int)(s * 100) && !host.finished(); i++) {
 				usleep(10000);
-				host.readAudio(audio, 480);
+				readAud();
 				host.fetchFrame(f);
 				LevelSnapshot w;
 				if (host.levelSnapshot(w) && w.flightSerial != seen) {
@@ -185,7 +255,7 @@ int main(int argc, char **argv) {
 			std::string last;
 			for (int i = 0; i < (int)(s * 100) && !host.finished(); i++) {
 				usleep(10000);
-				host.readAudio(audio, 480);
+				readAud();
 				host.fetchFrame(f);
 				GameState gs;
 				LevelSnapshot w;
@@ -225,7 +295,7 @@ int main(int argc, char **argv) {
 			std::string last;
 			for (int ms = 0; ms < (int)(secs * 1000) && !host.finished(); ms += 10) {
 				usleep(10000);
-				host.readAudio(audio, 480);
+				readAud();
 				host.fetchFrame(f);
 				LevelSnapshot w;
 				GameState gs;
@@ -261,7 +331,7 @@ int main(int argc, char **argv) {
 			auto sample = [&]() {
 				usleep(10000);
 				ms += 10;
-				host.readAudio(audio, 480);
+				readAud();
 				host.fetchFrame(f);
 				LevelSnapshot w;
 				GameState gs;
@@ -387,6 +457,23 @@ int main(int argc, char **argv) {
 				for (int b = 0; b < 1024; b++)
 					seen += (m.map.flags[b] & 7) == 7;
 				printf("  atlas : carte %s, %d cases vues, %d lieux, titre \"%s\"\n", m.map.available ? "oui" : "non", seen, (int)m.map.legend.size(), m.map.title.c_str());
+			}
+		} else if (op == "son3d") {
+			// son3d FICHIER.wav : le son 3D en marche, tout le son qui suit écrit dans ce fichier
+			// (son3d FICHIER 0 : le même enregistrement, son 3D coupé, pour comparer)
+			std::string name;
+			int on = 1;
+			cs >> name >> on;
+			host.setSpatial(on != 0);
+			const bool ok = on == 0 || lolvr::Spatial::get().setEnabled(true, (int)host.sampleRate());
+			lolvr::Spatial::get().setListener({0, 0, 0}, {0, 0, 0, 1});
+			printf("  son 3D : %s\n", ok ? "OpenAL prêt" : "ÉCHEC OpenAL");
+			if (!ok)
+				failures++;
+			wav = fopen((out + "/" + name).c_str(), "wb");
+			if (wav) {
+				uint8_t hdr[44] = {0};
+				fwrite(hdr, 1, 44, wav);
 			}
 		} else if (op == "rapide") {
 			// rapide : la disquette du poignet, une nouvelle sauvegarde (première place libre) ; sa confirmation
@@ -932,6 +1019,19 @@ int main(int argc, char **argv) {
 		}
 	}
 	host.stop();
+	if (wav) {
+		// L'en-tête du .wav (stéréo 16 bits), maintenant que la longueur est connue.
+		const uint32_t rate = (uint32_t)host.sampleRate(), data = (uint32_t)(wavFrames * 4), riff = data + 36;
+		const uint32_t fmtLen = 16, byteRate = rate * 4;
+		const uint16_t pcm = 1, ch = 2, align = 4, bits = 16;
+		fseek(wav, 0, SEEK_SET);
+		fwrite("RIFF", 1, 4, wav); fwrite(&riff, 4, 1, wav); fwrite("WAVEfmt ", 1, 8, wav);
+		fwrite(&fmtLen, 4, 1, wav); fwrite(&pcm, 2, 1, wav); fwrite(&ch, 2, 1, wav); fwrite(&rate, 4, 1, wav);
+		fwrite(&byteRate, 4, 1, wav); fwrite(&align, 2, 1, wav); fwrite(&bits, 2, 1, wav);
+		fwrite("data", 1, 4, wav); fwrite(&data, 4, 1, wav);
+		fclose(wav);
+		printf("  son 3D : %zu trames écrites\n", wavFrames);
+	}
 	printf("%s\n", failures ? "ÉCHEC" : "fin du scénario");
 	return failures ? 1 : 0;
 }

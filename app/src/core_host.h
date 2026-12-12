@@ -211,8 +211,13 @@ public:
 	// Met à jour `out` avec le niveau en cours ; faux si aucun niveau n'a encore été chargé.
 	bool levelSnapshot(LevelSnapshot &out) const;
 
-	// Lit jusqu'à `frames` trames stéréo 16 bits ; complète par du silence.
-	void readAudio(int16_t *out, size_t frames);
+	// Lit jusqu'à `frames` trames stéréo 16 bits ; complète par du silence. `slots` (facultatif) :
+	// les six places du son 3D, en même temps (6 échantillons mono par trame).
+	void readAudio(int16_t *out, size_t frames, int16_t *slots = nullptr);
+	// Le son 3D : les bruitages venus d'une case du donjon mélangés à part (en six places) ; la case de
+	// chaque place (case | niveau << 10, -1 aucune) et un numéro qui change à chaque bruitage.
+	void setSpatial(bool on);
+	uint32_t spatialSlots(int *blocks) const;
 	int sampleRate() const;
 
 private:

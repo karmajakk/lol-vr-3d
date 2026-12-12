@@ -48,6 +48,7 @@
 #define LOLVR_VERSION_NAME "dev"
 #endif
 
+#include "spatial.h"
 #include "ambience.h"
 #include "core_host.h"
 #include "devtools.h"
@@ -201,9 +202,18 @@ void coreLog(int level, const char *msg) {
 // Audio
 
 aaudio_data_callback_result_t audioCallback(AAudioStream *, void *, void *audioData, int32_t numFrames) {
-	CoreHost::get().readAudio((int16_t *)audioData, (size_t)numFrames);
-	// Ancre le son du jeu à l'écran et ajoute l'ambiance de la pièce.
-	Ambience::get().process((int16_t *)audioData, (size_t)numFrames);
+	// (par morceaux : les places du son 3D lues en même temps que le son du jeu)
+	static int16_t slots[1024 * lolvr::kSpatialSlots];
+	int16_t *out = (int16_t *)audioData;
+	for (int32_t done = 0; done < numFrames;) {
+		const int32_t n = numFrames - done < 1024 ? numFrames - done : 1024;
+		CoreHost::get().readAudio(out + done * 2, (size_t)n, slots);
+		// Ancre le son du jeu à l'écran et ajoute l'ambiance de la pièce.
+		Ambience::get().process(out + done * 2, (size_t)n);
+		// Le son 3D : les bruitages venus d'une case, autour du joueur.
+		lolvr::Spatial::get().process(out + done * 2, slots, (size_t)n);
+		done += n;
+	}
 	return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
 
@@ -644,6 +654,7 @@ struct App {
 	float stepFadeX = 0.0f, stepFadeZ = 0.0f;
 	float motion = 0.0f;         // le groupe bouge (pas, virage), adouci : la vignette
 	int bumpSeen = -1;           // le groupe a marché contre un mur : une secousse dans les deux mains
+	bool spatialOn = false;      // le son 3D est en marche (réglage, mode immersif, partie en cours)
 	int atlasBrowse = 0;         // flèche de la fenêtre d'atlas : l'atlas du jeu s'ouvre, puis tourne d'une page
 	bool atlasWentOther = false;        // l'atlas du jeu a montré un autre niveau
 	double atlasPageSentAt = 0.0;       // quand la page de l'atlas du jeu a été tournée (0 : rien en attente)
@@ -1496,8 +1507,9 @@ void loadSettings(App &app, int &environment) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;
 		} else if (!strcmp(name, "confort")) {
-			int v = 0, st = 0, h = 2, b = 0, pp = 1;
-			if (sscanf(rest, "%d %d %d %d %d", &v, &st, &h, &b, &pp) == 5) {
+			int v = 0, st = 0, h = 2, b = 0, pp = 1, sp = 0;
+			if (sscanf(rest, "%d %d %d %d %d %d", &v, &st, &h, &b, &pp, &sp) >= 5) {
+				app.comfort.spatialAudio = sp != 0;
 				app.comfort.vignette = v >= 0 && v <= 2 ? v : 0;
 				app.comfort.step = st >= 0 && st <= 2 ? st : 0;
 				app.comfort.haptics = h >= 0 && h <= 3 ? h : 2;
@@ -1571,7 +1583,8 @@ void saveSettings(App &app) {
 	fprintf(f, "panneaux %d\n", app.detached ? 1 : 0);
 	fprintf(f, "interface %d\n", app.hudMode);
 	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);
-	fprintf(f, "confort %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0);
+	fprintf(f, "confort %d %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0,
+	        app.comfort.spatialAudio ? 1 : 0);
 	fprintf(f, "cinema %d\n", app.cinemaSize);
 	fprintf(f, "cinema_avant %d\n", app.cinemaIntro ? 1 : 0);
 	fprintf(f, "cinema_ecran %.3f %.3f %.3f\n", app.cinemaZoom, app.cinemaR, app.cinemaLift);
@@ -4025,6 +4038,54 @@ void placeFlights(App &app) {
 	app.dungeon.setSprites(app.spriteList);
 }
 
+// Le son 3D (le confort, mode immersif) : le cœur mélange à part les bruitages venus d'une case, et
+// OpenAL les rend autour du joueur. Coupé ailleurs (vue classique, réalité mixte, avant la partie) : le
+// son du jeu reste tel quel.
+void updateSpatialGate(App &app) {
+	const bool want = app.comfort.spatialAudio && app.dungeonMode && app.gameStarted && app.dungeonVisible;
+	if (want != app.spatialOn) {
+		const bool ok = lolvr::Spatial::get().setEnabled(want, app.audioRate);
+		CoreHost::get().setSpatial(want && ok);
+		app.spatialOn = want;
+		LOGI("son 3D : %s", want ? (ok ? "actif" : "indisponible (OpenAL)") : "coupé");
+	}
+}
+
+// Où est chaque bruitage : le centre de sa case, à mi-hauteur, dans le monde ; étouffé si un mur plein
+// se trouve entre lui et le groupe.
+void updateSpatialSources(App &app, const lolvr::LevelSnapshot &l, const lolvr::DungeonGfx &g) {
+	if (!app.spatialOn)
+		return;
+	int blocks[lolvr::kSpatialSlots];
+	CoreHost::get().spatialSlots(blocks);
+	const Mat4 model = lolvr::dungeonModel(app.roomPos, app.dunYaw, app.partyX, app.partyZ, app.partyYaw);
+	for (int sIdx = 0; sIdx < lolvr::kSpatialSlots; sIdx++) {
+		const int b = blocks[sIdx];
+		if (b < 0 || (b >> 10) != l.level) {
+			lolvr::Spatial::get().setSource(sIdx, false, {0, 0, 0}, 0.0f);
+			continue;
+		}
+		const int block = b & 1023;
+		float bx, bz;
+		lolvr::blockCenter(block, bx, bz);
+		const Vec3 world = transformPoint(model, {bx, 1.2f, bz});
+		// (le long du trait de la case du groupe à celle du bruit, tous les quarts de case)
+		float occ = 0.0f;
+		const float dx = bx - app.partyX, dz = bz - app.partyZ;
+		const int steps = (int)(sqrtf(dx * dx + dz * dz) / (lolvr::kBlockSize * 0.25f));
+		for (int k = 1; k < steps && occ < 1.0f; k++) {
+			const float t = (float)k / (float)steps;
+			const int cx = (int)floorf((app.partyX + dx * t) / lolvr::kBlockSize), cz = (int)floorf((app.partyZ + dz * t) / lolvr::kBlockSize);
+			if (cx < 0 || cx > 31 || cz < 0 || cz > 31)
+				continue;
+			const int cb = cz * 32 + cx;
+			if (cb != block && cb != (int)l.block && lolvr::isSolidBlock(l.walls, cb, g))
+				occ = 1.0f;
+		}
+		lolvr::Spatial::get().setSource(sIdx, true, world, occ);
+	}
+}
+
 void updateDungeon(App &app, float dt) {
 	app.clock += dt;
 	app.dungeonVisible = false;
@@ -4323,6 +4384,7 @@ void updateDungeon(App &app, float dt) {
 	// (un décor entier au fond d'un bloc plein qu'on ne traverse pas — le gouffre d'Yvel Wood, la sortie
 	// d'une grotte — : le jeu y fait entrer le groupe avant sa scène ou l'autre région ; la vue reste
 	// devant, au lieu d'entrer dans le décor)
+	updateSpatialSources(app, l, g);
 	bool sceneryBlock = lolvr::isSolidBlock(l.walls, l.block, g);
 	for (int k = 0; k < 4 && sceneryBlock; k++) {
 		const uint8_t t = l.walls[(l.block & 1023) * 4 + k];
@@ -5327,6 +5389,9 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 		Ambience &ambience = Ambience::get();
 		if (app.headValid)
 			ambience.setListener(app.headPos, app.headRot);
+		if (app.headValid)
+			lolvr::Spatial::get().setListener(app.headPos, app.headRot);
+		updateSpatialGate(app);
 		ambience.setScreen(viewCenter(app), screenRot(app), app.dispW);
 		ambience.setRoom(app.roomPos, app.anchorYaw);
 		ambience.setFire(app.fireOn && !app.dungeonVisible);

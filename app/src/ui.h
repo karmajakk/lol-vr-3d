@@ -52,6 +52,7 @@ struct UiComfort {
 	int haptics = 2;    // vibrations : 0 coupées, 1 faibles, 2 normales, 3 fortes
 	int brightness = 0; // luminosité de la vue du jeu : 0 normale .. 4 (+4)
 	bool presencePause = true; // casque enlevé : le menu du jeu s'ouvre (le jeu en pause)
+	bool spatialAudio = false; // son 3D : les bruitages du donjon autour du joueur (mode immersif)
 };
 const int kBrightnessSteps = 5;
 

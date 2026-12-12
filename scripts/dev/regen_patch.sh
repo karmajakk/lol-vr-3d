@@ -6,7 +6,7 @@ source "$(dirname "$0")/common.sh"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 cd "$SCUMMVM"
-FILES=$(git status --short --untracked-files=no | awk '{print $2}' | grep '^engines/kyra\|^backends/platform/libretro/src' || true)
+FILES=$(git status --short --untracked-files=no | awk '{print $2}' | grep '^engines/kyra\|^backends/platform/libretro/src\|^audio/mixer.cpp' || true)
 for f in $FILES; do
 	mkdir -p "$T/$(dirname "$f")"
 	git show "HEAD:$f" > "$T/$f"

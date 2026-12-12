@@ -15,7 +15,8 @@ if [ -f "$CORE" ]; then
 	g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Iapp/src $GL_INCLUDES \
 		-I"$LIBRETRO/deps/libretro-common/include" \
 		app/test/e2e_test.cpp app/src/core_host.cpp app/src/dungeon.cpp app/src/dungeon_data.cpp app/src/ui.cpp app/src/devtools.cpp app/src/room.cpp app/src/props.cpp app/src/mesh.cpp app/src/proctex.cpp \
-		-o "$BIN/e2e_test" "$CORE" $GLLIBS -lpthread -Wl,-rpath,"$LIBRETRO"
+		app/src/spatial.cpp \
+		-o "$BIN/e2e_test" "$CORE" $GLLIBS -lpthread -ldl -Wl,-rpath,"$LIBRETRO"${OPENAL_DIR:+ -Wl,-rpath,$OPENAL_DIR}
 	echo "built $BIN/e2e_test"
 else
 	echo "no core yet: run build_core.sh, then this again, for e2e_test"

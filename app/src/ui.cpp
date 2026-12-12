@@ -494,8 +494,8 @@ struct Ui::Impl {
 	// et prérequis, fermer.
 	// Mode immersif : deux lignes de plus, le mode cinéma (taille de l'écran) et l'avant-partie.
 	// Le confort : une ligne de plus (le sous-menu), avant les manettes.
-	// La page « Confort » (menuPage 1) : le titre, six réglages, « Retour ».
-	int menuRows() const { return menuPage == 1 ? 8 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); }
+	// La page « Confort » (menuPage 1) : le titre, sept réglages, « Retour ».
+	int menuRows() const { return menuPage == 1 ? 9 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); }
 	int menuPage = 0;
 	UiComfort comfort;
 	double calibratedAt = -10.0, menuTime = 0.0; // (« Hauteur calibrée » un instant sur son bouton)
@@ -510,7 +510,8 @@ struct Ui::Impl {
 	int menuH() const { return kMenuRowH * menuRows() + kMenuFootH; }
 	// 1 mode, 2 vue, 3 cinéma, 4 avant-partie, 10 la carte (immersif), 11 le confort, 5 manettes, 6 crédits, 7 fermer ; mode
 	// développeur : 8 la liste de contrôle, 9 signaler un bug, juste avant « Fermer ». La page du confort : 21 la vignette, 22 les
-	// pas, 23 les vibrations, 24 la luminosité, 25 calibrer la hauteur, 26 la pause au retrait du casque, 27 retour.
+	// pas, 23 les vibrations, 24 la luminosité, 25 calibrer la hauteur, 26 la pause au retrait du casque, 27 le son 3D,
+	// 28 retour.
 	int menuItem(int row) const {
 		if (menuPage == 1)
 			return 20 + row;
@@ -1413,35 +1414,39 @@ void Ui::Impl::renderEditor() {
 	editDirty = false;
 }
 
-// Un engrenage de laiton (24 x 24, deux pixels du casque par point) : huit dents, un moyeu percé,
-// éclairé d'en haut à gauche. '.' vide, 'G' laiton, 'H' reflet, 'S' ombre, 'D' le trou du moyeu.
-const int kGearGrid = 24;
-static char gearCell(int x, int y) {
-	const float C = kGearGrid * 0.5f, R0 = 7.2f, R1 = 10.6f, hole = 3.0f;
+// Un engrenage d'acier, large et trapu comme une icône de réglages (26 x 26, deux pixels du casque
+// par point) : six grosses dents, un moyeu percé (le bouton se voit au travers), un liseré clair en haut
+// à gauche et sombre en bas à droite. '.' vide, 'G' acier, 'H' reflet, 'S' ombre.
+const int kGearGrid = 26;
+static bool gearSolid(int x, int y) {
+	if (x < 0 || y < 0 || x >= kGearGrid || y >= kGearGrid)
+		return false;
+	const float C = kGearGrid * 0.5f, R0 = 8.84f, R1 = 12.31f, hole = 3.29f, duty = 0.44f, ramp = 0.07f;
 	int cov = 0;
 	for (int sy = 0; sy < 4; sy++)
 		for (int sx = 0; sx < 4; sx++) {
 			const float cx = (float)x + ((float)sx + 0.5f) / 4.0f - C, cy = (float)y + ((float)sy + 0.5f) / 4.0f - C;
-			const float r = sqrtf(cx * cx + cy * cy), a = atan2f(cy, cx) + 3.14159265f / 8.0f;
-			float ph = a * 8.0f / 6.2831853f;
+			const float r = sqrtf(cx * cx + cy * cy), a = atan2f(cy, cx) + 1.5707963f;
+			float ph = a * 6.0f / 6.2831853f;
 			ph -= floorf(ph);
-			const float R = fabsf(ph - 0.5f) < 0.25f ? R1 : R0;
+			const float d = fabsf(ph - 0.5f);
+			// (des dents en trapèze : le flanc en pente douce)
+			const float R = d < duty * 0.5f ? R1 : d > duty * 0.5f + ramp ? R0 : R0 + (R1 - R0) * (duty * 0.5f + ramp - d) / ramp;
 			if (r >= hole && r <= R)
 				cov++;
 		}
-	const float cx = (float)x + 0.5f - C, cy = (float)y + 0.5f - C, r = sqrtf(cx * cx + cy * cy);
-	if (cov < 8)
-		return r < hole ? 'D' : '.';
-	const float d = (cx + cy) / fmaxf(r, 1e-3f);
-	if (r < hole + 1.2f)
-		return d < 0.0f ? 'S' : 'H';
-	if (d < -0.55f && r > R0 - 1.6f)
+	return cov >= 8;
+}
+static char gearCell(int x, int y) {
+	if (!gearSolid(x, y))
+		return '.';
+	if (!gearSolid(x - 1, y) || !gearSolid(x, y - 1))
 		return 'H';
-	if (d > 0.55f && r > R0 - 1.6f)
+	if (!gearSolid(x + 1, y) || !gearSolid(x, y + 1))
 		return 'S';
 	return 'G';
 }
-static Rgb gearColor(char c) { return c == 'H' ? Rgb{250, 214, 120} : c == 'S' ? Rgb{140, 96, 28} : c == 'D' ? Rgb{40, 26, 12} : Rgb{196, 146, 52}; }
+static Rgb gearColor(char c) { return c == 'H' ? Rgb{222, 224, 228} : c == 'S' ? Rgb{88, 90, 98} : Rgb{160, 163, 170}; }
 
 // Une disquette, comme le bouton des options du jeu : un bouton de terre cuite, la disquette bleu
 // nuit à étiquette lavande, ombre à gauche et dessous.
@@ -1535,6 +1540,8 @@ void Ui::Impl::renderMenu() {
 				setting(latin1(tr(L, "Brightness", "Luminosité", "Helligkeit")), latin1(v), ty, by0, by1);
 			} else if (i == 26)
 				setting(latin1(tr(L, "Pause when removed", "Pause casque retiré", "Pause abgenommen")), latin1(yesNo[lg][c.presencePause ? 1 : 0]), ty, by0, by1);
+			else if (i == 27)
+				setting(latin1(tr(L, "3D sound", "Son 3D", "3D-Klang")), latin1(yesNo[lg][c.spatialAudio ? 1 : 0]), ty, by0, by1);
 			else {
 				const std::string l = latin1(i == 25 ? (calibratedShown ? tr(L, "Height calibrated", "Hauteur calibrée", "Höhe kalibriert") : tr(L, "Calibrate my height", "Calibrer ma hauteur", "Meine Höhe kalibrieren")) :
 				                             tr(L, "Back", "Retour", "Zurück"));
@@ -1774,7 +1781,7 @@ void Ui::Impl::renderHint() {
 				if (c == '.' || (!pass && c == 'D'))
 					continue;
 				const Rgb col = !pass ? kDark : gearColor(c);
-				const int px = 16 + x * 2 - (pass ? 0 : 2), py = (kHintH - 48) / 2 + y * 2 + (pass ? 0 : 2);
+				const int px = 12 + x * 2 - (pass ? 0 : 2), py = (kHintH - 2 * kGearGrid) / 2 + y * 2 + (pass ? 0 : 2);
 				cv.rect(px, py, px + 2, py + 2, col);
 			}
 	const std::string l1 = latin1(tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));
@@ -1929,7 +1936,8 @@ void Ui::setAtlasCollapsed(bool collapsed) {
 
 void Ui::setComfort(const UiComfort &c) {
 	UiComfort &o = d->comfort;
-	if (c.vignette != o.vignette || c.step != o.step || c.haptics != o.haptics || c.brightness != o.brightness || c.presencePause != o.presencePause) {
+	if (c.vignette != o.vignette || c.step != o.step || c.haptics != o.haptics || c.brightness != o.brightness || c.presencePause != o.presencePause ||
+	    c.spatialAudio != o.spatialAudio) {
 		o = c;
 		d->menuDirty = true;
 	}
@@ -3232,12 +3240,12 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			if (in.triggerPressed && row >= 1) {
 				out.clicked = true;
 				UiComfort &c = d->comfort;
-				if (row == 11 || row == 27) {
+				if (row == 11 || row == 28) {
 					// Le sous-menu du confort, et le retour aux réglages
 					d->menuPage = row == 11 ? 1 : 0;
 					d->menuHot = -1;
 					d->menuDirty = true;
-				} else if (row >= 21 && row <= 26) {
+				} else if (row >= 21 && row <= 27) {
 					if (row == 21)
 						c.vignette = (c.vignette + 1) % 3;
 					else if (row == 22)
@@ -3251,6 +3259,8 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 						c.brightness = c.brightness + dir < 0 ? 0 : c.brightness + dir >= kBrightnessSteps ? kBrightnessSteps - 1 : c.brightness + dir;
 					} else if (row == 26)
 						c.presencePause = !c.presencePause;
+					else if (row == 27)
+						c.spatialAudio = !c.spatialAudio;
 					if (row == 25) {
 						out.action = kUiActionCalibrateHeight;
 						d->calibratedAt = in.time;

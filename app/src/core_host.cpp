@@ -34,6 +34,12 @@ void retro_lolvr_set_lang(int lang);
 void retro_lolvr_inventory(int op, int arg);
 void retro_lolvr_hide_cursor(int hide);
 int retro_lolvr_cursor_shown(void);
+// Le son 3D (voir patches/0003, audio/mixer.cpp et sound_lol.cpp) : les bruitages venus d'une case,
+// mélangés à part en six places, et la case (et le niveau) de chacune.
+void retro_lolvr_spatial_enable(int on);
+int retro_lolvr_spatial_enabled(void);
+int retro_lolvr_spatial_read(int16_t *out, int frames);
+uint32_t retro_lolvr_spatial_slots(int *out);
 
 // Un monstre ou un objet près du groupe (voir patches/0003).
 struct LolvrSprite {
@@ -173,7 +179,7 @@ struct State {
 	std::vector<KeyEvent> keyQueue;
 	retro_keyboard_event_t keyboardCb = nullptr;
 
-	// Audio : tampon circulaire de trames stéréo
+	// Audio : tampon circulaire de trames (stéréo, puis les six places du son 3D, mono)
 	std::mutex audioMutex;
 	std::vector<int16_t> audioRing;
 	size_t audioRead = 0;
@@ -186,6 +192,8 @@ struct State {
 State g;
 
 const size_t kAudioRingFrames = 48000; // 1 seconde
+const int kAudioSlots = 6;                // les places du son 3D (voir spatial.h)
+const size_t kAudioStride = 2 + kAudioSlots;
 const size_t kAudioPrimeFrames = 3200; // ~65 ms avant de commencer la lecture
 const size_t kAudioMaxLagFrames = 9600; // au-delà de 200 ms de retard, on rattrape
 
@@ -345,15 +353,27 @@ size_t RETRO_CALLCONV audioBatch(const int16_t *data, size_t frames) {
 		return frames;
 	std::lock_guard<std::mutex> lock(g.audioMutex);
 	if (g.audioRing.empty())
-		g.audioRing.assign(kAudioRingFrames * 2, 0);
+		g.audioRing.assign(kAudioRingFrames * kAudioStride, 0);
+	// (le son 3D : les places des bruitages, lues en même temps que la sortie qu'elles accompagnent)
+	static int16_t slots[1024 * kAudioSlots];
+	const bool spatial = retro_lolvr_spatial_enabled() != 0;
 	for (size_t i = 0; i < frames; i++) {
+		if (i % 1024 == 0) {
+			const int n = (int)(frames - i < 1024 ? frames - i : 1024);
+			if (spatial)
+				retro_lolvr_spatial_read(slots, n);
+			else
+				memset(slots, 0, sizeof slots);
+		}
 		if (g.audioCount == kAudioRingFrames) { // plein : on écrase le plus ancien
 			g.audioRead = (g.audioRead + 1) % kAudioRingFrames;
 			g.audioCount--;
 		}
 		size_t w = (g.audioRead + g.audioCount) % kAudioRingFrames;
-		g.audioRing[w * 2] = data[i * 2];
-		g.audioRing[w * 2 + 1] = data[i * 2 + 1];
+		int16_t *f = &g.audioRing[w * kAudioStride];
+		f[0] = data[i * 2];
+		f[1] = data[i * 2 + 1];
+		memcpy(f + 2, slots + (i % 1024) * kAudioSlots, kAudioSlots * sizeof(int16_t));
 		g.audioCount++;
 	}
 	return frames;
@@ -739,7 +759,15 @@ void CoreHost::setPaused(bool paused) {
 	g.paused = paused;
 }
 
-void CoreHost::readAudio(int16_t *out, size_t frames) {
+void CoreHost::setSpatial(bool on) { retro_lolvr_spatial_enable(on ? 1 : 0); }
+
+uint32_t CoreHost::spatialSlots(int *blocks) const {
+	if (!g.running)
+		return 0;
+	return retro_lolvr_spatial_slots(blocks);
+}
+
+void CoreHost::readAudio(int16_t *out, size_t frames, int16_t *slots) {
 	std::lock_guard<std::mutex> lock(g.audioMutex);
 	if (!g.audioPrimed && g.audioCount >= kAudioPrimeFrames)
 		g.audioPrimed = true;
@@ -754,16 +782,22 @@ void CoreHost::readAudio(int16_t *out, size_t frames) {
 		n = frames < g.audioCount ? frames : g.audioCount;
 		for (size_t i = 0; i < n; i++) {
 			size_t r = (g.audioRead + i) % kAudioRingFrames;
-			out[i * 2] = g.audioRing[r * 2];
-			out[i * 2 + 1] = g.audioRing[r * 2 + 1];
+			const int16_t *f = &g.audioRing[r * kAudioStride];
+			out[i * 2] = f[0];
+			out[i * 2 + 1] = f[1];
+			if (slots)
+				memcpy(slots + i * kAudioSlots, f + 2, kAudioSlots * sizeof(int16_t));
 		}
 		g.audioRead = (g.audioRead + n) % kAudioRingFrames;
 		g.audioCount -= n;
 		if (n < frames)
 			g.audioPrimed = false; // tampon vide : on laisse se remplir avant de reprendre
 	}
-	if (n < frames)
+	if (n < frames) {
 		memset(out + n * 2, 0, (frames - n) * 2 * sizeof(int16_t));
+		if (slots)
+			memset(slots + n * kAudioSlots, 0, (frames - n) * kAudioSlots * sizeof(int16_t));
+	}
 }
 
 bool CoreHost::gameState(GameState &out) const {
