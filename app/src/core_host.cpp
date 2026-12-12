@@ -690,6 +690,7 @@ void CoreHost::testKillParty() { retro_lolvr_inventory(99, 0); }
 void CoreHost::inventoryClick(int slot) { retro_lolvr_inventory(1, slot); }
 void CoreHost::inventorySort() { retro_lolvr_inventory(2, 0); }
 void CoreHost::quickSave(int slot) { retro_lolvr_inventory(6, slot); }
+void CoreHost::vrSettingsClosed() { retro_lolvr_inventory(20, 0); }
 void CoreHost::quickSaveNew() {
 	// (la date et l'heure locales, pour son nom : l'horloge du cœur n'est pas celle du casque)
 	const time_t now = time(nullptr);
@@ -837,6 +838,7 @@ bool CoreHost::gameState(GameState &out) const {
 	out.menuOpen = (s->reserved[2] & (2 | 4)) != 0; // menu du jeu, ou menu de ScummVM (jeu en pause)
 	out.nameEntry = (s->reserved[2] & 8) != 0;
 	out.vrMenuSerial = (s->reserved[2] >> 8) & 0xFF;
+	out.vrWait = (s->reserved[2] & 0x100000) != 0;
 	out.quickSaveSerial = (s->reserved[2] >> 24) & 15;
 	out.bumpSerial = (int)(((uint32_t)s->reserved[2] >> 28) & 15);
 	out.hurtFrom = retro_lolvr_hurt_source();

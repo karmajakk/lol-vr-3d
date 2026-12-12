@@ -427,7 +427,7 @@ void updateDungeon(App &app, float dt) {
 	// d'une grotte — : le jeu y fait entrer le groupe avant sa scène ou l'autre région ; la vue reste
 	// devant, au lieu d'entrer dans le décor)
 	updateSpatialSources(app, l, g);
-	app.dungeon.setRelief(app.comfort.spriteRelief); // (le relief des monstres et des personnages, le réglage)
+	app.dungeon.setRelief(false); // (0.90 : le relief des monstres retiré — trop peu visible pour valoir la peine)
 	bool sceneryBlock = lolvr::isSolidBlock(l.walls, l.block, g);
 	for (int k = 0; k < 4 && sceneryBlock; k++) {
 		const uint8_t t = l.walls[(l.block & 1023) * 4 + k];
@@ -470,6 +470,7 @@ void updateDungeon(App &app, float dt) {
 			// un instant à celle de l'écran de la scène, plus petite — comme une mise au point de caméra)
 			app.cinema = 1.0f;
 			app.cinemaSeenAt = nowSeconds();
+			app.placeSnapAt = nowSeconds();
 		}
 		// (0.80 : un pas dans un lieu dont le jeu montre déjà l'image — la marina — : le mode cinéma tout de
 		// suite, comme pour le gouffre ; avant, la vue avançait vers l'image du lieu sur le mur, en gros,
@@ -479,8 +480,39 @@ void updateDungeon(App &app, float dt) {
 			app.sceneryEnterAt = nowSeconds();
 			app.cinema = 1.0f;
 		}
+		// (0.90) Devant l'image d'un lieu — sur la case d'à côté, tourné vers elle : l'auberge, la hutte de
+		// Buck, le manoir, la marina — : sa fenêtre s'ouvre tout de suite, avec l'image du lieu, et reste
+		// tant qu'on lui fait face. Un pas en avant : le jeu y entre, la fenêtre reste, son image aussi,
+		// jusqu'à ce que le jeu montre la sienne (la même) ; on y clique pour entrer. Un pas en arrière ou
+		// un quart de tour : la fenêtre se ferme. (Avant : l'image en gros sur le mur, puis la fenêtre au
+		// pas suivant — le passage d'une image à l'autre, la mise au point, les fondus.)
+		// (une scène du jeu en cours — rare à cet endroit — : pas de fenêtre ; sauf en reculant hors du lieu,
+		// où le jeu garde un instant son drapeau de scène : la fenêtre reste ouverte, sans clignoter)
+		int facePic = -1;
+		const bool sceneOn = l.sceneBusy || l.scenePicture;
+		if (!hold && !app.cutscene && !gfxChanged && app.shownLevel == l.level && !app.exitStep &&
+		    (!sceneOn || app.previewOn || app.facePlace || app.atHold || nowSeconds() - app.placeExitAt < 1.0)) {
+			static const int fdx[4] = {0, 1, 0, -1}, fdz[4] = {-1, 0, 1, 0};
+			const int fd = l.direction & 3, ahead = (l.block + fdx[fd] + fdz[fd] * 32) & 1023;
+			const uint8_t ft = l.walls[ahead * 4 + ((fd + 2) & 3)];
+			if (ft && app.dunTex.place[ft] && lolvr::isHoldBlock(l.walls, ahead, g))
+				for (size_t i = 0; i < l.placeTypes.size(); i++)
+					if (l.placeTypes[i] == (int)ft && (i + 1) * 176 * 120 * 3 <= l.placeRgb.size())
+						facePic = (int)i;
+		}
+		if (facePic >= 0) {
+			if (!app.facePlace || !app.previewOn || app.previewPic != facePic) {
+				app.placeSnapAt = nowSeconds(); // (l'écran d'un coup, déjà allumé)
+				app.cinema = 1.0f;
+			}
+			app.previewOn = true;
+			app.previewPic = facePic;
+			app.previewSince = app.clock;
+			app.cinemaSeenAt = nowSeconds();
+		}
+		app.facePlace = facePic >= 0;
 		// (jusqu'à ce que le jeu montre la sienne, ou qu'il passe à autre chose)
-		if (app.previewOn && (!hold || pic != app.previewPic || l.scenePicture || (l.sceneBusy && app.holdPlaceShown) ||
+		if (app.previewOn && !app.facePlace && (!hold || pic != app.previewPic || l.scenePicture || (l.sceneBusy && app.holdPlaceShown) ||
 		                      gfxChanged || app.shownLevel != l.level || app.clock - app.previewSince > 3.0))
 			app.previewOn = false;
 		if (l.sceneBusy || l.scenePicture || app.cutscene)
@@ -576,7 +608,12 @@ void updateDungeon(App &app, float dt) {
 		app.exitStepAt = app.clock;
 		app.exitStepPortal = portal;
 	}
+	// (0.90 : un « portail » qui ne l'est plus — dans la forêt du Southland, près des basiliques, une case
+	// aux quatre faces d'un même faux mur qui disparaît dès qu'on y entre — : la vue revient tout de suite ;
+	// avant, la condition de retour voulait encore un portail, et tout restait noir jusqu'au pas suivant.
+	// Les portails des mines, eux, font tourner le groupe sur place, allumé, avant de l'emmener.)
 	if (app.exitStep && (l.block != app.exitStepBlock || gfxChanged || app.shownLevel != l.level ||
+	                     (app.exitStepPortal && !portal) ||
 	                     (portal && l.light >= 64 && app.clock - app.exitStepAt > 2.5)))
 		app.exitStep = false; // (un portail qui n'emmène nulle part : la vue revient)
 	// De la porte d'un lieu (le bloc de l'image) à l'intérieur (l'auberge, la marina) : le groupe fait un
@@ -781,7 +818,8 @@ void updateDungeon(App &app, float dt) {
 	} else {
 		app.darkSince = -1.0;
 	}
-	if (app.exitStep && app.exitStepPortal)
+	// (0.90 : après un cinquième de seconde — le faux mur du Southland disparaît en 0,17 s : pas de noir)
+	if (app.exitStep && app.exitStepPortal && app.clock - app.exitStepAt > 0.2)
 		lightTarget = 0.0f;
 	// (le groupe dort : le jeu noircit sa vue, le donjon s'éteint en fondu jusqu'au réveil)
 	if (app.sleeping)

@@ -174,16 +174,16 @@ void updateGameEvents(App &app, double now) {
 			app.ui.openMenu();
 		app.vrMenuSerial = gs.vrMenuSerial;
 	}
-	// (0.89) Tant que les réglages VR sont ouverts (et leurs sous-menus : confort, boutons), le jeu reste
-	// en pause, comme dans son menu ; il reprend quand on les ferme.
+	// (0.90) Tant que les réglages VR sont ouverts — et toutes leurs fenêtres : confort, manettes, liste,
+	// rapport, crédits —, le menu du jeu attend (le moteur : le jeu en pause, sa musique continue). Ils se
+	// ferment : il cesse d'attendre et le jeu reprend. (0.89 figeait le jeu entier : le son se coupait, et
+	// la fenêtre du rapport le relançait.)
 	{
-		const bool vrPause = app.gameStarted && (app.ui.settingsOpen() || app.helpOpen); // (les manettes : un sous-menu)
-		if (vrPause != app.vrMenuPaused) {
-			app.vrMenuPaused = vrPause;
-			if (vrPause)
-				releaseAllKeys(app);
-			applyCorePause(app);
-		}
+		const bool vrUi = app.ui.settingsOpen() || app.helpOpen || app.devReportOpen;
+		if (vrUi)
+			app.vrUiSeenAt = now;
+		if (gs.vrWait && !vrUi && now - app.vrUiSeenAt > 0.3)
+			CoreHost::get().vrSettingsClosed();
 	}
 	// Écrire le nom d'une sauvegarde : le clavier vient tout seul, et repart quand c'est fini (s'il
 	// n'était pas déjà ouvert, et si le joueur ne l'a pas fermé entre-temps).

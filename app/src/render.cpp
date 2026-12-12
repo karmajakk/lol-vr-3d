@@ -65,7 +65,7 @@ void uploadFrame(App &app) {
 	// l'écran garde sa dernière image ; la vue du jeu montre déjà l'intérieur du château)
 	// (et le noir du jeu entre deux scènes — la marina, puis le bateau — : l'écran le suit, au lieu de
 	// garder la dernière image de la scène d'avant, qui reparaissait un instant)
-	const bool cineNow = app.cinemaLive && app.clock >= app.cineFreezeUntil &&
+	const bool cineNow = app.cinemaLive && app.clock >= app.cineFreezeUntil && !(app.dungeonMode && app.frameIsDungeon && !app.forceCinema && !app.atlasLive) &&
 	                     (!app.gameStarted || (app.level.sceneCinema && app.level.scenePicture && (app.level.sceneBusy || app.cutscene)) ||
 	                      app.cropLuma < 0.03f ||
 	                      // (une lettre, un parchemin : sans image de scène, mais c'est elle qu'on montre ; l'écran
@@ -404,7 +404,12 @@ void fillSceneState(App &app, double now, bool focused) {
 		for (int k = 0; k < 4; k++)
 			s.cinemaRect[k] = app.cineShowRect[k];
 		s.cinemaTexture = app.cinemaTexFresh ? app.cinemaTex : 0; // (0 : l'image du jeu, à jour)
-		s.cinemaBlack = app.cineStale && app.dungeonMode && !app.previewOn;
+		// (0.90 : et jamais le donjon du jeu sur cet écran, en mode immersif — le donjon est en 3D autour — :
+		// la sortie de l'auberge par EXIT, le noir jusqu'à ce que la forêt en 3D paraisse ; un dixième de
+		// seconde de plus, au cas où l'image du jeu et ce qu'en dit le moteur ne tomberaient pas ensemble)
+		const bool dunFrame = app.dungeonMode && (app.frameIsDungeon || now - app.dungeonFrameAt < 0.1) && !app.forceCinema && !app.atlasLive &&
+		                      !(app.mapClassic && app.automapOpen) && !app.noteShown;
+		s.cinemaBlack = (app.cineStale || dunFrame) && app.dungeonMode && !app.previewOn;
 		if (app.previewOn && app.previewTex && app.previewTexPic == app.previewPic)
 			s.cinemaTexture = app.previewTex; // (l'image du lieu, avant celle du jeu)
 		s.cinemaPrevTexture = 0;

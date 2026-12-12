@@ -8,37 +8,17 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(relief3|Confort|0.89 : Relief monstres sur Oui, devant un monstre ou un garde ; bouge la tête de côté|Le corps a du volume (il bombe vers toi) ; avec Non, plat comme avant.
-dos1|Confort|0.89 : laisse un monstre te frapper de dos|Trois petites vibrations rapides dans les deux mains, et un bord rouge bien visible autour de la vue.
-auberge3|Lieux|0.89 : un pas vers l'auberge, puis vers la marina|Du mur à l'écran de la scène d'un coup, déjà allumé ; plus de fondu ni d'effet de mise au point.
-sortie5|Lieux|0.89 : sortie de l'auberge par EXIT|Le noir, puis la forêt en 3D ; jamais l'écran du jeu avec le panneau de pierre, pas de deuxième noir.
-marina5|Lieux|0.89 : la marina — payer la dame, puis le bateau|Son fondu, le noir, puis le bateau ; elle ne revient pas un instant en rouge.
-poignet2|Confort|0.89 : poignet gauche, en partie|La disquette côté main, l'engrenage côté coude, à la même hauteur.
-poignet3|Confort|0.89 : dans une boutique ou une scène|L'engrenage grisé (rien au clic) ; la disquette marche encore. Dehors, l'engrenage normal.
+static const char *const kChecklist = R"(lieux1|Lieux|0.90 : face à l'image d'un lieu (auberge, hutte de Buck, manoir, marina), sur la case d'à côté|Sa fenêtre s'ouvre d'un coup avec l'image du lieu. Un pas en avant : la fenêtre reste, l'image ne change pas, puis on clique pour entrer. Un pas en arrière ou un quart de tour : elle se ferme. Avance et recule plusieurs fois : jamais de fondu ni de mise au point.
+sortie6|Lieux|0.90 : sortie de l'auberge par EXIT (save 082)|Le fondu du jeu, puis du noir jusqu'à la forêt en 3D ; jamais la forêt du jeu dans la fenêtre.
+marina6|Lieux|0.90 : la marina (save 081) — payer la dame, puis le bateau|Son fondu, un noir un peu plus long, puis le bateau ; plus rien de la dame.
+noir1|Southland|0.90 : la forêt près des basiliques, la case où tout devenait noir|Plus de noir (au plus un éclair très bref en y entrant).
+coup3|Confort|Un monstre te frappe de face, de côté, de dos ; puis poison ou piège|Face : les deux mains. Côté : surtout la main de ce côté. Dos : trois vibrations rapides et un bord rouge bien visible. Poison ou piège : les deux mains, sans rouge.
+poignet4|Confort|0.90 : poignet gauche, en partie|La disquette côté main, l'engrenage côté coude, à la même hauteur, posés sur la manchette sans s'y enfoncer.
+poignet5|Confort|0.90 : dans une boutique, une scène, l'auberge|L'engrenage tramé de noir comme le ZZZ du jeu, rien au clic ; la disquette marche encore.
+pause2|Général|0.90 : menu du jeu → Réglages VR ; puis Confort, Manettes, Liste, Signaler un bug ; attends devant un monstre|Le jeu reste en pause partout, la musique continue ; il reprend à la fermeture. Un rapport garde sa sauvegarde.
 modes1|Général|0.89 : immersif (fenêtres déplacées ou agrandies), puis classique, puis immersif|Les fenêtres reviennent où elles étaient, à leur taille, groupées ou séparées comme avant.
-pause1|Général|0.89 : menu du jeu → Réglages VR, puis Confort, puis Manettes ; attends devant un monstre|Le jeu reste en pause tant que ces fenêtres sont ouvertes ; il reprend à la fermeture.
-rangement1|Général|0.87 (rangement) : un tour rapide — menu de l'engrenage, mode immersif, réalité mixte, une boutique, une sauvegarde rapide|Tout se comporte exactement comme en 0.86.
-relief1|Confort|Confort : Relief monstres sur Oui, devant un monstre puis un personnage ; bouge la tête de côté|Ils ont du volume (le milieu plus proche que les bords), la silhouette ne change pas ; pas de trou ni de pointe.
-relief2|Confort|Relief : un monstre qui s'anime, qui se tourne|Le relief suit chaque image, sans clignotement.
-coup1|Confort|Laisse un monstre te frapper de face, puis de côté, puis de dos (tourne-toi)|Face : les deux mains d'un coup. Côté : surtout la main de ce côté. Dos : deux coups gauche-droite et un bord rouge discret.
-coup2|Confort|Poison ou piège|Les deux mains, sans bord rouge.
-son3d1|Confort|Confort : Son 3D sur Oui, puis un monstre ou une porte sur le côté, puis derrière toi|Le bruit vient de sa case ; tourne la tête : il reste à sa place. Derrière un mur : étouffé.
-son3d2|Confort|Son 3D : la musique, les voix, tes coups et tes sorts|Inchangés (pas déplacés), aucun craquement.
-engrenage2|Confort|Poignet gauche|Le nouvel engrenage d'acier, gros, à six dents.
-poignet1|Confort|Poignet gauche|Deux boutons : l'engrenage ouvre le menu du jeu ; la disquette fait trois petites vibrations et une nouvelle sauvegarde « Rapide jj/mm hh:mm » apparaît dans Charger.
-retrait1|Confort|Enlève le casque en plein donjon, puis remets-le|Le menu du jeu est ouvert (le jeu en pause) ; dans une boutique : le jeu figé, il reprend au retour.
-confort1|Confort|Réglages VR, Confort : vignette légère puis forte, en marchant et en tournant|Les bords s'assombrissent pendant le mouvement seulement ; rien à l'arrêt.
-confort2|Confort|Confort : pas en fondu, puis instantanés|Fondu : un bref noir à chaque pas et virage. Instantanés : la pièce saute d'une case, les virages aussi.
-confort3|Confort|Confort : luminosité +1 à +4 dans la mine|Le donjon, l'écran et le mode cinéma plus clairs ; les fenêtres et menus inchangés.
-confort4|Confort|Confort : vibrations coupées, faibles, fortes ; marcher contre un mur|Les vibrations suivent le réglage ; une secousse en butant contre un mur.
-confort5|Confort|Confort : calibrer ma hauteur, assis puis debout|Les yeux à la hauteur du jeu, sans que la vue tourne.
-auberge2|Divers|Arrivée à l'auberge (save 082 : un pas)|L'écran de la scène apparaît une seule fois, d'un coup ; plus de noir au milieu ni de saut de place.
-sortie4|Divers|Sortie de l'auberge par EXIT|Le fondu au noir du jeu, puis directement le donjon ; plus d'écran avec le cadre du jeu.
-marina4|Southern wood|Marina (save 081) : l'arrivée, puis payer la dame|Une seule apparition de l'écran à l'arrivée ; plus d'image de la dame entre le noir et le bateau.
-barriere6|Upper Opinwood|Barrière de Scotia (save 076)|La même image du mur à un pas ou à deux pas (approche-toi une fois, puis recule).
-portail3|Mine|Portail (save 100)|Le noir dès le pas dans le portail, comme les autres.
+rangement1|Général|0.87 (rangement) : un tour rapide — menu de l'engrenage, mode immersif, réalité mixte, une boutique, une sauvegarde rapide|Tout se comporte comme avant.
 descend2|Mine|Escalier qui descend (save 101)|Le même escalier 3D que les autres.
-devmode|Divers|Mode développeur|« Liste » et « Signaler » dans le menu du poignet ; un rapport crée un .zip dans le dossier rapports.
 )";
 
 std::vector<DevItem> devChecklist() {

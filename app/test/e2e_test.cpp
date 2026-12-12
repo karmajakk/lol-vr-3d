@@ -557,6 +557,14 @@ int main(int argc, char **argv) {
 				uint8_t hdr[44] = {0};
 				fwrite(hdr, 1, 44, wav);
 			}
+		} else if (op == "vrfin" || op == "vretat") {
+			// vretat : le menu du jeu attend-il la fermeture des réglages VR ? vrfin : les fermer
+			if (op == "vrfin")
+				host.vrSettingsClosed();
+			pump(0.3);
+			GameState g;
+			host.gameState(g);
+			printf("  VR : attente %d, menu %d, n° réglages %d\n", (int)g.vrWait, (int)g.menuOpen, g.vrMenuSerial);
 		} else if (op == "rapide") {
 			// rapide : la disquette du poignet, une nouvelle sauvegarde (première place libre) ; sa confirmation
 			GameState g0;
@@ -757,7 +765,8 @@ int main(int argc, char **argv) {
 				DungeonTextures tt; decodeDungeonTextures(g, tt);
 				for (size_t i = 0; i < lvl.placeTypes.size() && (i + 1) * 176 * 120 * 3 <= lvl.placeRgb.size(); i++)
 					applyPlacePicture(tt, lvl.placeTypes[i], &lvl.placeRgb[i * 176 * 120 * 3]);
-				for (int b : {(int)lvl.block, (int)((lvl.block + 1) & 1023), (int)((lvl.block - 1) & 1023), (int)((lvl.block - 32) & 1023), (int)((lvl.block + 32) & 1023)}) {
+				const int c0 = atoi(getenv("LOLVR_SONDE")) > 1 ? atoi(getenv("LOLVR_SONDE")) : (int)lvl.block;
+				for (int b : {c0, (c0 + 1) & 1023, (c0 - 1) & 1023, (c0 - 32) & 1023, (c0 + 32) & 1023}) {
 					printf("  SONDE case %d hold %d solide %d murs", b, (int)isHoldBlock(lvl.walls, b, g), (int)isSolidBlock(lvl.walls, b, g));
 					for (int k = 0; k < 4; k++) { int t = lvl.walls[b * 4 + k]; printf(" %d(lieu %d)", t, (int)tt.place[t]); }
 					printf("\n");

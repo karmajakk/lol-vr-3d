@@ -326,7 +326,7 @@ struct Ui::Impl {
 
 	// Poignée tenue : -1 aucune, 0..kUiPanelCount-1 un panneau, kScreenTarget l'écran.
 	static const int kScreenTarget = 100;
-	GLuint gearOffTex = 0; // (0.89) l'engrenage grisé : le menu du jeu ne s'ouvre pas là
+	GLuint gearOffTex = 0; // l'engrenage inactif (tramé) : le menu du jeu ne s'ouvre pas là
 	GLuint helpTex = 0, gearTex = 0, floppyTex = 0, menuTex = 0, hintTex = 0, chooserTex = 0, noticeTex = 0;
 	// Les boutons hors des fenêtres (déplier l'inventaire, trier, détacher) : une petite image de
 	// leurs icônes (22 x 22 chacune : vers le bas, vers le haut, le tri, la chaîne ; dessous, survolées).
@@ -500,7 +500,7 @@ struct Ui::Impl {
 	// Mode immersif : deux lignes de plus, le mode cinéma (taille de l'écran) et l'avant-partie.
 	// Le confort : une ligne de plus (le sous-menu), avant les manettes.
 	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
-	int menuRows() const { return menuPage == 1 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); }
+	int menuRows() const { return menuPage == 1 ? 9 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
 	double calibratedAt = -10.0, menuTime = 0.0; // (« Hauteur calibrée » un instant sur son bouton)
@@ -519,7 +519,7 @@ struct Ui::Impl {
 	// 28 le relief des monstres, 29 retour.
 	int menuItem(int row) const {
 		if (menuPage == 1)
-			return 20 + row;
+			return row == 8 ? 29 : 20 + row; // (0.90 : le relief des monstres retiré — trop peu visible)
 		const int rows = menuRows();
 		if (devMode && row == rows - 3)
 			return 8;
@@ -1498,14 +1498,17 @@ void Ui::Impl::renderGear() {
 				}
 		upload(which == 0 ? gearTex : floppyTex, cv.px, N, N, which == 0 ? "engrenage" : "disquette");
 		if (which == 0) {
-			// (grisé : gris, plus sombre, un peu transparent)
+			// (inactif : tramé d'un damier noir, comme le jeu le fait de son bouton ZZZ quand on ne peut
+			// pas se reposer — un point sur deux, à la taille des points du bouton du jeu)
 			std::vector<uint8_t> off = cv.px;
-			for (size_t i = 0; i + 3 < off.size(); i += 4) {
-				const int g = (off[i] * 30 + off[i + 1] * 59 + off[i + 2] * 11) / 100;
-				off[i] = off[i + 1] = off[i + 2] = (uint8_t)(g * 45 / 100);
-				off[i + 3] = (uint8_t)(off[i + 3] * 70 / 100);
-			}
-			upload(gearOffTex, off, N, N, "engrenage grisé");
+			const int cell = 3;
+			for (int y = 0; y < N; y++)
+				for (int x = 0; x < N; x++)
+					if (((x / cell) + (y / cell)) & 1) {
+						uint8_t *q = &off[((size_t)y * N + x) * 4];
+						q[0] = q[1] = q[2] = 0;
+					}
+			upload(gearOffTex, off, N, N, "engrenage inactif");
 		}
 	}
 }
@@ -1923,7 +1926,7 @@ void Ui::openMenu() {
 	d->menuDirty = true;
 }
 
-bool Ui::settingsOpen() const { return d->menuOpen; }
+bool Ui::settingsOpen() const { return d->menuOpen || d->noticeOpen; } // (et leurs fenêtres : liste, rapport, crédits)
 
 bool Ui::spellsCollapsed() const {
 	return d->spellsCollapsed;
@@ -2743,11 +2746,14 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		const Vec3 n0 = wristButtonNormal();
 		const Vec3 along = Vec3{0.0f, -n0.z, n0.y} * 0.054f;
 		watch(in.wristPos, in.wristRot, 1.0f, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f);
-		gearQ.c = in.wristPos + rotate(in.wristRot, wristButtonOffset(true) + along);
+		// (0.90 : les deux soulevés du bras — l'engrenage, vers le coude où le gant s'épaissit, plus que la
+		// disquette —, au lieu de s'enfoncer dans la manchette)
+		gearQ.c = in.wristPos + rotate(in.wristRot, wristButtonOffset(true) + along + n0 * 0.018f);
 		// La disquette : une sauvegarde rapide (là où elle sert).
 		if (in.quickSaveOk) {
 			floppyVisible = true;
 			watch(in.wristPos, in.wristRot, 1.0f, floppyQ, 0.024f);
+			floppyQ.c = floppyQ.c + rotate(in.wristRot, n0 * 0.010f);
 		}
 	}
 	d->gearShown = gearVisible;

@@ -350,6 +350,8 @@ void frameLuma(App &app) {
 	// (0.88) L'image du jeu montre-t-elle le donjon ? Le moteur le dit : sa vue a exactement les pixels du
 	// donjon qu'il vient de dessiner (avant : deviné d'après le panneau de pierre à gauche de la vue).
 	app.frameIsDungeon = app.level.viewKind == 0 && app.level.viewSerial != 0;
+	if (app.frameIsDungeon)
+		app.dungeonFrameAt = nowSeconds();
 	const double now = nowSeconds();
 	// (0.89 : toute image qui n'est pas noire, même à demi éteinte par le fondu : la dernière avant le noir
 	// en fait partie ; avant, seulement les claires — la dame, rallumée un instant dans les couleurs du
@@ -375,7 +377,10 @@ void frameLuma(App &app) {
 		if (app.cropWasBlack && app.relightAt < app.cropBlackAt)
 			app.relightAt = now;
 		if (app.cropWasBlack && now - app.cropBlackAt < 2.0) {
-			app.cineStale = now - app.relightAt < 0.12 || (same && now - app.relightAt < 0.6);
+			// (0.90 : une demi-seconde de noir de plus après le fondu d'une scène en mode immersif — la dame
+			// de la marina revenait encore un instant avant le bateau)
+			const double guard = app.dungeonMode && app.level.scenePicture ? 0.62 : 0.12;
+			app.cineStale = now - app.relightAt < guard || (same && now - app.relightAt < 1.1);
 			if (!app.cineStale)
 				app.cropWasBlack = false; // (la nouvelle image, ou la même pour de bon : elle se montre)
 		} else {
@@ -454,7 +459,7 @@ void updateScreenShown(App &app, double now) {
 	}
 	// (la sortie d'un lieu par son EXIT — l'auberge — : le jeu garde un instant l'image du lieu dans
 	// ses drapeaux alors qu'il dessine déjà la forêt ; l'écran de scène la montrait, cadre compris)
-	const bool leavingPlace = app.dungeonMode && now - app.placeExitAt < 0.6 && !app.level.sceneBusy;
+	const bool leavingPlace = app.dungeonMode && now - app.placeExitAt < 0.6 && !app.level.sceneBusy && !app.facePlace; // (0.90 : un pas en arrière, face au lieu : sa fenêtre reste)
 	if (leavingPlace)
 		scene = false;
 	if (scene)
@@ -618,9 +623,11 @@ void updateScreenShown(App &app, double now) {
 		// (0.89 : au premier instant du pas, une seule fois ; avant, la condition « le noir pas encore
 		// complet » n'était jamais vraie — le pas met déjà le noir —, et l'écran arrivait en fondu : l'image
 		// du mur, le noir, puis la même image qui se rallumait plus petite — la mise au point de l'auberge)
-		if (app.cinemaWanted && app.dungeonMode && app.atHold && now - app.holdEnteredAt < 2.0) {
-			if (app.holdSnapFor != app.holdEnteredAt) {
-				app.holdSnapFor = app.holdEnteredAt;
+		// (0.90 : aussi face à l'image d'un lieu, sur la case d'à côté : sa fenêtre d'un coup)
+		if (app.cinemaWanted && app.dungeonMode && ((app.atHold && now - app.holdEnteredAt < 2.0) || app.facePlace)) {
+			const double snap = app.placeSnapAt > app.holdEnteredAt ? app.placeSnapAt : app.holdEnteredAt;
+			if (app.holdSnapFor != snap) {
+				app.holdSnapFor = snap;
 				// (l'image du lieu déjà connue, ou celle que le jeu montre déjà ; jamais sa vue du donjon)
 				if (app.previewOn || (app.cropLuma > 0.05f && !app.frameIsDungeon && app.level.scenePicture))
 					app.cinemaScreen = 1.0f;

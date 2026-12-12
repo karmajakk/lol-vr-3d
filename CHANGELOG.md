@@ -3,6 +3,26 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.90.0] — Places, exits and pauses, again
+
+- Places (the inn, Buck's hut, the manor, the marina): facing the picture of a place from the next
+  block opens its window at once, with the place's picture, and it stays while you face it. A step
+  forward enters the place in the same window, without the picture changing; then click to go in. A
+  step back or a quarter turn closes it. No more wall-to-window "focus", no more fades between the two.
+- In immersive mode, the scene window never shows the game's own dungeon view: leaving the inn by
+  EXIT stays black until the 3D forest appears.
+- Marina: half a second more of black after the lady's fade, before the boat.
+- Southland forest near the basilicas: a block of false wall that vanishes when entered was taken for a
+  portal, and the whole view stayed black.
+- The game stays paused in the VR controls and all their windows (comfort, controllers, checklist, bug
+  report, credits), and its music keeps playing: the game menu itself waits for them to close. A bug
+  report still saves the game meanwhile.
+- Left wrist: the floppy and the gear sit on the bracer instead of sinking into it. Where the game menu
+  cannot open, the gear is dithered with black, like the game's own ZZZ button when resting is not
+  possible.
+- Monster relief removed: too little visible to be worth it.
+- Developer checklist: checked points removed, duplicates merged.
+
 ## [0.89.0] — Fixes after testing 0.88
 
 - Monster relief (Comfort) now really applies: since 0.86 it was tied to a sprite flag that was

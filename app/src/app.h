@@ -396,7 +396,7 @@ struct App {
 	lolvr::UiComfort comfort;    // le confort (vignette, pas, vibrations, luminosité, pause au retrait du casque)
 	// Casque enlevé (XR_EXT_user_presence) : le menu du jeu ouvert, ou à défaut le jeu figé jusqu'au retour.
 	bool presenceExt = false, userPresent = true, presenceFroze = false, presenceMenuWanted = false;
-	bool vrMenuPaused = false; // (0.89) le jeu en pause tant que les réglages VR sont ouverts
+	double vrUiSeenAt = -10.0; // (0.90) la dernière image où une fenêtre des réglages VR était ouverte
 	double presenceSince = 0.0;
 	float stepFade = 0.0f;       // les pas en fondu : bref fondu au noir, le groupe posé sur sa case au plus sombre
 	float stepFadeX = 0.0f, stepFadeZ = 0.0f;
@@ -506,6 +506,9 @@ struct App {
 	bool liveWall = false;
 	double holdEnteredAt = -10.0; // le pas dans un lieu (le noir du mode cinéma d'un coup)
 	double holdSnapFor = -10.0;   // (0.89) le pas pour lequel l'écran de la scène a été allumé d'un coup
+	double placeSnapAt = -10.0;   // (0.90) l'écran d'un lieu à allumer d'un coup (face à son image, ou le pas dedans)
+	bool facePlace = false;       // (0.90) le groupe fait face à l'image d'un lieu, sur la case d'à côté : sa fenêtre
+	double dungeonFrameAt = -10.0; // (0.90) la dernière image du jeu qui montrait son donjon
 	Vec3 liveWallC = {0, 0, 0}, liveWallR = {1, 0, 0};
 	int openBlock = -1;       // bloc d'entrée où l'on se tient (montré ouvert), -1 sinon
 	int builtOpen = -1;
@@ -634,7 +637,6 @@ void bindEyeTarget(App &app, int eye, GLuint texture);
 bool initGl(App &app);
 bool sessionActive(const App &app);
 void presenceFreeze(App &app, bool freeze);
-void applyCorePause(App &app);
 void presenceChanged(App &app, bool present, double now);
 void updatePresence(App &app, double now);
 void pollXrEvents(App &app);

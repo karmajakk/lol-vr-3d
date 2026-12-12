@@ -434,17 +434,11 @@ bool sessionActive(const App &app) {
 	return app.sessionState == XR_SESSION_STATE_VISIBLE || app.sessionState == XR_SESSION_STATE_FOCUSED;
 }
 
-// Le jeu tourne-t-il ? Non si l'application n'est pas visible, si le casque est enlevé (figé), ou si les
-// réglages VR sont ouverts (0.89 : ouverts depuis le menu du jeu, ils le refermaient, et le jeu reprenait).
-void applyCorePause(App &app) {
-	CoreHost::get().setPaused(!sessionActive(app) || app.presenceFroze || app.vrMenuPaused);
-}
-
 void presenceFreeze(App &app, bool freeze) {
 	if (freeze == app.presenceFroze)
 		return;
 	app.presenceFroze = freeze;
-	applyCorePause(app);
+	CoreHost::get().setPaused(freeze || !sessionActive(app));
 	LOGI("casque %s : jeu %s", freeze ? "enlevé" : "remis", freeze ? "figé" : "repris");
 }
 
@@ -520,7 +514,7 @@ void pollXrEvents(App &app) {
 			}
 			// Le jeu ne tourne que lorsque le casque est porté et l'application visible.
 			bool active = changed->state == XR_SESSION_STATE_VISIBLE || changed->state == XR_SESSION_STATE_FOCUSED;
-			applyCorePause(app);
+			CoreHost::get().setPaused(!active || app.presenceFroze);
 			if (!active)
 				Ambience::get().setMood(false, app.shownTheme);
 			if (changed->state != XR_SESSION_STATE_FOCUSED)
