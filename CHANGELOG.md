@@ -3,6 +3,27 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.81.0] — Stairs going down, new first launch, classic map, new buttons
+
+- Mines: stairs going down are real 3D steps, in a stairwell going down into the dark (the mirror
+  of the stairs going up).
+- First launch: black all around until you choose your view, now with three choices: Classic (the
+  library), Mixed reality (your room) or Immersive (it stays dark, for the intro and the menus too).
+- VR controls, immersive mode: a "Map" line. "Classic": no minimap; the game's atlas book opens the
+  game's own map, in cinema mode, as in the game.
+- Classic controller profile: X selects the next spell, anytime (levels menu open: the next level);
+  Y is the right click (drink, use). The map has no button any more.
+- Classic view and mixed reality: the game's own inventory again, its arrows scroll both ways (it
+  stayed in the immersive mode's inventory).
+- Scotia's barrier: facing it, one or two steps away, its face shows it as the game does; its
+  animation follows on the same spot, with no contrast.
+- Stepping into a place (the inn, the marina): black at once, then the scene's screen (no more
+  "camera focus" blend). Leaving the inn by EXIT: straight back to the forest, no scene window.
+- The game's text box under a 16:9 scene: a one-pixel brown edge (only there).
+- After the game's fade to black between two scenes (the lady at the marina, then the boat): the
+  screen stays black a moment longer; no picture of the lady in between.
+- Scotia: the dark brown pixels along the top of her outline are hers (her hair, on both sides).
+
 ## [0.80.0] — Lightning at hand height, Scotia's barrier in place, cleaner scene transitions
 
 - Lightning: the bolt lies at hand height (1 m), from the party's hands straight ahead.

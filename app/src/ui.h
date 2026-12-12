@@ -42,7 +42,7 @@ const Vec3 kWristFloppy = {0.016f, -0.0045f, 0.1447f}; // (un peu en saillie, ho
 inline Vec3 wristButtonOffset(bool left) { return {left ? -kWristFloppy.x : kWristFloppy.x, kWristFloppy.y, kWristFloppy.z}; }
 inline Vec3 wristButtonNormal() { return {0.0f, 0.941f, 0.339f}; }
 
-enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro };
+enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed };
 
 // Les boutons qu'on peut changer dans un profil de manettes, et ce que chacun peut faire. La gâchette,
 // les joysticks (marcher, tourner), le bouton menu et la disquette restent fixes.
@@ -60,6 +60,7 @@ enum UiButtonFn {
 	kFnAtlas,      // replier ou ouvrir la fenêtre de l'atlas
 	kFnNextChar,   // personnage suivant
 	kFnKeyboard,   // ouvrir ou fermer le clavier
+	kFnNextSpell,  // le sort suivant ; menu des niveaux ouvert : le niveau suivant
 	kFnCount
 };
 
@@ -291,6 +292,7 @@ public:
 	bool atlasCollapsed() const;
 	void setAtlasCollapsed(bool collapsed);
 	void setAtlasOption(bool on);
+	void setMapClassic(bool on); // la carte comme dans le jeu : pas de minicarte, la page du jeu en mode cinéma
 	// Profils de manettes : « Classique » (toujours là, intouchable) et ceux du joueur. buttonMap :
 	// ce que fait chaque bouton (UiButtonSlot -> UiButtonFn) en ce moment, changements en cours dans
 	// la fenêtre de modification compris.

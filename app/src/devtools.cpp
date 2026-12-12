@@ -8,15 +8,17 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(eclair4|Mine|Sort éclair|L'éclair couché à hauteur des mains (1 m) : il part de toi et file droit devant.
-intro2|Château de Richard|Intro du jeu (nouvelle partie)|Le noir, puis directement le gros plan du garde ; plus d'image du garde dans le jeu juste avant.
-marina3|Southern wood|Entrée dans la marina (save 081)|Le noir tout de suite, puis l'écran de la scène ; plus d'image du lieu en gros qui recule.
-bateau2|Southern wood|De la dame de la marina au bateau|Après le fondu au noir, directement le bateau ; plus d'image de la dame entre les deux.
-barriere4|Upper Opinwood|Barrière de Scotia (save 076)|La barrière posée sur la face de sa case, comme dans le jeu ; son animation exactement dessus, plus de mur en gros plan devant.
-portes2|Château de Richard|Portes des boutiques, de la herse, du trône (saves 094, 090)|L'animation reste à la hauteur de la porte jusqu'au noir ; elle ne monte plus puis redescend.
-sortie2|Divers|Sortie de l'auberge (save 082)|Directement la forêt ; plus de fenêtre de scène avec la forêt et le cadre du jeu.
-contour|Divers|Timothy à l'auberge|La zone de texte bordée de brun ; plus de lignes blanches autour.
-scotia4|North wood|Scotia (save 080)|Ses cheveux pleins, sans pixels manquants.
+static const char *const kChecklist = R"(scotia5|North wood|Scotia (save 080)|Ses cheveux pleins des deux côtés (le côté gauche, vu de toi, surtout).
+miseaupoint|Divers|Entrer dans l'auberge, dans la marina (saves 082, 081)|Le noir d'un coup, puis l'écran de la scène ; plus d'effet de mise au point.
+bord1px|Divers|Timothy à l'auberge|Une seule rangée de pixels bruns autour du texte, seulement sous une scène en 16:9.
+sortie3|Divers|Sortie de l'auberge par EXIT (save 082 : deux pas, puis EXIT)|Directement la forêt, aucune fenêtre de scène.
+barriere5|Upper Opinwood|Barrière de Scotia (save 076)|Face à elle, à un ou deux pas : le mur montre la barrière comme le jeu ; l'animation y enchaîne sans contraste.
+bateau3|Southern wood|De la dame au bateau (save 081)|Plus d'image de la dame après le fondu au noir.
+inventaire|Divers|Inventaire en vue classique et en réalité mixte|Ses flèches font défiler les objets, à gauche et à droite.
+carte|Divers|Réglages VR, ligne « Carte » (mode immersif)|« Classique » : pas de minicarte ; le livre de l'atlas ouvre la carte du jeu, en mode cinéma.
+premier|Divers|Premier lancement (réglages effacés)|Le noir autour, jusqu'au choix : Classique, la bibliothèque ; Réalité mixte, ta pièce ; Immersif, le noir.
+boutons|Divers|Boutons du profil Classique|X : le sort suivant (menu des niveaux ouvert : le niveau suivant) ; Y : boire, utiliser ; plus de bouton pour la carte.
+descend|Mine|Escalier qui descend (niveau 12)|De vraies marches qui descendent dans une cage, jusqu'au noir.
 devmode|Divers|Mode développeur|« Liste » et « Signaler » dans le menu du poignet ; un rapport crée un .zip dans le dossier rapports.
 )";
 

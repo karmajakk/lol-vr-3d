@@ -493,7 +493,8 @@ struct Ui::Impl {
 	// Lignes : le titre, le mode VR, la vue (en mode immersif : l'interface), les manettes, crédits
 	// et prérequis, fermer.
 	// Mode immersif : deux lignes de plus, le mode cinéma (taille de l'écran) et l'avant-partie.
-	int menuRows() const { return (dungeonMode ? 8 : 6) + (devMode ? 2 : 0); }
+	int menuRows() const { return (dungeonMode ? 9 : 6) + (devMode ? 2 : 0); }
+	bool mapClassic = false; // la carte comme dans le jeu (mode immersif)
 	int cinemaSize = 0;     // 0 moyen, 1 grand, 2 petit, 3 sans
 	float cinePitch = 0.0f;  // mode cinéma : la descente des fenêtres du jeu (radians)
 	float cineOffA[kUiPanelCount] = {0}, cineOffB[kUiPanelCount] = {0}; // (ce qui a été ajouté à chacune)
@@ -501,7 +502,7 @@ struct Ui::Impl {
 	bool cinemaIntro = false; // l'intro et les menus d'avant la partie dans le noir aussi
 	// (dessous, sans bouton, les remerciements)
 	int menuH() const { return kMenuRowH * menuRows() + kMenuFootH; }
-	// 1 mode, 2 vue, 3 cinéma, 4 avant-partie, 5 manettes, 6 crédits, 7 fermer ; mode développeur : 8 la
+	// 1 mode, 2 vue, 3 cinéma, 4 avant-partie, 10 la carte (immersif), 5 manettes, 6 crédits, 7 fermer ; mode développeur : 8 la
 	// liste de contrôle, 9 signaler un bug, juste avant « Fermer »
 	int menuItem(int row) const {
 		const int rows = menuRows();
@@ -511,7 +512,10 @@ struct Ui::Impl {
 			return 9;
 		if (devMode && row == rows - 1)
 			return 7;
-		return dungeonMode || row < 3 ? row : row + 2;
+		// (mode immersif : 10, la carte, après l'avant-partie)
+		if (dungeonMode)
+			return row <= 4 ? row : row == 5 ? 10 : row - 1;
+		return row < 3 ? row : row + 2;
 	}
 	// Colonne du groupe recomposée
 	int chooserHot = -1; // bouton visé dans la fenêtre du choix de la vue
@@ -1042,7 +1046,7 @@ void Ui::Impl::placeAtlas(UiPlacement *placement) {
 
 // Boutons de la fenêtre du choix de la vue, en pixels de son image (même taille que l'aide).
 const int kChooseY0 = 70, kChooseY1 = 292;
-const int kChooseX[2][2] = {{24, 310}, {330, 616}};
+const int kChooseX[3][2] = {{16, 212}, {222, 418}, {428, 624}}; // classique, réalité mixte, immersif
 // Dessous, la langue : trois boutons, le nom et le drapeau.
 const int kLangY0 = 304, kLangY1 = 412;
 const int kLangX[3][2] = {{24, 212}, {226, 414}, {428, 616}};
@@ -1140,21 +1144,25 @@ void Ui::Impl::renderChooser() {
 	Canvas cv{kHelpW, kChooserH, std::vector<uint8_t>((size_t)kHelpW * kChooserH * 4)};
 	cv.window();
 	cv.gcenter(latin1(tr(language, "Choose your view and language", "Choisis ta vue et ta langue", "Wähle Ansicht und Sprache")), 0, kHelpW, 20, 3, kWhite);
-	static const char *const labels[3][2] = {{"Classic", "Immersive"}, {"Classique", "Immersif"}, {"Klassisch", "Immersiv"}};
-	static const char *const texts[3][2] = {
-		{"The game screen in a medieval library, in your room (mixed reality) or on an old 486 PC.",
-		 "Walk inside the dungeon rebuilt in 3D around you. The game screen appears when needed (shops, map)."},
-		{"L'écran du jeu dans une bibliothèque médiévale, dans ta pièce (réalité mixte) ou sur un vieux PC 486.",
-		 "Marche dans le donjon reconstruit en 3D autour de toi. L'écran du jeu vient au besoin (boutiques, carte)."},
-		{"Der Spielbildschirm in einer mittelalterlichen Bibliothek, in deinem Zimmer (Mixed Reality) oder auf einem alten 486er-PC.",
-		 "Geh durch den Dungeon, in 3D um dich herum nachgebaut. Der Spielbildschirm erscheint bei Bedarf (Läden, Karte)."}};
+	static const char *const labels[3][3] = {{"Classic", "Mixed reality", "Immersive"}, {"Classique", "Réalité mixte", "Immersif"}, {"Klassisch", "Mixed Reality", "Immersiv"}};
+	static const char *const texts[3][3] = {
+		{"The game screen in a medieval library, or on an old 486 PC.",
+		 "The game screen in your own room, seen through the headset's cameras.",
+		 "Walk inside the dungeon rebuilt in 3D around you. The game screen appears when needed."},
+		{"L'écran du jeu dans une bibliothèque médiévale, ou sur un vieux PC 486.",
+		 "L'écran du jeu dans ta propre pièce, vue par les caméras du casque.",
+		 "Marche dans le donjon reconstruit en 3D autour de toi. L'écran du jeu vient au besoin."},
+		{"Der Spielbildschirm in einer mittelalterlichen Bibliothek oder auf einem alten 486er-PC.",
+		 "Der Spielbildschirm in deinem eigenen Zimmer, durch die Kameras des Headsets.",
+		 "Geh durch den Dungeon, in 3D um dich herum nachgebaut. Der Spielbildschirm erscheint bei Bedarf."}};
 	const int lang = language == kLangFrench ? 1 : language == kLangGerman ? 2 : 0;
-	for (int b = 0; b < 2; b++) {
+	for (int b = 0; b < 3; b++) {
 		int x0 = kChooseX[b][0], x1 = kChooseX[b][1];
 		cv.bevel(x0, kChooseY0, x1, kChooseY1, 3, true);
-		cv.gcenter(latin1(labels[lang][b]), x0, x1, kChooseY0 + 22, 3, kGold);
+		const std::string lb = latin1(labels[lang][b]);
+		cv.gcenter(lb, x0, x1, kChooseY0 + 22, Canvas::fit(lb, x1 - x0 - 16, 3), kGold);
 		int y = kChooseY0 + 78;
-		for (const std::string &l : Canvas::wrap(latin1(texts[lang][b]), x1 - x0 - 28, 2)) {
+		for (const std::string &l : Canvas::wrap(latin1(texts[lang][b]), x1 - x0 - 20, 2)) {
 			cv.gcenter(l, x0, x1, y, 2, kPale);
 			y += 22;
 		}
@@ -1199,7 +1207,8 @@ void Ui::Impl::renderChooser() {
 
 // --- Profils de manettes --------------------------------------------------------------------------
 
-const uint8_t kClassicMap[kSlotCount] = {kFnAttack, kFnMagic, kFnRightClick, kFnMap, kFnNextChar, kFnView, kFnRecenter};
+// (0.81 : X, le sort suivant ou le niveau suivant ; Y, le clic droit — boire, utiliser ; la carte n'a plus de bouton)
+const uint8_t kClassicMap[kSlotCount] = {kFnAttack, kFnMagic, kFnNextSpell, kFnRightClick, kFnNextChar, kFnView, kFnRecenter};
 
 static const char *slotName(int lang, int s) {
 	switch (s) {
@@ -1217,7 +1226,7 @@ static const char *fnName(int lang, int f) {
 	switch (f) {
 	case kFnAttack: return tr(lang, "Attack (menus: Enter)", "Attaquer (menus : Entrée)", "Angriff (Menüs: Eingabe)");
 	case kFnMagic: return tr(lang, "Magic (menus: Escape)", "Magie (menus : Échap)", "Magie (Menüs: Esc)");
-	case kFnRightClick: return tr(lang, "Right click; spells: level", "Clic droit ; sorts : niveau", "Rechtsklick; Zauber: Stufe");
+	case kFnRightClick: return tr(lang, "Right click (drink, use)", "Clic droit (boire, utiliser)", "Rechtsklick (trinken, benutzen)");
 	case kFnMap: return tr(lang, "Map", "Carte", "Karte");
 	case kFnRecenter: return tr(lang, "Recenter", "Recentrer", "Zentrieren");
 	case kFnView: return tr(lang, "View; hold: screen size", "Vue ; maintenu : taille écran", "Ansicht; halten: Bildgröße");
@@ -1226,6 +1235,7 @@ static const char *fnName(int lang, int f) {
 	case kFnAtlas: return tr(lang, "Atlas window", "Fenêtre de l'atlas", "Atlas-Fenster");
 	case kFnNextChar: return tr(lang, "Change character", "Changer de personnage", "Figur wechseln");
 	case kFnKeyboard: return tr(lang, "Keyboard", "Clavier", "Tastatur");
+	case kFnNextSpell: return tr(lang, "Next spell; levels: next level", "Sort suivant ; niveaux : suivant", "Nächster Zauber; Stufen: nächste");
 	default: return tr(lang, "Nothing", "Rien", "Nichts");
 	}
 }
@@ -1450,7 +1460,13 @@ void Ui::Impl::renderMenu() {
 	cv.gcenter(latin1(tr(L, "VR controls", "Réglages VR", "VR-Optionen")), 0, kMenuW, (kMenuRowH - th) / 2 + 2, 2, kWhite);
 	for (int r = 1; r < kMenuRows; r++) {
 		const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
-		if (i <= 4) {
+		if (i == 10) {
+			static const char *const maps[3][2] = {{"Minimap", "Classic"}, {"Minicarte", "Classique"}, {"Minikarte", "Klassisch"}};
+			const std::string n = latin1(tr(L, "Map", "Carte", "Karte")), v = latin1(maps[lg][mapClassic ? 1 : 0]);
+			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
+			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
+			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
+		} else if (i <= 4) {
 			static const char *const cines[3][4] = {{"Medium", "Large", "Small", "Off"}, {"Moyen", "Grand", "Petit", "Sans"}, {"Mittel", "Groß", "Klein", "Aus"}};
 			static const char *const intros[3][2] = {{"Scenery", "Dark"}, {"Décor", "Noir"}, {"Kulisse", "Dunkel"}};
 			const std::string n = latin1(i <= 2 ? names[i - 1] : i == 3 ? tr(L, "Cinema", "Cinéma", "Kino") : tr(L, "Intro, menus", "Intro, menus", "Intro, Menüs"));
@@ -1819,6 +1835,13 @@ void Ui::setAtlasCollapsed(bool collapsed) {
 	if (collapsed != d->atlasCollapsed) {
 		d->atlasCollapsed = collapsed;
 		d->atlasKey = -1;
+	}
+}
+
+void Ui::setMapClassic(bool on) {
+	if (on != d->mapClassic) {
+		d->mapClassic = on;
+		d->menuDirty = true;
 	}
 }
 
@@ -3099,6 +3122,8 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 					out.action = kUiActionCycleCinema;
 				} else if (row == 4) {
 					out.action = kUiActionToggleCinemaIntro;
+				} else if (row == 10) {
+					out.action = kUiActionToggleMapClassic;
 				} else if (row == 5) {
 					out.action = kUiActionToggleHelp;
 					d->menuOpen = false;
@@ -3132,19 +3157,19 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		if (hitIndex == kPanelHelp && in.chooserOpen) {
 			// Choix de la vue : un des deux grands boutons.
 			int px = (int)(u * (float)kHelpW), py = (int)(v * (float)kChooserH);
-			for (int b = 0; b < 2; b++)
+			for (int b = 0; b < 3; b++)
 				if (px >= kChooseX[b][0] && px < kChooseX[b][1] && py >= kChooseY0 && py < kChooseY1)
 					d->chooserHot = b;
-			// La langue : 2, 3, 4 (anglais, français, allemand) ; la fenêtre reste ouverte.
+			// La langue : 10, 11, 12 (anglais, français, allemand) ; la fenêtre reste ouverte.
 			for (int b = 0; b < 3; b++)
 				if (px >= kLangX[b][0] && px < kLangX[b][1] && py >= kLangY0 && py < kLangY1)
-					d->chooserHot = 2 + b;
-			if (in.triggerPressed && d->chooserHot >= 2) {
+					d->chooserHot = 10 + b;
+			if (in.triggerPressed && d->chooserHot >= 10) {
 				out.action = kUiActionChooseLanguage;
-				out.language = d->chooserHot - 2;
+				out.language = d->chooserHot - 10;
 				out.clicked = true;
 			} else if (in.triggerPressed && d->chooserHot >= 0) {
-				out.action = d->chooserHot == 0 ? kUiActionChooseClassic : kUiActionChooseImmersive;
+				out.action = d->chooserHot == 0 ? kUiActionChooseClassic : d->chooserHot == 1 ? kUiActionChooseMixed : kUiActionChooseImmersive;
 				out.clicked = true;
 			}
 		} else if (hitIndex == kPanelHelp && d->helpMode == 0) {
@@ -3289,7 +3314,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 					out.hitPixel = 2.0f * q.hw / (float)c.w * (float)pc.dw / (float)(pc.sw > 0 ? pc.sw : 1);
 					// L'icône de l'atlas (le livre ouvert, sous la boussole) ouvre la fenêtre de l'atlas,
 					// à la place de la page plein écran du jeu.
-					if (pc.sx == 288 && in.map && in.map->available) {
+					if (pc.sx == 288 && in.map && in.map->available && !d->mapClassic) {
 						const float gx = out.gu * 320.0f, gy = out.gv * 200.0f;
 						if (gx >= 289.0f && gx < 319.0f && gy >= 31.0f && gy < 52.0f) {
 							out.buttonsToGame = false;
@@ -3353,8 +3378,8 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				p.texH = kChooserH;
 				if (d->chooserHot >= 0) {
 					p.hotOutline = true;
-					const bool lg = d->chooserHot >= 2;
-					const int *xs = lg ? kLangX[d->chooserHot - 2] : kChooseX[d->chooserHot];
+					const bool lg = d->chooserHot >= 10;
+					const int *xs = lg ? kLangX[d->chooserHot - 10] : kChooseX[d->chooserHot];
 					p.hot[0] = (float)xs[0] / (float)kHelpW;
 					p.hot[1] = (float)(lg ? kLangY0 : kChooseY0) / (float)kChooserH;
 					p.hot[2] = (float)xs[1] / (float)kHelpW;

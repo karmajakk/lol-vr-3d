@@ -562,7 +562,7 @@ struct App {
 	// dame de la marina, entre son fondu et le bateau) reste noire.
 	float cropSig[48] = {0}, brightSig[48] = {0}, blackSig[48] = {0};
 	bool cropWasBlack = false, cineStale = false;
-	double cropBlackAt = -10.0, cineStaleSince = -10.0;
+	double cropBlackAt = -10.0, cineStaleSince = -10.0, relightAt = -10.0;
 	// La sortie d'une scène du mode cinéma : le noir reste jusqu'à ce que le jeu ait fini de revenir au
 	// donjon (ses fondus, sa porte qui se referme, la vieille image encore dans la vue), puis un seul fondu.
 	bool exitHold = false, sceneWasCinema = false;
@@ -630,6 +630,7 @@ struct App {
 	bool menuAlone = false;
 	double cinemaSceneAt = -100.0; // la dernière scène vraiment en cours, en mode cinéma
 	bool atlasLive = false;      // l'atlas du jeu, ouvert par une flèche de la fenêtre d'atlas, y est montré
+	bool mapClassic = false;     // la carte comme dans le jeu : pas de minicarte ; la page du jeu, en mode cinéma
 	int atlasBrowse = 0;         // flèche de la fenêtre d'atlas : l'atlas du jeu s'ouvre, puis tourne d'une page
 	bool atlasWentOther = false;        // l'atlas du jeu a montré un autre niveau
 	double atlasPageSentAt = 0.0;       // quand la page de l'atlas du jeu a été tournée (0 : rien en attente)
@@ -723,6 +724,7 @@ struct App {
 	// changer : la porte de la pompe qui s'ouvre, l'engrenage posé) sur sa vue quand on la regarde de
 	// la case voisine. On y montre alors la vue du jeu elle-même. Repère local du niveau.
 	bool liveWall = false;
+	double holdEnteredAt = -10.0; // le pas dans un lieu (le noir du mode cinéma d'un coup)
 	Vec3 liveWallC = {0, 0, 0}, liveWallR = {1, 0, 0};
 	int openBlock = -1;       // bloc d'entrée où l'on se tient (montré ouvert), -1 sinon
 	int builtOpen = -1;
@@ -1454,6 +1456,9 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "interface")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.hudMode = iv >= 0 && iv <= 2 ? iv : 0;
+		} else if (!strcmp(name, "carte_classique")) {
+			if (sscanf(rest, "%d", &iv) == 1)
+				app.mapClassic = iv != 0;
 		} else if (!strcmp(name, "panneaux")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.detached = iv != 0;
@@ -1520,6 +1525,7 @@ void saveSettings(App &app) {
 	fprintf(f, "feu %d\n", app.fireOn ? 1 : 0);
 	fprintf(f, "panneaux %d\n", app.detached ? 1 : 0);
 	fprintf(f, "interface %d\n", app.hudMode);
+	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);
 	fprintf(f, "cinema %d\n", app.cinemaSize);
 	fprintf(f, "cinema_avant %d\n", app.cinemaIntro ? 1 : 0);
 	fprintf(f, "cinema_ecran %.3f %.3f %.3f\n", app.cinemaZoom, app.cinemaR, app.cinemaLift);
@@ -2087,8 +2093,9 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	p.border = out.partyBlockValid ? 0.002f : 0.004f; // (une ligne sombre, comme les fenêtres)
 	p.layer = 1; // (dessinée après le bloc qu'elle recouvre)
 	// (son cadre, dans le jeu, a des lignes claires — sous l'image de l'auberge, avec Timothy — : on les
-	// voyait en blanc autour de la fenêtre ; à la place, deux pixels bruns, la couleur du fond)
-	p.edgeBrown = 2.0f;
+	// voyait en blanc autour de la fenêtre ; à la place, une rangée d'un pixel brun, la couleur du fond ;
+	// seulement sous une scène du mode cinéma)
+	p.edgeBrown = app.cinema > 0.5f ? 1.0f : 0.0f;
 	// Le pointeur sur la bande (si rien d'autre n'est visé devant elle ; posée sur le bloc des
 	// personnages, elle passe devant lui)
 	if (!in.aimValid || out.dragging)
@@ -2626,18 +2633,19 @@ void frameLuma(App &app) {
 		for (int k = 0; k < 48; k++)
 			corr += app.cropSig[k] * app.blackSig[k];
 		corr /= 48.0f;
-		const bool same = corr > 0.85f;
-		if (app.cropWasBlack && now - app.cropBlackAt < 2.0 && same) {
-			if (app.cineStaleSince < app.cropBlackAt)
-				app.cineStaleSince = now;
-			app.cineStale = now - app.cineStaleSince < 0.6;
+		// (0.81 : la même image, même à peine rallumée — le fondu du jeu commence très sombre — ; et dans
+		// tous les cas un court instant, 0,12 s, après le noir : la dame de la marina reparaissait encore)
+		const bool same = corr > 0.6f || app.cropLuma < 0.06f;
+		if (app.cropWasBlack && app.relightAt < app.cropBlackAt)
+			app.relightAt = now;
+		if (app.cropWasBlack && now - app.cropBlackAt < 2.0) {
+			app.cineStale = now - app.relightAt < 0.12 || (same && now - app.relightAt < 0.6);
 			if (!app.cineStale)
-				app.cropWasBlack = false; // (la même image, pour de bon : elle se montre)
+				app.cropWasBlack = false; // (la nouvelle image, ou la même pour de bon : elle se montre)
 		} else {
 			app.cineStale = false;
-		}
-		if (!same || now - app.cropBlackAt >= 2.0)
 			app.cropWasBlack = false;
+		}
 	}
 }
 
@@ -2815,10 +2823,15 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	app.ui.setDungeonOption(app.dungeonMode);
 	app.ui.setHudMode(app.hudMode);
 	app.ui.setCinema(app.cinemaSize, app.cinemaIntro);
-	app.ui.setAtlasOption(app.atlasOn);
-	if (app.dungeonMode && app.hudMode == 1) {
+	app.ui.setAtlasOption(app.atlasOn && !app.mapClassic);
+	app.ui.setMapClassic(app.mapClassic);
+	if (!app.dungeonMode) {
+		// (classique, réalité mixte : l'inventaire d'origine du jeu, ses flèches comprises — avant, il restait
+		// dans celui du mode immersif, 48 places, quand on venait de ce mode : ses flèches ne répondaient plus)
+		CoreHost::get().inventoryDisable();
+	} else if (app.hudMode == 1) {
 		CoreHost::get().inventoryDisable(); // la ligne d'objets du jeu, avec ses flèches
-	} else if (app.dungeonMode) {
+	} else {
 		CoreHost::get().inventoryEnable();
 		if (app.level.invSerial != 0 && app.level.invRgb.size() == 176 * 132 * 3) {
 			in.invRgb = app.level.invRgb.data();
@@ -2851,7 +2864,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 				m.legend.push_back(k);
 			}
 		}
-		in.atlasOn = app.atlasOn && (app.inDungeon || app.atlasLive);
+		in.atlasOn = app.atlasOn && !app.mapClassic && (app.inDungeon || app.atlasLive);
 		in.atlasLive = app.atlasLive;
 		in.map = &app.atlasMap;
 	}
@@ -3058,6 +3071,10 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.keyboardOpen = true;
 		app.keyboardAuto = false;
 		break;
+	case lolvr::kUiActionToggleMapClassic:
+		app.mapClassic = !app.mapClassic;
+		app.settingsDirty = true;
+		break;
 	case lolvr::kUiActionToggleAtlas:
 		app.atlasOn = !app.atlasOn;
 		if (!app.atlasOn && app.atlasLive)
@@ -3133,11 +3150,17 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		break;
 	}
 	case lolvr::kUiActionChooseClassic:
+	case lolvr::kUiActionChooseMixed:
 	case lolvr::kUiActionChooseImmersive:
-		if (out.action == lolvr::kUiActionChooseImmersive)
+		// (0.81 : le noir jusqu'à ce choix ; puis la bibliothèque, ta pièce, ou le noir de l'immersif — l'intro
+		// et les menus d'avant la partie y restent dans le noir)
+		if (out.action == lolvr::kUiActionChooseImmersive) {
 			setViewMode(app, 1, time);
-		else
-			setClassic(app, kVrClassic, classicViewOf(app), time);
+			app.cinemaIntro = true;
+			app.ui.setCinema(app.cinemaSize, app.cinemaIntro);
+		} else {
+			setClassic(app, out.action == lolvr::kUiActionChooseMixed ? kVrMixed : kVrClassic, classicViewOf(app), time);
+		}
 		app.viewChosen = true;
 		app.chooserOpen = false;
 		pulse(app, kRight, 0.3f, 0.03f);
@@ -3536,8 +3559,8 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.synthClickUntil = now + 0.16;
 			pulse(app, kRight, 0.25f, 0.03f);
 		}
-		// Le bouton du clic droit (X dans « Classique »), menu des niveaux ouvert : le niveau suivant
-		// parmi ceux que le personnage peut lancer (et pas de clic droit).
+		// Le bouton du clic droit, menu des niveaux ouvert : le niveau suivant parmi ceux que le
+		// personnage peut lancer (et pas de clic droit). (« Classique » : X, voir kFnNextSpell)
 		const bool lv = fnDown[lolvr::kFnRightClick];
 		if (lv && !app.r3Down && menu >= 0) {
 			const int n = app.level.magicLevels > 0 ? app.level.magicLevels : 1;
@@ -3572,6 +3595,17 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			typeKey(app, RETROK_ESCAPE, 0, now);
 	}
 	setKey(app.kMap, false, RETROK_m);
+	// X (« Classique ») : le sort suivant, en tout temps ; menu des niveaux ouvert, le niveau suivant
+	// (B lance celui en surbrillance).
+	if (fnPressed[lolvr::kFnNextSpell]) {
+		if (app.inDungeon && app.characters > 0 && app.level.magicMenu >= 0) {
+			const int n = app.level.magicLevels > 0 ? app.level.magicLevels : 1;
+			app.spellLevel = (app.spellLevel + 1) % n;
+		} else {
+			CoreHost::get().nextSpell();
+		}
+		pulse(app, kLeft, 0.25f, 0.02f);
+	}
 	if (fnPressed[lolvr::kFnKeyboard]) {
 		app.keyboardOpen = !app.keyboardOpen;
 		app.keyboardAuto = false;
@@ -3651,7 +3685,7 @@ void uploadFrame(App &app) {
 	                      app.cropLuma < 0.03f ||
 	                      // (une lettre, un parchemin : sans image de scène, mais c'est elle qu'on montre ; l'écran
 	                      // restait noir, un cadre vide ; de même un lieu, ou le garde du début)
-	                      (app.dungeonMode && (app.noteShown || app.holdScene || app.forceCinema)));
+	                      (app.dungeonMode && (app.noteShown || app.holdScene || app.forceCinema || (app.mapClassic && app.automapOpen))));
 	if (cineNow) {
 		if (!app.cinemaTex)
 			glGenTextures(1, &app.cinemaTex);
@@ -4224,13 +4258,19 @@ void updateDungeon(App &app, float dt) {
 			app.previewEntered = true;
 			app.previewPic = pic;
 			app.previewSince = app.clock;
+			// (0.81 : le noir d'un coup, sans fondu : en fondu, l'image du lieu sur le mur, en gros, se mêlait
+			// un instant à celle de l'écran de la scène, plus petite — comme une mise au point de caméra)
+			app.cinema = 1.0f;
+			app.cinemaSeenAt = nowSeconds();
 		}
 		// (0.80 : un pas dans un lieu dont le jeu montre déjà l'image — la marina — : le mode cinéma tout de
 		// suite, comme pour le gouffre ; avant, la vue avançait vers l'image du lieu sur le mur, en gros,
 		// puis reculait dans l'écran de la scène, comme une mise au point)
 		if (hold && !app.atHold && pic >= 0 && !gfxChanged && app.shownLevel == l.level && app.holdFromBlock >= 0 &&
-		    app.holdFromBlock != (int)l.block && app.clock - app.lastSceneSeen > 0.6)
+		    app.holdFromBlock != (int)l.block && app.clock - app.lastSceneSeen > 0.6) {
 			app.sceneryEnterAt = nowSeconds();
+			app.cinema = 1.0f;
+		}
 		// (jusqu'à ce que le jeu montre la sienne, ou qu'il passe à autre chose)
 		if (app.previewOn && (!hold || pic != app.previewPic || l.scenePicture || (l.sceneBusy && app.holdPlaceShown) ||
 		                      gfxChanged || app.shownLevel != l.level || app.clock - app.previewSince > 3.0))
@@ -4241,6 +4281,8 @@ void updateDungeon(App &app, float dt) {
 	if (!hold)
 		app.previewEntered = false;
 	app.holdFromBlock = hold ? app.holdFromBlock : (int)l.block;
+	if (hold && !app.atHold)
+		app.holdEnteredAt = nowSeconds();
 	app.atHold = hold;
 	{
 		static const int ddx[4] = {0, 1, 0, -1}, ddz[4] = {-1, 0, 1, 0};
@@ -4291,9 +4333,13 @@ void updateDungeon(App &app, float dt) {
 	// de suite, dans le noir ; avant, elle le rejoignait après Timothy, comme un pas en arrière)
 	// (devant la porte de l'auberge, le jeu attend un clic sur sa porte : une scène sans image de scène,
 	// mais sa vue montre bien le lieu — elle continue)
-	if (!hold)
+	if (!hold) {
+		// (0.81 : la sortie par EXIT pose le groupe sur la case d'avant, hors du lieu : c'est aussi une
+		// sortie de lieu ; avant, rien ne coupait l'écran de la scène, qui montrait la forêt un instant)
+		if (app.holdScene)
+			app.placeExitAt = nowSeconds();
 		app.holdScene = false;
-	else if (l.sceneBusy && (l.scenePicture || app.holdPlaceShown))
+	} else if (l.sceneBusy && (l.scenePicture || app.holdPlaceShown))
 		app.holdScene = true;
 	else if (app.holdScene) {
 		app.holdScene = false;
@@ -4509,6 +4555,24 @@ void updateDungeon(App &app, float dt) {
 	app.dungeonVisible = app.dungeon.hasContent();
 }
 
+// La barrière de Scotia (un objet sur certains côtés seulement de sa case), à un ou deux pas devant le
+// groupe immobile : sa vue du jeu, en direct, la montre sur sa face (voir le panneau des portes).
+bool barrierWallAhead(const App &app) {
+	if (!app.dungeonMode || app.visBlock < 0 || app.visBlock != (int)app.level.block || app.alignTurn != 0 || app.level.sceneBusy)
+		return false;
+	static const int ddx[4] = {0, 1, 0, -1}, ddz[4] = {-1, 0, 1, 0};
+	const int d = app.level.direction & 3;
+	int bb = app.visBlock;
+	for (int k = 1; k <= 2; k++) {
+		bb = (bb + ddx[d] + ddz[d] * 32) & 1023;
+		const uint8_t *w = &app.level.walls[(size_t)bb * 4];
+		const uint8_t t = w[(d + 2) & 3];
+		if (t)
+			return app.dunTex.kind[t] == lolvr::kWallObject && app.dunTex.typeLayer[t] >= 0 && !(w[0] == w[1] && w[1] == w[2] && w[2] == w[3]);
+	}
+	return false;
+}
+
 // Donjon 3D : le grand écran n'apparaît que lorsqu'on en a besoin. Le donjon en 3D montre les murs,
 // les monstres et les objets ; l'écran revient pour les boutiques, les dialogues et les scènes, la
 // carte, les menus et la fiche d'un personnage, et reste un moment après.
@@ -4530,11 +4594,13 @@ void updateScreenShown(App &app, double now) {
 	// (une note qu'on lit : le jeu montre son parchemin et son texte sur sa vue, sans scène ; en mode
 	// cinéma, sur fond noir, jusqu'à ce que la vue revienne)
 	const bool noteScene = app.dungeonMode && app.noteShown && app.inDungeon;
-	const bool sceneAny = (app.level.scenePicture || holdScene || noteScene) && (app.level.sceneBusy || app.cutscene || (app.dungeonMode && (app.level.animBusy || app.noteShown || (app.doorAnim && app.level.sceneCinema))));
+	// (la carte « classique » : la page de la carte du jeu, en mode cinéma, comme une scène)
+	const bool mapScene = app.dungeonMode && app.mapClassic && app.automapOpen && app.gameStarted;
+	const bool sceneAny = ((app.level.scenePicture || holdScene || noteScene) && (app.level.sceneBusy || app.cutscene || (app.dungeonMode && (app.level.animBusy || app.noteShown || (app.doorAnim && app.level.sceneCinema))))) || mapScene;
 	// (en mode immersif, un personnage qui parle devant le donjon — Timothy à la sortie de l'auberge,
 	// un compagnon — n'ouvre pas de fenêtre : le donjon en 3D le montre déjà, son texte est en bas ;
 	// seuls un lieu, une boutique, une séquence, ou la porte d'un lieu l'ouvrent)
-	bool scene = sceneAny && (!app.dungeonMode || app.level.sceneCinema || holdScene || noteScene);
+	bool scene = sceneAny && (!app.dungeonMode || app.level.sceneCinema || holdScene || noteScene || mapScene);
 	// Le début d'une nouvelle partie (après le choix du personnage) : le noir jusqu'à la première scène
 	// (le garde qui nous parle), montrée en mode cinéma, sans voir le château avant ni entre les deux.
 	// (une partie chargée ailleurs qu'au niveau 1, un pas du groupe, ou 8 s sans scène : on arrête)
@@ -4590,9 +4656,9 @@ void updateScreenShown(App &app, double now) {
 	// (l'image d'un lieu, dès le pas qui y mène : celle déjà connue, puis celle du jeu, sans écran
 	// éteint entre les deux)
 	const bool holdPicture = app.dungeonMode && app.atHold && app.previewEntered && app.level.scenePicture && app.level.sceneCinema;
-	const bool cinemaScene = !leavingPlace && ((scene && ((app.level.sceneCinema && app.level.scenePicture) || app.forceCinema || holdScene || noteScene)) ||
+	const bool cinemaScene = !leavingPlace && ((scene && ((app.level.sceneCinema && app.level.scenePicture) || app.forceCinema || holdScene || noteScene || mapScene)) ||
 	                         (app.dungeonMode && (app.previewOn || holdPicture)));
-	if (cinemaOk && cinemaScene && app.gameStarted && !app.charSheet && !app.menuAlone && !app.automapOpen) {
+	if (cinemaOk && cinemaScene && app.gameStarted && !app.charSheet && !app.menuAlone && (!app.automapOpen || mapScene)) {
 		app.cinemaSeenAt = now;
 		app.cinemaSceneAt = now;
 	}
@@ -4722,6 +4788,10 @@ void updateScreenShown(App &app, double now) {
 		const float dt = (float)clampf((float)(now - app.cinemaTime), 0.0f, 0.1f);
 		app.cinemaTime = now;
 		app.cinema = clampf(app.cinema + (app.cinemaWanted ? dt : -dt) / 0.4f, 0.0f, 1.0f);
+		// (un pas dans un lieu — l'auberge, la marina — : le noir d'un coup ; en fondu, l'image du lieu sur
+		// le mur, en gros, se mêlait à l'écran de la scène, plus petit : une mise au point de caméra)
+		if (app.cinemaWanted && app.dungeonMode && app.atHold && now - app.holdEnteredAt < 2.0)
+			app.cinema = 1.0f;
 		// L'écran lui-même : seulement quand il y a une scène (ou l'avant-partie) à montrer.
 		// (la première scène de la partie : le garde, d'abord debout dans le couloir, montré tel quel et
 		// gardé en copie ; quand son visage paraît en gros plan, le couloir s'efface en fondu, 0,6 s)
@@ -4788,7 +4858,8 @@ void updateScreenShown(App &app, double now) {
 
 void fillSceneState(App &app, double now, bool focused) {
 	SceneState &s = app.ss;
-	s.environment = app.environment;
+	// (premier lancement : le noir autour de l'écran, ni bibliothèque ni pièce, jusqu'au choix de la vue)
+	s.environment = app.viewChosen ? app.environment : 99;
 	s.theme = app.shownTheme;
 	s.time = now - app.startTime;
 	s.screenPos = viewCenter(app);
@@ -4820,7 +4891,7 @@ void fillSceneState(App &app, double now, bool focused) {
 			p.u0 = 112.0f / 320.0f; p.v0 = 0.0f; p.u1 = 288.0f / 320.0f; p.v1 = 120.0f / 200.0f;
 			p.border = 0.0f;
 			p.layer = -1;
-		} else if (((app.doorAnim && app.doorLive) || app.doorHold) && !app.level.scenePicture && app.dungeonVisible && app.inDungeon && app.cinema <= 0.0f && app.srcTexW > 0 && app.visBlock >= 0) {
+		} else if ((((app.doorAnim && app.doorLive) || app.doorHold) || barrierWallAhead(app)) && !app.level.scenePicture && app.dungeonVisible && app.inDungeon && app.cinema <= 0.0f && app.srcTexW > 0 && app.visBlock >= 0) {
 			// Une porte qui s'ouvre (une boutique du château, la herse) : le jeu l'anime sur sa vue ; la porte
 			// en 3D montre la vue du jeu en direct, la part du mur à un pas (comme les murs capturés).
 			static const int ddx[4] = {0, 1, 0, -1}, ddz[4] = {-1, 0, 1, 0};
@@ -4841,7 +4912,8 @@ void fillSceneState(App &app, double now, bool focused) {
 			// dessin du jeu sur toute la largeur et la hauteur de la case. (Avant : la part du mur à un pas,
 			// sur la face ; la porte du jeu, dessinée plus loin, y paraissait surélevée.)
 			const int wt = app.level.walls[(size_t)ahead * 4 + ((d + 2) & 3)];
-			if (!app.barrierAnim && wt > 0 && wt < 256 && app.dunTex.planeDepth[wt] > 0.0f && app.dunTex.typeLayer[wt] >= 0 &&
+			const bool barrierWall = app.barrierAnim || barrierWallAhead(app);
+			if (!barrierWall && wt > 0 && wt < 256 && app.dunTex.planeDepth[wt] > 0.0f && app.dunTex.typeLayer[wt] >= 0 &&
 			    app.dunTex.planeFoot[wt] > app.dunTex.planeTop[wt] + 0.05f) {
 				const float r = app.dunTex.planeDepth[wt], H = lolvr::kWallHeight, T = (float)lolvr::kDunTexSize;
 				// (le même haut que la porte en 3D : sous le linteau, vu des yeux du jeu)
@@ -4856,7 +4928,9 @@ void fillSceneState(App &app, double now, bool focused) {
 				p.v0 = (8.0f + app.dunTex.planeTop[wt] * T) / 200.0f;
 				p.v1 = (8.0f + app.dunTex.planeFoot[wt] * T) / 200.0f;
 			}
-			if (app.barrierAnim) {
+			if (barrierWall) {
+				// (0.81 : pas seulement pendant son animation — tout le temps qu'on lui fait face, à un ou deux
+				// pas : un mur qui montre ce que le jeu en montre, sans contraste quand elle disparaît)
 				// La barrière de Scotia : le jeu la dessine sur la face de sa case (à un pas : la face entière,
 				// 136..264 x 8..104 ; à deux pas : 160..240 x 20..83). Sa vue en direct, cette part-là, posée
 				// sur la barrière en 3D, à la même face (avant : toute la vue, sur un mur à un pas devant le

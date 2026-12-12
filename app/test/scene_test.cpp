@@ -857,7 +857,8 @@ int main(int argc, char **argv) {
 				return r;
 			};
 			check(pressAt(160, 200).action == kUiActionChooseClassic, "choix de la vue : bouton classique");
-			check(pressAt(470, 200).action == kUiActionChooseImmersive, "choix de la vue : bouton immersif");
+			check(pressAt(320, 200).action == kUiActionChooseMixed, "choix de la vue : bouton réalité mixte");
+			check(pressAt(520, 200).action == kUiActionChooseImmersive, "choix de la vue : bouton immersif");
 			UiFrameOutput fr = pressAt(320, 358), de = pressAt(522, 358), en = pressAt(118, 358);
 			check(fr.action == kUiActionChooseLanguage && fr.language == kLangFrench && de.language == kLangGerman && en.language == kLangEnglish,
 			      "choix de la vue : les trois boutons de langue");
@@ -983,8 +984,8 @@ int main(int argc, char **argv) {
 				if (tmp.panels[i].visible) { shown4++; menu = i; }
 			SceneState::Panel m = tmp.panels[menu];
 			check(shown4 >= shown + 1 && m.center.z < in.headPos.z - 0.4f && fabsf(m.center.x - in.headPos.x) < 0.05f, "réglages VR : la fenêtre s'ouvre devant le joueur");
-			int rows = 8; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, manettes, crédits, fermer
-			check(fabsf(m.halfH / m.halfW - (8.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : mode immersif, huit lignes (l'interface, le cinéma)");
+			int rows = 9; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, manettes, crédits, fermer
+			check(fabsf(m.halfH / m.halfW - (9.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : mode immersif, neuf lignes (l'interface, le cinéma, la carte)");
 			auto row = [&](int r) { return m.center + m.up * ((1.0f - 2.0f * (r + 0.5f) * 44.0f / (44.0f * rows + 38.0f)) * m.halfH); };
 			in.tip = in.headPos + Vec3{0.15f, -0.15f, 0.0f};
 			auto click = [&](int r) {
@@ -1003,7 +1004,8 @@ int main(int argc, char **argv) {
 			ui.update(in, o, tmp);
 			check(click(3).action == kUiActionCycleCinema, "réglages VR (immersif) : troisième ligne, la taille du mode cinéma");
 			check(click(4).action == kUiActionToggleCinemaIntro, "réglages VR (immersif) : quatrième ligne, l'avant-partie dans le noir");
-			check(click(5).action == kUiActionToggleHelp, "réglages VR (immersif) : cinquième ligne, les manettes");
+			check(click(5).action == kUiActionToggleMapClassic, "réglages VR (immersif) : cinquième ligne, la carte (minicarte ou classique)");
+			check(click(6).action == kUiActionToggleHelp, "réglages VR (immersif) : sixième ligne, les manettes");
 			ui.setDungeonOption(0);
 			ui.setVrState(1, 0);
 			ui.openMenu();

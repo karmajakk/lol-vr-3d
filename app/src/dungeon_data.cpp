@@ -810,7 +810,15 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				if (al[i])
 					img[i] = rgb(px[i]);
 			if (g.vmpMap[t] && out.kind[t] != kWallObject && g.ceilingStyle == 2) { // (les mines seulement : l'entrée d'une grotte a aussi son trou noir)
-				if (!cutStairsHole(img, al, out.stairsHole[t]) && isStairsUp(img)) {
+				if (cutStairsHole(img, al, out.stairsHole[t])) {
+					// (0.81) L'escalier qui descend : le dessin du jeu (un court passage, son trou noir au fond)
+					// s'efface ; toute la face s'ouvre sur de vraies marches qui descendent (voir le maillage).
+					// (la face est effacée plus bas, une fois le mur bouché)
+					out.stairsHole[t][0] = 0.0f;
+					out.stairsHole[t][1] = 0.0f;
+					out.stairsHole[t][2] = 1.0f;
+					out.stairsHole[t][3] = (float)kDunWallRows / kDunTexSize;
+				} else if (isStairsUp(img)) {
 					// L'escalier qui monte : le dessin du jeu entier, à part, pour habiller de vraies marches
 					// (voir le maillage) ; sur le mur, la cage de l'escalier est découpée.
 					const size_t imgIndex = (size_t)out.layers - 1;
@@ -1005,6 +1013,9 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				for (int y = 0; y < kDunWallRows; y++)
 					for (int x = kStairsUpX0; x < kStairsUpX1; x++)
 						img[y * kDunTexSize + x].a = 0;
+			if (out.stairsHole[t][2] > out.stairsHole[t][0] && out.stairsHole[t][1] <= 0.0f && out.stairsHole[t][2] >= 1.0f)
+				for (int i = 0; i < kDunTexSize * kDunTexSize; i++)
+					img[i].a = 0; // (l'escalier qui descend : la face ouverte en entier)
 			if (baseLayer < 0 && g.vmpMap[t] && !seeThrough && out.kind[t] == kWallFace && top == 0 && out.stairsUp[t][1] <= out.stairsUp[t][0])
 				baseLayer = out.typeLayer[t];
 			// La porte, à part : dans le jeu, elle se dresse au milieu de sa case. Son pied (le bas
@@ -1744,26 +1755,96 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					o[4] = tv;
 				};
 				const float L = tex.floorLayer >= 0 ? (float)tex.floorLayer : layer;
-				static const float bandShade[4] = {0.30f, 0.16f, 0.07f, 0.02f};
-				const float cu[4] = {hb[0], hb[2], hb[2], hb[0]}, cv[4] = {hb[3], hb[3], hb[1], hb[1]};
-				for (int side = 0; side < 4; side++) {
-					const int a2 = side, b2 = (side + 1) & 3;
-					for (int band = 0; band < 4; band++) {
-						const float d0 = D * (float)band / 4.0f, d1 = D * (float)(band + 1) / 4.0f;
-						float qa[5], qb[5], qc[5], qd[5];
-						pt(cu[a2], cv[a2], d0, 0, 0, qa);
-						pt(cu[b2], cv[b2], d0, 1, 0, qb);
-						pt(cu[b2], cv[b2], d1, 1, 1, qc);
-						pt(cu[a2], cv[a2], d1, 0, 1, qd);
-						quad(qa, qb, qc, qd, L, bandShade[band], true);
+				if (tex.baseWallLayer >= 0 && tex.floorLayer >= 0 && tex.stairsHole[t][2] >= 1.0f && k != ((viewDir + 2) & 3)) {
+					// (une case d'escalier se dessine de plusieurs côtés : seul celui tourné vers le groupe
+					// s'ouvre sur ses marches ; les autres, un mur du niveau — deux cages s'y croisaient)
+					upright(fx, fz, nx, nz, (float)tex.baseWallLayer, faceShade[k], 1.0f, false);
+				} else if (tex.baseWallLayer >= 0 && tex.floorLayer >= 0) {
+					// (0.81) De vraies marches qui descendent, le miroir de l'escalier qui monte : derrière le trou,
+					// une cage d'escalier qui s'enfonce d'une case — les marches (le sol du niveau), ses parois et
+					// son plafond (les murs du niveau) qui descendent avec elles, de plus en plus sombres, jusqu'au
+					// noir d'un palier en bas.
+					const float W0 = (hb[0] - 0.5f) * S + 0.02f, W1 = (hb[2] - 0.5f) * S - 0.02f, Dd = S;
+					const float yTop = H * (1.0f - hb[1] / vBottom), yBot = std::min(0.0f, H * (1.0f - hb[3] / vBottom));
+					const float WL = (float)tex.baseWallLayer, FL = (float)tex.floorLayer;
+					auto at = [&](float lat, float y, float d, float tu, float tv, float *o) {
+						o[0] = fx + rx * lat - nx * d;
+						o[1] = y;
+						o[2] = fz + rz * lat - nz * d;
+						o[3] = tu;
+						o[4] = tv;
+					};
+					const int N = 6;
+					// (la descente : une demi-hauteur sur la case, puis le noir ; plus raide, les marches se
+					// cachaient sous le regard, qui ne voyait que le plafond)
+					const float Hd = H * 0.5f;
+					const float cw = (W1 - W0) / S;
+					for (int i = 0; i < N; i++) {
+						const float d0 = Dd * (float)i / N, d1 = Dd * (float)(i + 1) / N;
+						const float y0 = yBot - Hd * (float)i / N, y1 = yBot - Hd * (float)(i + 1) / N;
+						const float sh = faceShade[k] * 0.85f * (1.0f - 0.85f * (float)i / N);
+						float a0[5], a1[5], a2[5], a3[5];
+						// la contremarche (verticale, sous le bord de la marche d'avant)
+						at(W0, y0, d0, 0.5f - cw * 0.5f, 0.0f, a0);
+						at(W1, y0, d0, 0.5f + cw * 0.5f, 0.0f, a1);
+						at(W1, y1, d0, 0.5f + cw * 0.5f, 1.0f / N, a2);
+						at(W0, y1, d0, 0.5f - cw * 0.5f, 1.0f / N, a3);
+						quad(a3, a2, a1, a0, WL, sh * 0.7f, true);
+						// la marche
+						at(W0, y1, d0, 0.5f - cw * 0.5f, (float)i / N, a0);
+						at(W1, y1, d0, 0.5f + cw * 0.5f, (float)i / N, a1);
+						at(W1, y1, d1, 0.5f + cw * 0.5f, (float)(i + 1) / N, a2);
+						at(W0, y1, d1, 0.5f - cw * 0.5f, (float)(i + 1) / N, a3);
+						quad(a0, a1, a2, a3, FL, sh, true);
+						// les parois et le plafond, qui descendent avec les marches
+						const float fa = yBot - Hd * d0 / Dd, fb = yBot - Hd * d1 / Dd, ca = yTop - Hd * d0 / Dd, cb = yTop - Hd * d1 / Dd;
+						const float ws = sh * 0.8f;
+						auto side = [&](float lat, float da, float db, float flA, float flB, float ceA, float ceB) {
+							float b0[5], b1[5], b2[5], b3[5];
+							at(lat, flA - Hd / N, da, da / S, vBottom, b0);
+							at(lat, flB - Hd / N, db, db / S, vBottom, b1);
+							at(lat, ceB, db, db / S, 0.0f, b2);
+							at(lat, ceA, da, da / S, 0.0f, b3);
+							quad(b0, b1, b2, b3, WL, ws, true);
+						};
+						side(W0, d0, d1, fa, fb, ca, cb);
+						side(W1, d1, d0, fb, fa, cb, ca);
+						float c0[5], c1[5], c2[5], c3[5];
+						at(W0, ca, d0, 0.5f - cw * 0.5f, d0 / S * vBottom, c0);
+						at(W1, ca, d0, 0.5f + cw * 0.5f, d0 / S * vBottom, c1);
+						at(W1, cb, d1, 0.5f + cw * 0.5f, d1 / S * vBottom, c2);
+						at(W0, cb, d1, 0.5f - cw * 0.5f, d1 / S * vBottom, c3);
+						quad(c0, c1, c2, c3, WL, ws * 0.6f, true);
 					}
+					// au fond, en bas des marches : le noir d'un palier
+					float e0[5], e1[5], e2[5], e3[5];
+					at(W0, yBot - Hd - Hd / N, Dd, 0.0f, vBottom, e0);
+					at(W1, yBot - Hd - Hd / N, Dd, 1.0f, vBottom, e1);
+					at(W1, yTop - Hd, Dd, 1.0f, 0.0f, e2);
+					at(W0, yTop - Hd, Dd, 0.0f, 0.0f, e3);
+					quad(e0, e1, e2, e3, WL, 0.0f, true);
+				} else {
+					static const float bandShade[4] = {0.30f, 0.16f, 0.07f, 0.02f};
+					const float cu[4] = {hb[0], hb[2], hb[2], hb[0]}, cv[4] = {hb[3], hb[3], hb[1], hb[1]};
+					for (int side = 0; side < 4; side++) {
+						const int a2 = side, b2 = (side + 1) & 3;
+						for (int band = 0; band < 4; band++) {
+							const float d0 = D * (float)band / 4.0f, d1 = D * (float)(band + 1) / 4.0f;
+							float qa[5], qb[5], qc[5], qd[5];
+							pt(cu[a2], cv[a2], d0, 0, 0, qa);
+							pt(cu[b2], cv[b2], d0, 1, 0, qb);
+							pt(cu[b2], cv[b2], d1, 1, 1, qc);
+							pt(cu[a2], cv[a2], d1, 0, 1, qd);
+							quad(qa, qb, qc, qd, L, bandShade[band], true);
+						}
+					}
+					float qa[5], qb[5], qc[5], qd[5];
+					pt(cu[0], cv[0], D, 0, 0, qa);
+					pt(cu[1], cv[1], D, 1, 0, qb);
+					pt(cu[2], cv[2], D, 1, 1, qc);
+					pt(cu[3], cv[3], D, 0, 1, qd);
+					quad(qa, qb, qc, qd, L, 0.0f, true);
 				}
-				float qa[5], qb[5], qc[5], qd[5];
-				pt(cu[0], cv[0], D, 0, 0, qa);
-				pt(cu[1], cv[1], D, 1, 0, qb);
-				pt(cu[2], cv[2], D, 1, 1, qc);
-				pt(cu[3], cv[3], D, 0, 1, qd);
-				quad(qa, qb, qc, qd, L, 0.0f, true);
 			}
 			// La porte se dresse plus loin dans la case, à la profondeur où le jeu la dessine.
 			if (tex.doorLayer[t] >= 0) {
