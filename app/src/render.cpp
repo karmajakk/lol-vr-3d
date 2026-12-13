@@ -65,7 +65,39 @@ void uploadFrame(App &app) {
 	// l'écran garde sa dernière image ; la vue du jeu montre déjà l'intérieur du château)
 	// (et le noir du jeu entre deux scènes — la marina, puis le bateau — : l'écran le suit, au lieu de
 	// garder la dernière image de la scène d'avant, qui reparaissait un instant)
-	const bool cineNow = app.cinemaLive && app.clock >= app.cineFreezeUntil && !(app.dungeonMode && app.frameIsDungeon && !app.forceCinema && !app.atlasLive) &&
+	// (0.92) Les fondus au noir du jeu dans une scène (l'auberge, Lyle, la dame puis le bateau, l'esprit de
+	// la Tour blanche) : l'écran garde sa dernière image, puis passe d'un coup à la suivante, une fois
+	// celle-ci à ses couleurs (la palette ne bouge plus). Le début d'un fondu : la même image, sa palette
+	// qui change et s'assombrit — ou déjà le noir. Une image d'avant le noir qui revient dans d'autres
+	// couleurs (la dame, dans celles du bateau) n'est pas « la suivante ». Le retour au donjon, lui, reste
+	// noir jusqu'à la 3D (plus bas). Remplace le noir de 0.82-0.90 (« cineStale »).
+	if (app.dungeonMode && app.cinemaLive && !app.forceCinema && !app.atlasLive && !app.previewOn) {
+		const double t = nowSeconds();
+		const bool dark = app.cropLuma < 0.03f;
+		const bool palMoving = t - app.palChangedAt < 0.09;
+		if (!app.fadeHold) {
+			if (app.cinemaTex && app.cinemaTexFresh && app.fadeLastLuma >= 0.03f &&
+			    (dark || (palMoving && app.level.viewHash == app.fadeLastHash && app.cropLuma < app.fadeLastLuma - 0.004f))) {
+				app.fadeHold = true;
+				app.fadeHoldAt = t;
+				app.fadeHoldHash = app.fadeLastHash;
+				app.fadeHoldPal = app.fadeLastPal;
+			}
+		} else {
+			const bool staleBack = app.level.viewHash == app.fadeHoldHash && app.palHash != app.fadeHoldPal;
+			if ((!dark && !palMoving && !staleBack) || t - app.fadeHoldAt > 5.0 || app.frameIsDungeon)
+				app.fadeHold = false;
+		}
+		if (!app.fadeHold) {
+			app.fadeLastHash = app.level.viewHash;
+			app.fadeLastLuma = app.cropLuma;
+			app.fadeLastPal = app.palHash;
+		}
+	} else {
+		app.fadeHold = false;
+		app.fadeLastLuma = -1.0f;
+	}
+	const bool cineNow = !app.fadeHold && app.cinemaLive && app.clock >= app.cineFreezeUntil && !(app.dungeonMode && app.frameIsDungeon && !app.forceCinema && !app.atlasLive) &&
 	                     (!app.gameStarted || (app.level.sceneCinema && app.level.scenePicture && (app.level.sceneBusy || app.cutscene)) ||
 	                      app.cropLuma < 0.03f ||
 	                      // (une lettre, un parchemin : sans image de scène, mais c'est elle qu'on montre ; l'écran
@@ -409,7 +441,9 @@ void fillSceneState(App &app, double now, bool focused) {
 		// seconde de plus, au cas où l'image du jeu et ce qu'en dit le moteur ne tomberaient pas ensemble)
 		const bool dunFrame = app.dungeonMode && (app.frameIsDungeon || now - app.dungeonFrameAt < 0.1) && !app.forceCinema && !app.atlasLive &&
 		                      !(app.mapClassic && app.automapOpen) && !app.noteShown;
-		s.cinemaBlack = (app.cineStale || dunFrame) && app.dungeonMode && !app.previewOn;
+		// (0.92 : en mode immersif, plus le noir d'après un fondu — l'écran garde la dernière image, voir
+		// fadeHold — : seulement le donjon du jeu, jamais montré)
+		s.cinemaBlack = dunFrame && app.dungeonMode && !app.previewOn && !app.fadeHold;
 		if (app.previewOn && app.previewTex && app.previewTexPic == app.previewPic)
 			s.cinemaTexture = app.previewTex; // (l'image du lieu, avant celle du jeu)
 		s.cinemaPrevTexture = 0;

@@ -301,7 +301,11 @@ void updateLayout(App &app, double now) {
 		app.bandShown = false;
 		app.cropX = 0; app.cropY = 0; app.cropW = 320; app.cropH = 200;
 		app.dispW = w;
-		app.dispH = w * 0.75f;
+		// (0.92 : en vue classique « fenêtres », un menu du jeu ou la défaite montrent l'image entière, à
+		// la place de la vue seule : le cadre garde la largeur de la vue, au lieu de grandir le temps du menu)
+		if (!app.dungeonMode && app.detached && !lolvr::isCrtEnv(app.environment))
+			app.dispW = w * lolvr::kSplitViewHeight * kViewW / (kViewH * 1.2f);
+		app.dispH = app.dispW * 0.75f;
 		app.viewLift = 0.0f;
 	}
 	if (cinemaSized && app.dispW > 1e-3f) {
@@ -476,8 +480,30 @@ void updateScreenShown(App &app, double now) {
 	const bool cinemaScene = !leavingPlace && ((scene && ((app.level.sceneCinema && app.level.scenePicture) || app.forceCinema || holdScene || noteScene || mapScene)) ||
 	                         (app.dungeonMode && (app.previewOn || holdPicture)));
 	if (cinemaOk && cinemaScene && app.gameStarted && !app.charSheet && !app.menuAlone && (!app.automapOpen || mapScene)) {
-		app.cinemaSeenAt = now;
-		app.cinemaSceneAt = now;
+		// (0.92) Une scène qui commence en plein donjon (Lyle, l'esprit en haut de l'escalier de la Tour
+		// blanche) : le donjon en 3D reste tant que le jeu éteint sa vue et rallume sa première image ; puis
+		// la fenêtre paraît d'un coup, l'image à ses couleurs. Avant : le noir du mode cinéma d'abord, le
+		// fondu du jeu dedans, puis l'image — une coupure. (Pas pour une porte ouverte, un lieu, une lettre,
+		// la carte : leur noir est voulu.)
+		const bool fromWorld = app.cinema <= 0.0f && !app.cinemaWanted && !app.previewOn && !holdPicture && app.doorSceneBlock < 0 &&
+		                       !app.atHold && !noteScene && !mapScene && !app.forceCinema && app.dungeonMode;
+		bool wait = false;
+		if (fromWorld) {
+			if (app.sceneWaitFrom < 0.0)
+				app.sceneWaitFrom = now;
+			const bool ready = app.cropLuma >= 0.03f && now - app.palChangedAt >= 0.09 && !app.frameIsDungeon;
+			wait = !ready && now - app.sceneWaitFrom < 1.2;
+			if (!wait) {
+				app.cinema = 1.0f;
+				app.cinemaScreen = ready ? 1.0f : app.cinemaScreen;
+			}
+		}
+		if (!wait) {
+			app.cinemaSeenAt = now;
+			app.cinemaSceneAt = now;
+		}
+	} else {
+		app.sceneWaitFrom = -1.0;
 	}
 	// (deux scènes qui s'enchaînent avec une pause entre elles — le pont du gouffre d'Yvel Wood qui se
 	// brise : une demi-seconde — : tant que le jeu montre encore l'image de la scène, le mode cinéma

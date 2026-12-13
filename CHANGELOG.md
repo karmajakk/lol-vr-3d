@@ -3,6 +3,24 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.92.0] — Cuts instead of fades, places in one click
+
+- Scenes: during the game's fades to black (entering the inn, Lyle, the lady then the boat, the spirit at
+  the top of the White Tower stairs), the scene window keeps the last picture, then switches at once to
+  the next one, in its colours. Going back to the dungeon stays black until the 3D appears.
+- A scene that starts in the middle of the dungeon (Lyle, the warning spirit): the 3D stays while the game
+  darkens and lights its first picture, then the window appears at once with it.
+- Places: in the place's window, a click on the picture steps into the place and the same click is passed
+  to the game as soon as it shows the place: a click on the door goes straight in.
+- Puddles (Northwood) and pressure plates (White Tower) are no longer taken for portals: the view no
+  longer turns black on them.
+- Stairs going down: a gentle slope, with steps you can make out as you approach, into the dark.
+- Items stored in a wall (the parchment in a mine alcove) lie flat in the wall instead of turning toward
+  you.
+- The atlas (other maps from the wrist) no longer tints the interface windows with its parchment.
+- Classic "Windows" view: a game menu or the defeat box no longer enlarges the frame.
+- Left wrist: the floppy at the same height as the gear.
+
 ## [0.91.0] — Stairs, Lyle and the keyboard
 
 - Stairs going down (the mines, the White Tower): drawn like the game's picture, a short passage at

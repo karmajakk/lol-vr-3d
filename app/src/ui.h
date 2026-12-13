@@ -166,6 +166,7 @@ struct UiFrameInput {
 	// fenêtres des personnages et des sorts gardent l'image d'avant (la boîte a sa propre fenêtre).
 	bool textBoxActive = false;
 	bool gameModal = false; // un menu du jeu (ou la défaite) couvre l'image : les fenêtres gardent celle d'avant
+	bool mapOver = false;   // (0.92) l'atlas du jeu couvre l'image : toutes les fenêtres gardent celle d'avant
 	bool partyMarkOff = false;    // la zone de texte du jeu couvre les portraits : pas de cadre jaune
 	// L'image du jeu (RGBA, première ligne en haut) et son numéro : la colonne du groupe en est
 	// recomposée (portraits empilés sous la colonne de la boussole).

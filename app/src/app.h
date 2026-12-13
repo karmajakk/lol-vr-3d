@@ -509,6 +509,15 @@ struct App {
 	double placeSnapAt = -10.0;   // (0.90) l'écran d'un lieu à allumer d'un coup (face à son image, ou le pas dedans)
 	bool facePlace = false;       // (0.90) le groupe fait face à l'image d'un lieu, sur la case d'à côté : sa fenêtre
 	double dungeonFrameAt = -10.0; // (0.90) la dernière image du jeu qui montrait son donjon
+	// (0.92) un fondu du jeu dans une scène : l'écran garde sa dernière image (voir render.cpp)
+	bool fadeHold = false;
+	bool placeClickPending = false; // (0.92) un clic sur la fenêtre d'un lieu, à rejouer quand le jeu le montre
+	float placeClickU = 0, placeClickV = 0;
+	double placeClickUntil = 0;
+	double sceneWaitFrom = -1.0; // (0.92) une scène commencée en plein donjon : sa première image attendue, la 3D restant
+	double fadeHoldAt = -10.0;
+	uint32_t fadeLastHash = 0, fadeHoldHash = 0, fadeLastPal = 0, fadeHoldPal = 0;
+	float fadeLastLuma = -1.0f;
 	Vec3 liveWallC = {0, 0, 0}, liveWallR = {1, 0, 0};
 	int openBlock = -1;       // bloc d'entrée où l'on se tient (montré ouvert), -1 sinon
 	int builtOpen = -1;

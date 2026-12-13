@@ -240,6 +240,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.helpOpen = app.helpOpen;
 	in.compassBlank = app.split && app.charSheet;
 	in.textBoxActive = (app.bandShown && app.level.textRect != 0) || app.cutscene || (app.dungeonMode && app.level.sceneBusy && !app.charSheet) || app.atlasLive;
+	// (0.92 : l'atlas du jeu ouvert — les autres cartes, au poignet — : les fenêtres gardent l'image d'avant,
+	// sinon elles prenaient sa couleur de parchemin)
+	in.mapOver = app.automapOpen;
 	// (l'éclair fait flasher tout l'écran du jeu : les fenêtres de l'interface gardent l'image d'avant)
 	if (app.dungeonMode && app.level.spellBusy && app.level.spellKind == 6)
 		in.textBoxActive = true;

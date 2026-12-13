@@ -951,6 +951,7 @@ int main(int argc, char **argv) {
 						}
 						d.width *= r; d.height *= r; d.offset *= r;
 						d.ceiling = false;
+						d.fixed = true; d.fx = nz; d.fz = -nx; // (0.92, comme l'app : à plat contre le mur)
 					}
 					if (s.kind == 1 && s.flying && inFlight) { // en vol, comme dans l'app : à sa position du moment
 						const float base = (float)(s.flying - 1) * 4.5f * kSpritePixel;

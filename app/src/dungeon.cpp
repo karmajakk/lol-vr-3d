@@ -368,6 +368,9 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 			if (s.faceParty) {
 				rx = partyRx;
 				rz = partyRz;
+			} else if (s.fixed) {
+				rx = s.fx;
+				rz = s.fz;
 			}
 			float cx = s.x + rx * s.offset, cz = s.z + rz * s.offset;
 			float hw = s.width * 0.5f;

@@ -8,16 +8,20 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(escalier1|Mine|0.91 : un escalier qui descend (save 101), de loin puis tout près|Un court passage de plain-pied, son plafond, et au fond, en bas, l'ouverture noire ; plus de mur de roche étiré ni de rayures.
+static const char *const kChecklist = R"(coupe1|Scènes|0.92 : l'auberge (entrer, sortir), Lyle, la marina (la dame puis le bateau)|Jamais de noir entre deux images d'une scène : l'image reste, puis la suivante d'un coup. La sortie : noir jusqu'à la 3D.
+lieux2|Lieux|0.92 : face à l'auberge, clic sur la porte dans la fenêtre|On entre d'un seul clic, sans fondu.
+esprit1|Tour blanche|0.92 : monter l'escalier (rapport flash-noir) : l'esprit qui avertit|La 3D reste, puis la fenêtre paraît d'un coup avec l'esprit ; plus d'éclair noir.
+flaque1|Northwood|0.92 : marcher sur les flaques, et sur les plaques de la Tour blanche|Plus de noir.
+escalier3|Mine|0.92 : un escalier qui descend, en approchant|Une pente douce, des marches qu'on devine jusqu'au noir.
+alcove1|Mine|0.92 : le parchemin de l'alcôve, de face puis de côté|Il reste à plat dans l'alcôve, sans en dépasser.
+atlas2|Général|0.92 : l'atlas au poignet, flèches gauche/droite|Les fenêtres de l'interface gardent leurs couleurs.
+cadre1|Général|0.92 : vue classique « Fenêtres », un menu du jeu puis la défaite|Le cadre garde sa taille.
+poignet6|Confort|0.92 : poignet gauche|La disquette à la même hauteur que l'engrenage.
 escalier2|Tour blanche|0.91 : les escaliers qui montent et qui descendent|De vraies marches en 3D qui montent ; la descente comme celle des mines.
 lyle1|Tour blanche|0.91 : la cellule de Lyle, avant de le rencontrer|Lyle enchaîné sur le mur du fond ; dès que la rencontre commence, il quitte le mur.
 clavier1|Général|0.91 : le clavier, en glissant le pointeur d'une touche à l'autre|La touche visée bien éclairée, un liseré doré ; un léger tic dans la main à chaque nouvelle touche.
-lieux1|Lieux|0.90 : face à l'image d'un lieu (auberge, hutte de Buck, manoir, marina), sur la case d'à côté|Sa fenêtre s'ouvre d'un coup avec l'image du lieu. Un pas en avant : la fenêtre reste, l'image ne change pas, puis on clique pour entrer. Un pas en arrière ou un quart de tour : elle se ferme. Avance et recule plusieurs fois : jamais de fondu ni de mise au point.
-sortie6|Lieux|0.90 : sortie de l'auberge par EXIT (save 082)|Le fondu du jeu, puis du noir jusqu'à la forêt en 3D ; jamais la forêt du jeu dans la fenêtre.
-marina6|Lieux|0.90 : la marina (save 081) — payer la dame, puis le bateau|Son fondu, un noir un peu plus long, puis le bateau ; plus rien de la dame.
 noir1|Southland|0.90 : la forêt près des basiliques, la case où tout devenait noir|Plus de noir (au plus un éclair très bref en y entrant).
 coup3|Confort|Un monstre te frappe de face, de côté, de dos ; puis poison ou piège|Face : les deux mains. Côté : surtout la main de ce côté. Dos : trois vibrations rapides et un bord rouge bien visible. Poison ou piège : les deux mains, sans rouge.
-poignet4|Confort|0.90 : poignet gauche, en partie|La disquette côté main, l'engrenage côté coude, à la même hauteur, posés sur la manchette sans s'y enfoncer.
 poignet5|Confort|0.90 : dans une boutique, une scène, l'auberge|L'engrenage tramé de noir comme le ZZZ du jeu, rien au clic ; la disquette marche encore.
 pause2|Général|0.90 : menu du jeu → Réglages VR ; puis Confort, Manettes, Liste, Signaler un bug ; attends devant un monstre|Le jeu reste en pause partout, la musique continue ; il reprend à la fermeture. Un rapport garde sa sauvegarde.
 modes1|Général|0.89 : immersif (fenêtres déplacées ou agrandies), puis classique, puis immersif|Les fenêtres reviennent où elles étaient, à leur taille, groupées ou séparées comme avant.

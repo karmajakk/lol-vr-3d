@@ -1795,10 +1795,15 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					// fond, en bas, l'ouverture noire où les marches s'enfoncent. Avant : tout le passage
 					// descendait, plafond compris, et ce plafond en pente, vu de face, faisait un mur de roche
 					// étiré au bout ; de près, les marches à plat sous le regard faisaient des rayures.
-					const int N = 5;
-					const float d0s = 0.40f * S;            // (le palier de plain-pied, devant)
-					const float Hd = H * 0.80f;             // (la profondeur des marches, au fond)
-					const float yOpen = yBot + H * 0.48f;   // (le haut de l'ouverture noire, au fond)
+					// (0.92 : une pente douce — avant, l'ouverture semblait un saut dans le vide — : des marches
+					// qu'on devine en approchant, de plus en plus sombres, jusqu'au noir du fond)
+					// (la pente doit rester plus douce que le regard qui y plonge depuis la case d'avant — un
+					// tiers de hauteur sur la case — : sinon les marches, presque dans l'axe du regard, ne se
+					// voient pas ; au fond, le passage continue de descendre dans le noir)
+					const int N = 7;
+					const float d0s = 0.10f * S;            // (le palier de plain-pied, devant)
+					const float Hd = H * 0.30f;             // (la profondeur des marches, au fond)
+					const float yOpen = yBot - Hd + H * 0.62f; // (le haut de l'ouverture noire, au fond : la hauteur du passage)
 					const float WLs = WL, FLs = FL;
 					const float cw = (W1 - W0) / S;
 					auto rect = [&](float la, float lb, float ya, float yb, float da, float db, float layerQ, float tu0, float tu1, float tv0, float tv1, float shade) {
@@ -1846,7 +1851,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					const int M = 4;
 					for (int m = 0; m < M; m++) {
 						const float da = d0s + (Dk - d0s) * (float)m / M, db = d0s + (Dk - d0s) * (float)(m + 1) / M;
-						const float shA = sh0 * 0.55f * (1.0f - 0.8f * (float)(m + 1) / M);
+						const float shA = sh0 * (0.80f - 0.60f * (float)(m + 1) / M);
 						// (au ras des murs des cases voisines, sans fente entre eux et le sol)
 						rect(-0.5f * S, -0.5f * S, yBot - Hd - H * 0.05f, yBot, da, db, WLs, da / S, db / S, vOf(yBot + Hd), vBottom, shA);
 						rect(0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yBot, db, da, WLs, db / S, da / S, vOf(yBot + Hd), vBottom, shA);
@@ -1855,9 +1860,9 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					for (int i = 0; i < N; i++) {
 						const float da = d0s + (Dk - d0s) * (float)i / N, db = d0s + (Dk - d0s) * (float)(i + 1) / N;
 						const float ya = yBot - Hd * (float)i / N, yb = yBot - Hd * (float)(i + 1) / N;
-						const float sh = sh0 * 0.75f * (1.0f - (float)(i + 1) / N);
+						const float sh = sh0 * (0.95f - 0.75f * (float)(i + 1) / N);
 						// la contremarche (la roche du mur, à sa vraie échelle : plus de rayures)
-						rect(-0.5f * S, 0.5f * S, yb, ya, da, da, WLs, 0.5f - cw * 0.5f, 0.5f + cw * 0.5f, vOf(ya + H * 0.5f), vOf(yb + H * 0.5f), sh * 0.6f);
+						rect(-0.5f * S, 0.5f * S, yb, ya, da, da, WLs, 0.5f - cw * 0.5f, 0.5f + cw * 0.5f, vOf(ya + H * 0.5f), vOf(yb + H * 0.5f), sh * 0.55f);
 						// la marche
 						float m0[5], m1[5], m2[5], m3[5];
 						at(-0.5f * S, yb, da, 0.5f - cw * 0.5f, da / S, m0);

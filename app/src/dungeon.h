@@ -27,6 +27,8 @@ struct DungeonSprite {
 	float base = 0;                // hauteur du pied (objet dans une niche du mur)
 	bool faceParty = false;        // un monstre, un personnage : à plat dans la vue du groupe, comme dans le jeu
 	bool relief = false;           // un monstre, un personnage : son relief (le réglage, voir setRelief)
+	bool fixed = false;            // (0.92) un objet rangé dans le mur : à plat contre le mur, sa droite (fx, fz)
+	float fx = 1.0f, fz = 0.0f;
 };
 
 class Dungeon {

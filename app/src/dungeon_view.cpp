@@ -363,6 +363,11 @@ void updateDungeon(App &app, float dt) {
 				d.height *= r;
 				d.offset *= r;
 				d.ceiling = false;
+				// (0.92 : à plat contre le mur, comme vu de face, et non tourné vers l'œil — de côté, le
+				// parchemin de l'alcôve des mines dépassait de l'alcôve)
+				d.fixed = true;
+				d.fx = nz;
+				d.fz = -nx;
 			}
 			int fl = -1;
 			if (s.kind == 1 && s.flying && inFlight) {
@@ -599,7 +604,10 @@ void updateDungeon(App &app, float dt) {
 	// vue dès le pas et téléporte le groupe une seconde plus tard ; on ne reste pas pris dans l'image du
 	// portail : tout devient noir tout de suite, comme à la sortie d'un niveau)
 	const uint8_t *pw = l.walls + (l.block & 1023) * 4;
-	const bool portal = !hold && pw[0] && pw[0] == pw[1] && pw[1] == pw[2] && pw[2] == pw[3] && (g.wallFlags[pw[0]] & 0x80);
+	// (0.92 : drapeaux 84, pas seulement 80 — les flaques du Northwood et les plaques de la Tour blanche, des
+	// dalles aux quatre faces pareilles, drapeau 80 seul, passaient pour des portails : tout devenait noir)
+	const bool portal = !hold && pw[0] && pw[0] == pw[1] && pw[1] == pw[2] && pw[2] == pw[3] &&
+	                    (g.wallFlags[pw[0]] & 0x84) == 0x84 && app.dunTex.kind[pw[0]] != lolvr::kWallDecal;
 	// (0.82 : un portail, dès le pas, même si le jeu n'éteint sa vue qu'un peu plus tard — certains
 	// portails des mines, une demi-seconde après : on y restait pris un instant)
 	if ((portal || (fake && l.light < 64)) && !gfxChanged && app.shownLevel == l.level && app.visBlock >= 0 && app.visBlock != (int)l.block && !app.exitStep) {

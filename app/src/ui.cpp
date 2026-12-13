@@ -857,14 +857,16 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 	const bool blank = in.compassBlank;
 	const int key = (which == kCompInv ? 1 : which == kCompParty ? n * 2 + (blank ? 1 : 0) : (spellsCollapsed ? 1 : 0) + language * 2 + (spellTabHot ? 4 : 0) + (blank ? 8 : 0)) + (in.textBoxActive ? 64 : 0) + (in.spellsCovered ? 128 : 0) + (classicBar() ? 256 : 0) + (in.gameModal ? 512 : 0) +
 	                (which == kCompColumn ? (blank ? 4096 : 0) : 0);
-	if (c.tex && in.gameSerial == c.serial && key == c.key)
+	if (c.tex && in.gameSerial == c.serial && key == c.key && !in.mapOver)
 		return;
+	if (c.tex && in.mapOver && c.key == key && c.serial != 0)
+		return; // (l'atlas ouvert : les fenêtres restent telles quelles)
 	// Pendant une boîte de texte, les morceaux viennent de l'image d'avant ; sinon on la garde à jour.
 	const uint8_t *game = in.gameRgba;
 	if (in.gameRgba && in.gameW > 0 && in.gameH > 0) {
-		if ((in.textBoxActive || in.gameModal) && heldW == in.gameW && heldH == in.gameH) {
+		if ((in.textBoxActive || in.gameModal || in.mapOver) && heldW == in.gameW && heldH == in.gameH) {
 			game = heldFrame.data();
-		} else if (!in.textBoxActive && !in.gameModal && which == kCompParty) {
+		} else if (!in.textBoxActive && !in.gameModal && !in.mapOver && which == kCompParty) {
 			// Pas une image assombrie (le fondu au noir qui ouvre une scène) : sinon les fenêtres
 			// resteraient noires toute la conversation.
 			uint64_t sum = 0;
@@ -965,7 +967,7 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 					// texte du jeu la recouvre quand elle s'agrandit)
 					const bool liveLine = which == kCompParty && !classicBar() && pc.sy == 121 && pc.sh == 22;
 					// (un menu du jeu par-dessus : tout vient de l'image d'avant)
-					const uint8_t *from = !in.gameModal && (((which == kCompSpells || which == kCompColumn) && pc.sy + pc.sh <= 122 && !in.spellsCovered) || liveLine) ? in.gameRgba : game;
+					const uint8_t *from = !in.gameModal && !in.mapOver && (((which == kCompSpells || which == kCompColumn) && pc.sy + pc.sh <= 122 && !in.spellsCovered) || liveLine) ? in.gameRgba : game;
 					const uint8_t *src = from + ((size_t)sy * in.gameW + sx) * 4;
 					p[0] = src[0]; p[1] = src[1]; p[2] = src[2];
 				}
@@ -2753,7 +2755,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		if (in.quickSaveOk) {
 			floppyVisible = true;
 			watch(in.wristPos, in.wristRot, 1.0f, floppyQ, 0.024f);
-			floppyQ.c = floppyQ.c + rotate(in.wristRot, n0 * 0.010f);
+			floppyQ.c = floppyQ.c + rotate(in.wristRot, n0 * 0.018f); // (0.92 : à la hauteur de l'engrenage, sur le même plan)
 		}
 	}
 	d->gearShown = gearVisible;

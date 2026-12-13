@@ -191,6 +191,27 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.holdTrigger = true;
 		}
 	}
+	// (0.92) La fenêtre d'un lieu, face à son image depuis la case d'avant (l'auberge, la hutte de Buck…) :
+	// un clic sur l'image fait avancer le groupe dans le lieu, puis le même clic est rejoué dans le jeu dès
+	// qu'il montre le lieu à son tour — sur la porte, on entre d'un seul clic.
+	if (clicked[hand] && toGame && app.facePlace && app.previewOn && ui.pointerValid && app.inDungeon) {
+		typeKey(app, RETROK_UP, 0, now);
+		app.placeClickPending = true;
+		app.placeClickU = ui.gu;
+		app.placeClickV = ui.gv;
+		app.placeClickUntil = now + 4.0;
+		app.holdTrigger = true;
+	}
+	if (app.placeClickPending) {
+		if (now > app.placeClickUntil) {
+			app.placeClickPending = false;
+		} else if (app.atHold && app.holdPlaceShown && app.level.sceneBusy && now >= app.synthClickUntil) {
+			app.synthU = app.placeClickU;
+			app.synthV = app.placeClickV;
+			app.synthClickUntil = now + 0.16;
+			app.placeClickPending = false;
+		}
+	}
 	if (app.holdTrigger) {
 		if (!app.triggerDown[hand])
 			app.holdTrigger = false;
