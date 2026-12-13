@@ -320,7 +320,7 @@ struct Ui::Impl {
 	GLuint kbTex = 0;
 	bool kbDirty = true;
 	bool srgb = true;
-	int hotKey = -1;
+	int hotKey = -1, lastHotKey = -1;
 	float pressFlash = 0.0f;
 	int pressKey = -1;
 
@@ -2898,6 +2898,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	float nearExcess = 1e9f, nearT = 0, nearX = 0, nearY = 0;
 	bool screenHitOk = false;
 	float screenU01 = 0, screenV01 = 0, screenZ = 0;
+	d->lastHotKey = d->hotKey;
 	d->hotKey = -1;
 	int cornerTarget = -1;
 	float cornerSx = 1.0f, cornerSy = 1.0f, cornerK = 1.0f;
@@ -3438,6 +3439,9 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				if (key.row == row && col >= key.col && col < key.col + key.span)
 					d->hotKey = (int)k;
 			}
+			// (0.91) Un léger tic dans la main qui vise, quand la touche visée change
+			if (d->hotKey >= 0 && d->hotKey != d->lastHotKey)
+				out.keyTick = true;
 			if (d->hotKey >= 0 && in.triggerPressed)
 				pressKey(d->hotKey);
 		} else {
@@ -3617,6 +3621,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				int k = d->pressFlash > 0.0f ? d->pressKey : d->hotKey;
 				if (k >= 0) {
 					const Key &key = d->keys[k];
+					p.hotKey = true;
 					p.hot[0] = (float)(key.col * kCellW) / (float)kKbW;
 					p.hot[1] = (float)(key.row * kCellH) / (float)kKbH;
 					p.hot[2] = (float)((key.col + key.span) * kCellW) / (float)kKbW;

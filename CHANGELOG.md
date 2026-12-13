@@ -3,6 +3,20 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.91.0] — Stairs, Lyle and the keyboard
+
+- Stairs going down (the mines, the White Tower): drawn like the game's picture, a short passage at
+  floor level with its ceiling, and at the far end, low down, the black opening where the steps sink.
+  Before: the whole passage sloped, its ceiling made a stretched rock wall at the end, and up close the
+  steps showed as stripes.
+- The White Tower stairs (up and down) now get real 3D steps, like the mines: stairs are recognised
+  by their shape in the game's graphics, the same on every level, and no longer by the colours of
+  their picture.
+- White Tower: Lyle, chained, is on the wall until the party meets him; his picture leaves the wall
+  once the meeting starts.
+- Keyboard: the key you point at is clearly lit with a gold edge, and a light tick in the hand marks
+  each new key; the keys keep their size.
+
 ## [0.90.0] — Places, exits and pauses, again
 
 - Places (the inn, Buck's hut, the manor, the marina): facing the picture of a place from the next

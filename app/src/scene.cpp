@@ -361,7 +361,13 @@ void main() {
 		if (min(min(lo.x, lo.y), min(hi.x, hi.y)) < uEdgeBrown)
 			c = vec3(0.259, 0.173, 0.129);
 		if (vUv.x > uHot.x && vUv.x < uHot.z && vUv.y > uHot.y && vUv.y < uHot.w) {
-			if (uGlow > 1.5) {
+			if (uGlow < -0.5) {
+				// (0.91) La touche visée du clavier : bien éclairée, et un liseré doré de deux pixels
+				vec2 edge = min(vUv - uHot.xy, uHot.zw - vUv) * uGameSize;
+				c = mix(c, vec3(1.0, 0.86, 0.45), 0.50) + vec3(0.10, 0.07, 0.0);
+				if (min(edge.x, edge.y) < 2.0)
+					c = vec3(1.0, 0.85, 0.20);
+			} else if (uGlow > 1.5) {
 				// Simple encadré jaune, épais d'un pixel et demi du jeu
 				vec2 edge = min(vUv - uHot.xy, uHot.zw - vUv) * uGameSize;
 				if (min(edge.x, edge.y) < 1.5)
@@ -1123,7 +1129,7 @@ void Scene::prepare(const SceneState &s) {
 		pd.rect[0] = pn.u0; pd.rect[1] = pn.v0; pd.rect[2] = pn.u1; pd.rect[3] = pn.v1;
 		pd.border[0] = du; pd.border[1] = dv;
 		pd.alpha = pn.alpha;
-		pd.glow = pn.cutout ? 3.0f : pn.blank ? 1.0f : (pn.hotOutline ? 2.0f : 0.0f); // 1 éteint, 2 zone encadrée, 3 découpe
+		pd.glow = pn.cutout ? 3.0f : pn.blank ? 1.0f : pn.hotKey ? -1.0f : (pn.hotOutline ? 2.0f : 0.0f); // 1 éteint, 2 zone encadrée, 3 découpe, -1 touche visée
 		for (int k = 0; k < 4; k++)
 			pd.hot[k] = pn.hot[k];
 		pd.texture = tex;

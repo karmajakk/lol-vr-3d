@@ -239,6 +239,7 @@ struct UiFrameOutput {
 	bool restClick = false;      // le repos (ZZZ) du dessus de la main droite cliqué : un clic sur le bouton du jeu
 	bool gearMenuOpened = false; // le joueur a ouvert le menu du poignet (l'invitation peut disparaître)
 	bool clicked = false;
+	bool keyTick = false;  // (0.91) la touche visée du clavier vient de changer
 	int pokeHand = -1;         // une touche du clavier touchée du doigt (la main, pour vibrer)
 	bool gameClick = false;    // (gâchette maintenue pour déplacer) un appui bref : un clic au jeu, ici
 	bool pressPending = false; // la gâchette vient d'être enfoncée sur une fenêtre : rien au jeu encore

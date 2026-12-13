@@ -820,8 +820,13 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 			for (int i = 0; i < n; i++)
 				if (al[i])
 					img[i] = rgb(px[i]);
-			if (g.vmpMap[t] && out.kind[t] != kWallObject && g.ceilingStyle == 2) { // (les mines seulement : l'entrée d'une grotte a aussi son trou noir)
-				if (cutStairsHole(img, al, out.stairsHole[t])) {
+			// (0.91) Les escaliers ont partout la même forme dans les graphismes du jeu — la forme 4 monte, la
+			// 5 descend, drapeau 04 — : la Tour blanche, aux murs clairs, échappait aux deux reconnaissances
+			// d'après l'image, faites pour les mines (leur noir).
+			const bool shapeUp = g.vmpMap[t] == 4 && g.wallFlags[t] == 0x04 && out.kind[t] != kWallObject;
+			const bool shapeDown = g.vmpMap[t] == 5 && g.wallFlags[t] == 0x04 && out.kind[t] != kWallObject;
+			if (g.vmpMap[t] && out.kind[t] != kWallObject && (g.ceilingStyle == 2 || shapeUp || shapeDown)) { // (les mines : l'entrée d'une grotte a aussi son trou noir)
+				if ((g.ceilingStyle == 2 && !shapeUp && cutStairsHole(img, al, out.stairsHole[t])) || shapeDown) {
 					// (0.81) L'escalier qui descend : le dessin du jeu (un court passage, son trou noir au fond)
 					// s'efface ; toute la face s'ouvre sur de vraies marches qui descendent (voir le maillage).
 					// (la face est effacée plus bas, une fois le mur bouché)
@@ -829,7 +834,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 					out.stairsHole[t][1] = 0.0f;
 					out.stairsHole[t][2] = 1.0f;
 					out.stairsHole[t][3] = (float)kDunWallRows / kDunTexSize;
-				} else if (isStairsUp(img)) {
+				} else if ((g.ceilingStyle == 2 && !shapeDown && isStairsUp(img)) || shapeUp) {
 					// L'escalier qui monte : le dessin du jeu entier, à part, pour habiller de vraies marches
 					// (voir le maillage) ; sur le mur, la cage de l'escalier est découpée.
 					const size_t imgIndex = (size_t)out.layers - 1;
@@ -1403,6 +1408,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 		const uint8_t *w = walls + b * 4;
 		bool objectDone = false, decalDone = false;
 		float holeH = 0.0f; // un trou au sol : demi-côté du puits
+		bool stairsCut = false; // (0.91) un escalier qui descend : le sol de la case n'est que son palier
 		uint8_t plateT = 0; // une dalle à presser : son type
 		for (int k = 0; k < 4; k++) {
 			uint8_t t = w[k];
@@ -1785,55 +1791,84 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						o[3] = tu;
 						o[4] = tv;
 					};
-					const int N = 6;
-					// (la descente : une demi-hauteur sur la case, puis le noir ; plus raide, les marches se
-					// cachaient sous le regard, qui ne voyait que le plafond)
-					const float Hd = H * 0.5f;
+					// (0.91) Comme le dessin du jeu : un court passage de plain-pied, son plafond à niveau, et au
+					// fond, en bas, l'ouverture noire où les marches s'enfoncent. Avant : tout le passage
+					// descendait, plafond compris, et ce plafond en pente, vu de face, faisait un mur de roche
+					// étiré au bout ; de près, les marches à plat sous le regard faisaient des rayures.
+					const int N = 5;
+					const float d0s = 0.40f * S;            // (le palier de plain-pied, devant)
+					const float Hd = H * 0.80f;             // (la profondeur des marches, au fond)
+					const float yOpen = yBot + H * 0.48f;   // (le haut de l'ouverture noire, au fond)
+					const float WLs = WL, FLs = FL;
 					const float cw = (W1 - W0) / S;
-					for (int i = 0; i < N; i++) {
-						const float d0 = Dd * (float)i / N, d1 = Dd * (float)(i + 1) / N;
-						const float y0 = yBot - Hd * (float)i / N, y1 = yBot - Hd * (float)(i + 1) / N;
-						const float sh = faceShade[k] * 0.85f * (1.0f - 0.85f * (float)i / N);
-						float a0[5], a1[5], a2[5], a3[5];
-						// la contremarche (verticale, sous le bord de la marche d'avant)
-						at(W0, y0, d0, 0.5f - cw * 0.5f, 0.0f, a0);
-						at(W1, y0, d0, 0.5f + cw * 0.5f, 0.0f, a1);
-						at(W1, y1, d0, 0.5f + cw * 0.5f, 1.0f / N, a2);
-						at(W0, y1, d0, 0.5f - cw * 0.5f, 1.0f / N, a3);
-						quad(a3, a2, a1, a0, WL, sh * 0.7f, true);
-						// la marche
-						at(W0, y1, d0, 0.5f - cw * 0.5f, (float)i / N, a0);
-						at(W1, y1, d0, 0.5f + cw * 0.5f, (float)i / N, a1);
-						at(W1, y1, d1, 0.5f + cw * 0.5f, (float)(i + 1) / N, a2);
-						at(W0, y1, d1, 0.5f - cw * 0.5f, (float)(i + 1) / N, a3);
-						quad(a0, a1, a2, a3, FL, sh, true);
-						// les parois et le plafond, qui descendent avec les marches
-						const float fa = yBot - Hd * d0 / Dd, fb = yBot - Hd * d1 / Dd, ca = yTop - Hd * d0 / Dd, cb = yTop - Hd * d1 / Dd;
-						const float ws = sh * 0.8f;
-						auto side = [&](float lat, float da, float db, float flA, float flB, float ceA, float ceB) {
-							float b0[5], b1[5], b2[5], b3[5];
-							at(lat, flA - Hd / N, da, da / S, vBottom, b0);
-							at(lat, flB - Hd / N, db, db / S, vBottom, b1);
-							at(lat, ceB, db, db / S, 0.0f, b2);
-							at(lat, ceA, da, da / S, 0.0f, b3);
-							quad(b0, b1, b2, b3, WL, ws, true);
-						};
-						side(W0, d0, d1, fa, fb, ca, cb);
-						side(W1, d1, d0, fb, fa, cb, ca);
-						float c0[5], c1[5], c2[5], c3[5];
-						at(W0, ca, d0, 0.5f - cw * 0.5f, d0 / S * vBottom, c0);
-						at(W1, ca, d0, 0.5f + cw * 0.5f, d0 / S * vBottom, c1);
-						at(W1, cb, d1, 0.5f + cw * 0.5f, d1 / S * vBottom, c2);
-						at(W0, cb, d1, 0.5f - cw * 0.5f, d1 / S * vBottom, c3);
-						quad(c0, c1, c2, c3, WL, ws * 0.6f, true);
+					auto rect = [&](float la, float lb, float ya, float yb, float da, float db, float layerQ, float tu0, float tu1, float tv0, float tv1, float shade) {
+						float q0[5], q1[5], q2[5], q3[5];
+						at(la, ya, da, tu0, tv1, q0);
+						at(lb, ya, db, tu1, tv1, q1);
+						at(lb, yb, db, tu1, tv0, q2);
+						at(la, yb, da, tu0, tv0, q3);
+						quad(q0, q1, q2, q3, layerQ, shade, true);
+					};
+					auto vOf = [&](float y) { return vBottom * (1.0f - (y - yBot) / H); }; // (la hauteur dans l'image du mur)
+					const float sh0 = faceShade[k] * 0.85f;
+					// le palier : le sol, puis les parois et le plafond du passage, à niveau, jusqu'au fond
+					{
+						float f0[5], f1[5], f2[5], f3[5];
+						at(-0.5f * S, yBot, 0.0f, 0.0f, 0.0f, f0);
+						at(0.5f * S, yBot, 0.0f, 1.0f, 0.0f, f1);
+						at(0.5f * S, yBot, d0s, 1.0f, d0s / S, f2);
+						at(-0.5f * S, yBot, d0s, 0.0f, d0s / S, f3);
+						quad(f0, f1, f2, f3, FLs, sh0, true);
 					}
-					// au fond, en bas des marches : le noir d'un palier
-					float e0[5], e1[5], e2[5], e3[5];
-					at(W0, yBot - Hd - Hd / N, Dd, 0.0f, vBottom, e0);
-					at(W1, yBot - Hd - Hd / N, Dd, 1.0f, vBottom, e1);
-					at(W1, yTop - Hd, Dd, 1.0f, 0.0f, e2);
-					at(W0, yTop - Hd, Dd, 0.0f, 0.0f, e3);
-					quad(e0, e1, e2, e3, WL, 0.0f, true);
+					// (les parois et le plafond au-dessus du sol sont ceux des cases voisines et de cette case :
+					// rien par-dessus — deux surfaces au même endroit se disputaient l'image, des rayures. Seules
+					// les parois sous le sol, le long des marches, de plus en plus sombres.)
+					stairsCut = true;
+					const float Dk = Dd - 0.04f; // (le fond, juste devant le mur de la case d'après)
+					// (une case voisine ouverte sur le côté — pas de mur pour fermer le passage — : sa paroi ici)
+					// (une case d'escalier pleine — la Tour blanche — : ni plafond ni murs voisins autour ; les siens)
+					for (int sgn = -1; sgn <= 1; sgn += 2) {
+						const int nb = (b + (int)lroundf(rx) * sgn + (int)lroundf(rz) * sgn * 32) & 1023;
+						if (solid || !isSolidBlock(walls, nb, g)) {
+							const float lat = (0.5f * S - (solid ? 0.01f : 0.0f)) * sgn;
+							rect(lat, lat, yBot, yTop, sgn < 0 ? 0.0f : Dk, sgn < 0 ? Dk : 0.0f, WLs, 0.0f, 1.0f, 0.0f, vBottom, sh0 * 0.7f);
+						}
+					}
+					if (solid) {
+						float c0[5], c1[5], c2[5], c3[5];
+						const float yc = yTop - 0.005f;
+						at(-0.5f * S, yc, 0.0f, 0.0f, 0.0f, c0);
+						at(0.5f * S, yc, 0.0f, 1.0f, 0.0f, c1);
+						at(0.5f * S, yc, Dk, 1.0f, vBottom, c2);
+						at(-0.5f * S, yc, Dk, 0.0f, vBottom, c3);
+						quad(c0, c1, c2, c3, tex.ceilingLayer >= 0 ? (float)tex.ceilingLayer : WLs, sh0 * 0.6f, true);
+					}
+					const int M = 4;
+					for (int m = 0; m < M; m++) {
+						const float da = d0s + (Dk - d0s) * (float)m / M, db = d0s + (Dk - d0s) * (float)(m + 1) / M;
+						const float shA = sh0 * 0.55f * (1.0f - 0.8f * (float)(m + 1) / M);
+						// (au ras des murs des cases voisines, sans fente entre eux et le sol)
+						rect(-0.5f * S, -0.5f * S, yBot - Hd - H * 0.05f, yBot, da, db, WLs, da / S, db / S, vOf(yBot + Hd), vBottom, shA);
+						rect(0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yBot, db, da, WLs, db / S, da / S, vOf(yBot + Hd), vBottom, shA);
+					}
+					// les marches, du bord du palier jusqu'au fond, qui s'enfoncent dans le noir
+					for (int i = 0; i < N; i++) {
+						const float da = d0s + (Dk - d0s) * (float)i / N, db = d0s + (Dk - d0s) * (float)(i + 1) / N;
+						const float ya = yBot - Hd * (float)i / N, yb = yBot - Hd * (float)(i + 1) / N;
+						const float sh = sh0 * 0.75f * (1.0f - (float)(i + 1) / N);
+						// la contremarche (la roche du mur, à sa vraie échelle : plus de rayures)
+						rect(-0.5f * S, 0.5f * S, yb, ya, da, da, WLs, 0.5f - cw * 0.5f, 0.5f + cw * 0.5f, vOf(ya + H * 0.5f), vOf(yb + H * 0.5f), sh * 0.6f);
+						// la marche
+						float m0[5], m1[5], m2[5], m3[5];
+						at(-0.5f * S, yb, da, 0.5f - cw * 0.5f, da / S, m0);
+						at(0.5f * S, yb, da, 0.5f + cw * 0.5f, da / S, m1);
+						at(0.5f * S, yb, db, 0.5f + cw * 0.5f, db / S, m2);
+						at(-0.5f * S, yb, db, 0.5f - cw * 0.5f, db / S, m3);
+						quad(m0, m1, m2, m3, FLs, sh, true);
+					}
+					// au fond : en haut, la roche du passage ; en bas, l'ouverture, toute noire
+					rect(W0, W1, yOpen, yTop, Dk, Dk, WLs, 0.5f - cw * 0.5f, 0.5f + cw * 0.5f, vOf(yTop), vOf(yOpen), sh0 * 0.45f);
+					rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yOpen, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
 				} else {
 					static const float bandShade[4] = {0.30f, 0.16f, 0.07f, 0.02f};
 					const float cu[4] = {hb[0], hb[2], hb[2], hb[0]}, cv[4] = {hb[3], hb[3], hb[1], hb[1]};
@@ -1881,7 +1916,9 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 		}
 		if (!solid) {
 			float x0 = cx - S * 0.5f, x1 = cx + S * 0.5f, z0 = cz - S * 0.5f, z1 = cz + S * 0.5f;
-			if (tex.floorLayer >= 0 && holeH <= 0.0f) {
+			if (stairsCut) {
+				// (le sol de la case : le palier de l'escalier, dessiné avec lui ; les marches s'enfoncent derrière)
+			} else if (tex.floorLayer >= 0 && holeH <= 0.0f) {
 				float a[5] = {x0, 0, z0, 0, 0}, bb[5] = {x0, 0, z1, 0, 1}, c[5] = {x1, 0, z1, 1, 1}, d[5] = {x1, 0, z0, 1, 0};
 				quad(a, bb, c, d, (float)tex.floorLayer, 0.9f);
 			} else if (tex.floorLayer >= 0) {

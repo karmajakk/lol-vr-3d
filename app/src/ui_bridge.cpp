@@ -588,6 +588,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		pulse(app, hand, 0.25f, 0.02f);
 	if (out.clicked)
 		pulse(app, hand, 0.35f, 0.02f);
+	else if (out.keyTick)
+		pulse(app, hand, 0.12f, 0.012f); // (0.91 : un tic, à peine, d'une touche du clavier à l'autre)
 	app.hitValid = out.hitValid;
 	app.hitPoint = out.hit;
 	app.hitRight = out.hitRight;

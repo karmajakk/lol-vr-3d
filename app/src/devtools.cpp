@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(lieux1|Lieux|0.90 : face à l'image d'un lieu (auberge, hutte de Buck, manoir, marina), sur la case d'à côté|Sa fenêtre s'ouvre d'un coup avec l'image du lieu. Un pas en avant : la fenêtre reste, l'image ne change pas, puis on clique pour entrer. Un pas en arrière ou un quart de tour : elle se ferme. Avance et recule plusieurs fois : jamais de fondu ni de mise au point.
+static const char *const kChecklist = R"(escalier1|Mine|0.91 : un escalier qui descend (save 101), de loin puis tout près|Un court passage de plain-pied, son plafond, et au fond, en bas, l'ouverture noire ; plus de mur de roche étiré ni de rayures.
+escalier2|Tour blanche|0.91 : les escaliers qui montent et qui descendent|De vraies marches en 3D qui montent ; la descente comme celle des mines.
+lyle1|Tour blanche|0.91 : la cellule de Lyle, avant de le rencontrer|Lyle enchaîné sur le mur du fond ; dès que la rencontre commence, il quitte le mur.
+clavier1|Général|0.91 : le clavier, en glissant le pointeur d'une touche à l'autre|La touche visée bien éclairée, un liseré doré ; un léger tic dans la main à chaque nouvelle touche.
+lieux1|Lieux|0.90 : face à l'image d'un lieu (auberge, hutte de Buck, manoir, marina), sur la case d'à côté|Sa fenêtre s'ouvre d'un coup avec l'image du lieu. Un pas en avant : la fenêtre reste, l'image ne change pas, puis on clique pour entrer. Un pas en arrière ou un quart de tour : elle se ferme. Avance et recule plusieurs fois : jamais de fondu ni de mise au point.
 sortie6|Lieux|0.90 : sortie de l'auberge par EXIT (save 082)|Le fondu du jeu, puis du noir jusqu'à la forêt en 3D ; jamais la forêt du jeu dans la fenêtre.
 marina6|Lieux|0.90 : la marina (save 081) — payer la dame, puis le bateau|Son fondu, un noir un peu plus long, puis le bateau ; plus rien de la dame.
 noir1|Southland|0.90 : la forêt près des basiliques, la case où tout devenait noir|Plus de noir (au plus un éclair très bref en y entrant).
@@ -18,7 +22,6 @@ poignet5|Confort|0.90 : dans une boutique, une scène, l'auberge|L'engrenage tra
 pause2|Général|0.90 : menu du jeu → Réglages VR ; puis Confort, Manettes, Liste, Signaler un bug ; attends devant un monstre|Le jeu reste en pause partout, la musique continue ; il reprend à la fermeture. Un rapport garde sa sauvegarde.
 modes1|Général|0.89 : immersif (fenêtres déplacées ou agrandies), puis classique, puis immersif|Les fenêtres reviennent où elles étaient, à leur taille, groupées ou séparées comme avant.
 rangement1|Général|0.87 (rangement) : un tour rapide — menu de l'engrenage, mode immersif, réalité mixte, une boutique, une sauvegarde rapide|Tout se comporte comme avant.
-descend2|Mine|Escalier qui descend (save 101)|Le même escalier 3D que les autres.
 )";
 
 std::vector<DevItem> devChecklist() {

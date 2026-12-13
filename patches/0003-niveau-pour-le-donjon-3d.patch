@@ -222,7 +222,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..f2fe483 100644
+index c4f86a3..f0dc4ef 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -645,7 +645,7 @@ index c4f86a3..f2fe483 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2399,1034 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2399,1038 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -775,8 +775,11 @@ index c4f86a3..f2fe483 100644
 +// A scene shown over a plain wall (Paulson's hideout in the mines: a picture the level script draws
 +// when the party faces it): the picture goes on that one face of the wall. Its wall type is a common
 +// one, so the face gets a type of its own, unused in the level, made a copy of the real one.
-+static const struct { int level, block, face; const char *name; } kLolvrFacePlaces[] = {
-+	{16, 485, 2, "XPAULSON.CPS"}
++// (a game flag, if any: once the script sets it, the picture leaves the wall — Lyle, chained in the
++// White Tower: his picture until the party meets him, on block 75 facing west, flag 346)
++static const struct { int level, block, face; const char *name; int flag; } kLolvrFacePlaces[] = {
++	{16, 485, 2, "XPAULSON.CPS", 0},
++	{18, 73, 1, "SMLYLE.CPS", 346}
 +};
 +static const int kLolvrFacePlaceCount = ARRAYSIZE(kLolvrFacePlaces);
 +static int g_lolvrFaceType[kLolvrFacePlaceCount], g_lolvrFaceSrc[kLolvrFacePlaceCount];
@@ -1221,7 +1224,8 @@ index c4f86a3..f2fe483 100644
 +		for (int k = 0; k < 4; k++) {
 +			uint8 v = _levelBlockProperties[i].walls[k];
 +			for (int j = 0; j < kLolvrFacePlaceCount; j++)
-+				if (g_lolvrFaceType[j] && kLolvrFacePlaces[j].block == i && kLolvrFacePlaces[j].face == k && v == g_lolvrFaceSrc[j])
++				if (g_lolvrFaceType[j] && kLolvrFacePlaces[j].block == i && kLolvrFacePlaces[j].face == k && v == g_lolvrFaceSrc[j] &&
++				    !(kLolvrFacePlaces[j].flag && queryGameFlag(kLolvrFacePlaces[j].flag)))
 +					v = (uint8)g_lolvrFaceType[j];
 +			if (g_lolvrLevel.walls[i * 4 + k] != v) {
 +				g_lolvrLevel.walls[i * 4 + k] = v;
@@ -1680,7 +1684,7 @@ index c4f86a3..f2fe483 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4490,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4494,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -1691,7 +1695,7 @@ index c4f86a3..f2fe483 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +4809,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +4813,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -1700,7 +1704,7 @@ index c4f86a3..f2fe483 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +4880,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +4884,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -1715,7 +1719,7 @@ index c4f86a3..f2fe483 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -4130,7 +5428,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5432,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -1723,7 +1727,7 @@ index c4f86a3..f2fe483 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5471,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5475,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -1742,7 +1746,7 @@ index c4f86a3..f2fe483 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4223,7 +5528,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5532,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);

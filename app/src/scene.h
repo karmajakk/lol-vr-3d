@@ -65,6 +65,7 @@ struct SceneState {
 		float border = 0.009f;                // largeur de la bordure, en mètres
 		float hot[4] = {0, 0, 0, 0};          // zone mise en valeur (u0, v0, u1, v1), vide = aucune
 		bool hotOutline = false;              // la zone mise en valeur n'est qu'encadrée (pas de voile)
+		bool hotKey = false;                  // (0.91) la zone mise en valeur est la touche visée du clavier
 		bool blank = false;                   // fenêtre éteinte : du noir à la place de l'image
 		bool cutout = false;                  // image détourée (alpha), sans bordure : le curseur du jeu
 		bool onTop = false;                   // dessiné par-dessus tout (sans test de profondeur)
