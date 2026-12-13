@@ -484,7 +484,7 @@ void spriteToRgba(const uint8_t *px, const uint8_t *al, const uint8_t *pal, uint
 			o[0] = vga(pal[c * 3]);
 			o[1] = vga(pal[c * 3 + 1]);
 			o[2] = vga(pal[c * 3 + 2]);
-			o[3] = 255;
+			o[3] = al[i] >= 200 ? 255 : 128; // (0.93 : 128, vu à travers — un fantôme)
 		}
 }
 

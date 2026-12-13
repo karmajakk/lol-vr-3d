@@ -222,7 +222,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..f0dc4ef 100644
+index c4f86a3..c684e26 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -645,7 +645,7 @@ index c4f86a3..f0dc4ef 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2399,1038 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2399,1043 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1244,6 +1244,11 @@ index c4f86a3..f0dc4ef 100644
 +void LoLEngine::lolvrInventoryService() {
 +	const int op = g_lolvrInvOp, arg = g_lolvrInvArg;
 +	g_lolvrInvOp = -1;
++	if (op == 21) { // (lol-vr-3d test bench: the ghosts' viper, as if a ghost cast it; not used by the headset)
++		g_lolvrTestShield = 1;
++		launchMagicViper();
++		return;
++	}
 +	if (op == 6) {
 +		// A save from the headset (the wrist floppy while a shop or a dialogue is open, where the
 +		// game's own menu cannot open): to slot arg. Loading it brings the party back in front of
@@ -1684,7 +1689,7 @@ index c4f86a3..f0dc4ef 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4494,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4499,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -1695,7 +1700,7 @@ index c4f86a3..f0dc4ef 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +4813,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +4818,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -1704,7 +1709,7 @@ index c4f86a3..f0dc4ef 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +4884,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +4889,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -1719,7 +1724,26 @@ index c4f86a3..f0dc4ef 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -4130,7 +5432,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -3984,6 +5291,10 @@ void LoLEngine::launchMagicViper() {
+ 
+ 	_screen->copyPage(0, 12);
+ 	snd_playSoundEffect(148, -1);
++	// lol-vr-3d (0.93): the ghosts' viper, as a spell's effect: the headset shows it in the 3D view,
++	// in front of the party, and not as a scene
++	g_lolvrSpellType = 20;
++	lolvrSpellBegin();
+ 
+ 	WSAMovie_v2 *mov = new WSAMovie_v2(this);
+ 	int numFrames = mov->open("viper.wsa", 1, 0);
+@@ -4012,6 +5323,7 @@ void LoLEngine::launchMagicViper() {
+ 
+ 	mov->close();
+ 	delete mov;
++	lolvrSpellEnd();
+ 
+ 	_screen->copyPage(12, 0);
+ 	_screen->copyPage(12, 2);
+@@ -4130,7 +5442,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -1727,7 +1751,7 @@ index c4f86a3..f0dc4ef 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5475,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5485,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -1746,7 +1770,7 @@ index c4f86a3..f0dc4ef 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4223,7 +5532,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5542,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -2005,7 +2029,7 @@ index a9028a2..3748f68 100644
  	const void *generateMonsterTempData(uint8 &monsterDifficulty) const override;
  	void restoreBlockTempData(int levelIndex) override;
 diff --git a/engines/kyra/engine/scene_lol.cpp b/engines/kyra/engine/scene_lol.cpp
-index 210b482..4cc2913 100644
+index 210b482..b25f661 100644
 --- a/engines/kyra/engine/scene_lol.cpp
 +++ b/engines/kyra/engine/scene_lol.cpp
 @@ -58,6 +58,10 @@ void LoLEngine::loadLevel(int index) {
@@ -2169,7 +2193,7 @@ index 210b482..4cc2913 100644
  
  	if (_dialogueField)
  		restoreAfterDialogueSequence(_currentControlMode);
-@@ -1581,6 +1658,218 @@ void LoLEngine::drawSpecialGuiShape(int pageNum) {
+@@ -1581,6 +1658,262 @@ void LoLEngine::drawSpecialGuiShape(int pageNum) {
  		_screen->drawShape(pageNum, _specialGuiShape, _specialGuiShapeX + _specialGuiShape[3], _specialGuiShapeY, 2, 1);
  }
  
@@ -2326,6 +2350,50 @@ index 210b482..4cc2913 100644
 +			int r = footRaised >= 0 ? footClosed - footRaised : footClosed + 1;
 +			g_lolvrLevel.doorRaise[t] = (uint8)CLIP(r, 1, 255);
 +		}
++
++		// 3. (lol-vr-3d 0.93) A decoration the game only draws from afar (the altar of the White Tower:
++		// nothing right in front of it): drawn two blocks ahead, where the game draws its picture at
++		// full size (not scaled with the distance), and taken as it is, in the frame of the wall right
++		// in front.
++		if (!vmpOk && !isDoor && _wllShapeMap[t] > 0) {
++			bool any = false;
++			for (int i = 0; i < kW * kH && !any; i++)
++				any = al[i] != 0;
++			if (!any) {
++				static uint8 farA[176 * 120], farPx[176 * 120], farAl[176 * 120];
++				memset(farAl, 0, sizeof(farAl));
++				_visibleBlocks[13] = &fake[0];
++				_visibleBlocks[9] = &fake[1];
++				for (int pass = 0; pass < 2; pass++) {
++					uint8 fill = pass ? 0xFE : 0x01;
++					_screen->fillRect(112, 0, 112 + 175, 119, fill, _sceneDrawPage1);
++					_shpDmX1 = 0;
++					_shpDmX2 = 0;
++					setLevelShapesDim(9, _shpDmX1, _shpDmX2, _sceneShpDim);
++					if (_shpDmX2 > _shpDmX1)
++						drawDecorations(9);
++					for (int y = 0; y < 120; y++)
++						for (int x = 0; x < 176; x++) {
++							uint8 c = page[y * 320 + 112 + x];
++							if (!pass) {
++								farA[y * 176 + x] = c;
++							} else if (c == farA[y * 176 + x] && c != fill) {
++								farPx[y * 176 + x] = c;
++								farAl[y * 176 + x] = 255;
++							}
++						}
++				}
++				for (int y = 0; y < kH; y++)
++					for (int x = 0; x < kW; x++) {
++						const int fx = 24 + x, fy = 8 + y;
++						if (fx < 0 || fx >= 176 || fy < 0 || fy >= 120 || !farAl[fy * 176 + fx])
++							continue;
++						px[y * kW + x] = farPx[fy * 176 + fx];
++						al[y * kW + x] = 255;
++					}
++				_visibleBlocks[9] = &fake[0];
++			}
++		}
 +	}
 +
 +	memcpy(_visibleBlocks, savedVis, sizeof(savedVis));
@@ -2390,10 +2458,10 @@ index 210b482..4cc2913 100644
 +
 +} // End of namespace Kyra
 diff --git a/engines/kyra/engine/sprites_lol.cpp b/engines/kyra/engine/sprites_lol.cpp
-index 055e4f8..d6103e5 100644
+index 055e4f8..9e991d4 100644
 --- a/engines/kyra/engine/sprites_lol.cpp
 +++ b/engines/kyra/engine/sprites_lol.cpp
-@@ -1554,6 +1554,320 @@ void LoLEngine::killMonster(LoLMonster *monster) {
+@@ -1554,6 +1554,346 @@ void LoLEngine::killMonster(LoLMonster *monster) {
  	placeMonster(monster, 0, 0);
  }
  
@@ -2643,13 +2711,39 @@ index 055e4f8..d6103e5 100644
 +						first[y * kW + x] = c;
 +					} else {
 +						bool cov = c == first[y * kW + x] && c != fill;
++						// (lol-vr-3d 0.93: drawn see-through — the ghosts of the White Tower — the colour
++						// depends on what lies under it: not the same over the two fills; kept, half seen)
++						const bool see = !cov && (c != fill || first[y * kW + x] != 0x01);
 +						spx[y * kW + x] = cov ? c : 0;
-+						sal[y * kW + x] = cov ? 255 : 0;
++						sal[y * kW + x] = cov ? 255 : (see ? 128 : 0);
 +					}
 +				}
 +		}
 +		if (!drawn)
 +			continue;
++		if (!effect) {
++			// (see-through pixels: their colour as the game draws them over the commonest colour of the
++			// view, the wall or the floor about them)
++			bool any = false;
++			for (int i = 0; i < kW * kH && !any; i++)
++				any = sal[i] == 128;
++			if (any) {
++				static uint16 hist[256];
++				memset(hist, 0, sizeof(hist));
++				for (int i = 0; i < kW * kH; i++)
++					hist[backup[i]]++;
++				int common = 0;
++				for (int c = 1; c < 256; c++)
++					if (hist[c] > hist[common])
++						common = c;
++				_screen->fillRect(112, 0, 112 + kW - 1, kH - 1, common, _sceneDrawPage1);
++				uint8 dummy = 0;
++				lolvrDrawSprite(id, dummy);
++				for (int i = 0; i < kW * kH; i++)
++					if (sal[i] == 128)
++						spx[i] = page[(i / kW) * 320 + 112 + (i % kW)];
++			}
++		}
 +		if (effect && _transparencyTable1 && _transparencyTable2) {
 +			// the colours: the game draws the effect see-through (the teleporter's glassy blue), here
 +			// over the commonest colour of the view (the view itself holds the game's own, smaller

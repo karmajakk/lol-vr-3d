@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.93.0] — Ghosts, the viper and the altar
+
+- White Tower ghosts: the game draws them see-through; their see-through parts were dropped, so the weak
+  ghosts were invisible and the blue and orange ones full of holes. They are now drawn half seen-through
+  (every other screen dot), the corridor showing behind them.
+- The ghosts' viper spell now appears in the 3D view, in front of the party, like a spell's effect, and
+  not in a scene window.
+- White Tower altar: the game only draws it from afar, never right in front; it now stands at the end of
+  its corridor, as in the game.
+
 ## [0.92.0] — Cuts instead of fades, places in one click
 
 - Scenes: during the game's fades to black (entering the inn, Lyle, the lady then the boat, the spirit at

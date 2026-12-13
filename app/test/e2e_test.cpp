@@ -557,6 +557,30 @@ int main(int argc, char **argv) {
 				uint8_t hdr[44] = {0};
 				fwrite(hdr, 1, 44, wav);
 			}
+		} else if (op == "vipere") {
+			// (banc d'essai : la vipère des fantômes, comme lancée par l'un d'eux ; l'effet capté à mi-course)
+			host.testViper();
+			pump(0.9);
+			LevelSnapshot lv;
+			host.levelSnapshot(lv);
+			int n = 0;
+			for (uint8_t a : lv.spellAlpha)
+				n += a ? 1 : 0;
+			printf("  vipère : sort en cours %d, genre %d, %d pixels d'effet\n", (int)lv.spellBusy, lv.spellKind, n);
+			if (!lv.spellAlpha.empty()) {
+				FILE *f = fopen((out + "/vipere.ppm").c_str(), "wb");
+				if (f) {
+					fprintf(f, "P6 %d %d 255\n", kEffectW, kEffectH);
+					for (int i = 0; i < kEffectW * kEffectH; i++) {
+						const int c = lv.spellPixels[i];
+						uint8_t rgb[3] = {0, 0, 0};
+						if (lv.spellAlpha[i])
+							for (int k = 0; k < 3; k++) rgb[k] = (uint8_t)(lv.screenPalette[c * 3 + k] * 255 / 63);
+						fwrite(rgb, 1, 3, f);
+					}
+					fclose(f);
+				}
+			}
 		} else if (op == "vrfin" || op == "vretat") {
 			// vretat : le menu du jeu attend-il la fermeture des réglages VR ? vrfin : les fermer
 			if (op == "vrfin")

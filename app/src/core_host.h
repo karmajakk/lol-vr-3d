@@ -191,6 +191,7 @@ public:
 	void quickSave(int slot); // une sauvegarde à cet emplacement, même dans une boutique
 	void quickSaveNew();      // une nouvelle sauvegarde (la première place libre), nommée de la date et de l'heure
 	void vrSettingsClosed();  // (0.90) les réglages VR fermés : le menu du jeu cesse d'attendre
+	void testViper() ;        // (banc d'essai) la vipère des fantômes, comme lancée par l'un d'eux
 	void turnAround();        // le groupe fait demi-tour (sortie d'une pièce : dos à sa porte)
 	void nextSpell(); // le sort suivant du parchemin
 	// L'app dessine elle-même le curseur du jeu, là où vise le joueur (le cœur ne le met plus dans l'image).

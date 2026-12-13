@@ -46,6 +46,7 @@ uniform float uLight;
 uniform float uReach;
 uniform mat3 uTintM;
 uniform float uTintW;
+uniform float uSee;   // (0.93) les images des monstres : le « vu à travers »
 uniform float uGamma; // la luminosité (le confort) : < 1 éclaircit les ombres
 in vec3 vUvl;
 in float vShade;
@@ -53,7 +54,11 @@ in float vDist;
 out vec4 oColor;
 void main() {
 	vec4 t = texture(uTex, vUvl);
-	if (t.a < 0.5)
+	if (t.a < (uSee > 0.5 ? 0.25 : 0.5))
+		discard;
+	// (0.93 : à demi transparent — un fantôme de la Tour blanche, que le jeu dessine en transparence — :
+	// un point d'écran sur deux, le décor se voit à travers ; les images des monstres seulement)
+	if (uSee > 0.5 && t.a < 0.75 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0)
 		discard;
 	vec3 c = t.rgb;
 	// (un sort qui change les couleurs de toute la vue, Freeze : tout en bleu, comme la palette du jeu ;
@@ -112,7 +117,7 @@ struct Dungeon::Impl {
 	// Le relief : pour chaque image, la hauteur (0 .. 1) aux nœuds d'une grille de kReliefCell pixels.
 	bool relief = false;
 	std::vector<float> reliefH[kMaxSprites];
-	GLint uViewProj = -1, uModel = -1, uEye = -1, uLight = -1, uReach = -1, uTex = -1, uTintM = -1, uTintW = -1, uGamma = -1;
+	GLint uViewProj = -1, uModel = -1, uEye = -1, uLight = -1, uReach = -1, uTex = -1, uTintM = -1, uTintW = -1, uGamma = -1, uSee = -1;
 	GLsizei count = 0;
 	int layers = 0;
 };
@@ -149,6 +154,7 @@ bool Dungeon::init(bool srgbTarget) {
 	d->uReach = glGetUniformLocation(d->program, "uReach");
 	d->uTintM = glGetUniformLocation(d->program, "uTintM");
 	d->uTintW = glGetUniformLocation(d->program, "uTintW");
+	d->uSee = glGetUniformLocation(d->program, "uSee");
 	d->uGamma = glGetUniformLocation(d->program, "uGamma");
 	d->uTex = glGetUniformLocation(d->program, "uTex");
 	glGenVertexArrays(1, &d->vao);
@@ -340,6 +346,7 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 	glFrontFace(GL_CCW);
 	glDisable(GL_BLEND);
 	glBindVertexArray(d->vao);
+	glUniform1f(d->uSee, 0.0f);
 	glDrawArrays(GL_TRIANGLES, 0, d->count);
 
 	// Monstres et objets, tournés vers l'œil (repère du niveau : on y ramène la position de l'œil).
@@ -425,7 +432,9 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 			glDisable(GL_CULL_FACE);
 			glBindTexture(GL_TEXTURE_2D_ARRAY, d->spriteTex);
 			glBindVertexArray(d->spriteVao);
+			glUniform1f(d->uSee, 1.0f);
 			glDrawArrays(GL_TRIANGLES, 0, (GLsizei)v.size());
+			glUniform1f(d->uSee, 0.0f);
 			glEnable(GL_CULL_FACE);
 		}
 	}

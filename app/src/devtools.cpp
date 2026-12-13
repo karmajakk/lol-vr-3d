@@ -8,7 +8,10 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(coupe1|Scènes|0.92 : l'auberge (entrer, sortir), Lyle, la marina (la dame puis le bateau)|Jamais de noir entre deux images d'une scène : l'image reste, puis la suivante d'un coup. La sortie : noir jusqu'à la 3D.
+static const char *const kChecklist = R"(fantome1|Tour blanche|0.93 : les fantômes faibles, bleus et orange|Tous visibles, à demi transparents, sans trous.
+vipere1|Tour blanche|0.93 : un fantôme lance sa vipère|Elle surgit dans la 3D devant le groupe, sans fenêtre de scène.
+autel1|Tour blanche|0.93 : le corridor de l'autel (rapport zone-inconnye), puis s'en approcher|L'autel et sa rosace au bout du corridor ; en avançant, la fenêtre de l'autel s'ouvre d'un coup.
+coupe1|Scènes|0.92 : l'auberge (entrer, sortir), Lyle, la marina (la dame puis le bateau)|Jamais de noir entre deux images d'une scène : l'image reste, puis la suivante d'un coup. La sortie : noir jusqu'à la 3D.
 lieux2|Lieux|0.92 : face à l'auberge, clic sur la porte dans la fenêtre|On entre d'un seul clic, sans fondu.
 esprit1|Tour blanche|0.92 : monter l'escalier (rapport flash-noir) : l'esprit qui avertit|La 3D reste, puis la fenêtre paraît d'un coup avec l'esprit ; plus d'éclair noir.
 flaque1|Northwood|0.92 : marcher sur les flaques, et sur les plaques de la Tour blanche|Plus de noir.
