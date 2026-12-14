@@ -121,6 +121,10 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "carte_classique")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;
+		} else if (!strcmp(name, "carte_poignet_largeur")) {
+			float w = 0.0f;
+			if (sscanf(rest, "%f", &w) == 1 && w > 0.0f)
+				app.ui.setWristMapWidth(w);
 		} else if (!strcmp(name, "carte_poignet")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapWrist = iv >= 0 && iv <= 2 ? iv : 0;
@@ -203,6 +207,7 @@ void saveSettings(App &app) {
 	fprintf(f, "interface %d\n", app.hudMode);
 	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);
 	fprintf(f, "carte_poignet %d\n", app.mapWrist);
+	fprintf(f, "carte_poignet_largeur %.3f\n", app.ui.wristMapWidth());
 	fprintf(f, "confort %d %d %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0,
 	        app.comfort.spatialAudio ? 1 : 0, app.comfort.spriteRelief ? 1 : 0);
 	fprintf(f, "cinema %d\n", app.cinemaSize);

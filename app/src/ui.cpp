@@ -46,6 +46,7 @@ const int kKbW = kCellW * kCols, kKbH = kCellH * kRows + kInfoH;
 // L'atlas : le bandeau, le nom du niveau, la carte (carrée), la légende.
 // (la page du jeu, 320 x 200, en pixels doublés, sous le bandeau)
 const int kAtlasW = 640, kAtlasH = 400;
+const float kWristMapMinHalfW = 0.05f, kWristMapMaxHalfW = 0.20f; // (0.95) la carte au poignet : 10 à 40 cm
 // La case vide en bas à droite de la page du jeu : on y écrit « Fermer » (pixels de la fenêtre).
 const int kAtlasCloseX0 = 553, kAtlasCloseX1 = 630, kAtlasCloseY0 = 352, kAtlasCloseY1 = 390;
 
@@ -507,6 +508,7 @@ struct Ui::Impl {
 	bool calibratedShown = false;
 	bool mapClassic = false; // la carte comme dans le jeu (mode immersif)
 	int mapWrist = 0;        // (0.94) la minicarte au-dessus d'un poignet : 1 gauche, 2 droit
+	float wristMapHalfW = 0.10f; // (0.95) sa demi-largeur (m), réglée par un coin
 	int cinemaSize = 0;     // 0 moyen, 1 grand, 2 petit, 3 sans
 	float cinePitch = 0.0f;  // mode cinéma : la descente des fenêtres du jeu (radians)
 	float cineOffA[kUiPanelCount] = {0}, cineOffB[kUiPanelCount] = {0}; // (ce qui a été ajouté à chacune)
@@ -1982,6 +1984,9 @@ void Ui::setMapClassic(bool on) {
 	}
 }
 
+float Ui::wristMapWidth() const { return d->wristMapHalfW * 2.0f; }
+void Ui::setWristMapWidth(float w) { d->wristMapHalfW = clampf(w * 0.5f, kWristMapMinHalfW, kWristMapMaxHalfW); }
+
 void Ui::setMapWrist(int side) {
 	if (side != d->mapWrist) {
 		d->mapWrist = side;
@@ -2584,7 +2589,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		const Quat &hr = d->mapWrist == 1 ? in.wristRot : in.palmRot;
 		const Vec3 base = hp + rotate(hr, {0.0f, 0.03f, kWristFloppy.z});
 		Quad &q = content[kPanelAtlas];
-		q.hw = 0.10f;
+		q.hw = d->wristMapHalfW;
 		q.hh = q.hw * (float)kAtlasH * pixelAspect(kPanelAtlas) / (float)kAtlasW;
 		Vec3 n = in.headPos - base;
 		const float nl = length(n);
@@ -2891,6 +2896,9 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				if (d->resize == Impl::kScreenTarget) {
 					out.screenResizing = true;
 					out.screenZoom = ratio;
+				} else if (d->resize == kPanelAtlas && atlasWrist) {
+					// (0.95) La carte au poignet : seule sa taille change, elle reste collée au poignet.
+					d->wristMapHalfW = clampf(d->wristMapHalfW * ratio, kWristMapMinHalfW, kWristMapMaxHalfW);
 				} else {
 					UiPlacement &pl = placement[d->resize];
 					pl.scale = clampf(pl.scale * ratio, 0.0004f, 0.02f);
@@ -3047,8 +3055,6 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 					continue;
 				if (frameVis && i != kPanelParty && Impl::isBlock(i))
 					continue; // (les coins du bloc sont ceux de son cadre)
-				if (i == kPanelAtlas && atlasWrist)
-					continue; // (0.94 : au poignet, sa taille est fixe)
 				const Quad &q = i < kUiPanelCount ? targetQuad(i) : screenQuad;
 				float t, x, y;
 				if (!rayQuad(in.tip, in.dir, q, t, x, y) || (fabsf(x) <= 1.0f && fabsf(y) <= 1.0f))

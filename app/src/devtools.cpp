@@ -8,8 +8,9 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(carte1|Général|0.94 : sans rien régler (Carte « Poignet gauche » par défaut), l'icône de l'atlas (le livre ouvert sous la boussole)|La carte s'ouvre au-dessus du poignet gauche, environ 20 cm, tournée vers toi ; elle suit la main et reste ouverte bras baissé.
-carte2|Général|0.94 : la carte au poignet : « Fermer » dans la carte, puis l'icône de l'atlas ; puis « Poignet droit »|Les deux la ferment et la rouvrent ; à droite, la même carte au-dessus du poignet droit. Elle ne se déplace pas ni ne s'agrandit à la main.
+static const char *const kChecklist = R"(carte4|Général|0.95 : la carte au poignet : viser un coin avec l'autre main, gâchette maintenue, tirer puis pousser ; puis relancer le jeu|L'équerre dorée au coin ; la carte grandit et rapetisse (10 à 40 cm) en restant collée au poignet ; la taille est gardée au relancement.
+carte1|Général|0.94 : sans rien régler (Carte « Poignet gauche » par défaut), l'icône de l'atlas (le livre ouvert sous la boussole)|La carte s'ouvre au-dessus du poignet gauche, environ 20 cm, tournée vers toi ; elle suit la main et reste ouverte bras baissé.
+carte2|Général|0.94 : la carte au poignet : « Fermer » dans la carte, puis l'icône de l'atlas ; puis « Poignet droit »|Les deux la ferment et la rouvrent ; à droite, la même carte au-dessus du poignet droit. Elle ne se déplace pas à la main.
 carte3|Général|0.94 : Carte « Classique », puis « Flottante »|Classique : la page du jeu en plein écran. Flottante : la fenêtre revient à sa place d'avant.
 fantome1|Tour blanche|0.93 : les fantômes faibles, bleus et orange|Tous visibles, à demi transparents, sans trous.
 vipere1|Tour blanche|0.93 : un fantôme lance sa vipère|Elle surgit dans la 3D devant le groupe, sans fenêtre de scène.
