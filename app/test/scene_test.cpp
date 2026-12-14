@@ -1006,9 +1006,29 @@ int main(int argc, char **argv) {
 					qi.dir = normalize(fp - qi.tip);
 					qi.triggerDown = qi.triggerPressed = true;
 					ui.update(qi, o, tmp);
-					check(o.action == kUiActionQuickSave && !o.buttonsToGame, "poignet : la disquette, une sauvegarde rapide");
-					qi.triggerDown = qi.triggerPressed = false;
+					const bool pressNothing = o.action == kUiActionNone && !o.buttonsToGame;
+					qi.triggerPressed = false;
+					qi.dt = 0.3f;
 					ui.update(qi, o, tmp);
+					qi.triggerDown = false;
+					ui.update(qi, o, tmp);
+					check(pressNothing && o.action == kUiActionQuickSave, "poignet (0.97) : la disquette, un clic court : une sauvegarde rapide au relâchement");
+					// Tenue 2 s : le chargement rapide, une seule fois ; le relâchement ensuite ne sauve pas.
+					qi.triggerDown = qi.triggerPressed = true;
+					ui.update(qi, o, tmp);
+					qi.triggerPressed = false;
+					qi.dt = 0.5f;
+					int loads = 0;
+					float hold = 0.0f;
+					for (int k = 0; k < 6; k++) {
+						ui.update(qi, o, tmp);
+						loads += o.action == kUiActionQuickLoad ? 1 : 0;
+						hold = fmaxf(hold, o.floppyHold);
+					}
+					qi.triggerDown = false;
+					ui.update(qi, o, tmp);
+					check(loads == 1 && hold > 0.9f && o.action == kUiActionNone, "poignet (0.97) : la disquette tenue 2 s, le chargement rapide (une fois)");
+					qi.dt = in.dt;
 				}
 				qi.quickSaveOk = false;
 				ui.update(qi, o, tmp);

@@ -438,6 +438,7 @@ struct App {
 	int pendingFrom = -1;          // la direction du groupe avant ce demi-tour vers un mur de côté
 	int returnFace = -1;
 	double quickSaveAsked = -1;    // une sauvegarde rapide demandée (boutique) : sa confirmation
+	double floppyPulseAt = 0;      // (0.97) la disquette tenue : la prochaine vibration, qui monte
 	int quickSaveSeen = -1;
 	int quickSavePulses = 0;
 	double quickSavePulseAt = 0;           // après le clic : s'y retourner (le groupe regarde de nouveau devant le joueur)

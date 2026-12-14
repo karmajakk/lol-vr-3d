@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(poignet7|Général|0.96 : mode immersif, carte « Poignet » ; regarder les deux avant-bras|À gauche, de la main vers le coude : la lampe, l'atlas (si le groupe a la carte), l'engrenage, la disquette. À droite : le ZZZ, la boussole, la bourse. La colonne de la boussole a quitté l'interface.
+static const char *const kChecklist = R"(rapide1|Général|0.97 : la disquette, six fois (une case plus loin chaque fois, plus de 3 s entre deux) ; puis le menu du jeu, Charger|Chaque fois « Sauvegarde rapide faite. » et trois petites vibrations. Dans Charger : cinq « Rapide jj/mm hh:mm - lieu », la plus ancienne remplacée ; les autres sauvegardes intactes.
+rapide2|Général|0.97 : deux clics rapides sur la disquette (moins de 3 s)|Une seule sauvegarde ; le second clic, une petite vibration.
+rapide3|Général|0.97 : quelques pas, puis la disquette tenue 2 s ; puis relancer le jeu et recommencer|Une vibration qui monte, puis le groupe revient à la dernière sauvegarde rapide (« Sauvegarde rapide chargée. ») ; après relance aussi.
+rapide4|Général|0.97 : la disquette tenue 2 s dans une boutique|Rien ne se charge : deux petites vibrations.
+poignet7|Général|0.96 : mode immersif, carte « Poignet » ; regarder les deux avant-bras|À gauche, de la main vers le coude : la lampe, l'atlas (si le groupe a la carte), l'engrenage, la disquette. À droite : le ZZZ, la boussole, la bourse. La colonne de la boussole a quitté l'interface.
 poignet8|Général|0.96 : tourner sur place ; ramasser ou dépenser de l'or ; viser la lampe, la boussole, la bourse et cliquer|La boussole montre la bonne direction, le nombre d'or se met à jour ; les clics font comme dans le jeu.
 menu3|Général|0.96 : l'engrenage ; puis « Réglages VR », Confort, Manettes, Crédits ; un coin d'une de ces fenêtres|Le menu du jeu, puis chaque fenêtre, s'ouvrent au-dessus du poignet de l'engrenage (la carte s'efface le temps du menu). Un coin agrandit ou rapetisse ; elles restent collées au poignet.
 menu4|Général|0.96 : mode développeur, « Signaler un bug » ; et la défaite (le groupe vaincu)|Le rapport s'ouvre devant, avec le clavier ; la boîte de la défaite aussi, devant.

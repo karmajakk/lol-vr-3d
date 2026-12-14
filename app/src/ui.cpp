@@ -541,6 +541,8 @@ struct Ui::Impl {
 	int mapWrist = 0;        // (0.94) la minicarte au-dessus d'un poignet : 1 gauche, 2 droit
 	float wristMapHalfW = 0.10f; // (0.95) sa demi-largeur (m), réglée par un coin
 	bool leftHanded = false;     // (0.96) gaucher : l'engrenage et les fenêtres du poignet à droite
+	bool floppyHold = false, floppyFired = false; // (0.97) la disquette tenue ; le chargement déjà lancé
+	float floppyHeldT = 0.0f;
 	float wristMenuScale = 0.0005f; // (0.96) les menus au poignet : mètres par pixel (réglés par un coin)
 	Vec3 wristBase = {0, 0, 0}, wristR = {1, 0, 0}, wristU = {0, 1, 0}; // (le poignet de l'engrenage, la dernière fois vu)
 	bool wristHave = false;
@@ -1344,7 +1346,7 @@ void Ui::Impl::renderHelp() {
 		line(tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "save, load, quit", "sauver, charger, quitter", "speichern, laden, beenden")),
 		// (0.96 : gaucher, les poignets échangés)
 		line(leftHanded ? tr(L, "Right wrist (gear)", "Poignet droit (engrenage)", "Rechtes Handgelenk (Zahnrad)") : tr(L, "Left wrist (gear)", "Poignet gauche (engrenage)", "Linkes Handgelenk (Zahnrad)"), tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen")),
-		line(leftHanded ? tr(L, "Right wrist (floppy)", "Poignet droit (disquette)", "Rechtes Handgelenk (Diskette)") : tr(L, "Left wrist (floppy)", "Poignet gauche (disquette)", "Linkes Handgelenk (Diskette)"), tr(L, "quick save", "sauvegarde rapide", "Schnellspeichern")),
+		line(leftHanded ? tr(L, "Right wrist (floppy)", "Poignet droit (disquette)", "Rechtes Handgelenk (Diskette)") : tr(L, "Left wrist (floppy)", "Poignet gauche (disquette)", "Linkes Handgelenk (Diskette)"), tr(L, "quick save; held 2 s: quick load", "sauvegarde rapide ; tenue 2 s : la recharger", "Schnellspeichern; 2 s halten: laden")),
 		line(leftHanded ? tr(L, "Left wrist (ZZZ)", "Poignet gauche (ZZZ)", "Linkes Handgelenk (ZZZ)") : tr(L, "Right wrist (ZZZ)", "Poignet droit (ZZZ)", "Rechtes Handgelenk (ZZZ)"), tr(L, "rest", "se reposer", "rasten")),
 		line(tr(L, "Brass bar + hold trigger", "Barrette + gâchette tenue", "Messingleiste + Abzug halten"), tr(L, "move a window", "déplacer une fenêtre", "Fenster verschieben")),
 		line(tr(L, "Corner + hold trigger", "Coin + gâchette tenue", "Ecke + Abzug halten"), tr(L, "resize", "agrandir, réduire", "Größe ändern")),
@@ -3448,9 +3450,12 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		out.hitUp = q.u;
 		out.hitRadius = 0.010f * bestT;
 		if (hitIndex == 4) {
-			// La disquette : une sauvegarde rapide (une nouvelle sauvegarde à chaque fois)
+			// La disquette (0.97) : un clic, une sauvegarde rapide (au relâchement) ; tenue 2 s, le
+			// chargement de la plus récente (voir plus bas).
 			if (in.triggerPressed) {
-				out.action = kUiActionQuickSave;
+				d->floppyHold = true;
+				d->floppyFired = false;
+				d->floppyHeldT = 0.0f;
 				out.clicked = true;
 			}
 		} else if (hitIndex == 3) {
@@ -3752,6 +3757,22 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		}
 	}
 
+	// (0.97) La disquette tenue : relâchée avant 2 s, une sauvegarde rapide ; à 2 s, le chargement rapide
+	// (une fois ; le relâchement ensuite ne fait rien).
+	if (d->floppyHold) {
+		if (!in.triggerDown || !floppyVisible) {
+			if (!d->floppyFired && floppyVisible)
+				out.action = kUiActionQuickSave;
+			d->floppyHold = false;
+		} else if (!d->floppyFired) {
+			d->floppyHeldT += in.dt;
+			out.floppyHold = clampf(d->floppyHeldT / 2.0f, 0.0f, 1.0f);
+			if (d->floppyHeldT >= 2.0f) {
+				d->floppyFired = true;
+				out.action = kUiActionQuickLoad;
+			}
+		}
+	}
 	if (invHot != d->invHot) {
 		d->invHot = invHot;
 		d->comp[kCompInv].key = -1;

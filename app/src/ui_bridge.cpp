@@ -467,11 +467,30 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		pulse(app, kRight, 0.3f, 0.03f);
 		break;
 	case lolvr::kUiActionQuickSave:
-		// La disquette du poignet : une nouvelle sauvegarde, nommée de la date et de l'heure (la
-		// confirmation : trois petites vibrations de la main gauche, quand elle est faite).
+		// La disquette du poignet : une sauvegarde rapide (0.97 : cinq places tour à tour, la plus ancienne
+		// remplacée), nommée de la date, de l'heure et du niveau ; la confirmation : trois petites
+		// vibrations de la main de la disquette, quand elle est faite. Deux clics en moins de 3 s : le
+		// second ne fait rien (un double clic), une petite vibration.
+		if (app.quickSaveAsked >= 0 && now - app.quickSaveAsked < 3.0) {
+			pulse(app, app.leftHanded ? kRight : kLeft, 0.15f, 0.02f);
+			break;
+		}
 		CoreHost::get().quickSaveNew();
 		app.quickSaveAsked = now;
-		pulse(app, kLeft, 0.3f, 0.03f);
+		pulse(app, app.leftHanded ? kRight : kLeft, 0.3f, 0.03f);
+		break;
+	case lolvr::kUiActionQuickLoad:
+		// (0.97) La disquette tenue 2 s : la sauvegarde rapide la plus récente (sans confirmation). Dans le
+		// donjon seulement (le jeu charge entre deux tours) ; ailleurs, deux petites vibrations.
+		if (app.gameStarted && app.inDungeon && !app.level.sceneBusy && !app.gameMenuOpen) {
+			CoreHost::get().quickLoad();
+			pulse(app, kLeft, 0.9f, 0.12f);
+			pulse(app, kRight, 0.9f, 0.12f);
+		} else {
+			pulse(app, app.leftHanded ? kRight : kLeft, 0.2f, 0.03f);
+			app.quickSavePulses = 1;
+			app.quickSavePulseAt = now + 0.15;
+		}
 		break;
 	case lolvr::kUiActionToggleAtlas:
 		app.atlasOn = !app.atlasOn;
@@ -607,6 +626,11 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	if (out.layoutChanged)
 		app.settingsDirty = true;
+	// (0.97) La disquette tenue : une vibration qui monte jusqu'au chargement.
+	if (out.floppyHold > 0.0f && now >= app.floppyPulseAt) {
+		pulse(app, hand, 0.08f + 0.6f * out.floppyHold, 0.03f);
+		app.floppyPulseAt = now + 0.10;
+	}
 	if (out.grabbed)
 		pulse(app, hand, 0.45f, 0.03f);
 	if (out.released)

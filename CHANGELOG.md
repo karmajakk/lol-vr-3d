@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.97.0] — Quick saves in turn, quick load
+
+- The floppy now saves in turn over five quick saves (the oldest replaced), named with the date, the time
+  and the level; they are in the game's load menu. The order survives a restart. Two clicks within 3 s
+  make one save. A short line in the message bar says it is done (or failed).
+- Holding the floppy 2 s (a rising vibration) loads the newest quick save; a broken one is skipped for the
+  one before. In the dungeon only.
+- Older saves, quick or not, are kept as they are. A save file that cannot be read no longer stops the
+  game in the load menu: it is left out of the list.
+
 ## [0.96.0] — Everything on the wrists
 
 - Wrist buttons: in immersive mode with the map floating or on the wrist, the lamp, atlas, compass and gold

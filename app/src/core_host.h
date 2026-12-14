@@ -190,7 +190,8 @@ public:
 	void inventorySort();
 	void testKillParty(); // (le banc d'essai : tout le groupe tombe)
 	void quickSave(int slot); // une sauvegarde à cet emplacement, même dans une boutique
-	void quickSaveNew();      // une nouvelle sauvegarde (la première place libre), nommée de la date et de l'heure
+	void quickSaveNew();      // (0.97) une sauvegarde rapide : cinq places tour à tour (980-984), nommée de la date, de l'heure et du niveau
+	void quickLoad();         // (0.97) la sauvegarde rapide la plus récente qui se charge
 	void vrSettingsClosed();  // (0.90) les réglages VR fermés : le menu du jeu cesse d'attendre
 	void testViper() ;        // (banc d'essai) la vipère des fantômes, comme lancée par l'un d'eux
 	void turnAround();        // le groupe fait demi-tour (sortie d'une pièce : dos à sa porte)

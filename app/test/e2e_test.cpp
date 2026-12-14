@@ -590,7 +590,7 @@ int main(int argc, char **argv) {
 			host.gameState(g);
 			printf("  VR : attente %d, menu %d, n° réglages %d\n", (int)g.vrWait, (int)g.menuOpen, g.vrMenuSerial);
 		} else if (op == "rapide") {
-			// rapide : la disquette du poignet, une nouvelle sauvegarde (première place libre) ; sa confirmation
+			// rapide : la disquette du poignet, une sauvegarde rapide (0.97 : cinq places tour à tour) ; sa confirmation
 			GameState g0;
 			host.gameState(g0);
 			host.quickSaveNew();
@@ -603,6 +603,12 @@ int main(int argc, char **argv) {
 			printf("  sauvegarde rapide nouvelle : %s\n", ok ? "faite" : "ÉCHEC");
 			if (!ok)
 				failures++;
+		} else if (op == "chargerapide") {
+			// chargerapide : (0.97) la disquette tenue 2 s, la sauvegarde rapide la plus récente ; on laisse le
+			// jeu charger (la case et le niveau d'après : « etat »)
+			host.quickLoad();
+			pump(1.5);
+			printf("  chargement rapide demandé\n");
 		} else if (op == "sauverapide") {
 			// sauverapide N : la sauvegarde du casque (boutiques) à l'emplacement N ; on attend sa confirmation
 			int slot = 990;

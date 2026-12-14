@@ -222,7 +222,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..c684e26 100644
+index c4f86a3..b3ff7c4 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -355,7 +355,18 @@ index c4f86a3..c684e26 100644
  	_screen = new Screen_LoL(this, _system);
  	assert(_screen);
  
-@@ -964,10 +1051,80 @@ void LoLEngine::runLoop() {
+@@ -951,6 +1038,10 @@ void LoLEngine::runLoop() {
+ 	_flagsTable[73] |= 0x08;
+ 
+ 	while (!shouldQuit()) {
++		if (_lolvrQuickLoadWanted) { // lol-vr-3d (0.97): the floppy held 2 s
++			_lolvrQuickLoadWanted = false;
++			lolvrQuickLoad();
++		}
+ 		if (_gameToLoad != -1) {
+ 			// FIXME: Instead of throwing away the error returned by
+ 			// loadGameState, we should use it / augment it.
+@@ -964,10 +1055,80 @@ void LoLEngine::runLoop() {
  			_nextScriptFunc = 0;
  		}
  
@@ -436,7 +447,7 @@ index c4f86a3..c684e26 100644
  
  		_timer->update();
  
-@@ -1049,6 +1206,18 @@ void LoLEngine::readSettings() {
+@@ -1049,6 +1210,18 @@ void LoLEngine::readSettings() {
  }
  
  void LoLEngine::update() {
@@ -455,7 +466,7 @@ index c4f86a3..c684e26 100644
  	updateSequenceBackgroundAnimations();
  
  	if (_updateCharNum != -1 && _system->getMillis() > _updatePortraitNext)
-@@ -1621,9 +1790,11 @@ void LoLEngine::setupScreenDims() {
+@@ -1621,9 +1794,11 @@ void LoLEngine::setupScreenDims() {
  		_screen->modifyScreenDim(4, 11, 124, 28, 9);
  		_screen->modifyScreenDim(5, 85, 123, 233, 18);
  	}
@@ -467,7 +478,7 @@ index c4f86a3..c684e26 100644
  	resetPortraitsAndDisableSysTimer();
  	gui_prepareForSequence(112, 0, 176, 120, controlMode);
  
-@@ -1633,6 +1804,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
+@@ -1633,6 +1808,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
  	_txt->expandField();
  	setupScreenDims();
  	gui_disableControls(controlMode);
@@ -476,7 +487,7 @@ index c4f86a3..c684e26 100644
  }
  
  void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
-@@ -1648,7 +1821,54 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
+@@ -1648,7 +1825,54 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
  	_screen->setCurPage(cp);
  }
  
@@ -531,7 +542,7 @@ index c4f86a3..c684e26 100644
  	setSequenceButtons(x, y, w, h, buttonFlags);
  
  	_seqWindowX1 = x;
-@@ -1690,6 +1910,14 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
+@@ -1690,6 +1914,14 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
  }
  
  void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
@@ -546,7 +557,7 @@ index c4f86a3..c684e26 100644
  	gui_enableControls();
  	_txt->setupField(false);
  	_updateFlags &= 0xFFDF;
-@@ -1711,9 +1939,12 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
+@@ -1711,9 +1943,12 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
  
  	_needSceneRestore = 0;
  	enableSysTimer(2);
@@ -559,7 +570,7 @@ index c4f86a3..c684e26 100644
  	if (controlMode) {
  		_timer->disable(11);
  		_fadeText = false;
-@@ -1734,6 +1965,7 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
+@@ -1734,6 +1969,7 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
  		_txt->clearDim(4);
  
  		_updateFlags |= 2;
@@ -567,7 +578,7 @@ index c4f86a3..c684e26 100644
  		_currentControlMode = controlMode;
  		calcCharPortraitXpos();
  
-@@ -1758,11 +1990,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
+@@ -1758,11 +1994,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
  
  	_currentControlMode = controlMode;
  	_dialogueField = true;
@@ -586,7 +597,7 @@ index c4f86a3..c684e26 100644
  
  	stopPortraitSpeechAnim();
  	_currentControlMode = controlMode;
-@@ -1780,9 +2019,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
+@@ -1780,9 +2023,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
  	}
  
  	_dialogueField = false;
@@ -599,7 +610,7 @@ index c4f86a3..c684e26 100644
  	_needSceneRestore = 1;
  	if (!textEnabled() || (!(_currentControlMode & 2)))
  		timerUpdatePortraitAnimations(1);
-@@ -1922,6 +2164,21 @@ void LoLEngine::loadTalkFile(int index) {
+@@ -1922,6 +2168,21 @@ void LoLEngine::loadTalkFile(int index) {
  	_res->loadPakFile(Common::Path(Common::String::format("%02d.TLK", index)));
  }
  
@@ -621,7 +632,7 @@ index c4f86a3..c684e26 100644
  int LoLEngine::characterSays(int track, int charId, bool redraw) {
  	if (charId == 1) {
  		charId = _selectedCharacter;
-@@ -2020,6 +2277,7 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
+@@ -2020,6 +2281,7 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
  	_fadeText = false;
  	if (!skipAnim && charId < 3)
  		updatePortraitSpeechAnim();
@@ -629,7 +640,7 @@ index c4f86a3..c684e26 100644
  
  	return 1;
  }
-@@ -2123,8 +2381,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2123,8 +2385,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  
  	if (charNum < 0) {
  		_activeSpell.charNum = (charNum * -1) - 1;
@@ -645,7 +656,7 @@ index c4f86a3..c684e26 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2399,1043 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2403,1147 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1236,6 +1247,94 @@ index c4f86a3..c684e26 100644
 +		g_lolvrLevel.wallsSerial++;
 +}
 +
++// lol-vr-3d (0.97): the quick saves' order. One number per slot (980-984), the newest the highest, 0 for
++// an empty or unusable slot. Without the index (lost, or the first time), a slot that is there counts as
++// old, in the order of its date in its header.
++void LoLEngine::lolvrQuickIndex(uint32 *seq) {
++	for (int i = 0; i < 5; i++)
++		seq[i] = 0;
++	bool indexed = false;
++	if (Common::InSaveFile *in = _saveFileMan->openForLoading("lol-vr-rapides.txt")) {
++		const Common::String line = in->readLine();
++		delete in;
++		uint32 v[5];
++		if (sscanf(line.c_str(), "%u %u %u %u %u", &v[0], &v[1], &v[2], &v[3], &v[4]) == 5) {
++			for (int i = 0; i < 5; i++)
++				seq[i] = v[i];
++			indexed = true;
++		}
++	}
++	uint32 stamp[5] = {0, 0, 0, 0, 0};
++	for (int i = 0; i < 5; i++) {
++		Common::InSaveFile *in = _saveFileMan->openForLoading(getSavegameFilename(980 + i));
++		if (!in) {
++			seq[i] = 0;
++			continue;
++		}
++		SaveHeader h;
++		const bool ok = readSaveHeader(in, h) == kRSHENoError;
++		delete in;
++		if (!ok) {
++			seq[i] = 0;
++		} else if (!indexed) {
++			const TimeDate &t = h.timeDate;
++			stamp[i] = ((((uint32)(t.tm_year % 100) * 12 + t.tm_mon) * 31 + t.tm_mday) * 24 + t.tm_hour) * 60 + t.tm_min + 1;
++		}
++	}
++	if (!indexed) {
++		// (oldest first: 1, 2, …)
++		for (int i = 0; i < 5; i++) {
++			if (!stamp[i])
++				continue;
++			uint32 rank = 1;
++			for (int j = 0; j < 5; j++)
++				if (stamp[j] && (stamp[j] < stamp[i] || (stamp[j] == stamp[i] && j < i)))
++					rank++;
++			seq[i] = rank;
++		}
++	}
++}
++
++void LoLEngine::lolvrQuickIndexWrite(const uint32 *seq) {
++	if (Common::OutSaveFile *out = _saveFileMan->openForSaving("lol-vr-rapides.txt", false)) {
++		out->writeString(Common::String::format("%u %u %u %u %u\n", seq[0], seq[1], seq[2], seq[3], seq[4]));
++		out->finalize();
++		delete out;
++	}
++}
++
++// A short line in the message bar (0 saved, 1 save failed, 2 loaded, 3 nothing to load). (The game's font:
++// DOS code page 850, \x82 is é.)
++void LoLEngine::lolvrQuickMessage(int kind) {
++	static const char *const msg[3][4] = {
++		{"Quick save done.", "Quick save failed.", "Quick save loaded.", "No quick save to load."},
++		{"Sauvegarde rapide faite.", "Sauvegarde rapide impossible.", "Sauvegarde rapide charg\x82" "e.", "Aucune sauvegarde rapide."},
++		{"Schnellspeichern erledigt.", "Schnellspeichern fehlgeschlagen.", "Schnellspeicherstand geladen.", "Kein Schnellspeicherstand."}};
++	const int l = _lang == 1 ? 1 : _lang == 2 ? 2 : 0;
++	_txt->printMessage(kind == 1 || kind == 3 ? 6 : 0, "%s", msg[l][kind & 3]);
++}
++
++// The newest quick save that loads; if it does not (a broken file), the one before it, and so on.
++void LoLEngine::lolvrQuickLoad() {
++	uint32 seq[5];
++	lolvrQuickIndex(seq);
++	for (int n = 0; n < 5; n++) {
++		int k = -1;
++		for (int i = 0; i < 5; i++)
++			if (seq[i] && (k < 0 || seq[i] > seq[k]))
++				k = i;
++		if (k < 0)
++			break;
++		if (loadGameState(980 + k).getCode() == Common::kNoError) {
++			lolvrQuickMessage(2);
++			return;
++		}
++		seq[k] = 0;
++		lolvrQuickIndexWrite(seq);
++	}
++	lolvrQuickMessage(3);
++}
++
 +void LoLEngine::lolvrSaveService() {
 +	if (g_lolvrInvOp == 6 || g_lolvrInvOp == 8)
 +		lolvrInventoryService();
@@ -1263,20 +1362,20 @@ index c4f86a3..c684e26 100644
 +		return;
 +	}
 +	if (op == 8) {
-+		// A quick save from the headset (the floppy of the left wrist): a new save each time, in the
-+		// first free slot, named with the date and time (in the game's language). The app gives the local
-+		// date and time in arg ((month * 32 + day) * 32 + hour) * 64 + minute: the core's clock is not the
-+		// wall clock.
-+		int slot = -1;
-+		for (int i = 0; i < 990 && slot < 0; i++) {
-+			Common::InSaveFile *in = _saveFileMan->openForLoading(getSavegameFilename(i));
-+			if (in)
-+				delete in;
-+			else
-+				slot = i;
++		// A quick save from the headset (the floppy of the gear wrist), 0.97: five slots in turn (980-984,
++		// in the game's load menu), the oldest overwritten; named with the date, the time and the level. The
++		// app gives the local date and time in arg ((month * 32 + day) * 32 + hour) * 64 + minute: the
++		// core's clock is not the wall clock. The newest is never written over: a failed write loses at
++		// most the oldest.
++		uint32 seq[5];
++		lolvrQuickIndex(seq);
++		int k = 0;
++		uint32 top = 0;
++		for (int i = 0; i < 5; i++) {
++			if (seq[i] < seq[k])
++				k = i;
++			top = MAX(top, seq[i]);
 +		}
-+		if (slot < 0)
-+			return;
 +		const int minute = arg & 63, hour = (arg >> 6) & 31, day = (arg >> 11) & 31, month = (arg >> 16) & 15;
 +		Common::String name;
 +		if (_lang == 1)
@@ -1285,16 +1384,32 @@ index c4f86a3..c684e26 100644
 +			name = Common::String::format("Schnell %02d.%02d. %02d:%02d", day, month, hour, minute);
 +		else
 +			name = Common::String::format("Quick %02d/%02d %02d:%02d", month, day, hour, minute);
++		if (_autoMapStrings && _currentLevel > 0) {
++			if (const char *t = getLangString(_autoMapStrings[_currentLevel]))
++				name += Common::String::format(" - %s", t);
++		}
 +		Graphics::Surface thumb;
 +		_gui->createScreenThumbnail(thumb);
 +		updatePlayTimer();
-+		const Common::Error e = saveGameStateIntern(slot, name.c_str(), &thumb);
++		const Common::Error e = saveGameStateIntern(980 + k, name.c_str(), &thumb);
 +		thumb.free();
 +		_gui->notifyUpdateSaveSlotsList();
 +		if (e.getCode() == Common::kNoError) {
++			seq[k] = top + 1;
++			lolvrQuickIndexWrite(seq);
++			lolvrQuickMessage(0);
 +			const int32 r = g_lolvrState.reserved[2];
 +			g_lolvrState.reserved[2] = (r & ~0x0F000000) | ((((r >> 24) & 15) + 1) & 15) << 24;
++		} else {
++			seq[k] = 0; // (perhaps half written: never loaded quickly)
++			lolvrQuickIndexWrite(seq);
++			lolvrQuickMessage(1);
 +		}
++		return;
++	}
++	if (op == 9) {
++		// (0.97) A quick load (the floppy held 2 s): done by the main loop, between two turns.
++		_lolvrQuickLoadWanted = true;
 +		return;
 +	}
 +	if (op == 3) {
@@ -1689,7 +1804,7 @@ index c4f86a3..c684e26 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4499,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4607,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -1700,7 +1815,7 @@ index c4f86a3..c684e26 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +4818,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +4926,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -1709,7 +1824,7 @@ index c4f86a3..c684e26 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +4889,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +4997,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -1724,7 +1839,7 @@ index c4f86a3..c684e26 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +5291,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +5399,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -1735,7 +1850,7 @@ index c4f86a3..c684e26 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +5323,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +5431,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -1743,7 +1858,7 @@ index c4f86a3..c684e26 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +5442,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5550,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -1751,7 +1866,7 @@ index c4f86a3..c684e26 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5485,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5593,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -1770,7 +1885,7 @@ index c4f86a3..c684e26 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4223,7 +5542,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5650,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -1780,7 +1895,7 @@ index c4f86a3..c684e26 100644
  
  void LoLEngine::updateAutoMap(uint16 block) {
 diff --git a/engines/kyra/engine/lol.h b/engines/kyra/engine/lol.h
-index a9028a2..3748f68 100644
+index a9028a2..437d8c1 100644
 --- a/engines/kyra/engine/lol.h
 +++ b/engines/kyra/engine/lol.h
 @@ -50,6 +50,159 @@ struct LolvrGameState {
@@ -1956,7 +2071,7 @@ index a9028a2..3748f68 100644
  class Screen_LoL;
  class WSAMovie_v2;
  struct Button;
-@@ -335,6 +494,63 @@ private:
+@@ -335,6 +494,69 @@ private:
  
  	// main loop
  	void runLoop();
@@ -2008,6 +2123,12 @@ index a9028a2..3748f68 100644
 +	void lolvrExportInventory(); // lol-vr-3d: the 48 slots as pictures
 +	void lolvrInventoryService(); // lol-vr-3d: a click on a slot, a sort, asked by the headset
 +	void lolvrSaveService();      // lol-vr-3d: only the saves asked by the headset (while the game menu waits)
++	// lol-vr-3d (0.97): the quick saves turn over five slots (980-984); an index file keeps their order
++	void lolvrQuickIndex(uint32 *seq);
++	void lolvrQuickIndexWrite(const uint32 *seq);
++	void lolvrQuickMessage(int kind);
++	void lolvrQuickLoad();
++	bool _lolvrQuickLoadWanted = false;
 +	bool lolvrFaceMonsters();         // lol-vr-3d: monsters near the party turn to face it
 +	// lol-vr-3d: the scene window shows a picture; 2 = a place or a sequence (cinema mode in the
 +	// headset), 1 = a character over the dungeon view
@@ -2020,7 +2141,7 @@ index a9028a2..3748f68 100644
  	void update() override;
  
  	// mouse
-@@ -1332,6 +1548,7 @@ private:
+@@ -1332,6 +1554,7 @@ private:
  	// save
  	Common::Error loadGameState(int slot) override;
  	Common::Error saveGameStateIntern(int slot, const char *saveName, const Graphics::Surface *thumbnail) override;
@@ -2880,6 +3001,31 @@ index 92605cd..34d372f 100644
  	void copyPalette(const int dst, const int src);
  
  	// gui specific (processing on _curPage)
+diff --git a/engines/kyra/gui/gui.cpp b/engines/kyra/gui/gui.cpp
+index 6f5d080..a90b025 100644
+--- a/engines/kyra/gui/gui.cpp
++++ b/engines/kyra/gui/gui.cpp
+@@ -98,6 +98,20 @@ void GUI::updateSaveSlotsList(Common::String targetName, bool force) {
+ 	}
+ 
+ 	updateSaveFileList(targetName, true);
++	// lol-vr-3d (0.97): a save whose header cannot be read (a broken file) is left out of the list, instead of
++	// stopping the game (and the game would stop again when loading it)
++	if (_vm->game() == GI_LOL) {
++		Common::Array<int> readable;
++		for (uint i = 0; i < _saveSlots.size(); i++) {
++			KyraEngine_v1::SaveHeader h;
++			Common::SeekableReadStream *s = _vm->openSaveForReading(_vm->getSavegameFilename(targetName, _saveSlots[i]).c_str(), h, targetName == _vm->_targetName);
++			if (s) {
++				delete s;
++				readable.push_back(_saveSlots[i]);
++			}
++		}
++		_saveSlots = readable;
++	}
+ 	int numSaves = _savegameListSize = _saveSlots.size();
+ 	bool allowEmptySlots = (_vm->game() == GI_EOB1 || _vm->game() == GI_EOB2);
+ 
 diff --git a/engines/kyra/gui/gui_lol.cpp b/engines/kyra/gui/gui_lol.cpp
 index b2732d2..269899b 100644
 --- a/engines/kyra/gui/gui_lol.cpp
