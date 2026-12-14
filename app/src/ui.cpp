@@ -47,6 +47,7 @@ const int kKbW = kCellW * kCols, kKbH = kCellH * kRows + kInfoH;
 // (la page du jeu, 320 x 200, en pixels doublés, sous le bandeau)
 const int kAtlasW = 640, kAtlasH = 400;
 const float kWristMapMinHalfW = 0.05f, kWristMapMaxHalfW = 0.20f; // (0.95) la carte au poignet : 10 à 40 cm
+const float kWristMenuMinScale = 0.00025f, kWristMenuMaxScale = 0.0012f; // (0.96) les menus au poignet (le menu : 9 à 43 cm)
 // La case vide en bas à droite de la page du jeu : on y écrit « Fermer » (pixels de la fenêtre).
 const int kAtlasCloseX0 = 553, kAtlasCloseX1 = 630, kAtlasCloseY0 = 352, kAtlasCloseY1 = 390;
 
@@ -334,6 +335,36 @@ struct Ui::Impl {
 	GLuint buttonTex = 0;
 	GLuint zzzTex = 0; // le ZZZ du bouton de repos du jeu, sans son bouton (relevé dans l'image du jeu)
 	std::vector<uint8_t> zzzPx;
+	// (0.96) Les icônes de la colonne de la boussole en boutons des poignets : la lampe, l'atlas, la
+	// boussole, la bourse, relevées dans l'image du jeu (à jour : la boussole tourne, l'or se compte).
+	enum { kIconLamp = 0, kIconAtlas, kIconCompass, kIconGold, kIconCount };
+	struct IconRect { int x, y, w, h; };
+	static const IconRect &iconRect(int i) {
+		static const IconRect r[kIconCount] = {{291, 55, 28, 27}, {289, 31, 31, 22}, {290, 0, 30, 25}, {290, 95, 29, 27}};
+		return r[i];
+	}
+	GLuint iconTex[kIconCount] = {0, 0, 0, 0};
+	std::vector<uint8_t> iconPx[kIconCount];
+	bool iconsRead = false;
+	void readIcons(const UiFrameInput &in) {
+		// (comme la colonne : pas sous un menu du jeu, l'atlas plein écran ou une grande boîte de texte)
+		if (!in.gameRgba || in.gameW < 320 || in.gameH < 200 || in.gameModal || in.mapOver || in.spellsCovered || in.compassBlank)
+			return;
+		for (int i = 0; i < kIconCount; i++) {
+			const IconRect &r = iconRect(i);
+			std::vector<uint8_t> px((size_t)r.w * r.h * 4, 255);
+			for (int y = 0; y < r.h; y++)
+				for (int x = 0; x < r.w; x++) {
+					const uint8_t *q = in.gameRgba + ((size_t)((r.y + y) * in.gameH / 200) * in.gameW + (size_t)((r.x + x) * in.gameW / 320)) * 4;
+					memcpy(&px[((size_t)y * r.w + x) * 4], q, 3);
+				}
+			if (px != iconPx[i]) {
+				iconPx[i] = px;
+				upload(iconTex[i], iconPx[i], r.w, r.h, "icone");
+			}
+		}
+		iconsRead = true;
+	}
 	// Relève le ZZZ dans l'image du jeu ; vrai si le bouton y est (le donjon, sa barre du bas).
 	bool readZzz(const UiFrameInput &in) {
 		if (!in.gameRgba || in.gameW < 320 || in.gameH < 200)
@@ -501,7 +532,7 @@ struct Ui::Impl {
 	// Mode immersif : deux lignes de plus, le mode cinéma (taille de l'écran) et l'avant-partie.
 	// Le confort : une ligne de plus (le sous-menu), avant les manettes.
 	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
-	int menuRows() const { return menuPage == 1 ? 9 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); } // (0.90 : sans le relief des monstres)
+	int menuRows() const { return menuPage == 1 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
 	double calibratedAt = -10.0, menuTime = 0.0; // (« Hauteur calibrée » un instant sur son bouton)
@@ -509,6 +540,12 @@ struct Ui::Impl {
 	bool mapClassic = false; // la carte comme dans le jeu (mode immersif)
 	int mapWrist = 0;        // (0.94) la minicarte au-dessus d'un poignet : 1 gauche, 2 droit
 	float wristMapHalfW = 0.10f; // (0.95) sa demi-largeur (m), réglée par un coin
+	bool leftHanded = false;     // (0.96) gaucher : l'engrenage et les fenêtres du poignet à droite
+	float wristMenuScale = 0.0005f; // (0.96) les menus au poignet : mètres par pixel (réglés par un coin)
+	Vec3 wristBase = {0, 0, 0}, wristR = {1, 0, 0}, wristU = {0, 1, 0}; // (le poignet de l'engrenage, la dernière fois vu)
+	bool wristHave = false;
+	// (0.96) Les coins des menus au poignet : des cibles comme l'écran
+	static const int kWristMenuTarget = 101, kWristNoticeTarget = 102;
 	int cinemaSize = 0;     // 0 moyen, 1 grand, 2 petit, 3 sans
 	float cinePitch = 0.0f;  // mode cinéma : la descente des fenêtres du jeu (radians)
 	float cineOffA[kUiPanelCount] = {0}, cineOffB[kUiPanelCount] = {0}; // (ce qui a été ajouté à chacune)
@@ -522,7 +559,7 @@ struct Ui::Impl {
 	// 28 le relief des monstres, 29 retour.
 	int menuItem(int row) const {
 		if (menuPage == 1)
-			return row == 8 ? 29 : 20 + row; // (0.90 : le relief des monstres retiré — trop peu visible)
+			return row == 9 ? 29 : 20 + row; // (0.90 : le relief des monstres retiré ; 0.96 : 28, la main — droitier ou gaucher)
 		const int rows = menuRows();
 		if (devMode && row == rows - 3)
 			return 8;
@@ -1305,9 +1342,10 @@ void Ui::Impl::renderHelp() {
 		line(tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "walk where you look", "marcher là où l'on regarde", "dorthin gehen, wohin du schaust")),
 		line(tr(L, "Right stick (sideways)", "Joystick droit (côtés)", "Rechter Stick (seitlich)"), tr(L, "turn", "tourner", "drehen")),
 		line(tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "save, load, quit", "sauver, charger, quitter", "speichern, laden, beenden")),
-		line(tr(L, "Left wrist (gear)", "Poignet gauche (engrenage)", "Linkes Handgelenk (Zahnrad)"), tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen")),
-		line(tr(L, "Left wrist (floppy)", "Poignet gauche (disquette)", "Linkes Handgelenk (Diskette)"), tr(L, "quick save", "sauvegarde rapide", "Schnellspeichern")),
-		line(tr(L, "Right wrist (ZZZ)", "Poignet droit (ZZZ)", "Rechtes Handgelenk (ZZZ)"), tr(L, "rest", "se reposer", "rasten")),
+		// (0.96 : gaucher, les poignets échangés)
+		line(leftHanded ? tr(L, "Right wrist (gear)", "Poignet droit (engrenage)", "Rechtes Handgelenk (Zahnrad)") : tr(L, "Left wrist (gear)", "Poignet gauche (engrenage)", "Linkes Handgelenk (Zahnrad)"), tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen")),
+		line(leftHanded ? tr(L, "Right wrist (floppy)", "Poignet droit (disquette)", "Rechtes Handgelenk (Diskette)") : tr(L, "Left wrist (floppy)", "Poignet gauche (disquette)", "Linkes Handgelenk (Diskette)"), tr(L, "quick save", "sauvegarde rapide", "Schnellspeichern")),
+		line(leftHanded ? tr(L, "Left wrist (ZZZ)", "Poignet gauche (ZZZ)", "Linkes Handgelenk (ZZZ)") : tr(L, "Right wrist (ZZZ)", "Poignet droit (ZZZ)", "Rechtes Handgelenk (ZZZ)"), tr(L, "rest", "se reposer", "rasten")),
 		line(tr(L, "Brass bar + hold trigger", "Barrette + gâchette tenue", "Messingleiste + Abzug halten"), tr(L, "move a window", "déplacer une fenêtre", "Fenster verschieben")),
 		line(tr(L, "Corner + hold trigger", "Coin + gâchette tenue", "Ecke + Abzug halten"), tr(L, "resize", "agrandir, réduire", "Größe ändern")),
 		"",
@@ -1565,8 +1603,10 @@ void Ui::Impl::renderMenu() {
 				setting(latin1(tr(L, "Pause when removed", "Pause casque retiré", "Pause abgenommen")), latin1(yesNo[lg][c.presencePause ? 1 : 0]), ty, by0, by1);
 			else if (i == 27)
 				setting(latin1(tr(L, "3D sound", "Son 3D", "3D-Klang")), latin1(yesNo[lg][c.spatialAudio ? 1 : 0]), ty, by0, by1);
-			else if (i == 28)
-				setting(latin1(tr(L, "Monster relief", "Relief monstres", "Monster-Relief")), latin1(yesNo[lg][c.spriteRelief ? 1 : 0]), ty, by0, by1);
+			else if (i == 28) {
+				static const char *const hands[3][2] = {{"Right-handed", "Left-handed"}, {"Droitier", "Gaucher"}, {"Rechtshänder", "Linkshänder"}};
+				setting(latin1(tr(L, "Hand", "Main", "Hand")), latin1(hands[lg][leftHanded ? 1 : 0]), ty, by0, by1);
+			}
 			else {
 				const std::string l = latin1(i == 25 ? (calibratedShown ? tr(L, "Height calibrated", "Hauteur calibrée", "Höhe kalibriert") : tr(L, "Calibrate my height", "Calibrer ma hauteur", "Meine Höhe kalibrieren")) :
 				                             tr(L, "Back", "Retour", "Zurück"));
@@ -1580,10 +1620,9 @@ void Ui::Impl::renderMenu() {
 		const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
 		if (i == 10) {
 			// (0.94 : la minicarte flottante, ou au-dessus d'un poignet)
-			static const char *const maps[3][4] = {{"Floating", "Left wrist", "Right wrist", "Classic"},
-			                                       {"Flottante", "Poignet gauche", "Poignet droit", "Classique"},
-			                                       {"Schwebend", "Linkes Handgelenk", "Rechtes Handgelenk", "Klassisch"}};
-			const std::string n = latin1(tr(L, "Map", "Carte", "Karte")), v = latin1(maps[lg][mapClassic ? 3 : mapWrist == 1 ? 1 : mapWrist == 2 ? 2 : 0]);
+			// (0.96 : le poignet de l'engrenage, selon la main)
+			static const char *const maps[3][3] = {{"Floating", "Wrist", "Classic"}, {"Flottante", "Poignet", "Classique"}, {"Schwebend", "Handgelenk", "Klassisch"}};
+			const std::string n = latin1(tr(L, "Map", "Carte", "Karte")), v = latin1(maps[lg][mapClassic ? 2 : mapWrist ? 1 : 0]);
 			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
 			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
@@ -1812,7 +1851,7 @@ void Ui::Impl::renderHint() {
 				const int px = 12 + x * 2 - (pass ? 0 : 2), py = (kHintH - 2 * kGearGrid) / 2 + y * 2 + (pass ? 0 : 2);
 				cv.rect(px, py, px + 2, py + 2, col);
 			}
-	const std::string l1 = latin1(tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));
+	const std::string l1 = latin1(leftHanded ? tr(language, "Look at your right wrist:", "Regarde ton poignet droit :", "Schau auf dein rechtes Handgelenk:") : tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));
 	const std::string l2 = latin1(tr(language, "the gear opens the game menu.", "l'engrenage ouvre le menu du jeu.", "das Zahnrad öffnet das Spielmenü."));
 	cv.gtext(l1, 80, 18, Canvas::fit(l1, kHintW - 92, 2), kWhite);
 	cv.gtext(l2, 80, 46, Canvas::fit(l2, kHintW - 92, 2), kGold);
@@ -1985,6 +2024,14 @@ void Ui::setMapClassic(bool on) {
 }
 
 float Ui::wristMapWidth() const { return d->wristMapHalfW * 2.0f; }
+void Ui::setLeftHanded(bool on) {
+	if (on != d->leftHanded) {
+		d->leftHanded = on;
+		d->menuDirty = d->helpDirty = d->hintDirty = true;
+	}
+}
+float Ui::wristMenuScale() const { return d->wristMenuScale; }
+void Ui::setWristMenuScale(float s) { d->wristMenuScale = clampf(s, kWristMenuMinScale, kWristMenuMaxScale); }
 void Ui::setWristMapWidth(float w) { d->wristMapHalfW = clampf(w * 0.5f, kWristMapMinHalfW, kWristMapMaxHalfW); }
 
 void Ui::setMapWrist(int side) {
@@ -2410,8 +2457,12 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		visible[i] = placed && in.split;
 	if (d->classicBar()) // (la ligne d'objets est dans la barre du bas)
 		visible[kPanelInventory] = false;
+	// (0.96) Mode immersif, la carte flottante ou au poignet : la lampe, l'atlas, la boussole et la
+	// bourse deviennent des boutons des poignets, et la colonne quitte l'interface.
+	d->readIcons(in);
+	const bool wristIcons = placed && in.split && d->dungeonMode && !d->classicBar() && !d->mapClassic && !in.compassBlank && d->iconsRead;
 	// La colonne de la boussole, détachée du livre de sorts
-	visible[kPanelColumn] = placed && in.split && !d->classicBar();
+	visible[kPanelColumn] = placed && in.split && !d->classicBar() && !wristIcons;
 	if (visible[kPanelColumn])
 		d->compose(kCompColumn, in);
 	if (visible[kPanelParty]) {
@@ -2428,9 +2479,38 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		d->compose(kCompSpells, in);
 	// L'atlas : quand le groupe a la carte (et le réglage le montre).
 	visible[kPanelAtlas] = placed && in.split && in.atlasOn && !in.cinemaOn && in.map && in.map->available && in.map->rgb;
-	// (0.94) Au-dessus d'un poignet : seulement quand la manette de ce côté est suivie.
+	// (0.96) La main de l'engrenage (la gauche d'un droitier) porte les fenêtres du poignet : la carte,
+	// les menus. Elles montent du poignet, tournées vers les yeux, le haut vers le ciel.
+	const bool gearLeft = !d->leftHanded;
+	const bool gearHandValid = gearLeft ? in.wristValid : in.palmValid;
+	if (gearHandValid) {
+		const Vec3 base = wristWindowBase(gearLeft ? in.wristPos : in.palmPos, gearLeft ? in.wristRot : in.palmRot);
+		Vec3 n = in.headPos - base;
+		const float nl = length(n);
+		n = nl > 1e-3f ? n * (1.0f / nl) : Vec3{0, 0, 1};
+		Vec3 r = cross({0, 1, 0}, n);
+		const float rl = length(r);
+		d->wristR = rl > 1e-3f ? r * (1.0f / rl) : Vec3{1, 0, 0};
+		d->wristU = cross(n, d->wristR);
+		d->wristBase = base;
+		d->wristHave = true;
+	}
+	auto onWrist = [&](Quad &q, float hw, float hh) {
+		q.hw = hw;
+		q.hh = hh;
+		q.r = d->wristR;
+		q.u = d->wristU;
+		q.c = d->wristBase + q.u * (kWristWindowGap + hh);
+	};
+	// Les menus au poignet : le menu des réglages VR, ses fenêtres (crédits, liste de contrôle), l'aide
+	// des manettes, un menu du jeu montré seul. (Le rapport reste devant, avec le clavier.)
+	const bool helpWrist = d->wristHave && in.helpOpen && !in.chooserOpen;
+	const bool noticeWrist = d->wristHave && d->noticeOpen && (d->noticeKind == 1 || d->noticeKind == 2);
+	const bool menuWrist = d->wristHave && d->menuOpen;
+	const bool menusOnWrist = menuWrist || noticeWrist || helpWrist || in.screenOnWrist;
+	// (0.94) La carte au-dessus du poignet : quand la manette est suivie, et pas sous un menu (il prend sa place).
 	const bool atlasWrist = d->mapWrist != 0;
-	if (atlasWrist && !(d->mapWrist == 1 ? in.wristValid : in.palmValid))
+	if (atlasWrist && (!gearHandValid || menusOnWrist))
 		visible[kPanelAtlas] = false;
 	if (visible[kPanelAtlas]) {
 		if (placement[kPanelAtlas].c < 0.19f) // (une disposition d'avant l'atlas)
@@ -2485,7 +2565,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	}
 	// Coin tenu : relâché ?
 	if (d->resize != -1) {
-		bool gone = isPanel(d->resize) && !visible[d->resize];
+		bool gone = (isPanel(d->resize) && !visible[d->resize]) || (d->resize == Impl::kWristMenuTarget && !menuWrist) || (d->resize == Impl::kWristNoticeTarget && !noticeWrist);
 		if (!in.triggerDown || !in.aimValid || gone) {
 			d->resize = -1;
 			out.released = true;
@@ -2585,21 +2665,13 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	// (0.94) La minicarte au poignet : environ 20 cm de large, son bord du bas juste au-dessus du poignet,
 	// tournée vers les yeux, le haut vers le ciel (elle ne tourne pas avec la main, pour rester lisible).
 	if (atlasWrist && visible[kPanelAtlas]) {
-		const Vec3 &hp = d->mapWrist == 1 ? in.wristPos : in.palmPos;
-		const Quat &hr = d->mapWrist == 1 ? in.wristRot : in.palmRot;
-		const Vec3 base = hp + rotate(hr, {0.0f, 0.03f, kWristFloppy.z});
-		Quad &q = content[kPanelAtlas];
-		q.hw = d->wristMapHalfW;
-		q.hh = q.hw * (float)kAtlasH * pixelAspect(kPanelAtlas) / (float)kAtlasW;
-		Vec3 n = in.headPos - base;
-		const float nl = length(n);
-		n = nl > 1e-3f ? n * (1.0f / nl) : Vec3{0, 0, 1};
-		Vec3 r = cross({0, 1, 0}, n);
-		const float rl = length(r);
-		q.r = rl > 1e-3f ? r * (1.0f / rl) : Vec3{1, 0, 0};
-		q.u = cross(n, q.r);
-		q.c = base + q.u * (0.02f + q.hh);
-		panelDist[kPanelAtlas] = length(q.c - in.anchorPos);
+		onWrist(content[kPanelAtlas], d->wristMapHalfW, d->wristMapHalfW * (float)kAtlasH * pixelAspect(kPanelAtlas) / (float)kAtlasW);
+		panelDist[kPanelAtlas] = length(content[kPanelAtlas].c - in.anchorPos);
+	}
+	// (0.96) L'aide des manettes au poignet, à l'échelle des menus.
+	if (helpWrist && visible[kPanelHelp]) {
+		onWrist(content[kPanelHelp], (float)kHelpW * d->wristMenuScale * 0.5f, (float)kHelpH * d->wristMenuScale * 0.5f);
+		panelDist[kPanelHelp] = length(content[kPanelHelp].c - in.anchorPos);
 	}
 	// Collé : l'inventaire prolonge le bloc des personnages, juste dessous, dans le même plan et à la
 	// même échelle (les deux cadres n'en font qu'un).
@@ -2754,10 +2826,10 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		if (in.holdToMove)
 			return false;
 		if (i == kHandleScreen)
-			return !in.screenHidden && !in.screenLocked;
+			return !in.screenHidden && !in.screenLocked && !in.screenOnWrist;
 		if (d->grouped() && i != kPanelParty && Impl::isBlock(i))
 			return false;
-		if (i == kPanelAtlas && atlasWrist) // (0.94 : au poignet, elle suit la main)
+		if ((i == kPanelAtlas && atlasWrist) || (i == kPanelHelp && helpWrist)) // (0.94 : au poignet, elle suit la main)
 			return false;
 		return visible[i];
 	};
@@ -2780,23 +2852,39 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	};
 	bool gearVisible = false, floppyVisible = false;
 	Quad gearQ, menuQ, floppyQ;
-	if (placed && in.wristValid) {
+	// (0.96) Le long de l'avant-bras, de la main vers le coude, sur la main de l'engrenage (la gauche
+	// d'un droitier) : la lampe, l'atlas, l'engrenage, la disquette ; sur l'autre : le repos (ZZZ), la
+	// boussole, la bourse. Sans les icônes (carte classique, interface classique, mode classique) :
+	// l'engrenage puis la disquette, et le repos. Tous à la même hauteur au-dessus du bras.
+	const Vec3 n0 = wristButtonNormal();
+	const Vec3 along = Vec3{0.0f, -n0.z, n0.y} * 0.054f;
+	const Vec3 &gHandPos = gearLeft ? in.wristPos : in.palmPos, &oHandPos = gearLeft ? in.palmPos : in.wristPos;
+	const Quat &gHandRot = gearLeft ? in.wristRot : in.palmRot, &oHandRot = gearLeft ? in.palmRot : in.wristRot;
+	const bool oHandValid = gearLeft ? in.palmValid : in.wristValid;
+	const float gSide = gearLeft ? 1.0f : -1.0f;
+	auto slot = [&](const Vec3 &pos, const Quat &rot, float side, Quad &q, float half, int k) {
+		watch(pos, rot, side, q, half);
+		q.c = pos + rotate(rot, wristButtonOffset(side > 0.0f) + along * (float)k + n0 * 0.018f);
+	};
+	Quad iconQ[Impl::kIconCount];
+	bool iconVis[Impl::kIconCount] = {false, false, false, false};
+	if (placed && gearHandValid) {
 		gearVisible = true;
 		// Tant que le joueur ne l'a jamais ouverte, la montre bat doucement pour se faire remarquer.
-		// (0.89 : la disquette côté main, sur le bracelet ; l'engrenage à côté, vers le coude, à la même
-		// hauteur : décalé le long de la surface du bras — perpendiculaire à la normale des boutons —, et
-		// non tout droit vers le coude, qui le soulevait au-dessus du bras)
-		const Vec3 n0 = wristButtonNormal();
-		const Vec3 along = Vec3{0.0f, -n0.z, n0.y} * 0.054f;
-		watch(in.wristPos, in.wristRot, 1.0f, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f);
-		// (0.90 : les deux soulevés du bras — l'engrenage, vers le coude où le gant s'épaissit, plus que la
-		// disquette —, au lieu de s'enfoncer dans la manchette)
-		gearQ.c = in.wristPos + rotate(in.wristRot, wristButtonOffset(true) + along + n0 * 0.018f);
+		slot(gHandPos, gHandRot, gSide, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f, wristIcons ? 2 : 0);
 		// La disquette : une sauvegarde rapide (là où elle sert).
 		if (in.quickSaveOk) {
 			floppyVisible = true;
-			watch(in.wristPos, in.wristRot, 1.0f, floppyQ, 0.024f);
-			floppyQ.c = floppyQ.c + rotate(in.wristRot, n0 * 0.018f); // (0.92 : à la hauteur de l'engrenage, sur le même plan)
+			slot(gHandPos, gHandRot, gSide, floppyQ, 0.024f, wristIcons ? 3 : 1);
+		}
+		if (wristIcons) {
+			slot(gHandPos, gHandRot, gSide, iconQ[Impl::kIconLamp], 0.024f, 0);
+			iconVis[Impl::kIconLamp] = true;
+			// (l'atlas : seulement quand le groupe a la carte)
+			if (in.map && in.map->available) {
+				slot(gHandPos, gHandRot, gSide, iconQ[Impl::kIconAtlas], 0.024f, 1);
+				iconVis[Impl::kIconAtlas] = true;
+			}
 		}
 	}
 	d->gearShown = gearVisible;
@@ -2804,13 +2892,27 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	Quad palmQ;
 	// (le ZZZ n'est là que si le jeu montre son bouton de repos : pas dans l'introduction)
 	const bool zzzLive = d->readZzz(in);
-	if (placed && in.palmValid && d->zzzTex && (zzzLive || in.textBoxActive || in.gameModal)) {
+	if (placed && oHandValid && d->zzzTex && (zzzLive || in.textBoxActive || in.gameModal)) {
 		palmVisible = true;
-		watch(in.palmPos, in.palmRot, -1.0f, palmQ, 0.024f);
+		slot(oHandPos, oHandRot, -gSide, palmQ, 0.024f, 0);
+	}
+	if (placed && oHandValid && wristIcons) {
+		slot(oHandPos, oHandRot, -gSide, iconQ[Impl::kIconCompass], 0.024f, 1);
+		slot(oHandPos, oHandRot, -gSide, iconQ[Impl::kIconGold], 0.024f, 2);
+		iconVis[Impl::kIconCompass] = iconVis[Impl::kIconGold] = true;
+	}
+	// (chaque icône garde ses proportions dans la place d'un bouton : 4,8 cm au plus)
+	for (int k = 0; k < Impl::kIconCount; k++) {
+		const Impl::IconRect &r = Impl::iconRect(k);
+		const float h = (float)r.h * 1.2f, w = (float)r.w;
+		iconQ[k].hw = 0.024f * (w >= h ? 1.0f : w / h);
+		iconQ[k].hh = 0.024f * (h >= w ? 1.0f : h / w);
 	}
 	d->palmShown = palmVisible;
 	const float kMenuScale = 0.0009f;
 	// Ouvert depuis le menu du jeu : devant le joueur, un peu sous le regard, tourné vers lui.
+	if (menuWrist)
+		d->menuAhead = false; // (0.96 : au poignet)
 	if (d->menuOpen && d->menuAhead) {
 		Vec3 f{in.headDir.x, 0.0f, in.headDir.z};
 		float fl = length(f);
@@ -2821,6 +2923,8 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		d->menuAhead = false;
 	}
 	const float kNoticeScale = 0.0009f;
+	if (noticeWrist)
+		d->noticeAhead = false;
 	if (d->noticeOpen && d->noticeAhead) {
 		Vec3 f{in.headDir.x, 0.0f, in.headDir.z};
 		float fl = length(f);
@@ -2852,7 +2956,11 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	noticeQ.u = d->noticeUp;
 	noticeQ.hw = kNoticeW * kNoticeScale * 0.5f;
 	noticeQ.hh = d->noticeH() * kNoticeScale * 0.5f;
-	if (d->menuOpen) {
+	if (noticeWrist)
+		onWrist(noticeQ, (float)kNoticeW * d->wristMenuScale * 0.5f, (float)d->noticeH() * d->wristMenuScale * 0.5f);
+	if (menuWrist) {
+		onWrist(menuQ, (float)kMenuW * d->wristMenuScale * 0.5f, (float)d->menuH() * d->wristMenuScale * 0.5f);
+	} else if (d->menuOpen) {
 		menuQ.c = d->menuPos;
 		menuQ.r = d->menuRight;
 		menuQ.u = d->menuUp;
@@ -2871,14 +2979,18 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	float cornerMargin[kUiPanelCount + 1];
 	for (int i = 0; i < kUiPanelCount; i++)
 		cornerMargin[i] = clampf(0.012f * panelDist[i], 0.004f, 0.012f) + 0.004f;
-	cornerMargin[kUiPanelCount] = 0.095f * in.dispW;
+	cornerMargin[kUiPanelCount] = in.screenOnWrist ? 0.006f : 0.095f * in.dispW; // (0.96 : sans cadre, au poignet)
 	// (le grand bloc s'agrandit par les coins de son cadre, autour des personnages)
 	if (frameVis)
 		cornerMargin[kPanelParty] = clampf(0.012f * panelDist[kPanelParty], 0.004f, 0.012f) + blockThin + 0.004f;
-	auto targetQuad = [&](int target) -> const Quad & { return target == Impl::kScreenTarget ? screenQuad : target == kPanelParty && frameVis ? frameQ : content[target]; };
+	auto targetQuad = [&](int target) -> const Quad & {
+		return target == Impl::kScreenTarget ? screenQuad : target == Impl::kWristMenuTarget ? menuQ : target == Impl::kWristNoticeTarget ? noticeQ : target == kPanelParty && frameVis ? frameQ : content[target];
+	};
 	auto targetMargin = [&](int target) {
 		if (target == Impl::kScreenTarget)
 			return cornerMargin[kUiPanelCount];
+		if (target == Impl::kWristMenuTarget || target == Impl::kWristNoticeTarget)
+			return 0.006f;
 		const Quad &q = targetQuad(target);
 		return fminf(cornerMargin[target], fmaxf(0.12f * fminf(q.hw, q.hh), 0.002f)); // (petite fenêtre, petit coin)
 	};
@@ -2896,6 +3008,9 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				if (d->resize == Impl::kScreenTarget) {
 					out.screenResizing = true;
 					out.screenZoom = ratio;
+				} else if (d->resize == Impl::kWristMenuTarget || d->resize == Impl::kWristNoticeTarget || (d->resize == kPanelHelp && helpWrist)) {
+					// (0.96) Les menus au poignet : une seule échelle pour tous, ils restent collés au poignet.
+					d->wristMenuScale = clampf(d->wristMenuScale * ratio, kWristMenuMinScale, kWristMenuMaxScale);
 				} else if (d->resize == kPanelAtlas && atlasWrist) {
 					// (0.95) La carte au poignet : seule sa taille change, elle reste collée au poignet.
 					d->wristMapHalfW = clampf(d->wristMapHalfW * ratio, kWristMapMinHalfW, kWristMapMaxHalfW);
@@ -2936,7 +3051,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	int invHot = -1;       // … ou sur une case de la fenêtre d'inventaire
 	int hotButton = -1;    // … ou sur un bouton hors des fenêtres
 	// --- 3. Que vise le doigt ? ---
-	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton };
+	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon };
 	int hitKind = kHitNone, hitIndex = -1;
 	float bestT = 1e9f, hx = 0, hy = 0;
 	// Repli : quand le doigt passe juste à côté d'une fenêtre, on prend la plus proche.
@@ -2984,6 +3099,13 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			float t, x, y;
 			if (rayQuad(in.tip, in.dir, w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : w == 3 ? palmQ : floppyQ, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
 				bestT = t; hitKind = kHitWrist; hitIndex = w; hx = x; hy = y;
+			}
+		}
+		// (0.96) Les icônes des poignets
+		for (int k = 0; k < Impl::kIconCount; k++) {
+			float t, x, y;
+			if (iconVis[k] && rayQuad(in.tip, in.dir, iconQ[k], t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
+				bestT = t; hitKind = kHitIcon; hitIndex = k; hx = x; hy = y;
 			}
 		}
 		for (int b = 0; b < kBtnCount; b++) {
@@ -3067,6 +3189,28 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				if (e < fminf(0.045f * t, 0.5f * small + 0.012f) && e < cornerBest) {
 					cornerBest = e; cornerT = t;
 					cornerTarget = i < kUiPanelCount ? i : Impl::kScreenTarget;
+					cornerSx = x < 0.0f ? -1.0f : 1.0f;
+					cornerSy = y < 0.0f ? -1.0f : 1.0f;
+					float dd = sqrtf(x * q.hw * x * q.hw + y * q.hh * y * q.hh);
+					cornerK = dd / sqrtf((q.hw + m) * (q.hw + m) + (q.hh + m) * (q.hh + m));
+				}
+			}
+			// (0.96) Les coins des menus au poignet.
+			for (int k = 0; k < 2; k++) {
+				if (k == 0 ? !menuWrist : !noticeWrist)
+					continue;
+				const int target = k == 0 ? Impl::kWristMenuTarget : Impl::kWristNoticeTarget;
+				const Quad &q = k == 0 ? menuQ : noticeQ;
+				float t, x, y;
+				if (!rayQuad(in.tip, in.dir, q, t, x, y) || (fabsf(x) <= 1.0f && fabsf(y) <= 1.0f))
+					continue;
+				const float small = fminf(q.hw, q.hh);
+				const float m = targetMargin(target);
+				float px = fabsf(x) * q.hw - (q.hw + m), py = fabsf(y) * q.hh - (q.hh + m);
+				float e = sqrtf(px * px + py * py);
+				if (e < fminf(0.045f * t, 0.5f * small + 0.012f) && e < cornerBest) {
+					cornerBest = e; cornerT = t;
+					cornerTarget = target;
 					cornerSx = x < 0.0f ? -1.0f : 1.0f;
 					cornerSy = y < 0.0f ? -1.0f : 1.0f;
 					float dd = sqrtf(x * q.hw * x * q.hw + y * q.hh * y * q.hh);
@@ -3180,7 +3324,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	}
 	// Ce qu'une gâchette maintenue déplacerait (voir update).
 	d->lastHoldable = false;
-	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelAtlas && atlasWrist)) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked))) {
+	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelAtlas && atlasWrist) && !(hitIndex == kPanelHelp && helpWrist)) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked && !in.screenOnWrist))) {
 		const Vec3 p = in.tip + in.dir * bestT;
 		d->lastHoldable = true;
 		d->lastHoldTarget = hitKind == kHitScreen ? Impl::kScreenTarget : hitIndex;
@@ -3274,6 +3418,28 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				out.invSort = true;
 			}
 		}
+	} else if (hitKind == kHitIcon) {
+		// (0.96) Une icône du poignet : l'atlas ouvre la carte (flottante ou au poignet) ; la lampe, la
+		// boussole et la bourse reçoivent le clic du jeu, comme dans la colonne.
+		const Quad &q = iconQ[hitIndex];
+		out.hitValid = true;
+		out.hit = q.c + q.r * (hx * q.hw) + q.u * (hy * q.hh) + cross(q.r, q.u) * 0.001f;
+		out.hitRight = q.r;
+		out.hitUp = q.u;
+		out.hitRadius = 0.010f * bestT;
+		if (hitIndex == Impl::kIconAtlas) {
+			if (in.triggerPressed) {
+				out.action = kUiActionToggleAtlas;
+				out.clicked = true;
+			}
+		} else {
+			const Impl::IconRect &r = Impl::iconRect(hitIndex);
+			out.pointerValid = true;
+			out.buttonsToGame = true;
+			out.gu = clampf(((float)r.x + (hx + 1.0f) * 0.5f * (float)r.w) / 320.0f, 0.0f, 0.999f);
+			out.gv = clampf(((float)r.y + (1.0f - hy) * 0.5f * (float)r.h) / 200.0f, 0.0f, 0.999f);
+			out.hitPixel = 2.0f * q.hw / (float)r.w;
+		}
 	} else if (hitKind == kHitWrist) {
 		const Quad &q = hitIndex == 0 ? gearQ : hitIndex == 1 ? menuQ : hitIndex == 2 ? noticeQ : hitIndex == 3 ? palmQ : floppyQ;
 		out.hitValid = true;
@@ -3298,7 +3464,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			if (in.triggerPressed) {
 				out.clicked = true;
 				const float py = (1.0f - hy) * 0.5f * (float)d->noticeH();
-				if (py < 38.0f) {
+				if (py < 38.0f && !noticeWrist) {
 					// le titre : la fenêtre se déplace tant que la gâchette est tenue
 					d->noticeDrag = true;
 					d->noticeDragDist = bestT;
@@ -3350,9 +3516,9 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 						c.presencePause = !c.presencePause;
 					else if (row == 27)
 						c.spatialAudio = !c.spatialAudio;
-					else if (row == 28)
-						c.spriteRelief = !c.spriteRelief;
-					if (row == 25) {
+					if (row == 28) {
+						out.action = kUiActionToggleHanded; // (0.96 : droitier ou gaucher)
+					} else if (row == 25) {
 						out.action = kUiActionCalibrateHeight;
 						d->calibratedAt = in.time;
 						d->calibratedShown = true;
@@ -3798,6 +3964,24 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		p.texW = 20;
 		p.texH = 20;
 	}
+	// (0.96) Les icônes des poignets, telles qu'elles sont dans le jeu, sans cadre (comme le ZZZ).
+	for (int k = 0; k < Impl::kIconCount; k++) {
+		if (!iconVis[k] || !d->iconTex[k] || np >= SceneState::kMaxPanels - 3)
+			continue;
+		const Quad &q = iconQ[k];
+		SceneState::Panel &p = scene.panels[np++];
+		p = SceneState::Panel();
+		p.visible = true;
+		p.center = q.c;
+		p.right = q.r;
+		p.up = q.u;
+		p.halfW = q.hw;
+		p.halfH = q.hh;
+		p.border = 0.0f;
+		p.texture = d->iconTex[k];
+		p.texW = Impl::iconRect(k).w;
+		p.texH = Impl::iconRect(k).h;
+	}
 	for (int w = 0; w < 4; w++) {
 		if ((w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : !floppyVisible) || np >= SceneState::kMaxPanels - 3)
 			continue;
@@ -3847,7 +4031,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		float len = fminf(clampf(0.075f * dist, 0.03f, 0.26f), fmaxf(0.35f * small, 0.008f));
 		float th = fmaxf(fminf(clampf(0.008f * dist, 0.003f, 0.03f), len * 0.12f), 0.0012f);
 		// Devant le cadre en relief de l'écran ; à fleur des autres fenêtres.
-		float lift = shown == Impl::kScreenTarget ? 0.07f * in.dispW : 0.003f;
+		float lift = shown == Impl::kScreenTarget && !in.screenOnWrist ? 0.07f * in.dispW : 0.003f;
 		Vec3 corner = q.c + q.r * (sx * (q.hw + m)) + q.u * (sy * (q.hh + m)) + cross(q.r, q.u) * lift;
 		for (int k = 0; k < 2 && nh < SceneState::kMaxHandles; k++) {
 			SceneState::Handle &h = scene.handles[nh++];

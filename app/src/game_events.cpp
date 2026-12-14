@@ -157,14 +157,14 @@ void updateGameEvents(App &app, double now) {
 	// La sauvegarde rapide : faite, trois petites vibrations de la main gauche.
 	if (gs.quickSaveSerial != app.quickSaveSeen) {
 		if (app.quickSaveSeen >= 0 && app.quickSaveAsked >= 0 && now - app.quickSaveAsked < 5.0) {
-			pulse(app, kLeft, 0.5f, 0.05f);
+			pulse(app, app.leftHanded ? kRight : kLeft, 0.5f, 0.05f); // (0.96 : la main de la disquette)
 			app.quickSavePulses = 2;
 			app.quickSavePulseAt = now + 0.15;
 		}
 		app.quickSaveSeen = gs.quickSaveSerial;
 	}
 	if (app.quickSavePulses > 0 && now >= app.quickSavePulseAt) {
-		pulse(app, kLeft, 0.5f, 0.05f);
+		pulse(app, app.leftHanded ? kRight : kLeft, 0.5f, 0.05f);
 		app.quickSavePulses--;
 		app.quickSavePulseAt = now + 0.15;
 	}
@@ -203,6 +203,8 @@ void updateGameEvents(App &app, double now) {
 	app.inDungeon = wanted && !gs.charSheet;
 	// Mode immersif : le menu du jeu (la disquette) se montre seul, sans le reste de l'image ni le cadre.
 	app.menuAlone = app.dungeonMode && gs.menuOpen && app.level.menuRect != 0 && !gs.automapOpen;
+	// (0.96) … au-dessus du poignet de l'engrenage, sauf la défaite (devant, comme dans le jeu).
+	app.menuOnWrist = app.menuAlone && app.splitWanted && !gs.deathMenu && app.aimValid[app.leftHanded ? kRight : kLeft];
 	wanted = wanted || app.menuAlone || app.atlasLive;
 	// Une scène qui prend la main (rencontre, cinématique) : en mode immersif, elle reste dans le
 	// cadre de la vue, avec sa zone de texte dessous et la fenêtre des personnages à côté (leurs

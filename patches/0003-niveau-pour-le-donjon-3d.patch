@@ -2881,7 +2881,7 @@ index 92605cd..34d372f 100644
  
  	// gui specific (processing on _curPage)
 diff --git a/engines/kyra/gui/gui_lol.cpp b/engines/kyra/gui/gui_lol.cpp
-index b2732d2..da27aa1 100644
+index b2732d2..269899b 100644
 --- a/engines/kyra/gui/gui_lol.cpp
 +++ b/engines/kyra/gui/gui_lol.cpp
 @@ -76,8 +76,11 @@ void LoLEngine::gui_drawPlayField() {
@@ -2969,20 +2969,25 @@ index b2732d2..da27aa1 100644
  	struct LolvrMenuFlag {
  		LolvrMenuFlag() { g_lolvrState.reserved[2] |= 2; }
 -		~LolvrMenuFlag() { g_lolvrState.reserved[2] &= ~2; }
-+		~LolvrMenuFlag() { g_lolvrState.reserved[2] &= ~(2 | 8); g_lolvrLevel.menuRect = 0; }
++		~LolvrMenuFlag() { g_lolvrState.reserved[2] &= ~(2 | 8 | 0x200000); g_lolvrLevel.menuRect = 0; }
  	} lolvrMenuFlag;
  	_currentMenu = &menu;
  	_lastMenu = _currentMenu;
-@@ -2312,6 +2324,8 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2312,6 +2324,13 @@ int GUI_LoL::runMenu(Menu &menu) {
  		}
  
  		initMenu(*_currentMenu);
 +		// lol-vr-3d: where the menu is, for the headset to show it alone
 +		g_lolvrLevel.menuRect = (uint32)(_currentMenu->x & 511) | ((uint32)(_currentMenu->y & 127) << 9) | ((uint32)(_currentMenu->width & 511) << 16) | ((uint32)((_currentMenu->height >> 1) & 127) << 25);
++		// lol-vr-3d (0.96): bit 21, the defeat box (the headset shows it ahead, never on the wrist)
++		if (_currentMenu == &_deathMenu)
++			g_lolvrState.reserved[2] |= 0x200000;
++		else
++			g_lolvrState.reserved[2] &= ~0x200000;
  
  		if (_currentMenu == &_loadMenu || _currentMenu == &_deleteMenu) {
  			if (_saveSlots.begin() == _saveSlots.end())
-@@ -2369,7 +2383,7 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2369,7 +2388,7 @@ int GUI_LoL::runMenu(Menu &menu) {
  			_screen->updateScreen();
  		}
  
@@ -2991,14 +2996,14 @@ index b2732d2..da27aa1 100644
  			Screen::FontId f = _screen->setFont(Screen::FID_6_FNT);
  			_screen->fprintString("v%s", menu.x + 8, menu.y + menu.height - 12, 204, 0, 8, _vm->_versionString.c_str());
  			_screen->setFont(f);
-@@ -2471,6 +2485,20 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2471,6 +2490,20 @@ int GUI_LoL::runMenu(Menu &menu) {
  		_newMenu = 0;
  	}
  
 +	// lol-vr-3d: the headset's settings are open: the game stays paused, as in its menu (its music
 +	// plays on), until the headset says they closed (bit 20: waiting; no menu box shown meanwhile)
 +	if (g_lolvrVrWait) {
-+		g_lolvrState.reserved[2] &= ~(2 | 8);
++		g_lolvrState.reserved[2] &= ~(2 | 8 | 0x200000);
 +		g_lolvrLevel.menuRect = 0;
 +		g_lolvrState.reserved[2] |= 0x100000;
 +		while (g_lolvrVrWait && !_vm->shouldQuit()) {
@@ -3012,7 +3017,7 @@ index b2732d2..da27aa1 100644
  	if (_savegameList) {
  		for (int i = 0; i < _savegameListSize; i++)
  			delete[] _savegameList[i];
-@@ -2592,6 +2620,12 @@ int GUI_LoL::getInput() {
+@@ -2592,6 +2625,12 @@ int GUI_LoL::getInput() {
  	_vm->_mouseX = p.x;
  	_vm->_mouseY = p.y;
  
@@ -3025,7 +3030,7 @@ index b2732d2..da27aa1 100644
  	if (_currentMenu == &_savenameMenu) {
  		_vm->updateInput();
  
-@@ -2656,6 +2690,13 @@ int GUI_LoL::clickedMainMenu(Button *button) {
+@@ -2656,6 +2695,13 @@ int GUI_LoL::clickedMainMenu(Button *button) {
  	case 0x4005:
  		_displayMenu = false;
  		break;
@@ -3039,7 +3044,7 @@ index b2732d2..da27aa1 100644
  	default:
  		break;
  	}
-@@ -2756,6 +2797,7 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
+@@ -2756,6 +2802,7 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
  		break;
  	case 0xFFF4:
  		_vm->_lang = (_vm->_lang + 1) % 3;
@@ -3047,7 +3052,7 @@ index b2732d2..da27aa1 100644
  		break;
  	case 0xFFF3:
  		_vm->_configVoice ^= 3;
-@@ -2934,6 +2976,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
+@@ -2934,6 +2981,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
  }
  
  Common::String GUI_LoL::getMenuItemTitle(const MenuItem &menuItem) {

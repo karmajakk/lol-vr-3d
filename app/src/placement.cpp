@@ -15,7 +15,20 @@ float &menuWidth(App &app) {
 	return app.menuWidths[app.environment];
 }
 
-float &shownWidth(App &app) { return app.menuAlone && app.split ? menuWidth(app) : screenWidth(app); }
+float &shownWidth(App &app) { return app.menuOnWrist ? app.wristGameMenuW : app.menuAlone && app.split ? menuWidth(app) : screenWidth(app); }
+
+// (0.96) Un menu du jeu montré seul, au-dessus du poignet de l'engrenage : son bord du bas juste
+// au-dessus du poignet, tourné vers les yeux (de côté seulement, comme l'écran).
+static bool wristMenuPose(const App &app, Vec3 &center, float &yaw) {
+	const int h = app.leftHanded ? kRight : kLeft;
+	if (!app.menuOnWrist || !app.aimValid[h])
+		return false;
+	const Vec3 base = lolvr::wristWindowBase(toVec3(app.aimPose[h].position), toQuat(app.aimPose[h].orientation));
+	const Vec3 dir = base - app.headPos;
+	yaw = fabsf(dir.x) + fabsf(dir.z) > 1e-4f ? atan2f(-dir.x, -dir.z) : app.screenYaw;
+	center = base + Vec3{0.0f, lolvr::kWristWindowGap + app.dispH * 0.5f, 0.0f};
+	return true;
+}
 
 float &screenDistance(App &app) { return app.distances[app.environment]; }
 
@@ -26,7 +39,20 @@ float cinemaEyeOffset(const App &app) {
 
 bool cinemaPlaced(const App &app) { return app.cinemaWanted || app.cinema > 0.0f; }
 
-Quat screenRot(const App &app) { return quatYaw(cinemaPlaced(app) ? app.cinemaYaw : app.screenYaw); }
+Quat screenRot(const App &app) {
+	Vec3 c;
+	float yaw;
+	if (wristMenuPose(app, c, yaw))
+		return quatYaw(yaw);
+	return quatYaw(cinemaPlaced(app) ? app.cinemaYaw : app.screenYaw);
+}
+
+Vec3 wristMenuCenter(const App &app) {
+	Vec3 c{0, 0, 0};
+	float yaw;
+	wristMenuPose(app, c, yaw);
+	return c;
+}
 
 void updateHead(App &app, XrTime time) {
 	XrSpaceLocation head{XR_TYPE_SPACE_LOCATION};
@@ -147,6 +173,10 @@ void dragScreen(App &app, Vec3 center, float zoom) {
 
 // Le joueur tient un coin de l'écran : seule sa taille change.
 void resizeScreen(App &app, float zoom) {
+	if (app.menuOnWrist) {
+		app.wristGameMenuW = clampf(app.wristGameMenuW * zoom, 0.12f, 1.0f);
+		return;
+	}
 	const Limits &lim = kLimits[app.environment];
 	shownWidth(app) = clampf(shownWidth(app) * zoom, lim.wMin, lim.wMax);
 	placeScreen(app, false);

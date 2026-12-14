@@ -8,10 +8,14 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(carte4|Général|0.95 : la carte au poignet : viser un coin avec l'autre main, gâchette maintenue, tirer puis pousser ; puis relancer le jeu|L'équerre dorée au coin ; la carte grandit et rapetisse (10 à 40 cm) en restant collée au poignet ; la taille est gardée au relancement.
-carte1|Général|0.94 : sans rien régler (Carte « Poignet gauche » par défaut), l'icône de l'atlas (le livre ouvert sous la boussole)|La carte s'ouvre au-dessus du poignet gauche, environ 20 cm, tournée vers toi ; elle suit la main et reste ouverte bras baissé.
-carte2|Général|0.94 : la carte au poignet : « Fermer » dans la carte, puis l'icône de l'atlas ; puis « Poignet droit »|Les deux la ferment et la rouvrent ; à droite, la même carte au-dessus du poignet droit. Elle ne se déplace pas à la main.
-carte3|Général|0.94 : Carte « Classique », puis « Flottante »|Classique : la page du jeu en plein écran. Flottante : la fenêtre revient à sa place d'avant.
+static const char *const kChecklist = R"(poignet7|Général|0.96 : mode immersif, carte « Poignet » ; regarder les deux avant-bras|À gauche, de la main vers le coude : la lampe, l'atlas (si le groupe a la carte), l'engrenage, la disquette. À droite : le ZZZ, la boussole, la bourse. La colonne de la boussole a quitté l'interface.
+poignet8|Général|0.96 : tourner sur place ; ramasser ou dépenser de l'or ; viser la lampe, la boussole, la bourse et cliquer|La boussole montre la bonne direction, le nombre d'or se met à jour ; les clics font comme dans le jeu.
+menu3|Général|0.96 : l'engrenage ; puis « Réglages VR », Confort, Manettes, Crédits ; un coin d'une de ces fenêtres|Le menu du jeu, puis chaque fenêtre, s'ouvrent au-dessus du poignet de l'engrenage (la carte s'efface le temps du menu). Un coin agrandit ou rapetisse ; elles restent collées au poignet.
+menu4|Général|0.96 : mode développeur, « Signaler un bug » ; et la défaite (le groupe vaincu)|Le rapport s'ouvre devant, avec le clavier ; la boîte de la défaite aussi, devant.
+main1|Général|0.96 : Réglages VR → Confort → Main « Gaucher »|Les boutons changent de main (engrenage et disquette à droite, ZZZ à gauche), la carte et les menus passent au poignet droit ; les vibrations de l'engrenage et de la disquette aussi.
+carte1|Général|0.96 : sans rien régler (Carte « Poignet » par défaut), l'icône de l'atlas du poignet|La carte s'ouvre au-dessus du poignet de l'engrenage, environ 20 cm, tournée vers toi ; elle reste ouverte bras baissé ; « Fermer » ou l'icône la referment.
+carte3|Général|0.96 : Carte « Classique », puis « Flottante »|Classique : aucune icône aux poignets, la colonne revient, la page du jeu en plein écran. Flottante : les icônes aux poignets, la fenêtre de la carte à sa place d'avant.
+carte4|Général|0.95 : la carte au poignet : viser un coin avec l'autre main, gâchette maintenue, tirer puis pousser ; puis relancer le jeu|L'équerre dorée au coin ; la carte grandit et rapetisse (10 à 40 cm) en restant collée au poignet ; la taille est gardée au relancement.
 fantome1|Tour blanche|0.93 : les fantômes faibles, bleus et orange|Tous visibles, à demi transparents, sans trous.
 vipere1|Tour blanche|0.93 : un fantôme lance sa vipère|Elle surgit dans la 3D devant le groupe, sans fenêtre de scène.
 autel1|Tour blanche|0.93 : le corridor de l'autel (rapport zone-inconnye), puis s'en approcher|L'autel et sa rosace au bout du corridor ; en avançant, la fenêtre de l'autel s'ouvre d'un coup.

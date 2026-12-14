@@ -121,13 +121,24 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "carte_classique")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;
+		} else if (!strcmp(name, "gaucher")) {
+			if (sscanf(rest, "%d", &iv) == 1)
+				app.leftHanded = iv != 0;
+		} else if (!strcmp(name, "menus_poignet_echelle")) {
+			float v = 0.0f;
+			if (sscanf(rest, "%f", &v) == 1 && v > 0.0f)
+				app.ui.setWristMenuScale(v);
+		} else if (!strcmp(name, "menu_jeu_poignet")) {
+			float v = 0.0f;
+			if (sscanf(rest, "%f", &v) == 1 && v >= 0.12f && v <= 1.0f)
+				app.wristGameMenuW = v;
 		} else if (!strcmp(name, "carte_poignet_largeur")) {
 			float w = 0.0f;
 			if (sscanf(rest, "%f", &w) == 1 && w > 0.0f)
 				app.ui.setWristMapWidth(w);
 		} else if (!strcmp(name, "carte_poignet")) {
 			if (sscanf(rest, "%d", &iv) == 1)
-				app.mapWrist = iv >= 0 && iv <= 2 ? iv : 0;
+				app.mapWrist = iv >= 1 && iv <= 2 ? 1 : 0; // (0.96 : 2, l'ancien poignet droit, devient le poignet)
 		} else if (!strcmp(name, "confort")) {
 			int v = 0, st = 0, h = 2, b = 0, pp = 1, sp = 0, rl = 0;
 			if (sscanf(rest, "%d %d %d %d %d %d %d", &v, &st, &h, &b, &pp, &sp, &rl) >= 5) {
@@ -208,6 +219,9 @@ void saveSettings(App &app) {
 	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);
 	fprintf(f, "carte_poignet %d\n", app.mapWrist);
 	fprintf(f, "carte_poignet_largeur %.3f\n", app.ui.wristMapWidth());
+	fprintf(f, "gaucher %d\n", app.leftHanded ? 1 : 0);
+	fprintf(f, "menus_poignet_echelle %.5f\n", app.ui.wristMenuScale());
+	fprintf(f, "menu_jeu_poignet %.3f\n", app.wristGameMenuW);
 	fprintf(f, "confort %d %d %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0,
 	        app.comfort.spatialAudio ? 1 : 0, app.comfort.spriteRelief ? 1 : 0);
 	fprintf(f, "cinema %d\n", app.cinemaSize);

@@ -3,6 +3,29 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.96.0] — Everything on the wrists
+
+- Wrist buttons: in immersive mode with the map floating or on the wrist, the lamp, atlas, compass and gold
+  icons become wrist buttons, live from the game (the compass turns, the gold counts). Gear hand, from the
+  hand to the elbow: lamp, atlas (once the party has the map), gear, floppy; other hand: rest (ZZZ),
+  compass, gold. The compass column leaves the interface. With the classic map or interface, nothing
+  changes.
+- Menus on the wrist: the game menu opened by the gear, the VR controls and the windows they open (comfort,
+  controller mapping, credits, checklist) appear above the gear wrist, and resize by a corner. The map
+  steps aside while a menu is open. The bug report stays ahead with the keyboard; the defeat box too.
+- Right- or left-handed (Comfort page): left-handed swaps the wrist buttons, the wrist windows and their
+  vibrations to the other hand.
+- The map setting is now Floating, Wrist (the gear wrist) or Classic.
+
+## [0.95.0] — Resizable wrist map (not released on its own: in 0.96)
+
+- The wrist map resizes by a corner (10 to 40 cm), still attached to the wrist; its size is kept.
+
+## [0.94.0] — Wrist map
+
+- New map mode: the atlas above the wrist (about 20 cm, facing the eyes), opened and closed by the atlas
+  icon or its Close box. It is the default; Floating and Classic remain.
+
 ## [0.93.0] — Ghosts, the viper and the altar
 
 - White Tower ghosts: the game draws them see-through; their see-through parts were dropped, so the weak

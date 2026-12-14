@@ -276,6 +276,9 @@ int main(int argc, char **argv) {
 		{"dev_rapport", kEnvLibrary, kThemeKeep, seat, 0, -5, 0.9f, false, 0.0f, 0.0f, 16},
 		{"carte_poignet", kEnvLibrary, kThemeKeep, seat, 14, -10, 0.9f, true, 0.0f, 0.0f, 17},
 		{"carte_poignet_grande", kEnvLibrary, kThemeKeep, seat, 14, -4, 0.9f, true, 0.0f, 0.0f, 18},
+		{"poignets", kEnvLibrary, kThemeKeep, seat, 0, -38, 0.75f, true, 0.0f, 0.0f, 19},
+		{"menu_poignet", kEnvLibrary, kThemeKeep, seat, 12, -8, 0.9f, true, 0.0f, 0.0f, 20},
+		{"poignets_gaucher", kEnvLibrary, kThemeKeep, seat, 0, -38, 0.75f, true, 0.0f, 0.0f, 21},
 	};
 
 	// --- Essai de l'interface sans casque : pointage, poignées, clavier, butées ---
@@ -889,6 +892,7 @@ int main(int argc, char **argv) {
 				UiFrameInput pi = in;
 				pi.gearHint = false;
 				pi.wristValid = false;
+				ui.setMapClassic(true); // (0.96 : sans les icônes des poignets, la boussole et la bourse à droite)
 				// (une image du jeu sans le bouton de repos, comme dans l'introduction : pas de ZZZ)
 				static std::vector<uint8_t> zf((size_t)320 * 200 * 4, 60);
 				pi.gameRgba = zf.data();
@@ -945,7 +949,17 @@ int main(int argc, char **argv) {
 				ui.update(pi, o, tmp);
 				check(o.restClick && !o.buttonsToGame, "dessus de la main droite : un clic sur le ZZZ, le repos du jeu");
 				pi.triggerDown = pi.triggerPressed = false;
+				// (0.96) La carte flottante : la boussole et la bourse rejoignent le ZZZ sur la main droite.
+				ui.setMapClassic(false);
+				ui.update(pi, o, tmp);
+				int withIcons = 0;
+				for (int i = 0; i < SceneState::kMaxPanels; i++) withIcons += tmp.panels[i].visible ? 1 : 0;
 				pi.palmValid = false;
+				ui.update(pi, o, tmp);
+				int iconsGone = 0;
+				for (int i = 0; i < SceneState::kMaxPanels; i++) iconsGone += tmp.panels[i].visible ? 1 : 0;
+				check(withIcons == iconsGone + 3, "poignet droit (0.96) : le ZZZ, la boussole et la bourse");
+				ui.setMapClassic(true);
 				ui.update(pi, o, tmp);
 			}
 			// La main posée (tenue comme au repos, assis) : regardée, pas de disquette
@@ -999,15 +1013,16 @@ int main(int argc, char **argv) {
 				qi.quickSaveOk = false;
 				ui.update(qi, o, tmp);
 			}
-			// « Réglages VR » choisi dans le menu du jeu : la fenêtre s'ouvre devant le joueur
+			// « Réglages VR » choisi dans le menu du jeu : (0.96) la fenêtre s'ouvre au-dessus du poignet gauche
 			in.headDir = {0, 0, -1};
 			ui.openMenu();
 			ui.update(in, o, tmp);
 			int shown4 = 0, menu = -1;
 			for (int i = 0; i < SceneState::kMaxPanels; i++)
-				if (tmp.panels[i].visible) { shown4++; menu = i; }
-			SceneState::Panel m = tmp.panels[menu];
-			check(shown4 >= shown + 1 && m.center.z < in.headPos.z - 0.4f && fabsf(m.center.x - in.headPos.x) < 0.05f, "réglages VR : la fenêtre s'ouvre devant le joueur");
+				if (tmp.panels[i].visible) { shown4++; if (tmp.panels[i].texW == 360) menu = i; }
+			SceneState::Panel m = tmp.panels[menu >= 0 ? menu : 0];
+			const Vec3 wb = wristWindowBase(in.wristPos, in.wristRot);
+			check(menu >= 0 && shown4 >= shown + 1 && m.center.y > wb.y + 0.02f && length(m.center - wb) < 0.4f, "réglages VR (0.96) : la fenêtre s'ouvre au-dessus du poignet gauche");
 			int rows = 10; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, confort, manettes, crédits, fermer
 			check(fabsf(m.halfH / m.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : mode immersif, dix lignes (l'interface, le cinéma, la carte, le confort)");
 			auto row = [&](int r) { return m.center + m.up * ((1.0f - 2.0f * (r + 0.5f) * 44.0f / (44.0f * rows + 38.0f)) * m.halfH); };
@@ -1036,9 +1051,9 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
-				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (9.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, neuf lignes)");
+				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, dix lignes)");
 				m = pm;
-				rows = 9;
+				rows = 10;
 				UiComfort c0 = ui.comfort();
 				check(c0.vignette == 0 && c0.step == 0 && c0.haptics == 2 && c0.brightness == 0 && c0.presencePause && !c0.spatialAudio && !c0.spriteRelief,
 				      "confort : tout désactivé par défaut (vibrations normales, pause au retrait)");
@@ -1055,8 +1070,9 @@ int main(int argc, char **argv) {
 				check(click(5).action == kUiActionCalibrateHeight, "confort : calibrer ma hauteur");
 				check(click(6).action == kUiActionComfortChanged && !ui.comfort().presencePause, "confort : la pause au retrait du casque");
 				check(click(7).action == kUiActionComfortChanged && ui.comfort().spatialAudio, "confort : le son 3D");
+				check(click(8).action == kUiActionToggleHanded, "confort (0.96) : la main, droitier ou gaucher");
 				ui.setComfort(UiComfort());
-				UiFrameOutput back = click(8); // (0.90 : plus de relief des monstres)
+				UiFrameOutput back = click(9); // (0.90 : plus de relief des monstres)
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
 				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "confort : retour aux réglages VR");
@@ -1080,7 +1096,7 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
-				check(fabsf(pm.halfH / pm.halfW - (9.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
+				check(fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
 				ui.openMenu(); // (rouvert : la page des réglages)
 				ui.update(in, o, tmp);
 			}
@@ -1098,8 +1114,11 @@ int main(int argc, char **argv) {
 				for (int i = 0; i < SceneState::kMaxPanels; i++) after += tmp.panels[i].visible ? 1 : 0;
 				check(cr.action == kUiActionNone && after >= shown4b, "réglages VR : crédits et prérequis, un petit mot s'ouvre");
 				(void)withNotice;
-				// un clic le ferme
-				aimAt(in.headPos + in.headDir * 0.8f);
+				// un clic le ferme (0.96 : au poignet)
+				Vec3 noteAt = in.headPos + in.headDir * 0.8f;
+				for (int i = 0; i < SceneState::kMaxPanels; i++)
+					if (tmp.panels[i].visible && tmp.panels[i].texW == 480) noteAt = tmp.panels[i].center;
+				aimAt(noteAt);
 				in.triggerDown = in.triggerPressed = true;
 				ui.update(in, o, tmp);
 				in.triggerDown = in.triggerPressed = false;
@@ -1154,7 +1173,10 @@ int main(int argc, char **argv) {
 					ui.update(in, o, tmp);
 					ui.openDevPanel(3);
 					ui.update(in, o, tmp);
-					const Vec3 save = pp.center + pp.right * (pp.halfW * ((150.0f / 480.0f) * 2.0f - 1.0f)) + pp.up * (pp.halfH * (1.0f - (506.0f / 540.0f) * 2.0f));
+					SceneState::Panel rp = pp; // (0.96 : le rapport devant, avec le clavier ; la liste était au poignet)
+					for (int i = 0; i < SceneState::kMaxPanels; i++)
+						if (tmp.panels[i].visible && tmp.panels[i].texW == 480 && tmp.panels[i].texH == 540) rp = tmp.panels[i];
+					const Vec3 save = rp.center + rp.right * (rp.halfW * ((150.0f / 480.0f) * 2.0f - 1.0f)) + rp.up * (rp.halfH * (1.0f - (506.0f / 540.0f) * 2.0f));
 					ui.update(in, o, tmp);
 					check(o.devReportOpen, "mode développeur : la fenêtre du rapport est ouverte");
 					aimAt(save);
@@ -1330,6 +1352,52 @@ int main(int argc, char **argv) {
 			ui.setAtlasOption(true);
 			ui.setMapWrist(1);
 			ui.setWristMapWidth(sh.mode == 18 ? 0.32f : 0.20f); // (0.95 : agrandie par un coin)
+		}
+		// (0.96) Les deux poignets, les icônes de la colonne en boutons (l'image du jeu : LOLVR_SHOT_GAME, un
+		// PPM 320 x 200 relevé sur le banc) ; puis le menu des réglages VR au-dessus du poignet gauche.
+		static std::vector<uint8_t> shotGame;
+		ui.setLeftHanded(sh.mode == 21);
+		if (sh.mode == 19 || sh.mode == 20 || sh.mode == 21) {
+			if (shotGame.empty()) {
+				shotGame.assign((size_t)320 * 200 * 4, 80);
+				const char *gp = getenv("LOLVR_SHOT_GAME");
+				FILE *gf = gp ? fopen(gp, "rb") : nullptr;
+				if (gf) {
+					char magic[3] = {0};
+					int w = 0, h = 0, mx = 0;
+					if (fscanf(gf, "%2s %d %d %d", magic, &w, &h, &mx) == 4 && w == 320 && h == 200) {
+						fgetc(gf);
+						for (int i = 0; i < 320 * 200; i++)
+							if (fread(&shotGame[(size_t)i * 4], 1, 3, gf) != 3)
+								break;
+					}
+					fclose(gf);
+				}
+			}
+			st.hands[0].pos = {-0.13f, 0.98f, -0.36f};
+			st.hands[0].rot = quatYaw(0.30f);
+			st.hands[1].pos = {0.13f, 0.98f, -0.36f};
+			st.hands[1].rot = quatYaw(-0.30f);
+			in.wristValid = in.palmValid = true;
+			in.wristPos = st.hands[0].pos;
+			in.wristRot = st.hands[0].rot;
+			in.palmPos = st.hands[1].pos;
+			in.palmRot = st.hands[1].rot;
+			in.headPos = sh.eye;
+			in.headDir = normalize(Vec3{0, 0.98f, -0.36f} - in.headPos);
+			in.gameRgba = shotGame.data();
+			in.gameW = 320;
+			in.gameH = 200;
+			in.quickSaveOk = true;
+			shotUiMap.serial = 7;
+			shotUiMap.available = true;
+			shotUiMap.rgb = shotMap.data();
+			in.map = &shotUiMap;
+			if (sh.mode == 20) {
+				st.hands[1].pos = {0.20f, 0.92f, -0.30f};
+				in.palmPos = st.hands[1].pos;
+				ui.openMenu();
+			}
 		}
 		static std::vector<lolvr::DevItem> shotItems = lolvr::devChecklist();
 		shotItems[1].checked = true;

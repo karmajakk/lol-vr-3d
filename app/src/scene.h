@@ -72,7 +72,7 @@ struct SceneState {
 		float edgeBrown = 0.0f;               // un bord brun, en pixels du jeu, à la place des siens (la zone de texte)
 		int layer = 0;                        // ordre de dessin : rapproché de 4 cm par cran (-1 le cadre d'un groupe, 1 l'inventaire ouvert, 2 les onglets)
 	};
-	static const int kMaxPanels = 20;         // 17 pour l'interface (fenêtres, boutons, poignets), un mur vivant, la bande de texte, le curseur du jeu
+	static const int kMaxPanels = 24;         // 21 pour l'interface (fenêtres, boutons, poignets : 0.96, les icônes), un mur vivant, la bande de texte, le curseur du jeu
 	Panel panels[kMaxPanels];
 
 	// Poignées en laiton : on les attrape pour déplacer un panneau ou l'écran.

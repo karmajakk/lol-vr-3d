@@ -393,7 +393,10 @@ struct App {
 	double cinemaSceneAt = -100.0; // la dernière scène vraiment en cours, en mode cinéma
 	bool atlasLive = false;      // l'atlas du jeu, ouvert par une flèche de la fenêtre d'atlas, y est montré
 	bool mapClassic = false;     // la carte comme dans le jeu : pas de minicarte ; la page du jeu, en mode cinéma
-	int mapWrist = 1;            // (0.94) la minicarte : 0 flottante, 1 au-dessus du poignet gauche (par défaut), 2 du poignet droit
+	int mapWrist = 1;            // (0.94) la minicarte : 0 flottante, 1 au-dessus du poignet (par défaut ; 0.96 : celui de l'engrenage)
+	bool leftHanded = false;     // (0.96) gaucher : l'engrenage, la disquette et les fenêtres du poignet à droite
+	float wristGameMenuW = 0.35f; // (0.96) un menu du jeu montré seul au poignet : la largeur (comme celle de l'écran), réglée par un coin
+	bool menuOnWrist = false;    // (0.96) ce menu est au-dessus du poignet de l'engrenage (pas la défaite : devant)
 	lolvr::UiComfort comfort;    // le confort (vignette, pas, vibrations, luminosité, pause au retrait du casque)
 	// Casque enlevé (XR_EXT_user_presence) : le menu du jeu ouvert, ou à défaut le jeu figé jusqu'au retour.
 	bool presenceExt = false, userPresent = true, presenceFroze = false, presenceMenuWanted = false;
@@ -686,6 +689,7 @@ float &screenDistance(App &app);
 float cinemaEyeOffset(const App &app);
 bool cinemaPlaced(const App &app);
 Quat screenRot(const App &app);
+Vec3 wristMenuCenter(const App &app); // (0.96) un menu du jeu au poignet : son centre
 void updateHead(App &app, XrTime time);
 void updateFloor(App &app, XrTime time);
 void placeScreen(App &app, bool newAnchor);

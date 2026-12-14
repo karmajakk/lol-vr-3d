@@ -174,6 +174,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	app.ui.setAtlasOption(app.atlasOn && !app.mapClassic);
 	app.ui.setMapClassic(app.mapClassic);
 	app.ui.setMapWrist(app.mapClassic ? 0 : app.mapWrist);
+	app.ui.setLeftHanded(app.leftHanded);
 	app.ui.setComfort(app.comfort);
 	if (!app.dungeonMode) {
 		// (classique, réalité mixte : l'inventaire d'origine du jeu, ses flèches comprises — avant, il restait
@@ -270,6 +271,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.screenHidden = !app.screenShown && app.cinema <= 0.0f;
 	in.curveRadius = app.cinema > 0.0f ? cinemaRadius(app) : 0.0f;
 	in.screenLocked = false; // (l'écran du mode cinéma se déplace et se redimensionne aussi)
+	in.screenOnWrist = app.menuOnWrist;
 	in.cinemaOn = (app.cinemaWanted || app.cinema > 0.0f) && app.gameStarted;
 	if (in.cinemaOn) {
 		float dy = app.cinemaYaw - app.screenYaw;
@@ -313,7 +315,13 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		}
 	}
 
-	if (cinemaPlaced(app)) {
+	if (app.menuOnWrist) {
+		// (0.96) Un menu du jeu au poignet : il ne se déplace pas ; un coin change sa taille.
+		if (out.screenResizing) {
+			app.wristGameMenuW = clampf(app.wristGameMenuW * out.screenZoom, 0.12f, 1.0f);
+			app.settingsDirty = true;
+		}
+	} else if (cinemaPlaced(app)) {
 		// Mode cinéma : l'écran courbe se déplace autour du joueur (distance, hauteur ; le côté pour
 		// cette scène seulement) et se redimensionne ; distance, hauteur et taille sont gardées.
 		if (out.screenDragging) {
@@ -430,16 +438,20 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.keyboardAuto = false;
 		break;
 	case lolvr::kUiActionToggleMapClassic:
-		// (0.94) Flottante, au poignet gauche, au poignet droit, classique, puis flottante.
+		// (0.96) Flottante, au poignet, classique, puis flottante.
 		if (app.mapClassic) {
 			app.mapClassic = false;
 			app.mapWrist = 0;
-		} else if (app.mapWrist < 2) {
-			app.mapWrist++;
+		} else if (!app.mapWrist) {
+			app.mapWrist = 1;
 		} else {
 			app.mapWrist = 0;
 			app.mapClassic = true;
 		}
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionToggleHanded:
+		app.leftHanded = !app.leftHanded;
 		app.settingsDirty = true;
 		break;
 	case lolvr::kUiActionComfortChanged:
@@ -590,7 +602,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	// Invitation du premier lancement : une petite vibration de la main gauche de temps en temps.
 	if (!app.gearKnown && app.screenPlaced && now >= app.gearNudgeAt) {
 		if (app.gearNudgeAt > 0)
-			pulse(app, kLeft, 0.35f, 0.06f);
+			pulse(app, app.leftHanded ? kRight : kLeft, 0.35f, 0.06f); // (0.96 : la main de l'engrenage)
 		app.gearNudgeAt = now + 8.0;
 	}
 	if (out.layoutChanged)

@@ -41,8 +41,12 @@ const Vec3 kWristFloppy = {0.016f, -0.0045f, 0.1447f}; // (un peu en saillie, ho
 // Les boutons des poignets sont côté intérieur (paume) : +X à gauche, -X à droite.
 inline Vec3 wristButtonOffset(bool left) { return {left ? -kWristFloppy.x : kWristFloppy.x, kWristFloppy.y, kWristFloppy.z}; }
 inline Vec3 wristButtonNormal() { return {0.0f, 0.941f, 0.339f}; }
+// (0.94-0.96) Les fenêtres au-dessus d'un poignet (la carte, les menus) : leur point d'appui, sur le dessus
+// du poignet (repère de visée de cette main) ; elles montent de là, tournées vers les yeux.
+inline Vec3 wristWindowBase(const Vec3 &pos, const Quat &rot) { return pos + rotate(rot, {0.0f, 0.03f, kWristFloppy.z}); }
+const float kWristWindowGap = 0.05f; // (leur bord du bas, au-dessus du point d'appui : au-dessus des boutons du poignet, qui gardent la main)
 
-enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave };
+enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded };
 
 // Les réglages de confort (sous-menu « Confort » des réglages VR). Tous désactivés par défaut, sauf la
 // pause au retrait du casque.
@@ -187,6 +191,7 @@ struct UiFrameInput {
 	// déplace ni ne se redimensionne à la main (sa taille est un réglage).
 	float curveRadius = 0.0f;
 	bool screenLocked = false;
+	bool screenOnWrist = false; // (0.96) un menu du jeu montré seul, au-dessus du poignet de l'engrenage : il ne se déplace pas
 	// Mode cinéma en partie : les fenêtres du jeu tournent avec l'écran (cinemaYaw, radians) et
 	// descendent au besoin sous son bord du bas (cinemaBottom : élévation vue de anchorPos, radians).
 	// L'atlas est caché. Elles ne se déplacent pas à la main pendant ce temps.
@@ -311,7 +316,10 @@ public:
 	void setAtlasCollapsed(bool collapsed);
 	void setAtlasOption(bool on);
 	void setMapClassic(bool on); // la carte comme dans le jeu : pas de minicarte, la page du jeu en mode cinéma
-	void setMapWrist(int side);  // (0.94) la minicarte au-dessus d'un poignet : 0 non (flottante), 1 gauche, 2 droit
+	void setMapWrist(int side);  // (0.94) la minicarte au-dessus d'un poignet : 0 non (flottante), 1 oui (0.96 : celui de l'engrenage)
+	void setLeftHanded(bool on); // (0.96) gaucher : les boutons des poignets changent de main, les fenêtres du poignet aussi
+	float wristMenuScale() const; // (0.96) les menus au poignet : mètres par pixel, réglés par un coin
+	void setWristMenuScale(float s);
 	float wristMapWidth() const;      // (0.95) sa largeur en mètres (10 à 40 cm), réglée par un coin
 	void setWristMapWidth(float w);
 	// Le confort (sous-menu des réglages VR) : montré, et changé par le joueur (kUiActionComfortChanged).

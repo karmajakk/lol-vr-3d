@@ -61,6 +61,8 @@ void showHeldItem(App &app, Vec3 hit) {
 }
 
 Vec3 viewCenter(const App &app) {
+	if (app.menuOnWrist && app.aimValid[app.leftHanded ? kRight : kLeft])
+		return wristMenuCenter(app); // (0.96 : un menu du jeu au poignet)
 	if (cinemaPlaced(app))
 		return app.cinemaCenter;
 	Vec3 c = app.screenPos + Vec3{0, app.viewLift, 0} + rotate(screenRot(app), {app.viewShift, 0, 0});
