@@ -311,6 +311,7 @@ public:
 	void setAtlasCollapsed(bool collapsed);
 	void setAtlasOption(bool on);
 	void setMapClassic(bool on); // la carte comme dans le jeu : pas de minicarte, la page du jeu en mode cinéma
+	void setMapWrist(int side);  // (0.94) la minicarte au-dessus d'un poignet : 0 non (flottante), 1 gauche, 2 droit
 	// Le confort (sous-menu des réglages VR) : montré, et changé par le joueur (kUiActionComfortChanged).
 	void setComfort(const UiComfort &c);
 	const UiComfort &comfort() const;

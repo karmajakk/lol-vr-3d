@@ -173,6 +173,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	app.ui.setCinema(app.cinemaSize, app.cinemaIntro);
 	app.ui.setAtlasOption(app.atlasOn && !app.mapClassic);
 	app.ui.setMapClassic(app.mapClassic);
+	app.ui.setMapWrist(app.mapClassic ? 0 : app.mapWrist);
 	app.ui.setComfort(app.comfort);
 	if (!app.dungeonMode) {
 		// (classique, réalité mixte : l'inventaire d'origine du jeu, ses flèches comprises — avant, il restait
@@ -429,7 +430,16 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.keyboardAuto = false;
 		break;
 	case lolvr::kUiActionToggleMapClassic:
-		app.mapClassic = !app.mapClassic;
+		// (0.94) Flottante, au poignet gauche, au poignet droit, classique, puis flottante.
+		if (app.mapClassic) {
+			app.mapClassic = false;
+			app.mapWrist = 0;
+		} else if (app.mapWrist < 2) {
+			app.mapWrist++;
+		} else {
+			app.mapWrist = 0;
+			app.mapClassic = true;
+		}
 		app.settingsDirty = true;
 		break;
 	case lolvr::kUiActionComfortChanged:

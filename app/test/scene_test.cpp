@@ -274,6 +274,7 @@ int main(int argc, char **argv) {
 		{"cinema_fenetres", kEnvLibrary, kThemeKeep, seat, 0, -10, 1.15f, false, 0.0f, 0.0f, 14},
 		{"dev_liste", kEnvLibrary, kThemeKeep, seat, 0, -5, 0.9f, false, 0.0f, 0.0f, 15},
 		{"dev_rapport", kEnvLibrary, kThemeKeep, seat, 0, -5, 0.9f, false, 0.0f, 0.0f, 16},
+		{"carte_poignet", kEnvLibrary, kThemeKeep, seat, 14, -10, 0.9f, true, 0.0f, 0.0f, 17},
 	};
 
 	// --- Essai de l'interface sans casque : pointage, poignées, clavier, butées ---
@@ -1302,6 +1303,31 @@ int main(int argc, char **argv) {
 			in.wristRot = st.hands[0].rot;
 			in.headPos = sh.eye;
 			in.headDir = normalize(in.wristPos + rotate(in.wristRot, wristButtonOffset(true)) - in.headPos);
+		}
+		// (0.94) La minicarte au-dessus du poignet gauche : la main tendue devant soi, la carte ouverte.
+		static std::vector<uint8_t> shotMap((size_t)320 * 200 * 3);
+		static lolvr::UiMap shotUiMap;
+		if (sh.mode == 17) {
+			st.hands[0].pos = {-0.14f, 0.98f, -0.38f};
+			st.hands[0].rot = quatYaw(0.35f);
+			in.wristValid = true;
+			in.wristPos = st.hands[0].pos;
+			in.wristRot = st.hands[0].rot;
+			in.headPos = sh.eye;
+			in.headDir = normalize(in.wristPos - in.headPos);
+			for (int y = 0; y < 200; y++)
+				for (int x = 0; x < 320; x++) {
+					uint8_t *q = &shotMap[((size_t)y * 320 + x) * 3];
+					const bool wall = (x / 10 + y / 10) % 5 == 0;
+					q[0] = wall ? 200 : 60; q[1] = wall ? 170 : 45; q[2] = wall ? 110 : 30;
+				}
+			shotUiMap.serial = 7;
+			shotUiMap.available = true;
+			shotUiMap.rgb = shotMap.data();
+			in.map = &shotUiMap;
+			in.atlasOn = true;
+			ui.setAtlasOption(true);
+			ui.setMapWrist(1);
 		}
 		static std::vector<lolvr::DevItem> shotItems = lolvr::devChecklist();
 		shotItems[1].checked = true;

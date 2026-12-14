@@ -506,6 +506,7 @@ struct Ui::Impl {
 	double calibratedAt = -10.0, menuTime = 0.0; // (« Hauteur calibrée » un instant sur son bouton)
 	bool calibratedShown = false;
 	bool mapClassic = false; // la carte comme dans le jeu (mode immersif)
+	int mapWrist = 0;        // (0.94) la minicarte au-dessus d'un poignet : 1 gauche, 2 droit
 	int cinemaSize = 0;     // 0 moyen, 1 grand, 2 petit, 3 sans
 	float cinePitch = 0.0f;  // mode cinéma : la descente des fenêtres du jeu (radians)
 	float cineOffA[kUiPanelCount] = {0}, cineOffB[kUiPanelCount] = {0}; // (ce qui a été ajouté à chacune)
@@ -1576,8 +1577,11 @@ void Ui::Impl::renderMenu() {
 	for (int r = 1; r < kMenuRows; r++) {
 		const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
 		if (i == 10) {
-			static const char *const maps[3][2] = {{"Minimap", "Classic"}, {"Minicarte", "Classique"}, {"Minikarte", "Klassisch"}};
-			const std::string n = latin1(tr(L, "Map", "Carte", "Karte")), v = latin1(maps[lg][mapClassic ? 1 : 0]);
+			// (0.94 : la minicarte flottante, ou au-dessus d'un poignet)
+			static const char *const maps[3][4] = {{"Floating", "Left wrist", "Right wrist", "Classic"},
+			                                       {"Flottante", "Poignet gauche", "Poignet droit", "Classique"},
+			                                       {"Schwebend", "Linkes Handgelenk", "Rechtes Handgelenk", "Klassisch"}};
+			const std::string n = latin1(tr(L, "Map", "Carte", "Karte")), v = latin1(maps[lg][mapClassic ? 3 : mapWrist == 1 ? 1 : mapWrist == 2 ? 2 : 0]);
 			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
 			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
@@ -1974,6 +1978,13 @@ const UiComfort &Ui::comfort() const {
 void Ui::setMapClassic(bool on) {
 	if (on != d->mapClassic) {
 		d->mapClassic = on;
+		d->menuDirty = true;
+	}
+}
+
+void Ui::setMapWrist(int side) {
+	if (side != d->mapWrist) {
+		d->mapWrist = side;
 		d->menuDirty = true;
 	}
 }
@@ -2412,6 +2423,10 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		d->compose(kCompSpells, in);
 	// L'atlas : quand le groupe a la carte (et le réglage le montre).
 	visible[kPanelAtlas] = placed && in.split && in.atlasOn && !in.cinemaOn && in.map && in.map->available && in.map->rgb;
+	// (0.94) Au-dessus d'un poignet : seulement quand la manette de ce côté est suivie.
+	const bool atlasWrist = d->mapWrist != 0;
+	if (atlasWrist && !(d->mapWrist == 1 ? in.wristValid : in.palmValid))
+		visible[kPanelAtlas] = false;
 	if (visible[kPanelAtlas]) {
 		if (placement[kPanelAtlas].c < 0.19f) // (une disposition d'avant l'atlas)
 			d->placeAtlas(placement);
@@ -2561,6 +2576,25 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			hq.hw = fminf(q.hw, longSide);
 			hq.c = q.c + q.u * (q.hh + border + hq.hh + 0.002f);
 		}
+	}
+	// (0.94) La minicarte au poignet : environ 20 cm de large, son bord du bas juste au-dessus du poignet,
+	// tournée vers les yeux, le haut vers le ciel (elle ne tourne pas avec la main, pour rester lisible).
+	if (atlasWrist && visible[kPanelAtlas]) {
+		const Vec3 &hp = d->mapWrist == 1 ? in.wristPos : in.palmPos;
+		const Quat &hr = d->mapWrist == 1 ? in.wristRot : in.palmRot;
+		const Vec3 base = hp + rotate(hr, {0.0f, 0.03f, kWristFloppy.z});
+		Quad &q = content[kPanelAtlas];
+		q.hw = 0.10f;
+		q.hh = q.hw * (float)kAtlasH * pixelAspect(kPanelAtlas) / (float)kAtlasW;
+		Vec3 n = in.headPos - base;
+		const float nl = length(n);
+		n = nl > 1e-3f ? n * (1.0f / nl) : Vec3{0, 0, 1};
+		Vec3 r = cross({0, 1, 0}, n);
+		const float rl = length(r);
+		q.r = rl > 1e-3f ? r * (1.0f / rl) : Vec3{1, 0, 0};
+		q.u = cross(n, q.r);
+		q.c = base + q.u * (0.02f + q.hh);
+		panelDist[kPanelAtlas] = length(q.c - in.anchorPos);
 	}
 	// Collé : l'inventaire prolonge le bloc des personnages, juste dessous, dans le même plan et à la
 	// même échelle (les deux cadres n'en font qu'un).
@@ -2717,6 +2751,8 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		if (i == kHandleScreen)
 			return !in.screenHidden && !in.screenLocked;
 		if (d->grouped() && i != kPanelParty && Impl::isBlock(i))
+			return false;
+		if (i == kPanelAtlas && atlasWrist) // (0.94 : au poignet, elle suit la main)
 			return false;
 		return visible[i];
 	};
@@ -3011,6 +3047,8 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 					continue;
 				if (frameVis && i != kPanelParty && Impl::isBlock(i))
 					continue; // (les coins du bloc sont ceux de son cadre)
+				if (i == kPanelAtlas && atlasWrist)
+					continue; // (0.94 : au poignet, sa taille est fixe)
 				const Quad &q = i < kUiPanelCount ? targetQuad(i) : screenQuad;
 				float t, x, y;
 				if (!rayQuad(in.tip, in.dir, q, t, x, y) || (fabsf(x) <= 1.0f && fabsf(y) <= 1.0f))
@@ -3136,7 +3174,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	}
 	// Ce qu'une gâchette maintenue déplacerait (voir update).
 	d->lastHoldable = false;
-	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked))) {
+	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelAtlas && atlasWrist)) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked))) {
 		const Vec3 p = in.tip + in.dir * bestT;
 		d->lastHoldable = true;
 		d->lastHoldTarget = hitKind == kHitScreen ? Impl::kScreenTarget : hitIndex;

@@ -121,6 +121,9 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "carte_classique")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;
+		} else if (!strcmp(name, "carte_poignet")) {
+			if (sscanf(rest, "%d", &iv) == 1)
+				app.mapWrist = iv >= 0 && iv <= 2 ? iv : 0;
 		} else if (!strcmp(name, "confort")) {
 			int v = 0, st = 0, h = 2, b = 0, pp = 1, sp = 0, rl = 0;
 			if (sscanf(rest, "%d %d %d %d %d %d %d", &v, &st, &h, &b, &pp, &sp, &rl) >= 5) {
@@ -199,6 +202,7 @@ void saveSettings(App &app) {
 	fprintf(f, "panneaux %d\n", app.detached ? 1 : 0);
 	fprintf(f, "interface %d\n", app.hudMode);
 	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);
+	fprintf(f, "carte_poignet %d\n", app.mapWrist);
 	fprintf(f, "confort %d %d %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0,
 	        app.comfort.spatialAudio ? 1 : 0, app.comfort.spriteRelief ? 1 : 0);
 	fprintf(f, "cinema %d\n", app.cinemaSize);
