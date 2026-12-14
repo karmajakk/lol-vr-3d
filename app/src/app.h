@@ -393,7 +393,7 @@ struct App {
 	double cinemaSceneAt = -100.0; // la dernière scène vraiment en cours, en mode cinéma
 	bool atlasLive = false;      // l'atlas du jeu, ouvert par une flèche de la fenêtre d'atlas, y est montré
 	bool mapClassic = false;     // la carte comme dans le jeu : pas de minicarte ; la page du jeu, en mode cinéma
-	int mapWrist = 0;            // (0.94) la minicarte : 0 flottante, 1 au-dessus du poignet gauche, 2 du poignet droit
+	int mapWrist = 1;            // (0.94) la minicarte : 0 flottante, 1 au-dessus du poignet gauche (par défaut), 2 du poignet droit
 	lolvr::UiComfort comfort;    // le confort (vignette, pas, vibrations, luminosité, pause au retrait du casque)
 	// Casque enlevé (XR_EXT_user_presence) : le menu du jeu ouvert, ou à défaut le jeu figé jusqu'au retour.
 	bool presenceExt = false, userPresent = true, presenceFroze = false, presenceMenuWanted = false;
