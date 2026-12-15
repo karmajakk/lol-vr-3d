@@ -29,6 +29,8 @@ struct DungeonSprite {
 	bool relief = false;           // un monstre, un personnage : son relief (le réglage, voir setRelief)
 	bool fixed = false;            // (0.92) un objet rangé dans le mur : à plat contre le mur, sa droite (fx, fz)
 	float fx = 1.0f, fz = 0.0f;
+	bool floor = false;            // (0.99) une tache sur le sol (le sang d'un monstre tué, la bave bleue) : à plat, de profondeur depth
+	float depth = 0.0f;
 };
 
 class Dungeon {

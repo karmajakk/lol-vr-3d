@@ -1024,6 +1024,39 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 				}
 		}
 	}
+	// (0.99) Le parchemin seul : la pierre autour devient transparente (interfaces regroupée et en fenêtres).
+	// Ligne par ligne, du premier au dernier pixel du parchemin ou de ses rouleaux (jaunes, dorés) ; le texte
+	// entre eux reste. Sans sort, il n'y a rien à montrer.
+	if (which == kCompSpells && !classicBar()) {
+		std::vector<int> x0(c.h, -1), x1(c.h, -1);
+		int first = -1, last = -1;
+		for (int y = 0; y < c.h && y < c.texH; y++) {
+			int n = 0, a = c.w, b = -1;
+			for (int x = 0; x < c.w && x < c.texW; x++) {
+				const uint8_t *p = &c.px[((size_t)y * c.texW + x) * 4];
+				if (p[0] > 140 && p[0] - p[2] > 70 && p[1] > 80) {
+					n++;
+					a = x < a ? x : a;
+					b = x > b ? x : b;
+				}
+			}
+			if (n >= 6) {
+				x0[y] = a;
+				x1[y] = b;
+				first = first < 0 ? y : first;
+				last = y;
+			}
+		}
+		for (int y = first + 1; y < last && first >= 0; y++)
+			if (x0[y] < 0) { // (une ligne sans jaune au milieu : celle d'avant)
+				x0[y] = x0[y - 1];
+				x1[y] = x1[y - 1];
+			}
+		for (int y = 0; y < c.h && y < c.texH; y++)
+			for (int x = 0; x < c.w && x < c.texW; x++)
+				if (x0[y] < 0 || x < x0[y] || x > x1[y])
+					c.px[((size_t)y * c.texW + x) * 4 + 3] = 0;
+	}
 	// Le bandeau du livre de sorts : un clic l'ouvre ou le replie.
 	if (which == kCompSpells && kSpellTabH > 0) {
 		// Un bouton du jeu, à la taille de ses pixels (doublés ici comme le parchemin).
@@ -2774,8 +2807,11 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			(side < 0.0f ? leftW : rightW) = blockGap + 2.0f * q.hw;
 		};
 		if (visible[kPanelSpells]) {
+			// (0.99) Le parchemin découpé flotte à gauche du bloc, hors de son cadre.
 			const Composite &cs = d->comp[kCompSpells];
 			attach(kPanelSpells, cs.w ? (float)cs.w : 236.0f, cs.h ? (float)cs.h : 244.0f, -1.0f);
+			leftW = 0.0f;
+			content[kPanelSpells].c = content[kPanelSpells].c - pq.r * (blockThin * 2.0f);
 		}
 		if (visible[kPanelColumn])
 			attach(kPanelColumn, 32.0f, 122.0f, 1.0f);
@@ -3830,6 +3866,10 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			// (dans le grand bloc, un filet : le cadre est celui du bloc ; l'inventaire ouvert a le sien)
 			if (frameVis && Impl::isBlock(i) && !(i == kPanelInventory && d->invExpanded))
 				p.border = blockThin;
+			if (i == kPanelSpells && !d->classicBar()) {
+				p.border = 0.0f; // (0.99 : le parchemin découpé, sans cadre)
+				p.cutout = true;
+			}
 			if (i == kPanelInventory && d->invExpanded)
 				p.layer = 1; // (ouvert, il passe par-dessus les fenêtres voisines)
 			if (i == kPanelHelp && in.chooserOpen) {

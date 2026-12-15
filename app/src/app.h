@@ -481,6 +481,7 @@ struct App {
 	uint32_t builtSpell = 0;  // image des effets du sort déjà posée
 	bool effectShown = false;
 	int builtDir = -1;        // direction du groupe pour laquelle le donjon a été construit (dessins au sol)
+	int builtStairsSide = -1; // (0.99) la case du groupe, quand un escalier qui descend la borde (il s'ouvre de son côté)
 	bool aimOnUi = false;     // le doigt vise une fenêtre ou l'écran
 	int visBlock = -1;        // case où se tient la vue 3D (elle ne suit pas le groupe dans une porte de boutique)
 	bool holdScene = false;   // une scène s'est jouée pendant que le groupe était dans un bloc d'entrée

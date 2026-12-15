@@ -131,7 +131,11 @@ struct DungeonVertex {
 // Construit les murs, le sol et le plafond. walls : 1024 blocs x 4 côtés (N, E, S, O).
 // viewDir : direction du groupe (0 nord .. 3 ouest). Le jeu montre un dessin au sol toujours de la
 // même façon, d'où qu'on le regarde : il est tourné vers le groupe.
-void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &gfx, const DungeonTextures &tex, std::vector<DungeonVertex> &out, int viewDir = 0);
+// viewBlock (0.99) : la case du groupe quand un escalier qui descend la borde ; cet escalier s'ouvre de son côté
+// (vu de côté aussi, comme de face). -1 : sinon.
+void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &gfx, const DungeonTextures &tex, std::vector<DungeonVertex> &out, int viewDir = 0, int viewBlock = -1);
+// (0.99) La case du groupe si un escalier qui descend la borde (pour buildDungeonMesh), sinon -1.
+int stairsSideBlock(const uint8_t *walls, const DungeonTextures &tex, int block);
 
 // Monstres et objets dessinés par le moteur (image de 176 x 120, l'objet centré en x = 88) :
 // conversion en image RGBA de 176 x 128, et taille dans le donjon. Un pixel du jeu dessiné en
@@ -139,6 +143,9 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &gfx, const Dungeon
 // 1,2 fois plus haut (pixels du jeu).
 const float kSpritePixel = kBlockSize / 170.0f;
 void spriteToRgba(const uint8_t *pixels, const uint8_t *alpha, const uint8_t *palette768, uint8_t *rgba176x128);
+// (0.99) Le sang d'un monstre tué : le jeu assombrit le sol sous sa forme (une table de gris) ; ici un rouge
+// sombre, vu à travers, l'intensité de la forme gardée.
+void tintBloodSprite(uint8_t *rgba176x128);
 // Les effets d'un sort, sur tout l'écran du jeu (320 x 200) : en RGBA.
 const int kEffectW = 320, kEffectH = 200;
 void effectToRgba(const uint8_t *pixels, const uint8_t *alpha, const uint8_t *palette768, uint8_t *rgba320x200);

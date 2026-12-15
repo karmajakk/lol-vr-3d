@@ -418,6 +418,17 @@ void Dungeon::render(const Mat4 &viewProj, const Mat4 &model, Vec3 eye, float li
 					}
 				continue;
 			}
+			if (s.floor) {
+				// (0.99) À plat sur le sol, dans le repère du niveau : le bas de l'image vers le sud
+				const float fy = 0.006f, hd = s.depth * 0.5f;
+				put(s.x - hw, fy, s.z + hd, s.u0, s.v1, L);
+				put(s.x + hw, fy, s.z + hd, s.u1, s.v1, L);
+				put(s.x + hw, fy, s.z - hd, s.u1, s.v0, L);
+				put(s.x - hw, fy, s.z + hd, s.u0, s.v1, L);
+				put(s.x + hw, fy, s.z - hd, s.u1, s.v0, L);
+				put(s.x - hw, fy, s.z - hd, s.u0, s.v0, L);
+				continue;
+			}
 			put(ax, y0, az, s.u0, s.v1, L);
 			put(bx, y0, bz, s.u1, s.v1, L);
 			put(bx, y1, bz, s.u1, s.v0, L);

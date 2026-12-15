@@ -488,6 +488,20 @@ void spriteToRgba(const uint8_t *px, const uint8_t *al, const uint8_t *pal, uint
 		}
 }
 
+void tintBloodSprite(uint8_t *out) {
+	const int n = 176 * 128;
+	for (int i = 0; i < n; i++) {
+		uint8_t *o = out + (size_t)i * 4;
+		if (!o[3])
+			continue;
+		const int l = (o[0] * 3 + o[1] * 6 + o[2]) / 10;
+		o[0] = (uint8_t)(70 + l * 60 / 255);
+		o[1] = (uint8_t)(6 + l * 10 / 255);
+		o[2] = (uint8_t)(6 + l * 8 / 255);
+		o[3] = 128; // (vu à travers, comme le jeu le mêle au sol)
+	}
+}
+
 void effectToRgba(const uint8_t *px, const uint8_t *al, const uint8_t *pal, uint8_t *out) {
 	const int n = kEffectW * kEffectH;
 	memset(out, 0, (size_t)n * 4);
@@ -1339,7 +1353,22 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 	}
 }
 
-void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTextures &tex, std::vector<DungeonVertex> &out, int viewDir) {
+int stairsSideBlock(const uint8_t *walls, const DungeonTextures &tex, int block) {
+	static const int off[4] = {-32, 1, 32, -1};
+	if (block < 0 || tex.baseWallLayer < 0 || tex.floorLayer < 0)
+		return -1;
+	for (int k = 0; k < 4; k++) {
+		const int nb = block + off[k];
+		if (nb < 0 || nb >= 1024 || (k == 1 && (block & 31) == 31) || (k == 3 && (block & 31) == 0))
+			continue;
+		const uint8_t t = walls[nb * 4 + ((k + 2) & 3)];
+		if (t && tex.stairsHole[t][2] >= 1.0f)
+			return block;
+	}
+	return -1;
+}
+
+void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTextures &tex, std::vector<DungeonVertex> &out, int viewDir, int viewBlock) {
 	out.clear();
 	if (!walls || !g.vmpMap || !g.wallFlags)
 		return;
@@ -1772,7 +1801,33 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					o[4] = tv;
 				};
 				const float L = tex.floorLayer >= 0 ? (float)tex.floorLayer : layer;
-				if (tex.baseWallLayer >= 0 && tex.floorLayer >= 0 && tex.stairsHole[t][2] >= 1.0f && k != ((viewDir + 2) & 3)) {
+				// (0.99) Une case d'escalier qui borde celle du groupe : son côté tourné vers lui s'ouvre, de face
+				// comme de côté ; les autres, comme avant, selon le regard du groupe.
+				// (une seule case ouverte autour — l'escalier de la Tour blanche — : toujours de ce côté, même
+				// vu de biais depuis la case d'à côté)
+				int openFace = (viewDir + 2) & 3;
+				{
+					static const int off4[4] = {-32, 1, 32, -1};
+					int nOpen = 0, only = -1, toParty = -1;
+					for (int kk = 0; kk < 4; kk++) {
+						if ((kk == 1 && (b & 31) == 31) || (kk == 3 && (b & 31) == 0))
+							continue;
+						const int nb = b + off4[kk];
+						if (nb < 0 || nb >= 1024)
+							continue;
+						if (!isSolidBlock(walls, nb, g)) {
+							nOpen++;
+							only = kk;
+						}
+						if (viewBlock >= 0 && nb == viewBlock)
+							toParty = kk;
+					}
+					if (nOpen == 1)
+						openFace = only;
+					else if (toParty >= 0)
+						openFace = toParty;
+				}
+				if (tex.baseWallLayer >= 0 && tex.floorLayer >= 0 && tex.stairsHole[t][2] >= 1.0f && k != openFace) {
 					// (une case d'escalier se dessine de plusieurs côtés : seul celui tourné vers le groupe
 					// s'ouvre sur ses marches ; les autres, un mur du niveau — deux cages s'y croisaient)
 					upright(fx, fz, nx, nz, (float)tex.baseWallLayer, faceShade[k], 1.0f, false);
@@ -1871,9 +1926,55 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						at(-0.5f * S, yb, db, 0.5f - cw * 0.5f, db / S, m3);
 						quad(m0, m1, m2, m3, FLs, sh, true);
 					}
-					// au fond : en haut, la roche du passage ; en bas, l'ouverture, toute noire
-					rect(W0, W1, yOpen, yTop, Dk, Dk, WLs, 0.5f - cw * 0.5f, 0.5f + cw * 0.5f, vOf(yTop), vOf(yOpen), sh0 * 0.45f);
-					rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yOpen, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
+					// au fond : en haut, la roche du passage ; en bas, l'ouverture.
+					rect(-0.5f * S, 0.5f * S, yOpen, yTop, Dk, Dk, WLs, 0.0f, 1.0f, vOf(yTop), vOf(yOpen), sh0 * 0.45f); // (0.99 : toute la largeur)
+					// (0.99) Plus de rectangle noir aux bords nets : le passage continue de descendre au-delà, ses
+					// marches, ses parois et son plafond de plus en plus sombres, jusqu'au noir — une obscurité qui
+					// s'épaissit. De part et d'autre de l'ouverture, la roche du fond, sombre.
+					const float yLow = yBot - Hd - H * 0.05f;
+					rect(-0.5f * S, W0, yLow, yOpen, Dk, Dk, WLs, 0.0f, 0.5f - cw * 0.5f, vOf(yOpen), vBottom, sh0 * 0.55f);
+					rect(W1, 0.5f * S, yLow, yOpen, Dk, Dk, WLs, 0.5f + cw * 0.5f, 1.0f, vOf(yOpen), vBottom, sh0 * 0.55f);
+					{
+						const int T = 6;
+						const float Dt = S * 1.2f, slope = Hd / (Dk - d0s), yEnd = yBot - Hd;
+						const float shStep = sh0 * 0.75f, shWall = sh0 * 0.70f, shRoof = sh0 * 0.60f; // (la lumière du groupe baisse déjà avec la distance)
+						for (int j = 0; j < T; j++) {
+							const float da = Dk + Dt * (float)j / T, db = Dk + Dt * (float)(j + 1) / T;
+							const float fa = 1.0f - (float)j / T, fb = 1.0f - (float)(j + 1) / T;
+							const float fm = (fa + fb) * 0.5f; // (vers le noir, sans bord net)
+							const float fa_ = da - Dk, fb_ = db - Dk;
+							const float ya = yEnd - slope * fa_, yb = yEnd - slope * fb_;
+							const float yRoof = std::min(yOpen, yTop - 0.002f); // (sous le haut du trou du mur : pas de fente au-dessus)
+							const float ca = yRoof - slope * fa_, cb = yRoof - slope * fb_;
+							float q0[5], q1[5], q2[5], q3[5];
+							// (les coordonnées d'image restent dans l'image : au-delà, ses lignes transparentes)
+							const float ta = (float)j / T, tb = (float)(j + 1) / T;
+							// les marches qui continuent
+							at(W0, yb, da, 0.5f - cw * 0.5f, ta, q0);
+							at(W1, yb, da, 0.5f + cw * 0.5f, ta, q1);
+							at(W1, yb, db, 0.5f + cw * 0.5f, tb, q2);
+							at(W0, yb, db, 0.5f - cw * 0.5f, tb, q3);
+							quad(q0, q1, q2, q3, FLs, shStep * fm, true);
+							// le plafond du passage
+							at(W0, ca, da, 0.5f - cw * 0.5f, ta * vBottom, q0);
+							at(W1, ca, da, 0.5f + cw * 0.5f, ta * vBottom, q1);
+							at(W1, cb, db, 0.5f + cw * 0.5f, tb * vBottom, q2);
+							at(W0, cb, db, 0.5f - cw * 0.5f, tb * vBottom, q3);
+							quad(q0, q1, q2, q3, WLs, shRoof * fm, true);
+							// ses parois
+							for (int sgn = 0; sgn < 2; sgn++) {
+								const float lat = sgn ? W1 : W0;
+								at(lat, std::min(ya, yb) - H * 0.05f, da, ta, vBottom, q0);
+								at(lat, std::min(ya, yb) - H * 0.05f, db, tb, vBottom, q1);
+								at(lat, cb, db, tb, vOf(yOpen), q2);
+								at(lat, ca, da, ta, vOf(yOpen), q3);
+								quad(q0, q1, q2, q3, WLs, shWall * fm, true);
+							}
+						}
+						// tout au bout, le noir (toute la largeur et la hauteur : rien ne se voit au-delà)
+						const float ye = yEnd - slope * Dt;
+						rect(-0.5f * S, 0.5f * S, ye - H, std::max(yTop, yOpen) + 0.05f, Dk + Dt, Dk + Dt, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
+					}
 				} else {
 					static const float bandShade[4] = {0.30f, 0.16f, 0.07f, 0.02f};
 					const float cu[4] = {hb[0], hb[2], hb[2], hb[0]}, cv[4] = {hb[3], hb[3], hb[1], hb[1]};

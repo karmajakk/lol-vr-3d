@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(bras1|Général|0.98 : mode immersif, carte « Poignet » ; regarder les deux avant-bras, puis tenir le bras devant soi comme une montre|Gauche, du coude vers la main : disquette, engrenage, ZZZ. Droit : une bande de pierre — boussole, atlas, lanterne, bourse — de la main vers le coude. Tout à l'endroit, sur les deux bras ; pas de curseur de souris dans les icônes.
+static const char *const kChecklist = R"(sang1|Général|0.99 : tuer un monstre, puis regarder sa case ; une case de bave bleue (les marais)|Une tache de sang rouge sombre sur le sol de sa case, comme dans le jeu ; la bave bleue aussi, à plat. Elles s'effacent en revenant au niveau.
+escalier4|Général|0.99 : s'approcher d'un escalier qui descend (la Tour blanche, les mines)|Plus de rectangle noir net : le passage continue, de plus en plus sombre, jusqu'au noir.
+escalier5|Général|0.99 : sur la case à côté d'un escalier qui descend, sans y faire face, regarder de côté|On voit son ouverture comme de face, pas un mur.
+parchemin1|Général|0.99 : interface Regroupée, puis Fenêtres, avec des sorts|Le parchemin seul, sans la pierre grise autour ; en Regroupée, il flotte à gauche du bloc. Les clics sur les sorts marchent.
+bras1|Général|0.98 : mode immersif, carte « Poignet » ; regarder les deux avant-bras, puis tenir le bras devant soi comme une montre|Gauche, du coude vers la main : disquette, engrenage, ZZZ. Droit : une bande de pierre — boussole, atlas, lanterne, bourse — de la main vers le coude. Tout à l'endroit, sur les deux bras ; pas de curseur de souris dans les icônes.
 bras2|Général|0.98 : Confort → Main « Gaucher », puis revenir à « Droitier »|Tout change de bras et reste à l'endroit.
 bras3|Général|0.98 : Mode VR Classique (grand écran), puis Réalité mixte PC 486, puis Réalité mixte Fenêtres|Classique et PC 486 : rien sur les bras, les menus devant. Fenêtres : disquette, engrenage et ZZZ seulement.
 bras4|Général|0.98 : dans l'introduction (le choix du héros), l'engrenage|Il n'est plus grisé : les Réglages VR s'ouvrent.

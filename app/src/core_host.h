@@ -194,6 +194,7 @@ public:
 	void quickSaveNew();      // (0.97) une sauvegarde rapide : cinq places tour à tour (980-984), nommée de la date, de l'heure et du niveau
 	void quickLoad();         // (0.97) la sauvegarde rapide la plus récente qui se charge
 	void vrSettingsClosed();  // (0.90) les réglages VR fermés : le menu du jeu cesse d'attendre
+	void testBlood();         // (banc d'essai, 0.99) du sang sur la case devant, de la bave bleue sur celle du groupe
 	void testViper() ;        // (banc d'essai) la vipère des fantômes, comme lancée par l'un d'eux
 	void turnAround();        // le groupe fait demi-tour (sortie d'une pièce : dos à sa porte)
 	void nextSpell(); // le sort suivant du parchemin

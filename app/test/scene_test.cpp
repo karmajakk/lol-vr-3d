@@ -279,6 +279,7 @@ int main(int argc, char **argv) {
 		{"poignets", kEnvLibrary, kThemeKeep, seat, 0, -38, 0.75f, true, 0.0f, 0.0f, 19},
 		{"menu_poignet", kEnvLibrary, kThemeKeep, seat, 12, -8, 0.9f, true, 0.0f, 0.0f, 20},
 		{"poignets_gaucher", kEnvLibrary, kThemeKeep, seat, 0, -38, 0.75f, true, 0.0f, 0.0f, 21},
+		{"parchemin", kEnvLibrary, kThemeKeep, seat, 0, -12, 0.9f, false, 0.0f, 0.0f, 22},
 	};
 
 	// --- Essai de l'interface sans casque : pointage, poignées, clavier, butées ---
@@ -681,10 +682,11 @@ int main(int argc, char **argv) {
 			panel(0);
 			SceneState::Panel inv = panel(2);
 			{
-				// (le contour du bloc : du coin haut gauche du livre de sorts au coin bas droit de la colonne)
-				const SceneState::Panel col = panel(3);
+				// (le contour du bloc : du coin haut gauche des personnages au coin bas droit de la colonne ; 0.99 :
+				// le livre de sorts, découpé, flotte à gauche hors du cadre)
+				const SceneState::Panel col = panel(3), top = panel(1);
 				inv = panel(2);
-				const Vec3 tl = inv.center - inv.right * inv.halfW + inv.up * inv.halfH;
+				const Vec3 tl = top.center - top.right * top.halfW + top.up * top.halfH;
 				const Vec3 br = col.center + col.right * col.halfW - col.up * col.halfH;
 				inv.center = (tl + br) * 0.5f;
 				inv.halfW = dot(br - tl, inv.right) * 0.5f;
@@ -1374,7 +1376,7 @@ int main(int argc, char **argv) {
 		// PPM 320 x 200 relevé sur le banc) ; puis le menu des réglages VR au-dessus du poignet gauche.
 		static std::vector<uint8_t> shotGame;
 		ui.setLeftHanded(sh.mode == 21);
-		if (sh.mode == 19 || sh.mode == 20 || sh.mode == 21) {
+		if (sh.mode == 19 || sh.mode == 20 || sh.mode == 21 || sh.mode == 22) {
 			if (shotGame.empty()) {
 				shotGame.assign((size_t)320 * 200 * 4, 80);
 				const char *gp = getenv("LOLVR_SHOT_GAME");

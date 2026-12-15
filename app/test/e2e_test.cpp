@@ -557,6 +557,11 @@ int main(int argc, char **argv) {
 				uint8_t hdr[44] = {0};
 				fwrite(hdr, 1, 44, wav);
 			}
+		} else if (op == "sang") {
+			// sang : (0.99) du sang sur la case devant, de la bave bleue sur celle du groupe
+			host.testBlood();
+			pump(0.5);
+			printf("  sang et bave posés\n");
 		} else if (op == "vipere") {
 			// (banc d'essai : la vipère des fantômes, comme lancée par l'un d'eux ; l'effet capté à mi-course)
 			host.testViper();
@@ -882,8 +887,11 @@ int main(int argc, char **argv) {
 			const int viewBlock = atBlock >= 0 ? atBlock : lvl.block;
 			const int openBlock = isHoldBlock(lvl.walls, viewBlock & 1023, g) || isSolidBlock(lvl.walls, viewBlock & 1023, g) ? (viewBlock & 1023) : -1;
 			const int overrideKey = (ovBlock < 0 ? -1 : (ovBlock * 4 + ovFace) * 256 + ovType) * 2048 + openBlock;
-			if (lvl.wallsSerial != builtWalls || meshDir != builtDir || overrideKey != builtOverride) {
+			const int stairsSide = stairsSideBlock(lvl.walls, tex, viewBlock & 1023); // (comme l'app, 0.99)
+			static int builtStairsSide = -2;
+			if (lvl.wallsSerial != builtWalls || meshDir != builtDir || overrideKey != builtOverride || stairsSide != builtStairsSide) {
 				builtDir = meshDir;
+				builtStairsSide = stairsSide;
 				builtOverride = overrideKey;
 				std::vector<DungeonVertex> verts;
 				// LOLVR_FORCE_DOOR=t : les portes fermées (type 3) montrées au type t (une porte qui
@@ -904,7 +912,7 @@ int main(int argc, char **argv) {
 				}
 				if (openBlock >= 0)
 					memset(wallsCopy + openBlock * 4, 0, 4);
-				buildDungeonMesh(wallsCopy, g, tex, verts, meshDir);
+				buildDungeonMesh(wallsCopy, g, tex, verts, meshDir, stairsSide);
 				dun.setMesh(verts);
 				builtWalls = lvl.wallsSerial;
 			}
@@ -925,6 +933,8 @@ int main(int argc, char **argv) {
 				for (size_t i = 0; i < lvl.sprites.size() && i < (size_t)kMaxSprites; i++) {
 					const LevelSprite &s = lvl.sprites[i];
 					spriteToRgba(&lvl.spritePixels[i * one], &lvl.spriteAlpha[i * one], lvl.screenPalette, rgba.data());
+					if ((lvl.sprites[i].id & 0xFC00) == (0x4000 | (3 << 10)))
+						tintBloodSprite(rgba.data());
 					dun.setSpriteImage((int)i, rgba.data());
 					DungeonSprite d;
 					d.x = (float)s.x / 256.0f * kBlockSize;
@@ -941,6 +951,13 @@ int main(int argc, char **argv) {
 					if (s.kind == 0 && (s.id & 0xC000) == 0x4000) // (comme l'app : un téléporteur flotte à hauteur des yeux)
 						d.base = fmaxf(0.0f, kWallHeight * 0.5f - d.height * 0.5f);
 					d.relief = s.kind == 0 && (s.id & 0xC000) != 0x4000; // (comme l'app)
+					if (s.kind == 0 && (s.id & 0xC000) == 0x4000 && ((s.id >> 10) & 3) >= 2) { // (comme l'app, 0.99 : à plat sur le sol)
+						d.floor = true;
+						d.base = 0.0f;
+						d.depth = fminf(d.width * 0.8f, kBlockSize * 0.9f);
+						d.width = fminf(d.width, kBlockSize * 0.9f);
+						d.offset = 0.0f;
+					}
 					bool inFlight = false;
 					for (const auto &fo : lvl.flights)
 						inFlight = inFlight || (fo.item && fo.item == s.id);

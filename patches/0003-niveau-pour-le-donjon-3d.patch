@@ -222,7 +222,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..a489cba 100644
+index c4f86a3..e971205 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -665,7 +665,7 @@ index c4f86a3..a489cba 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2408,1149 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2408,1155 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1354,6 +1354,12 @@ index c4f86a3..a489cba 100644
 +void LoLEngine::lolvrInventoryService() {
 +	const int op = g_lolvrInvOp, arg = g_lolvrInvArg;
 +	g_lolvrInvOp = -1;
++	if (op == 22) { // (lol-vr-3d test bench, 0.99: blood on the block ahead, slime on the party's own; not used by the headset)
++		_levelBlockProperties[calcNewBlockPosition(_currentBlock, _currentDirection)].flags |= 0x80;
++		_levelBlockProperties[_currentBlock].flags |= 0x40;
++		gui_drawScene(0);
++		return;
++	}
 +	if (op == 21) { // (lol-vr-3d test bench: the ghosts' viper, as if a ghost cast it; not used by the headset)
 +		g_lolvrTestShield = 1;
 +		launchMagicViper();
@@ -1815,7 +1821,7 @@ index c4f86a3..a489cba 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4614,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4620,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -1826,7 +1832,7 @@ index c4f86a3..a489cba 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +4933,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +4939,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -1835,7 +1841,7 @@ index c4f86a3..a489cba 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +5004,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +5010,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -1850,7 +1856,7 @@ index c4f86a3..a489cba 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +5406,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +5412,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -1861,7 +1867,7 @@ index c4f86a3..a489cba 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +5438,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +5444,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -1869,7 +1875,7 @@ index c4f86a3..a489cba 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +5557,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5563,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -1877,7 +1883,7 @@ index c4f86a3..a489cba 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5600,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5606,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -1896,7 +1902,7 @@ index c4f86a3..a489cba 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4223,7 +5657,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5663,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -2590,10 +2596,10 @@ index 210b482..b25f661 100644
 +
 +} // End of namespace Kyra
 diff --git a/engines/kyra/engine/sprites_lol.cpp b/engines/kyra/engine/sprites_lol.cpp
-index 055e4f8..9e991d4 100644
+index 055e4f8..5c92296 100644
 --- a/engines/kyra/engine/sprites_lol.cpp
 +++ b/engines/kyra/engine/sprites_lol.cpp
-@@ -1554,6 +1554,346 @@ void LoLEngine::killMonster(LoLMonster *monster) {
+@@ -1554,6 +1554,347 @@ void LoLEngine::killMonster(LoLMonster *monster) {
  	placeMonster(monster, 0, 0);
  }
  
@@ -2798,10 +2804,11 @@ index 055e4f8..9e991d4 100644
 +				s = findObject(s)->nextAssignedObject;
 +			}
 +			// (the block's own effects, as drawBlockEffects draws them: a teleporter of the mines, an
-+			// ice wall; pseudo ids 0x4000 | type << 10 | block)
++			// ice wall; 0.99: and on the floor, a blue slime spot, the blood of a monster killed there;
++			// pseudo ids 0x4000 | type << 10 | block)
 +			const uint8 bf = _levelBlockProperties[by * 32 + bx].flags;
-+			for (int type = 0; type < 2 && count < kMax; type++)
-+				if ((bf & (0x10 << type)) && _effectShapes[type])
++			for (int type = 0; type < 4 && count < kMax; type++)
++				if ((bf & (0x10 << type)) && type < _numEffectShapes && _effectShapes[type])
 +					ids[count++] = (uint16)(0x4000 | (type << 10) | (by * 32 + bx));
 +		}
 +	}

@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.99.0] — Blood on the floor, deeper stairs, the scroll alone
+
+- The floor marks of the original game in 3D: the blood a killed monster leaves on its block, and the blue
+  slime spots, flat on the floor (the ice wall and the teleporter's glow were already shown).
+- Stairs down: no flat black rectangle at the bottom any more; the passage goes on down, darker and
+  darker. Seen from the side, a stair opens toward the open block next to it, as seen from the front.
+- The spell scroll alone, without the grey stone around it (Grouped and Windows interfaces); in Grouped,
+  it floats left of the block, outside its frame.
+
 ## [0.98.0] — The arms, rearranged; places without waiting
 
 - The arms: the gear-hand forearm carries, from the hand to the elbow, the rest (ZZZ), the gear and the

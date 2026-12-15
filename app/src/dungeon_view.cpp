@@ -251,8 +251,10 @@ void updateDungeon(App &app, float dt) {
 		app.builtLevelNo = l.level;
 		memcpy(app.builtTileset, app.tileset, sizeof(app.builtTileset));
 	}
-	if (texChanged || l.wallsSerial != app.builtWalls || (l.direction & 3) != app.builtDir || app.openBlock != app.builtOpen) {
+	const int stairsSide = lolvr::stairsSideBlock(l.walls, app.dunTex, (int)l.block); // (0.99)
+	if (texChanged || l.wallsSerial != app.builtWalls || (l.direction & 3) != app.builtDir || app.openBlock != app.builtOpen || stairsSide != app.builtStairsSide) {
 		app.builtDir = l.direction & 3;
+		app.builtStairsSide = stairsSide;
 		app.builtOpen = app.openBlock;
 		std::vector<lolvr::DungeonVertex> verts;
 		// Le bloc d'entrée où se tient le groupe : sans ses murs, comme le jeu le dessine de l'intérieur.
@@ -260,7 +262,7 @@ void updateDungeon(App &app, float dt) {
 		memcpy(walls, l.walls, sizeof(walls));
 		if (app.openBlock >= 0)
 			memset(walls + app.openBlock * 4, 0, 4);
-		lolvr::buildDungeonMesh(walls, g, app.dunTex, verts, app.builtDir);
+		lolvr::buildDungeonMesh(walls, g, app.dunTex, verts, app.builtDir, app.builtStairsSide);
 		app.dungeon.setMesh(verts);
 		app.builtWalls = l.wallsSerial;
 	}
@@ -286,6 +288,8 @@ void updateDungeon(App &app, float dt) {
 				break;
 			if (app.spriteVersion[i] != s.version || app.spriteId[i] != s.id) {
 				lolvr::spriteToRgba(&l.spritePixels[i * one], &l.spriteAlpha[i * one], l.screenPalette, rgba.data());
+				if ((s.id & 0xFC00) == (0x4000 | (3 << 10))) // (0.99 : le sang)
+					lolvr::tintBloodSprite(rgba.data());
 				app.dungeon.setSpriteImage((int)i, rgba.data());
 				app.spriteVersion[i] = s.version;
 				app.spriteId[i] = s.id;
@@ -307,6 +311,15 @@ void updateDungeon(App &app, float dt) {
 			// milieu de la case, à hauteur des yeux, comme le jeu le dessine
 			if (s.kind == 0 && (s.id & 0xC000) == 0x4000)
 				d.base = fmaxf(0.0f, lolvr::kWallHeight * 0.5f - d.height * 0.5f);
+			// (0.99) La bave bleue (type 2) et le sang d'un monstre tué (type 3) : à plat sur le sol, au milieu
+			// de la case. Le jeu les dessine déjà vus en perspective (larges et bas) : on les étire en profondeur.
+			if (s.kind == 0 && (s.id & 0xC000) == 0x4000 && ((s.id >> 10) & 3) >= 2) {
+				d.floor = true;
+				d.base = 0.0f;
+				d.depth = fminf(d.width * 0.8f, lolvr::kBlockSize * 0.9f);
+				d.width = fminf(d.width, lolvr::kBlockSize * 0.9f);
+				d.offset = 0.0f;
+			}
 			// (0.89 : le relief pour les monstres et les personnages — les gardes en sont —, pas pour les objets
 			// ni les effets d'une case ; il n'était demandé qu'aux images « à plat dans la vue du groupe »,
 			// qu'aucune n'est plus depuis la 0.64 : aucun effet)
