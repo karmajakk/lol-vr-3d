@@ -8,16 +8,22 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(rapide1|Général|0.97 : la disquette, six fois (une case plus loin chaque fois, plus de 3 s entre deux) ; puis le menu du jeu, Charger|Chaque fois « Sauvegarde rapide faite. » et trois petites vibrations. Dans Charger : cinq « Rapide jj/mm hh:mm - lieu », la plus ancienne remplacée ; les autres sauvegardes intactes.
+static const char *const kChecklist = R"(bras1|Général|0.98 : mode immersif, carte « Poignet » ; regarder les deux avant-bras, puis tenir le bras devant soi comme une montre|Gauche, du coude vers la main : disquette, engrenage, ZZZ. Droit : une bande de pierre — boussole, atlas, lanterne, bourse — de la main vers le coude. Tout à l'endroit, sur les deux bras ; pas de curseur de souris dans les icônes.
+bras2|Général|0.98 : Confort → Main « Gaucher », puis revenir à « Droitier »|Tout change de bras et reste à l'endroit.
+bras3|Général|0.98 : Mode VR Classique (grand écran), puis Réalité mixte PC 486, puis Réalité mixte Fenêtres|Classique et PC 486 : rien sur les bras, les menus devant. Fenêtres : disquette, engrenage et ZZZ seulement.
+bras4|Général|0.98 : dans l'introduction (le choix du héros), l'engrenage|Il n'est plus grisé : les Réglages VR s'ouvrent.
+menu5|Général|0.98 : l'engrenage, puis Réglages VR ; la carte au poignet|Le menu du jeu, les Réglages VR et la carte : droits, au-dessus du milieu de l'avant-bras.
+ecran1|Général|0.98 : une scène (le roi Richard) : viser un coin de l'écran courbe|L'équerre est tout contre le coin.
+auberge1|Général|0.98 : avancer sur la case devant l'auberge, cliquer la porte tout de suite ; puis EXIT et avancer aussitôt|On entre dès la première image ; dehors, le groupe avance tout de suite.
+auberge2|Général|0.98 : dans l'auberge, l'engrenage ; et les textes du jeu coupés|Le menu du jeu s'ouvre sur l'écran, pas l'image de l'auberge au poignet ; la ligne de messages reste la ligne de messages.
+fiche1|Général|0.98 : interface Fenêtres, la fiche d'un personnage|Plus de barre noire à côté de l'écran.
+lyle2|Général|0.98 : à côté de la cellule de Lyle, regarder son mur de côté|Son image à plat sur le mur, comme un tableau ; plus de vide ni d'image de profil.
+rapide1|Général|0.97 : la disquette, six fois (une case plus loin chaque fois, plus de 3 s entre deux) ; puis le menu du jeu, Charger|Chaque fois « Sauvegarde rapide faite. » et trois petites vibrations. Dans Charger : cinq « Rapide jj/mm hh:mm - lieu », la plus ancienne remplacée ; les autres sauvegardes intactes.
 rapide2|Général|0.97 : deux clics rapides sur la disquette (moins de 3 s)|Une seule sauvegarde ; le second clic, une petite vibration.
 rapide3|Général|0.97 : quelques pas, puis la disquette tenue 2 s ; puis relancer le jeu et recommencer|Une vibration qui monte, puis le groupe revient à la dernière sauvegarde rapide (« Sauvegarde rapide chargée. ») ; après relance aussi.
 rapide4|Général|0.97 : la disquette tenue 2 s dans une boutique|Rien ne se charge : deux petites vibrations.
-poignet7|Général|0.96 : mode immersif, carte « Poignet » ; regarder les deux avant-bras|À gauche, de la main vers le coude : la lampe, l'atlas (si le groupe a la carte), l'engrenage, la disquette. À droite : le ZZZ, la boussole, la bourse. La colonne de la boussole a quitté l'interface.
-poignet8|Général|0.96 : tourner sur place ; ramasser ou dépenser de l'or ; viser la lampe, la boussole, la bourse et cliquer|La boussole montre la bonne direction, le nombre d'or se met à jour ; les clics font comme dans le jeu.
 menu3|Général|0.96 : l'engrenage ; puis « Réglages VR », Confort, Manettes, Crédits ; un coin d'une de ces fenêtres|Le menu du jeu, puis chaque fenêtre, s'ouvrent au-dessus du poignet de l'engrenage (la carte s'efface le temps du menu). Un coin agrandit ou rapetisse ; elles restent collées au poignet.
 menu4|Général|0.96 : mode développeur, « Signaler un bug » ; et la défaite (le groupe vaincu)|Le rapport s'ouvre devant, avec le clavier ; la boîte de la défaite aussi, devant.
-main1|Général|0.96 : Réglages VR → Confort → Main « Gaucher »|Les boutons changent de main (engrenage et disquette à droite, ZZZ à gauche), la carte et les menus passent au poignet droit ; les vibrations de l'engrenage et de la disquette aussi.
-carte1|Général|0.96 : sans rien régler (Carte « Poignet » par défaut), l'icône de l'atlas du poignet|La carte s'ouvre au-dessus du poignet de l'engrenage, environ 20 cm, tournée vers toi ; elle reste ouverte bras baissé ; « Fermer » ou l'icône la referment.
 carte3|Général|0.96 : Carte « Classique », puis « Flottante »|Classique : aucune icône aux poignets, la colonne revient, la page du jeu en plein écran. Flottante : les icônes aux poignets, la fenêtre de la carte à sa place d'avant.
 carte4|Général|0.95 : la carte au poignet : viser un coin avec l'autre main, gâchette maintenue, tirer puis pousser ; puis relancer le jeu|L'équerre dorée au coin ; la carte grandit et rapetisse (10 à 40 cm) en restant collée au poignet ; la taille est gardée au relancement.
 fantome1|Tour blanche|0.93 : les fantômes faibles, bleus et orange|Tous visibles, à demi transparents, sans trous.

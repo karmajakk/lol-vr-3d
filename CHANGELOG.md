@@ -3,6 +3,22 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [0.98.0] — The arms, rearranged; places without waiting
+
+- The arms: the gear-hand forearm carries, from the hand to the elbow, the rest (ZZZ), the gear and the
+  floppy; the other forearm a stone strip like the game's column, laid along it — compass, atlas,
+  lantern, gold, live from the game, without the mouse pointer in it. Buttons face up on both arms.
+- Nothing on the arms in classic mode, nor in mixed reality 486 PC or big screen (menus ahead); in mixed
+  reality Windows, the floppy, the gear and the rest only.
+- Where the game has no menu yet (the intro, a scene), the gear opens the VR controls.
+- The wrist windows (map, menus) stand upright above the middle of the forearm.
+- The screen's corner bracket sits at the corner when the screen has no frame (cinema).
+- Places: a click at the place's first picture enters; leaving, the party walks at once (the game's fades
+  on the way out are cuts).
+- Fixed: the inn's picture on the wrist with the gear; the game picture in the message line with the
+  game's texts off; a black bar beside the character sheet (Windows interface); Lyle's picture seen from
+  the side (now flat on its wall).
+
 ## [0.97.0] — Quick saves in turn, quick load
 
 - The floppy now saves in turn over five quick saves (the oldest replaced), named with the date, the time

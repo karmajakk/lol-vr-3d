@@ -130,6 +130,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	{
 		const uint32_t sr = app.level.sceneRect;
 		in.spellsCovered = app.dungeonMode && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)(sr & 511) < 112;
+		// (0.98) Les textes coupés : l'image de la scène descend jusqu'à la ligne de messages.
+		in.sceneOverLine = app.dungeonMode && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)((sr >> 9) & 127) + (int)((sr >> 25) & 127) * 2 > 121;
 	}
 	in.stickX = rightStick.x;
 	in.stickY = rightStick.y;
@@ -272,6 +274,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.curveRadius = app.cinema > 0.0f ? cinemaRadius(app) : 0.0f;
 	in.screenLocked = false; // (l'écran du mode cinéma se déplace et se redimensionne aussi)
 	in.screenOnWrist = app.menuOnWrist;
+	in.screenFrameless = app.menuAlone && app.split;
 	in.cinemaOn = (app.cinemaWanted || app.cinema > 0.0f) && app.gameStarted;
 	if (in.cinemaOn) {
 		float dy = app.cinemaYaw - app.screenYaw;

@@ -155,7 +155,7 @@ bool isSolidBlock(const uint8_t *walls, int block, const DungeonGfx &gfx);
 // Une case où le groupe est entré en franchissant un mur dessiné : porte d'une boutique, entrée
 // d'une autre région. La vue 3D reste devant (le jeu montre alors la scène, ou change de région).
 // L'image d'un lieu (176 x 120, RVB) à la place de la petite image d'un type de mur, sur tout le mur.
-void applyPlacePicture(DungeonTextures &tex, int type, const uint8_t *rgb);
+void applyPlacePicture(DungeonTextures &tex, int type, const uint8_t *rgb, bool flat = false);
 
 bool isHoldBlock(const uint8_t *walls, int block, const DungeonGfx &gfx);
 

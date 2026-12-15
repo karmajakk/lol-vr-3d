@@ -2027,7 +2027,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 
 namespace lolvr {
 
-void applyPlacePicture(DungeonTextures &tex, int type, const uint8_t *rgb) {
+void applyPlacePicture(DungeonTextures &tex, int type, const uint8_t *rgb, bool flat) {
 	if (type <= 0 || type > 255 || !rgb || tex.kind[type] != kWallFace || tex.planeDepth[type] > 0.0f)
 		return;
 	const size_t layerBytes = (size_t)kDunTexSize * kDunTexSize * 4;
@@ -2051,6 +2051,10 @@ void applyPlacePicture(DungeonTextures &tex, int type, const uint8_t *rgb) {
 		}
 	tex.typeLayer[type] = tex.layers++;
 	tex.place[type] = true;
+	// (0.98) Lyle dans sa cellule : l'image à plat sur le mur, comme un tableau ; de côté, on voyait le vide
+	// de la case et l'image de profil, au fond)
+	if (flat)
+		tex.scenery[type] = false;
 	// (le jeu la dessine sur toute sa vue : un clic sur le mur va là où il la dessine)
 	tex.picBox[type][0] = -24; tex.picBox[type][1] = -8; tex.picBox[type][2] = 176; tex.picBox[type][3] = 120;
 }

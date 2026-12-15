@@ -517,6 +517,7 @@ struct App {
 	// (0.92) un fondu du jeu dans une scène : l'écran garde sa dernière image (voir render.cpp)
 	bool fadeHold = false;
 	bool placeClickPending = false; // (0.92) un clic sur la fenêtre d'un lieu, à rejouer quand le jeu le montre
+	bool placeClickAtHold = false;  // (0.98) … cliqué déjà sur sa case, avant l'image du jeu : rejoué dès qu'elle est là
 	float placeClickU = 0, placeClickV = 0;
 	double placeClickUntil = 0;
 	double sceneWaitFrom = -1.0; // (0.92) une scène commencée en plein donjon : sa première image attendue, la 3D restant

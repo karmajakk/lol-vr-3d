@@ -197,6 +197,18 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	if (clicked[hand] && toGame && app.facePlace && app.previewOn && ui.pointerValid && app.inDungeon) {
 		typeKey(app, RETROK_UP, 0, now);
 		app.placeClickPending = true;
+		app.placeClickAtHold = false;
+		app.placeClickU = ui.gu;
+		app.placeClickV = ui.gv;
+		app.placeClickUntil = now + 4.0;
+		app.holdTrigger = true;
+	}
+	// (0.98) Sur la case du lieu, avant que le jeu montre le sien (sa fenêtre montre déjà notre image du
+	// lieu) : le clic attend le jeu, puis y est rejoué — on entre dès la première image, sans attendre.
+	if (clicked[hand] && toGame && app.atHold && app.previewOn && !app.facePlace && !app.holdPlaceShown &&
+	    ui.pointerValid && app.inDungeon && !app.placeClickPending) {
+		app.placeClickPending = true;
+		app.placeClickAtHold = true;
 		app.placeClickU = ui.gu;
 		app.placeClickV = ui.gv;
 		app.placeClickUntil = now + 4.0;
@@ -205,7 +217,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	if (app.placeClickPending) {
 		if (now > app.placeClickUntil) {
 			app.placeClickPending = false;
-		} else if (app.atHold && app.holdPlaceShown && app.level.sceneBusy && now >= app.synthClickUntil) {
+		} else if (app.atHold && app.holdPlaceShown && (app.level.sceneBusy || app.placeClickAtHold) && now >= app.synthClickUntil) {
 			app.synthU = app.placeClickU;
 			app.synthV = app.placeClickV;
 			app.synthClickUntil = now + 0.16;

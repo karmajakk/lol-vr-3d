@@ -203,8 +203,11 @@ void updateGameEvents(App &app, double now) {
 	app.inDungeon = wanted && !gs.charSheet;
 	// Mode immersif : le menu du jeu (la disquette) se montre seul, sans le reste de l'image ni le cadre.
 	app.menuAlone = app.dungeonMode && gs.menuOpen && app.level.menuRect != 0 && !gs.automapOpen;
-	// (0.96) … au-dessus du poignet de l'engrenage, sauf la défaite (devant, comme dans le jeu).
-	app.menuOnWrist = app.menuAlone && app.splitWanted && !gs.deathMenu && app.aimValid[app.leftHanded ? kRight : kLeft];
+	// (0.96) … au-dessus du poignet de l'engrenage, sauf la défaite (devant, comme dans le jeu). (0.98 :
+	// seulement quand l'écran montre le menu découpé, pas pendant une scène où l'écran entier — l'image
+	// de l'auberge — serait venu au poignet ; et pas sans boutons sur les bras.)
+	app.menuOnWrist = app.menuAlone && app.split && app.splitWanted && !gs.deathMenu && app.aimValid[app.leftHanded ? kRight : kLeft] &&
+	                  (app.dungeonMode || (vrModeOf(app) == kVrMixed && classicViewOf(app) == 1));
 	wanted = wanted || app.menuAlone || app.atlasLive;
 	// Une scène qui prend la main (rencontre, cinématique) : en mode immersif, elle reste dans le
 	// cadre de la vue, avec sa zone de texte dessous et la fenêtre des personnages à côté (leurs

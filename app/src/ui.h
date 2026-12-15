@@ -43,7 +43,8 @@ inline Vec3 wristButtonOffset(bool left) { return {left ? -kWristFloppy.x : kWri
 inline Vec3 wristButtonNormal() { return {0.0f, 0.941f, 0.339f}; }
 // (0.94-0.96) Les fenêtres au-dessus d'un poignet (la carte, les menus) : leur point d'appui, sur le dessus
 // du poignet (repère de visée de cette main) ; elles montent de là, tournées vers les yeux.
-inline Vec3 wristWindowBase(const Vec3 &pos, const Quat &rot) { return pos + rotate(rot, {0.0f, 0.03f, kWristFloppy.z}); }
+// (0.98 : au milieu de l'avant-bras, 10 cm après le poignet, pour qu'elles restent droites quand on les regarde)
+inline Vec3 wristWindowBase(const Vec3 &pos, const Quat &rot) { return pos + rotate(rot, {0.0f, 0.03f, kWristFloppy.z + 0.10f}); }
 const float kWristWindowGap = 0.05f; // (leur bord du bas, au-dessus du point d'appui : au-dessus des boutons du poignet, qui gardent la main)
 
 enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad };
@@ -191,6 +192,8 @@ struct UiFrameInput {
 	// déplace ni ne se redimensionne à la main (sa taille est un réglage).
 	float curveRadius = 0.0f;
 	bool screenLocked = false;
+	bool sceneOverLine = false;   // (0.98) l'image d'une scène descend sur la ligne de messages (les textes du jeu coupés)
+	bool screenFrameless = false; // (0.98) l'écran sans cadre doré (le cinéma, un menu du jeu montré seul) : les coins tout contre
 	bool screenOnWrist = false; // (0.96) un menu du jeu montré seul, au-dessus du poignet de l'engrenage : il ne se déplace pas
 	// Mode cinéma en partie : les fenêtres du jeu tournent avec l'écran (cinemaYaw, radians) et
 	// descendent au besoin sous son bord du bas (cinemaBottom : élévation vue de anchorPos, radians).

@@ -130,6 +130,7 @@ struct LevelSnapshot {
 	uint32_t sceneRect = 0;    // où la scène se montre : x | y << 9 | l << 16 | (h / 2) << 25 (0 : la vue)
 	uint32_t placeSerial = 0;
 	std::vector<int> placeTypes;
+	std::vector<uint8_t> placeFlat; // (0.98) l'image à plat sur son mur (Lyle), pas un lieu au fond de sa case
 	std::vector<uint8_t> placeRgb;
 	// Les objets en vol (lancés, projectiles) : où ils sont à chaque pas du jeu (item 0 = aucun).
 	struct Flight {

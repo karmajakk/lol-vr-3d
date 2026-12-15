@@ -809,7 +809,7 @@ int main(int argc, char **argv) {
 				builtWalls = 0xFFFFFFFFu; // le maillage aussi (les couches des images de lieux)
 				decodeDungeonTextures(g, tex);
 				for (size_t i = 0; i < lvl.placeTypes.size() && (i + 1) * 176 * 120 * 3 <= lvl.placeRgb.size(); i++) {
-					applyPlacePicture(tex, lvl.placeTypes[i], &lvl.placeRgb[i * 176 * 120 * 3]);
+					applyPlacePicture(tex, lvl.placeTypes[i], &lvl.placeRgb[i * 176 * 120 * 3], i < lvl.placeFlat.size() && lvl.placeFlat[i]);
 					printf("  image de lieu pour le type %d\n", lvl.placeTypes[i]);
 				}
 				// LOLVR_DUMP_TYPE=t : les dessins d'un type de mur (mur, porte), en images

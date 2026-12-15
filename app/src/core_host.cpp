@@ -493,7 +493,13 @@ void copyLevel() {
 	if (l.placeSerial != s->placeSerial) {
 		l.placeSerial = s->placeSerial;
 		const int n = s->placeRgb && s->placeCount > 0 ? (s->placeCount > 16 ? 16 : s->placeCount) : 0;
-		l.placeTypes.assign(s->placeType, s->placeType + n);
+		// (0.98 : le bit 8, une image à plat sur son mur — Lyle dans sa cellule —, pas au fond de sa case)
+		l.placeTypes.resize((size_t)n);
+		l.placeFlat.resize((size_t)n);
+		for (int i = 0; i < n; i++) {
+			l.placeTypes[(size_t)i] = s->placeType[i] & 0xFF;
+			l.placeFlat[(size_t)i] = (s->placeType[i] & 0x100) != 0;
+		}
 		l.placeRgb.assign(s->placeRgb ? s->placeRgb : (const uint8_t *)"", s->placeRgb ? s->placeRgb + (size_t)n * 176 * 120 * 3 : (const uint8_t *)"");
 	}
 	// Les objets en vol, à chaque pas
@@ -886,6 +892,7 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	if (out.placeSerial != l.placeSerial) {
 		out.placeSerial = l.placeSerial;
 		out.placeTypes = l.placeTypes;
+		out.placeFlat = l.placeFlat;
 		out.placeRgb = l.placeRgb;
 	}
 	if (out.flightSerial != l.flightSerial) {

@@ -232,7 +232,7 @@ void updateDungeon(App &app, float dt) {
 		app.builtPlaces = l.placeSerial;
 		lolvr::decodeDungeonTextures(g, app.dunTex);
 		for (size_t i = 0; i < l.placeTypes.size() && (i + 1) * 176 * 120 * 3 <= l.placeRgb.size(); i++)
-			lolvr::applyPlacePicture(app.dunTex, l.placeTypes[i], &l.placeRgb[i * 176 * 120 * 3]);
+			lolvr::applyPlacePicture(app.dunTex, l.placeTypes[i], &l.placeRgb[i * 176 * 120 * 3], i < l.placeFlat.size() && l.placeFlat[i]);
 		// Les mêmes textures qu'avant (le niveau rechargé à la sortie d'une boutique) : rien à
 		// renvoyer à la carte graphique ni à refaire — c'était l'à-coup du retour.
 		uint64_t h = 1469598103934665603ull ^ (uint64_t)app.dunTex.layers;

@@ -893,21 +893,20 @@ int main(int argc, char **argv) {
 				pi.gearHint = false;
 				pi.wristValid = false;
 				ui.setMapClassic(true); // (0.96 : sans les icônes des poignets, la boussole et la bourse à droite)
-				// (une image du jeu sans le bouton de repos, comme dans l'introduction : pas de ZZZ)
+				// (une image du jeu sans le bouton de repos, comme dans l'introduction : pas de ZZZ). (0.98 : le
+				// ZZZ est sur le poignet de l'engrenage, le gauche d'un droitier, au plus près de la main.)
 				static std::vector<uint8_t> zf((size_t)320 * 200 * 4, 60);
 				pi.gameRgba = zf.data();
 				pi.gameW = 320;
 				pi.gameH = 200;
-				pi.palmValid = true;
-				pi.palmPos = {0.20f, 0.90f, -0.30f};
+				pi.wristValid = true;
+				pi.wristPos = {-0.20f, 0.90f, -0.30f};
+				pi.wristRot = {0.0f, 0.0f, -0.70710678f, 0.70710678f}; // le dessus de la main vers le haut
+				const Vec3 zc = pi.wristPos + rotate(pi.wristRot, wristButtonOffset(true) + wristButtonNormal() * 0.018f);
+				pi.headDir = normalize(zc - pi.headPos);
 				ui.update(pi, o, tmp);
 				int intro = 0;
 				for (int i = 0; i < SceneState::kMaxPanels; i++) intro += tmp.panels[i].visible ? 1 : 0;
-				pi.palmValid = false;
-				ui.update(pi, o, tmp);
-				int introNone = 0;
-				for (int i = 0; i < SceneState::kMaxPanels; i++) introNone += tmp.panels[i].visible ? 1 : 0;
-				check(intro == introNone, "pas de bouton de repos dans l'image du jeu : pas de ZZZ");
 				// (le bouton de repos du jeu : des lettres jaunes sur son fond rose)
 				for (int y = 180; y < 200; y++)
 					for (int x = 33; x < 53; x++) {
@@ -920,37 +919,31 @@ int main(int argc, char **argv) {
 							uint8_t *q = &zf[((size_t)y * 320 + x) * 4];
 							q[0] = 230; q[1] = 160; q[2] = 50;
 						}
-				pi.palmValid = true;
-				pi.palmPos = {0.20f, 0.90f, -0.30f};
-				pi.palmRot = {0.0f, 0.0f, 0.70710678f, 0.70710678f}; // le dessus de la main vers le haut
-				const Vec3 zc = pi.palmPos + rotate(pi.palmRot, wristButtonOffset(false));
-				pi.headDir = normalize(zc - pi.headPos);
-				pi.palmValid = false;
-				ui.update(pi, o, tmp);
-				int noPalm = 0;
-				for (int i = 0; i < SceneState::kMaxPanels; i++) noPalm += tmp.panels[i].visible ? 1 : 0;
-				pi.palmValid = true;
 				ui.update(pi, o, tmp);
 				int withPalm = 0;
 				for (int i = 0; i < SceneState::kMaxPanels; i++) withPalm += tmp.panels[i].visible ? 1 : 0;
-				pi.palmRot = {0, 0, 0, 1};
-				pi.headDir = normalize(pi.palmPos + rotate(pi.palmRot, wristButtonOffset(false)) - pi.headPos);
+				check(withPalm == intro + 1, "pas de bouton de repos dans l'image du jeu : pas de ZZZ (avec : le ZZZ)");
+				pi.wristRot = {0, 0, 0, 1};
+				pi.headDir = normalize(pi.wristPos + rotate(pi.wristRot, wristButtonOffset(true)) - pi.headPos);
 				ui.update(pi, o, tmp);
 				ui.update(pi, o, tmp);
 				int restingPalm = 0;
 				for (int i = 0; i < SceneState::kMaxPanels; i++) restingPalm += tmp.panels[i].visible ? 1 : 0;
-				check(withPalm == noPalm + 1 && restingPalm == withPalm, "montre droite (ZZZ) : toujours au poignet, main tournée ou non");
-				pi.palmRot = {0.0f, 0.0f, 0.70710678f, 0.70710678f};
+				check(restingPalm == withPalm, "poignet gauche (0.98 : ZZZ) : toujours au poignet, main tournée ou non");
+				pi.wristRot = {0.0f, 0.0f, -0.70710678f, 0.70710678f};
 				pi.headDir = normalize(zc - pi.headPos);
 				ui.update(pi, o, tmp);
-				pi.tip = {-0.20f, 0.95f, -0.30f};
+				pi.tip = {0.20f, 0.95f, -0.30f};
 				pi.dir = normalize(zc - pi.tip);
 				pi.triggerDown = pi.triggerPressed = true;
 				ui.update(pi, o, tmp);
-				check(o.restClick && !o.buttonsToGame, "dessus de la main droite : un clic sur le ZZZ, le repos du jeu");
+				check(o.restClick && !o.buttonsToGame, "poignet gauche (0.98) : un clic sur le ZZZ, le repos du jeu");
 				pi.triggerDown = pi.triggerPressed = false;
-				// (0.96) La carte flottante : la boussole et la bourse rejoignent le ZZZ sur la main droite.
+				// (0.98) La carte flottante : la bande de pierre (boussole, atlas, lanterne, bourse) sur la main droite.
 				ui.setMapClassic(false);
+				pi.palmValid = true;
+				pi.palmPos = {0.20f, 0.90f, -0.30f};
+				pi.palmRot = {0, 0, 0, 1};
 				ui.update(pi, o, tmp);
 				int withIcons = 0;
 				for (int i = 0; i < SceneState::kMaxPanels; i++) withIcons += tmp.panels[i].visible ? 1 : 0;
@@ -958,7 +951,8 @@ int main(int argc, char **argv) {
 				ui.update(pi, o, tmp);
 				int iconsGone = 0;
 				for (int i = 0; i < SceneState::kMaxPanels; i++) iconsGone += tmp.panels[i].visible ? 1 : 0;
-				check(withIcons == iconsGone + 3, "poignet droit (0.96) : le ZZZ, la boussole et la bourse");
+				check(withIcons == iconsGone + 1, "poignet droit (0.98) : la bande de pierre des icônes");
+				pi.wristValid = false;
 				ui.setMapClassic(true);
 				ui.update(pi, o, tmp);
 			}
@@ -1152,12 +1146,15 @@ int main(int argc, char **argv) {
 			check(c4.action == kUiActionNone && shown5 == shown4b - 1, "réglages VR : dernière ligne, fermer");
 			ui.setDungeonOption(1);
 			ui.update(in, o, tmp);
+			shown5 = 0; // (0.98 : l'option change ce qui est montré : la bande de pierre)
+			for (int i = 0; i < SceneState::kMaxPanels; i++) shown5 += tmp.panels[i].visible ? 1 : 0;
 			// Le rappel « L3 change la vue » : devant le joueur, un clic le ferme
 			ui.openViewNotice();
 			ui.update(in, o, tmp);
 			int shown6 = 0, notice = -1;
 			for (int i = 0; i < SceneState::kMaxPanels; i++)
-				if (tmp.panels[i].visible) { shown6++; notice = i; }
+				if (tmp.panels[i].visible) { shown6++; if (tmp.panels[i].texW == 480) notice = i; }
+			if (notice < 0) notice = 0;
 			check(shown6 == shown5 + 1 && tmp.panels[notice].center.z < in.headPos.z - 0.4f, "rappel de la vue : la fenêtre s'ouvre devant le joueur");
 			aimAt(tmp.panels[notice].center);
 			in.triggerDown = in.triggerPressed = true;
