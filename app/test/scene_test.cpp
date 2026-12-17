@@ -904,7 +904,7 @@ int main(int argc, char **argv) {
 				pi.wristValid = true;
 				pi.wristPos = {-0.20f, 0.90f, -0.30f};
 				pi.wristRot = {0.0f, 0.0f, -0.70710678f, 0.70710678f}; // le dessus de la main vers le haut
-				const Vec3 zc = pi.wristPos + rotate(pi.wristRot, wristButtonOffset(true) + wristButtonNormal() * 0.018f);
+				const Vec3 zc = pi.wristPos + rotate(pi.wristRot, wristSlotOffset(true, 0.0f));
 				pi.headDir = normalize(zc - pi.headPos);
 				ui.update(pi, o, tmp);
 				int intro = 0;
@@ -1037,7 +1037,7 @@ int main(int argc, char **argv) {
 			for (int i = 0; i < SceneState::kMaxPanels; i++)
 				if (tmp.panels[i].visible) { shown4++; if (tmp.panels[i].texW == 360) menu = i; }
 			SceneState::Panel m = tmp.panels[menu >= 0 ? menu : 0];
-			const Vec3 wb = wristWindowBase(in.wristPos, in.wristRot);
+			const Vec3 wb = wristWindowBase(in.wristPos, in.wristRot, true);
 			check(menu >= 0 && shown4 >= shown + 1 && m.center.y > wb.y + 0.02f && length(m.center - wb) < 0.4f, "réglages VR (0.96) : la fenêtre s'ouvre au-dessus du poignet gauche");
 			int rows = 10; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, confort, manettes, crédits, fermer
 			check(fabsf(m.halfH / m.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : mode immersif, dix lignes (l'interface, le cinéma, la carte, le confort)");
@@ -1346,17 +1346,18 @@ int main(int argc, char **argv) {
 			in.headPos = sh.eye;
 			in.headDir = normalize(in.wristPos + rotate(in.wristRot, wristButtonOffset(true)) - in.headPos);
 		}
-		// (0.94) La minicarte au-dessus du poignet gauche : la main tendue devant soi, la carte ouverte.
+		// (0.94) La minicarte au poignet : la main tendue devant soi, la carte ouverte. (1.0 : au-dessus du
+		// bras droit d'un droitier, celui des icônes)
 		static std::vector<uint8_t> shotMap((size_t)320 * 200 * 3);
 		static lolvr::UiMap shotUiMap;
 		if (sh.mode == 17 || sh.mode == 18) {
-			st.hands[0].pos = {-0.14f, 0.98f, -0.38f};
-			st.hands[0].rot = quatYaw(0.35f);
-			in.wristValid = true;
-			in.wristPos = st.hands[0].pos;
-			in.wristRot = st.hands[0].rot;
+			st.hands[1].pos = {0.14f, 0.98f, -0.38f};
+			st.hands[1].rot = quatYaw(-0.35f);
+			in.palmValid = true;
+			in.palmPos = st.hands[1].pos;
+			in.palmRot = st.hands[1].rot;
 			in.headPos = sh.eye;
-			in.headDir = normalize(in.wristPos - in.headPos);
+			in.headDir = normalize(in.palmPos - in.headPos);
 			for (int y = 0; y < 200; y++)
 				for (int x = 0; x < 320; x++) {
 					uint8_t *q = &shotMap[((size_t)y * 320 + x) * 3];
@@ -1416,6 +1417,11 @@ int main(int argc, char **argv) {
 				st.hands[1].pos = {0.20f, 0.92f, -0.30f};
 				in.palmPos = st.hands[1].pos;
 				ui.openMenu();
+			}
+			if (sh.mode == 22) { // (le menu ouvert pour la vue d'avant, au poignet : les mains baissées, hors de la vue)
+				st.hands[0].pos.y = st.hands[1].pos.y = 0.40f;
+				in.wristPos = st.hands[0].pos;
+				in.palmPos = st.hands[1].pos;
 			}
 		}
 		static std::vector<lolvr::DevItem> shotItems = lolvr::devChecklist();

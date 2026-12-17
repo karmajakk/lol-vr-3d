@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <sstream>
@@ -329,6 +330,9 @@ int main(int argc, char **argv) {
 			std::string name;
 			cs >> s >> name;
 			std::string last;
+			// (1.0 : le temps réel, et la clarté moyenne de la vue du jeu en dixièmes — les fondus)
+			timespec t0;
+			clock_gettime(CLOCK_MONOTONIC, &t0);
 			for (int i = 0; i < (int)(s * 100) && !host.finished(); i++) {
 				usleep(10000);
 				readAud();
@@ -337,8 +341,23 @@ int main(int argc, char **argv) {
 				LevelSnapshot w;
 				host.gameState(gs);
 				host.levelSnapshot(w);
-				char line[256];
+				timespec t1;
+				clock_gettime(CLOCK_MONOTONIC, &t1);
+				const int ms = (int)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
+				int lum = -1;
+				if (f.width >= 320 && f.height >= 200 && f.rgba.size() >= (size_t)f.width * f.height * 4) {
+					long sum = 0, n = 0;
+					for (int y = 4; y < 116; y += 4)
+						for (int x = 116; x < 284; x += 4) {
+							const uint8_t *q = &f.rgba[((size_t)(y * f.height / 200) * f.width + (size_t)(x * f.width / 320)) * 4];
+							sum += q[0] + q[1] + q[2];
+							n++;
+						}
+					lum = n ? (int)(sum / n * 10 / 765) : -1;
+				}
+				char line[300];
 				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d atlas %d%d note %d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy, (int)gs.automapOpen, (int)gs.atlasOther, (int)gs.noteShown);
+				snprintf(line + strlen(line), sizeof line - strlen(line), " vue %d", lum);
 				// (un compagnon blessé : par quel monstre, d'où — sa case)
 				if (gs.hurtSerial != lastHurt) {
 					lastHurt = gs.hurtSerial;
@@ -347,9 +366,9 @@ int main(int argc, char **argv) {
 				}
 				if (last != line) {
 					last = line;
-					printf("  %5d ms : %s\n", i * 10, line);
+					printf("  %5d ms : %s\n", ms, line);
 					if (!name.empty())
-						saveFrame(f, out + "/" + name + "_" + std::to_string(i * 10) + ".ppm");
+						saveFrame(f, out + "/" + name + "_" + std::to_string(ms) + ".ppm");
 					// (un sort : ses pixels d'effet, en blanc sur noir)
 					if (!name.empty() && w.spellBusy && w.spellAlpha.size() == 320 * 200) {
 						FILE *fm = fopen((out + "/" + name + "_" + std::to_string(i * 10) + "_fx.pgm").c_str(), "wb");
@@ -791,9 +810,11 @@ int main(int argc, char **argv) {
 				GameState gs;
 				if (host.gameState(gs))
 					g.outdoor = !strcmp(gs.tileset, "FOREST1") || !strcmp(gs.tileset, "SWAMP") || !strcmp(gs.tileset, "YVEL1");
-				if (host.gameState(gs))
+				if (host.gameState(gs)) {
 					g.ceilingStyle = ceilingStyleOf(gs.tileset);
 					g.stoneCeiling = !strncmp(gs.tileset, "MINE", 4);
+					g.stairsBlackHole = !strncmp(gs.tileset, "MINE", 4) || !strncmp(gs.tileset, "URBISH", 6);
+				}
 			}
 			printf("  murs dessinés par le moteur : %d (n°%u)\n", lvl.wallSlots, lvl.wallCaptureSerial);
 			if (getenv("LOLVR_SONDE")) { // (sonde : la case, ses murs, lieu ou non)

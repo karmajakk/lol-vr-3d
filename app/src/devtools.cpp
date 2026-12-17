@@ -8,7 +8,15 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(sang1|Général|0.99 : tuer un monstre, puis regarder sa case ; une case de bave bleue (les marais)|Une tache de sang rouge sombre sur le sol de sa case, comme dans le jeu ; la bave bleue aussi, à plat. Elles s'effacent en revenant au niveau.
+static const char *const kChecklist = R"(auberge3|Auberge de Timothy|1.0 : s'avancer vers l'auberge, cliquer sur sa fenêtre, puis sur la porte|Sur la case de la porte, l'image de l'auberge tout de suite (plus de forêt une demi-seconde, plus de fondus) ; un clic entre aussitôt.
+auberge4|Auberge de Timothy|1.0 : cliquer EXIT en tenant déjà le joystick vers l'avant|Le groupe repart dès que le donjon revient, sans relâcher le joystick.
+bras5|Bras|1.0 : regarder les deux avant-bras|Les boutons glissés vers la main, tous visibles, posés près du gant sans y entrer (même au bout du coude de la bande).
+bras6|Bras|1.0 : viser la lanterne, la boussole, la bourse au poignet|Plus de flèche de souris du jeu sur les icônes ; le pointeur de la manette seulement. Les clics marchent.
+carte5|Carte au poignet|1.0 : carte au poignet, ouvrir l'atlas (droitier, puis gaucher)|La carte au-dessus du bras des icônes (le droit d'un droitier, le gauche d'un gaucher), même avec un menu ouvert sur l'autre bras.
+menu6|Menus au poignet|1.0 : ouvrir le menu de l'engrenage, puis la carte|Les fenêtres montent du milieu de l'avant-bras, sur la ligne des boutons, plus penchées vers soi.
+escalier6|Mines|1.0 : s'approcher d'un escalier qui descend dans les mines|L'ouverture noire d'avant (comme en 0.98) ; dans la Tour blanche, le passage qui s'assombrit reste.
+parchemin2|Général|1.0 : interface Regroupée ou Fenêtres, avec des sorts|Plus de liseré gris ni de pixels de pierre au bord du parchemin (au-dessus du rouleau du haut surtout).
+sang1|Général|0.99 : tuer un monstre, puis regarder sa case ; une case de bave bleue (les marais)|Une tache de sang rouge sombre sur le sol de sa case, comme dans le jeu ; la bave bleue aussi, à plat. Elles s'effacent en revenant au niveau.
 escalier4|Général|0.99 : s'approcher d'un escalier qui descend (la Tour blanche, les mines)|Plus de rectangle noir net : le passage continue, de plus en plus sombre, jusqu'au noir.
 escalier5|Général|0.99 : sur la case à côté d'un escalier qui descend, sans y faire face, regarder de côté|On voit son ouverture comme de face, pas un mur.
 parchemin1|Général|0.99 : interface Regroupée, puis Fenêtres, avec des sorts|Le parchemin seul, sans la pierre grise autour ; en Regroupée, il flotte à gauche du bloc. Les clics sur les sorts marchent.

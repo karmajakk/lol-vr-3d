@@ -49,6 +49,7 @@ struct DungeonGfx {
 	// Les mines (MINE*) : la pierre de leurs parois (le plafond du jeu, des poutres vues en perspective, se
 	// répète mal à plat).
 	bool stoneCeiling = false;
+	bool stairsBlackHole = false; // (1.0) les mines : l'escalier qui descend finit sur l'ouverture noire d'avant la 0.99
 };
 
 // Le plafond d'une région du jeu : 1 à caissons (manoir, tour), 2 à poutres de bois (mines), 3 de

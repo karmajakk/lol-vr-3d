@@ -1927,6 +1927,12 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						quad(m0, m1, m2, m3, FLs, sh, true);
 					}
 					// au fond : en haut, la roche du passage ; en bas, l'ouverture.
+					if (g.stairsBlackHole) {
+						// (1.0) Dans les mines, comme avant la 0.99 : en haut, la roche du passage ; en bas,
+						// l'ouverture, toute noire.
+						rect(W0, W1, yOpen, yTop, Dk, Dk, WLs, 0.5f - cw * 0.5f, 0.5f + cw * 0.5f, vOf(yTop), vOf(yOpen), sh0 * 0.45f);
+						rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yOpen, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
+					} else {
 					rect(-0.5f * S, 0.5f * S, yOpen, yTop, Dk, Dk, WLs, 0.0f, 1.0f, vOf(yTop), vOf(yOpen), sh0 * 0.45f); // (0.99 : toute la largeur)
 					// (0.99) Plus de rectangle noir aux bords nets : le passage continue de descendre au-delà, ses
 					// marches, ses parois et son plafond de plus en plus sombres, jusqu'au noir — une obscurité qui
@@ -1974,6 +1980,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						// tout au bout, le noir (toute la largeur et la hauteur : rien ne se voit au-delà)
 						const float ye = yEnd - slope * Dt;
 						rect(-0.5f * S, 0.5f * S, ye - H, std::max(yTop, yOpen) + 0.05f, Dk + Dt, Dk + Dt, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
+					}
 					}
 				} else {
 					static const float bandShade[4] = {0.30f, 0.16f, 0.07f, 0.02f};

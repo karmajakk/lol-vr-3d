@@ -3,6 +3,19 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.0.0] — Quicker places, the arms tidied
+
+- Places (Timothy's inn, Buck's hut): on the door's block the place's picture comes at once — no more half
+  second of the old view and two fades first — and a click enters right away. Leaving, a step already
+  asked with the stick is not lost any more: the party walks as soon as the dungeon is back.
+- The arms: the buttons slid toward the hand, all in sight, and closer to the glove (rising toward the
+  elbow where the forearm is thicker). No game mouse arrow on the wrist icons.
+- The wrist map now stands above the arm of the icons and of the atlas (the right arm of a right-hander);
+  the menus stay on the gear arm. The wrist windows rise from the middle of the forearm, on the line of
+  the buttons.
+- Stairs down in the mines: the black opening again, as before 0.99 (the White Tower keeps its passage).
+- The spell scroll: no grey rim or stone pixels left around it.
+
 ## [0.99.0] — Blood on the floor, deeper stairs, the scroll alone
 
 - The floor marks of the original game in 3D: the blood a killed monster leaves on its block, and the blue

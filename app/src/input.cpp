@@ -347,6 +347,25 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		setKey(app.kDown, dir == 2 && moveOk, RETROK_DOWN);
 		setKey(app.kSlideL, dir == 3 && moveOk, RETROK_LEFT);
 		setKey(app.kSlideR, dir == 4 && moveOk, RETROK_RIGHT);
+		// (1.0) À la sortie d'un lieu (l'auberge) : un pas demandé pendant que le jeu finissait sa scène s'y
+		// perdait, et le joystick tenu n'en redemandait pas — une à deux secondes sans avancer. Tenu sans
+		// que le groupe bouge, le pas est redemandé (relâché, puis enfoncé) tant que le lieu est tout proche.
+		Button *const mv[4] = {&app.kUp, &app.kDown, &app.kSlideL, &app.kSlideR};
+		static const unsigned mvKey[4] = {RETROK_UP, RETROK_DOWN, RETROK_LEFT, RETROK_RIGHT};
+		int held = -1;
+		for (int i = 0; i < 4; i++)
+			if (mv[i]->down)
+				held = i;
+		if (held < 0 || now - app.placeExitAt > 3.0) {
+			app.moveRetryBlock = -1;
+		} else if (app.moveRetryBlock != (int)app.level.block) {
+			app.moveRetryBlock = (int)app.level.block;
+			app.moveRetryAt = now + 0.30;
+		} else if (now >= app.moveRetryAt && !app.level.sceneBusy) {
+			CoreHost::get().key(mvKey[held], false, 0);
+			CoreHost::get().key(mvKey[held], true, 0);
+			app.moveRetryAt = now + 0.30;
+		}
 	}
 	setKey(app.kTurnL, !stickBusy && threshold(app.kTurnL.down, -right.x), RETROK_HOME);
 	setKey(app.kTurnR, !stickBusy && threshold(app.kTurnR.down, right.x), RETROK_PAGEUP);

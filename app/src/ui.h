@@ -41,10 +41,21 @@ const Vec3 kWristFloppy = {0.016f, -0.0045f, 0.1447f}; // (un peu en saillie, ho
 // Les boutons des poignets sont côté intérieur (paume) : +X à gauche, -X à droite.
 inline Vec3 wristButtonOffset(bool left) { return {left ? -kWristFloppy.x : kWristFloppy.x, kWristFloppy.y, kWristFloppy.z}; }
 inline Vec3 wristButtonNormal() { return {0.0f, 0.941f, 0.339f}; }
+// (1.0) Les boutons des bras, rangée par rangée (k : 0 le plus près de la main, un pas de 5,4 cm vers le
+// coude) : glissés vers la main de 0,8 pas (tous visibles, là où le bras est mince) et plus près du bras.
+// (plus haut vers le coude, où l'avant-bras du gant s'épaissit : 4 mm de plus par pas)
+const float kWristSlide = -0.8f, kWristLift = 0.010f, kWristRise = 0.004f;
+inline Vec3 wristSlotAlong() { const Vec3 n0 = wristButtonNormal(); return Vec3{0.0f, -n0.z, n0.y}; }
+inline Vec3 wristSlotOffset(bool left, float k) {
+	const float a = k + kWristSlide;
+	return wristButtonOffset(left) + wristSlotAlong() * (0.054f * a) + wristButtonNormal() * fmaxf(0.008f, kWristLift + kWristRise * a);
+}
 // (0.94-0.96) Les fenêtres au-dessus d'un poignet (la carte, les menus) : leur point d'appui, sur le dessus
 // du poignet (repère de visée de cette main) ; elles montent de là, tournées vers les yeux.
 // (0.98 : au milieu de l'avant-bras, 10 cm après le poignet, pour qu'elles restent droites quand on les regarde)
-inline Vec3 wristWindowBase(const Vec3 &pos, const Quat &rot) { return pos + rotate(rot, {0.0f, 0.03f, kWristFloppy.z + 0.10f}); }
+// (1.0 : sur la ligne des boutons, au lieu de l'axe de la manette 3 cm plus haut — de côté, elles penchaient
+// vers le joueur, hors du milieu du bras ; left : la main gauche, dont les boutons sont en miroir)
+inline Vec3 wristWindowBase(const Vec3 &pos, const Quat &rot, bool left) { return pos + rotate(rot, {left ? -kWristFloppy.x : kWristFloppy.x, 0.005f, kWristFloppy.z + 0.10f}); }
 const float kWristWindowGap = 0.05f; // (leur bord du bas, au-dessus du point d'appui : au-dessus des boutons du poignet, qui gardent la main)
 
 enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad };
