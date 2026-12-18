@@ -3,6 +3,11 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.4.1] — The compass
+
+- The compass no longer spins round and round once found (from a game saved before having it): the
+  game read back its "no compass yet" value as a huge number (a ScummVM bug when loading a game).
+
 ## [1.4.0] — Fixes from the headset
 
 - Every mode keeps the gear, the floppy and the rest on the arm (in classic mode nothing let you open the

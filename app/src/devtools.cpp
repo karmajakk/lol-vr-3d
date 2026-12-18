@@ -8,7 +8,8 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(modes2|Général|1.4 : passer en mode classique (toutes ses vues), puis revenir en immersif|L'engrenage et la disquette restent sur le bras dans tous les modes.
+static const char *const kChecklist = R"(compas1|Auberge de Timothy|1.4.1 : d'une partie sauvée avant d'avoir le compas, le récupérer chez Philippe puis sortir|L'aiguille se pose aussitôt sur la bonne direction, sans tourner en rond.
+modes2|Général|1.4 : passer en mode classique (toutes ses vues), puis revenir en immersif|L'engrenage et la disquette restent sur le bras dans tous les modes.
 lieu6|Auberge de Timothy|1.4 : s'avancer devant l'auberge (sa fenêtre s'ouvre), puis un pas ou un clic|On entre dans l'auberge d'un coup : plus d'étape devant la porte.
 curseur1|Général|1.4 : viser l'écran, les fenêtres, le menu de départ|Plus de flèche du jeu nulle part ; le point du pointeur un peu plus grand. Un objet tenu suit toujours le pointeur.
 poignet7|Menus au poignet|1.4 : tenir la gâchette sur un menu du poignet (ou la carte) et lever ou baisser la main|La fenêtre monte ou descend (gardé) ; plus de tige. Elle dépasse un peu plus vers la main, tournée de 15° de moins vers le bras.

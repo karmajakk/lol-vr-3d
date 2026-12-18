@@ -3412,10 +3412,23 @@ index c2821be..3085bf4 100644
  
  class TextDisplayer;
 diff --git a/engines/kyra/gui/saveload_lol.cpp b/engines/kyra/gui/saveload_lol.cpp
-index 1b6ce33..9172c9f 100644
+index 1b6ce33..19baf2a 100644
 --- a/engines/kyra/gui/saveload_lol.cpp
 +++ b/engines/kyra/gui/saveload_lol.cpp
-@@ -508,9 +508,42 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
+@@ -118,7 +118,11 @@ Common::Error LoLEngine::loadGameState(int slot) {
+ 	_compassBroken = in.readByte();
+ 	_drainMagic = in.readByte();
+ 	_currentDirection = in.readUint16();
+-	_compassDirection = in.readUint16();
++	// lol-vr-3d: signed, as it is saved: -1 (no compass yet) came back as 65535, and the needle then spun
++	// round and round once the compass was found, until the value had come down below 256
++	_compassDirection = (int16)in.readUint16();
++	if (_compassDirection < -1 || _compassDirection > 255)
++		_compassDirection = -1;
+ 	_selectedCharacter = in.readSByte();
+ 
+ 	if (header.originalSave)
+@@ -508,9 +512,42 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
  	}
  
  	delete out;
