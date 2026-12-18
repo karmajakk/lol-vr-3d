@@ -226,14 +226,41 @@ void updateDungeon(App &app, float dt) {
 	const bool gfxChanged = l.gfxSerial != app.builtGfx || l.wallCaptureSerial != app.builtCapture;
 	if (gfxChanged && app.shownLevel != 0 && !sameScene)
 		app.levelFadeIn = 0.0f; // (le nouveau décor apparaît en fondu)
+	// (1.3) Un paysage au loin devant le groupe (la Tour blanche au bout de la forêt) : la vue du jeu, là où
+	// est la face de la case devant, devient son image — exactement ce que le jeu montre de là.
+	if (app.landLevel != (int)l.level) {
+		for (auto &v : app.landRgb)
+			v.clear();
+		app.landLevel = (int)l.level;
+	}
+	if (app.frameIsDungeon && !l.sceneBusy && !l.scenePicture && l.cursorW > 0 && !l.itemInHand && app.frame.width >= 320 && app.frame.height >= 200 &&
+	    app.frame.rgba.size() >= (size_t)app.frame.width * app.frame.height * 4 && !gfxChanged) {
+		const int d = l.direction & 3, ahead = ((int)l.block + (d == 0 ? -32 : d == 1 ? 1 : d == 2 ? 32 : -1)) & 1023;
+		for (int k = 0; k < 4; k++) {
+			const uint8_t t = l.walls[ahead * 4 + k];
+			if (!t || !app.dunTex.sceneryNear[t] || !app.landRgb[t].empty())
+				continue;
+			std::vector<uint8_t> &v = app.landRgb[t];
+			v.resize((size_t)176 * 120 * 3);
+			const int fw = app.frame.width, fh = app.frame.height;
+			for (int y = 0; y < 120; y++)
+				for (int x = 0; x < 176; x++)
+					memcpy(&v[((size_t)y * 176 + x) * 3], app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)((112 + x) * fw / 320)) * 4, 3);
+			app.landSerial++;
+		}
+	}
 	// Une image de lieu de plus (le jeu vient de la montrer) : seulement les textures et le maillage.
-	bool texChanged = gfxChanged || l.placeSerial != app.builtPlaces;
+	bool texChanged = gfxChanged || l.placeSerial != app.builtPlaces || app.landSerial != app.builtLand;
 	if (texChanged) {
 		app.builtCapture = l.wallCaptureSerial;
 		app.builtPlaces = l.placeSerial;
 		lolvr::decodeDungeonTextures(g, app.dunTex);
 		for (size_t i = 0; i < l.placeTypes.size() && (i + 1) * 176 * 120 * 3 <= l.placeRgb.size(); i++)
 			lolvr::applyPlacePicture(app.dunTex, l.placeTypes[i], &l.placeRgb[i * 176 * 120 * 3], i < l.placeFlat.size() && l.placeFlat[i]);
+		app.builtLand = app.landSerial;
+		for (int t = 1; t < 256; t++)
+			if (!app.landRgb[t].empty())
+				lolvr::applyLandscapeView(app.dunTex, t, app.landRgb[t].data());
 		// Les mêmes textures qu'avant (le niveau rechargé à la sortie d'une boutique) : rien à
 		// renvoyer à la carte graphique ni à refaire — c'était l'à-coup du retour.
 		uint64_t h = 1469598103934665603ull ^ (uint64_t)app.dunTex.layers;

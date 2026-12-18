@@ -174,8 +174,10 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.holdTrigger = true; // (pas de clic dans le jeu pour cette pression)
 	}
 	// Un mur de côté visé en 3D : se tourner vers lui, puis cliquer (voir pendingFace).
+	// (1.3 : pas dans un lieu — sur sa case, son image montrée — : le clic y va tout de suite, sans quart de tour
+	// ni attente d'une seconde et demie ; on entre d'un clic sur la porte)
 	if (clicked[hand] && toGame && app.dungeonVisible && !app.aimOnUi && app.pickFace >= 0 && app.inDungeon &&
-	    app.pickFace != (app.level.direction & 3) && app.alignTurn == 0) {
+	    app.pickFace != (app.level.direction & 3) && app.alignTurn == 0 && !(app.atHold && app.holdPlaceShown)) {
 		const int pd = app.level.direction & 3, diff = (app.pickFace - pd) & 3;
 		if (diff == 1 || diff == 3) {
 			const bool leftTurn = diff == 3;

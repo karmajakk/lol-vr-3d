@@ -409,7 +409,7 @@ int main(int argc, char **argv) {
 			check(sp.center.x + sp.halfW < in.screenPos.x - in.dispW * 0.5f && co.center.x - co.halfW > in.screenPos.x + in.dispW * 0.5f,
 			      "fenêtres séparées : le livre de sorts à gauche de la vue, la colonne à droite");
 			check(pa.center.y + pa.halfH < in.screenPos.y - in.dispH * 0.5f && inv.center.x - inv.halfW > pa.center.x + pa.halfW &&
-			      fabsf(inv.halfH / inv.halfW - 44.0f * 1.2f / 176.0f) < 0.01f, "fenêtres séparées : les personnages sous la vue, l'inventaire (deux lignes) à leur droite");
+			      fabsf(inv.halfH / inv.halfW - 22.0f * 1.2f / 176.0f) < 0.01f, "fenêtres séparées : les personnages sous la vue, l'inventaire (une rangée, 1.3) à leur droite");
 			bool framed = false;
 			int handles = 0;
 			for (int k = 0; k < SceneState::kMaxPanels; k++)
@@ -419,12 +419,19 @@ int main(int argc, char **argv) {
 			check(!framed && handles >= 5, "fenêtres séparées : pas de grand cadre, une barrette par fenêtre");
 			aimIn(0, 167, 39, 235, 57);
 			check(near(250, 160), "fenêtres séparées : un personnage");
-			auto findTab = [&](const SceneState::Panel &iv, bool right) {
+			// (1.3) Les onglets sur les côtés : à gauche ouvrir / fermer ; à droite ▲ ▼ (fermé) ou le tri (ouvert)
+			auto findTab = [&](const SceneState::Panel &iv, bool right, bool lower = false) {
 				int t = -1;
+				float best = lower ? 1e9f : -1e9f;
 				for (int k = 0; k < SceneState::kMaxPanels; k++) {
 					const SceneState::Panel &b = tmp.panels[k];
-					if (b.visible && b.texW == 384 && dot(b.center - iv.center, iv.up) > iv.halfH && (dot(b.center - iv.center, iv.right) > 0.0f) == right)
+					const float x = dot(b.center - iv.center, iv.right), y = dot(b.center - iv.center, iv.up);
+					if (!b.visible || b.texW != 512 || (right ? x < iv.halfW : x > -iv.halfW))
+						continue;
+					if (lower ? y < best : y > best) {
+						best = y;
 						t = k;
+					}
 				}
 				return t;
 			};
@@ -436,27 +443,27 @@ int main(int argc, char **argv) {
 				in.triggerDown = in.triggerPressed = false;
 			};
 			panel(1);
-			const int tr = findTab(inv, true), tl = findTab(inv, false);
-			check(tr >= 0 && tl >= 0, "fenêtres séparées : les deux onglets au-dessus de l'inventaire");
-			if (tr >= 0 && tl >= 0) {
-				click(tmp.panels[tr].center);
+			const int tl = findTab(inv, false), tup = findTab(inv, true), tdown = findTab(inv, true, true);
+			check(tl >= 0 && tup >= 0 && tdown >= 0 && tup != tdown, "fenêtres séparées (1.3) : ouvrir à gauche de l'inventaire, ▲ et ▼ à droite");
+			if (tl >= 0) {
+				click(tmp.panels[tl].center);
 				const SceneState::Panel inv1 = panel(1);
 				check(fabsf(inv1.halfH / inv1.halfW - 132.0f * 1.2f / 176.0f) < 0.01f &&
 				      length(normalize(inv1.center - inv1.up * inv1.halfH - in.anchorPos) - normalize(inv.center - inv.up * inv.halfH - in.anchorPos)) < 0.01f,
 				      "fenêtres séparées : l'inventaire s'ouvre vers le haut, le bas reste en place");
-				const int tl2 = findTab(inv1, false);
-				if (tl2 >= 0) {
-					aimAt(tmp.panels[tl2].center);
+				const int ts = findTab(inv1, true);
+				if (ts >= 0) {
+					aimAt(tmp.panels[ts].center);
 					ui.update(in, o, tmp);
 					in.triggerDown = in.triggerPressed = true;
 					ui.update(in, o, tmp);
-					check(o.invSort, "fenêtres séparées : l'onglet de gauche trie");
+					check(o.invSort, "fenêtres séparées : ouvert, l'onglet de droite trie");
 					in.triggerDown = in.triggerPressed = false;
 				} else
-					check(false, "fenêtres séparées : l'onglet de gauche trie");
-				const int tr2 = findTab(inv1, true);
-				if (tr2 >= 0)
-					click(tmp.panels[tr2].center);
+					check(false, "fenêtres séparées : ouvert, l'onglet de droite trie");
+				const int tl2 = findTab(inv1, false);
+				if (tl2 >= 0)
+					click(tmp.panels[tl2].center);
 				const SceneState::Panel inv2 = panel(1);
 				check(fabsf(inv2.halfW - inv.halfW) < 0.001f && length(inv2.center - inv.center) < 0.01f, "fenêtres séparées : un autre clic le referme, à sa place");
 			}
@@ -523,7 +530,7 @@ int main(int argc, char **argv) {
 				ui.cineCustom = false;
 				ui.update(in, o, tmp);
 			}
-			// Les onglets sous l'inventaire (comme Lands of Lore 2) : à droite ouvrir / fermer, à gauche trier.
+			// (1.3) Les onglets sur les côtés de l'inventaire : à gauche ouvrir / fermer, à droite ▲ ▼ ou le tri.
 			{
 				static std::vector<uint8_t> invPix((size_t)176 * 132 * 3, 90);
 				in.invRgb = invPix.data();
@@ -531,40 +538,59 @@ int main(int argc, char **argv) {
 				ui.resetLayout(in);
 				in.holdToMove = false;
 				const SceneState::Panel inv0 = panel(1);
-				check(fabsf(inv0.halfH / inv0.halfW - 44.0f * 1.2f / 176.0f) < 0.01f, "inventaire fermé : deux lignes rapides");
-				int tabL = -1, tabR = -1;
-				for (int k = 0; k < SceneState::kMaxPanels; k++) {
-					const SceneState::Panel &b = tmp.panels[k];
-					if (!b.visible || b.halfW <= b.halfH || b.halfW > inv0.halfW * 0.5f || dot(b.center - inv0.center, inv0.up) < inv0.halfH)
-						continue;
-					if (dot(b.center - inv0.center, inv0.right) < 0.0f) tabL = k; else tabR = k;
-				}
-				check(tabL >= 0 && tabR >= 0, "deux onglets au-dessus de l'inventaire, à gauche et à droite");
-				if (tabR >= 0 && tabL >= 0) {
-					const SceneState::Panel tr = tmp.panels[tabR], tl = tmp.panels[tabL];
-					aimAt(tr.center);
+				auto findTab = [&](const SceneState::Panel &iv, bool right, bool lower = false) {
+					int t = -1;
+					float best = lower ? 1e9f : -1e9f;
+					for (int k = 0; k < SceneState::kMaxPanels; k++) {
+						const SceneState::Panel &b = tmp.panels[k];
+						const float x = dot(b.center - iv.center, iv.right), y = dot(b.center - iv.center, iv.up);
+						if (!b.visible || b.texW != 512 || (right ? x < iv.halfW : x > -iv.halfW))
+							continue;
+						if (lower ? y < best : y > best) {
+							best = y;
+							t = k;
+						}
+					}
+					return t;
+				};
+				auto click = [&](Vec3 at) {
+					aimAt(at);
 					ui.update(in, o, tmp);
 					in.triggerDown = in.triggerPressed = true;
 					ui.update(in, o, tmp);
 					in.triggerDown = in.triggerPressed = false;
+				};
+				check(fabsf(inv0.halfH / inv0.halfW - 22.0f * 1.2f / 176.0f) < 0.01f, "inventaire fermé (1.3) : une seule rangée");
+				const int tl = findTab(inv0, false), tdown = findTab(inv0, true, true);
+				check(tl >= 0 && tdown >= 0, "inventaire fermé (1.3) : ouvrir à gauche, ▼ à droite");
+				if (tl >= 0 && tdown >= 0) {
+					const SceneState::Panel down = tmp.panels[tdown], left = tmp.panels[tl];
+					click(down.center);
+					ui.update(in, o, tmp);
+					// la case du haut à gauche : maintenant celle de la 2e rangée (8)
+					aimAt(inv0.center - inv0.right * (inv0.halfW * (1.0f - 11.0f / 88.0f)));
+					ui.update(in, o, tmp);
+					in.triggerDown = in.triggerPressed = true;
+					ui.update(in, o, tmp);
+					check(o.invSlot == 8, "inventaire fermé (1.3) : ▼, la rangée suivante (sa première case : 8)");
+					in.triggerDown = in.triggerPressed = false;
+					ui.update(in, o, tmp);
+					click(left.center);
 					ui.update(in, o, tmp);
 					const SceneState::Panel inv1 = panel(1);
 					check(fabsf(inv1.halfH / inv1.halfW - 132.0f * 1.2f / 176.0f) < 0.01f && length(normalize(inv1.center - inv1.up * inv1.halfH - in.anchorPos) - normalize(inv0.center - inv0.up * inv0.halfH - in.anchorPos)) < 0.01f,
-					      "onglet de droite : l'inventaire s'ouvre vers le haut (six lignes)");
-					(void)tl;
-					SceneState::Panel tl2 = tl;
-					for (int k = 0; k < SceneState::kMaxPanels; k++) {
-						const SceneState::Panel &b = tmp.panels[k];
-						if (b.visible && b.halfW > b.halfH && b.halfW < inv1.halfW * 0.5f && dot(b.center - inv1.center, inv1.up) > inv1.halfH && dot(b.center - inv1.center, inv1.right) < 0.0f)
-							tl2 = b;
-					}
-					aimAt(tl2.center);
-					ui.update(in, o, tmp);
-					in.triggerDown = in.triggerPressed = true;
-					ui.update(in, o, tmp);
-					check(o.invSort, "onglet de gauche : trier");
-					in.triggerDown = in.triggerPressed = false;
-					ui.update(in, o, tmp);
+					      "onglet de gauche : l'inventaire s'ouvre vers le haut (six rangées)");
+					const int ts = findTab(inv1, true);
+					if (ts >= 0) {
+						aimAt(tmp.panels[ts].center);
+						ui.update(in, o, tmp);
+						in.triggerDown = in.triggerPressed = true;
+						ui.update(in, o, tmp);
+						check(o.invSort, "ouvert : l'onglet de droite (le tri)");
+						in.triggerDown = in.triggerPressed = false;
+						ui.update(in, o, tmp);
+					} else
+						check(false, "ouvert : l'onglet de droite (le tri)");
 				}
 				ui.setInventoryExpanded(false);
 				in.invRgb = nullptr;
@@ -1463,6 +1489,30 @@ int main(int argc, char **argv) {
 			ui.setDungeonOption(1);
 			ui.setHudMode(sh.mode == 8 || sh.mode == 14 ? 2 : 0); // (8 : fenêtres séparées ; 9, 10 : le grand bloc, fermé puis ouvert)
 			ui.setInventoryExpanded(sh.mode == 10);
+			// (1.3) Avec LOLVR_SHOT_GAME (une image du jeu 320 x 200 relevée sur le banc) : les vraies cases
+			// des personnages, découpées.
+			static std::vector<uint8_t> blockGame;
+			const char *gp = getenv("LOLVR_SHOT_GAME");
+			if (gp && blockGame.empty()) {
+				FILE *gf = fopen(gp, "rb");
+				char magic[3] = {0};
+				int w = 0, h = 0, mx = 0;
+				if (gf && fscanf(gf, "%2s %d %d %d", magic, &w, &h, &mx) == 4 && w == 320 && h == 200) {
+					fgetc(gf);
+					blockGame.assign((size_t)320 * 200 * 4, 255);
+					for (int i = 0; i < 320 * 200; i++)
+						if (fread(&blockGame[(size_t)i * 4], 1, 3, gf) != 3)
+							break;
+				}
+				if (gf)
+					fclose(gf);
+			}
+			if (!blockGame.empty()) {
+				in.gameRgba = blockGame.data();
+				in.gameW = 320;
+				in.gameH = 200;
+				in.gameSerial++;
+			}
 		}
 		if (sh.mode == 1) {
 			in.partyMark[0] = 149; in.partyMark[1] = 143; in.partyMark[2] = 66; in.partyMark[3] = 34;

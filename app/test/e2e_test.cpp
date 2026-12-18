@@ -295,6 +295,41 @@ int main(int argc, char **argv) {
 			double s = 1;
 			cs >> s;
 			pump(s);
+		} else if (op == "film") {
+			// film S NOM : pendant S secondes, chaque image nouvelle du jeu (NOM_<ms>.ppm, 300 au plus) et la
+			// luminance de sa vue
+			double s = 1;
+			std::string name;
+			cs >> s >> name;
+			uint64_t lastHash = 0;
+			int saved = 0;
+			for (int i = 0; i < (int)(s * 100) && !host.finished(); i++) {
+				usleep(10000);
+				readAud();
+				host.fetchFrame(f); vueLog();
+				if (f.width < 320 || f.rgba.size() < (size_t)f.width * f.height * 4)
+					continue;
+				uint64_t h = 1469598103934665603ull;
+				for (size_t k = 0; k < f.rgba.size(); k += 7)
+					h = (h ^ f.rgba[k]) * 1099511628211ull;
+				if (h == lastHash || saved >= 300)
+					continue;
+				lastHash = h;
+				saved++;
+				double acc = 0;
+				int n = 0;
+				for (int y = 0; y < 120; y += 3)
+					for (int x = 112; x < 288; x += 3, n++) {
+						const uint8_t *q = f.rgba.data() + ((size_t)(y * f.height / 200) * f.width + (size_t)(x * f.width / 320)) * 4;
+						acc += q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11;
+					}
+				LevelSnapshot w;
+				const bool hl = host.levelSnapshot(w);
+				printf("  film %5d ms : vue %.1f %%, moteur vue %d n°%u scène %d image %d\n", i * 10, n ? acc / n / 2.55 : 0.0, hl ? w.viewKind : -1, hl ? w.viewSerial : 0, hl ? (int)w.sceneBusy : -1, hl ? (int)w.scenePicture : -1);
+				char fn[64];
+				snprintf(fn, sizeof fn, "_%05d.ppm", i * 10);
+				saveFrame(f, out + "/" + name + fn);
+			}
 		} else if (op == "watch") {
 			// watch S : pendant S secondes, les objets en vol (position, hauteur) à chaque capture
 			double s = 1;
@@ -480,6 +515,17 @@ int main(int argc, char **argv) {
 			cs >> lv >> b >> d;
 			retro_lolvr_teleport(lv, b, d);
 			pump(3.0);
+		} else if (op == "escaliers") {
+			// (1.3) escaliers : les cases du niveau dont un mur est un escalier qui descend (d'après les
+			// textures du dernier « dungeon »)
+			LevelSnapshot m;
+			if (host.levelSnapshot(m))
+				for (int b = 0; b < 1024; b++)
+					for (int k = 0; k < 4; k++) {
+						const uint8_t t = m.walls[b * 4 + k];
+						if (t && tex.stairsHole[t][2] > 0.0f && !(tex.stairsUp[t][1] > tex.stairsUp[t][0]))
+							printf("  escalier qui descend : case %d (face %d, type %d) trou %.2f %.2f %.2f %.2f\n", b, k, t, tex.stairsHole[t][0], tex.stairsHole[t][1], tex.stairsHole[t][2], tex.stairsHole[t][3]);
+					}
 		} else if (op == "carte") {
 			// carte : le plan du niveau (# plein, . passage, @ le groupe, chiffre : type de mur spécial)
 			LevelSnapshot m;
@@ -837,6 +883,22 @@ int main(int argc, char **argv) {
 				for (size_t i = 0; i < lvl.placeTypes.size() && (i + 1) * 176 * 120 * 3 <= lvl.placeRgb.size(); i++) {
 					applyPlacePicture(tex, lvl.placeTypes[i], &lvl.placeRgb[i * 176 * 120 * 3], i < lvl.placeFlat.size() && lvl.placeFlat[i]);
 					printf("  image de lieu pour le type %d\n", lvl.placeTypes[i]);
+				}
+				// (1.3, comme l'appli) un paysage au loin devant le groupe : la vue du jeu sur sa face
+				{
+					host.fetchFrame(f);
+					const int d = lvl.direction & 3, ahead = ((int)lvl.block + (d == 0 ? -32 : d == 1 ? 1 : d == 2 ? 32 : -1)) & 1023;
+					for (int k = 0; k < 4 && f.width >= 320 && f.height >= 200; k++) {
+						const uint8_t t = lvl.walls[ahead * 4 + k];
+						if (!t || !tex.sceneryNear[t])
+							continue;
+						std::vector<uint8_t> v((size_t)176 * 120 * 3);
+						for (int y = 0; y < 120; y++)
+							for (int x = 0; x < 176; x++)
+								memcpy(&v[((size_t)y * 176 + x) * 3], &f.rgba[((size_t)(y * f.height / 200) * f.width + (size_t)((112 + x) * f.width / 320)) * 4], 3);
+						applyLandscapeView(tex, t, v.data());
+						printf("  paysage au loin relevé pour le type %d\n", t);
+					}
 				}
 				// LOLVR_DUMP_TYPE=t : les dessins d'un type de mur (mur, porte), en images
 				if (const char *dt = getenv("LOLVR_DUMP_TYPE"))

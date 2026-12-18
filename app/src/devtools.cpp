@@ -8,7 +8,13 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(bras8|Bras|1.2 : regarder le ZZZ, l'engrenage et la disquette côte à côte|La même terre cuite pour les trois (celle du ZZZ du jeu), sur une seule ligne droite, sans marches.
+static const char *const kChecklist = R"(inventaire2|Inventaire|1.3 : l'inventaire fermé, ▲ et ▼ à sa droite, puis l'onglet de gauche (ouvrir, refermer), puis le tri|Une seule rangée, celle choisie ; ouvert, les six rangées, la choisie dans un cadre doré, le tri en bas à droite ; refermé, la même rangée revient.
+cases1|Personnages|1.3 : regarder les cases des personnages (interface regroupée, puis fenêtres séparées)|Chaque case entière (portrait, nom, barres, mains) et la ligne de messages ; plus de pierre autour ni entre elles.
+texte1|Auberge de Timothy|1.3 : parler à Timothy, puis une remarque d'un personnage dans le donjon|La boîte de texte aussi large que l'inventaire, bords alignés ; le texte va à la ligne dans cette largeur.
+lieu5|Lieux|1.3 : sur la case d'un lieu, viser son image de côté et cliquer|On entre d'un clic, sans quart de tour.
+tour1|Tour blanche|1.3 : l'escalier qui descend, puis le mur du fond au bout de la salle|L'ouverture de l'escalier à hauteur d'homme (environ 2 m) ; l'image du mur du fond comme celle du jeu.
+marina2|Marina|1.3 : donner le parchemin à la dame, jusqu'au bateau|La dame reste, puis le bateau d'un coup : plus de fondu au noir ni de dame pâle entre les deux.
+bras8|Bras|1.2 : regarder le ZZZ, l'engrenage et la disquette côte à côte|La même terre cuite pour les trois (celle du ZZZ du jeu), sur une seule ligne droite, sans marches.
 poignet1|Menus au poignet|1.2 : ouvrir le menu de l'engrenage (et le menu VR), puis la carte au poignet|Leur bord côté main au-dessus du poignet, sur le milieu de l'avant-bras, plus haut qu'avant ; ils ne dépassent plus loin après le coude.
 poignet2|Menus au poignet|1.2 : tirer la tige de laiton sous le menu (puis sous la carte) vers le haut ou le bas|La fenêtre monte ou descend ; la hauteur est gardée à la prochaine ouverture (et après un redémarrage).
 poignet3|Menus au poignet|1.2 : le menu ouvert, ouvrir le coude (l'avant-bras vers l'avant), puis tourner le poignet sur lui-même|Le coude : le menu tourne à moitié avec l'avant-bras. Le poignet : il ne bouge pas. Toujours droit.

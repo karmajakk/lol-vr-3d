@@ -106,6 +106,7 @@ struct DungeonTextures {
 	// posée au sol par son pied (planeColFoot).
 	bool footFit[256];
 	bool scenery[256];         // un objet qui est en fait un décor entier (la sortie d'une grotte) : dressé au fond de la case
+	bool sceneryNear[256];     // (1.3) un paysage lointain dessiné petit (la Tour blanche) : à sa taille, sur la face proche, comme le jeu
 	bool place[256] = {false}; // une image de lieu (posée par applyPlacePicture)
 	// Un mur que le jeu ne dessine pas (invisible et franchissable) : ni maillage ni clic.
 	bool hidden[256];
@@ -164,6 +165,9 @@ bool isSolidBlock(const uint8_t *walls, int block, const DungeonGfx &gfx);
 // d'une autre région. La vue 3D reste devant (le jeu montre alors la scène, ou change de région).
 // L'image d'un lieu (176 x 120, RVB) à la place de la petite image d'un type de mur, sur tout le mur.
 void applyPlacePicture(DungeonTextures &tex, int type, const uint8_t *rgb, bool flat = false);
+// (1.3) Un paysage au loin (sceneryNear) : la vue du jeu (176 x 120, RGB), là où est la face de la case devant
+// (x 24-152, y 8-104), recopiée telle quelle sur son dessin.
+void applyLandscapeView(DungeonTextures &tex, int type, const uint8_t *rgb);
 
 bool isHoldBlock(const uint8_t *walls, int block, const DungeonGfx &gfx);
 

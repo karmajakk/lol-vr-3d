@@ -3,6 +3,21 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.3.0] — The interface and the dungeon
+
+- Inventory: one row only, the one you choose with ▲ and ▼ on its right; the tab on its left opens all
+  six rows (the chosen one framed in gold) and closes them back to that row. Open, the sort tab sits at
+  the bottom right; sorting now covers the whole inventory.
+- The characters' boxes are cut out like the spell scroll (grouped and separate windows): each box whole
+  (portrait, name, bars, hands) and the message line, no stone around or between them.
+- Text boxes (conversations, remarks, the inn): as wide as the inventory, their edges on its edges; the
+  text wraps to that width.
+- Places: a click on the place's picture enters it even from the side, without a quarter turn first.
+- White Tower: the opening of the stairs going down is at human height (about 2 m); the picture on the
+  far wall at the end of the hall is the game's own view, 1:1.
+- Marina: from the lady to the boat, the game no longer fades to black and back: the lady stays until
+  the boat is ready, then the boat comes at once.
+
 ## [1.2.0] — The arms
 
 - The gear and floppy buttons wear the very texture of the game's ZZZ button, and the three stand on one

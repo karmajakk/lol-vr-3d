@@ -121,9 +121,12 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		// l'image se voyait entre elle et le haut du bloc)
 		const float gy = by > out.partyBlockGameY && by - out.partyBlockGameY < 32.0f ? out.partyBlockGameY : by;
 		const float gh = by + bh - gy;
-		halfW = bw * pxb * 0.5f;
+		// (1.3 : la boîte de texte aussi large que l'inventaire — 237 pixels du jeu depuis x 83 — posée sur le
+		// bloc des personnages, qui en a 235 : ses bords sur ceux du bloc et de l'inventaire)
+		const float pxX = out.partyBlockGameX > 0.0f && bx <= out.partyBlockGameX + 0.5f && bx + bw >= 319.5f ? pxb * 235.0f / (320.0f - out.partyBlockGameX) : pxb;
+		halfW = bw * pxX * 0.5f;
 		halfH = gh * pxb * 1.2f * 0.5f;
-		c = out.partyBlockTopLeft + r * ((bx + bw * 0.5f - out.partyBlockGameX) * pxb) -
+		c = out.partyBlockTopLeft + r * ((bx + bw * 0.5f - out.partyBlockGameX) * pxX) -
 		    u * ((gy + gh * 0.5f - out.partyBlockGameY) * pxb * 1.2f) + n * 0.002f;
 	}
 	lolvr::SceneState::Panel &p = app.ss.panels[lolvr::SceneState::kMaxPanels - 2];

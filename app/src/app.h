@@ -484,6 +484,10 @@ struct App {
 	uint32_t builtSpell = 0;  // image des effets du sort déjà posée
 	bool effectShown = false;
 	int builtDir = -1;        // direction du groupe pour laquelle le donjon a été construit (dessins au sol)
+	// (1.3) Les paysages au loin (la Tour blanche) : la vue du jeu relevée une fois par niveau et par type
+	std::vector<uint8_t> landRgb[256];
+	int landLevel = -1;
+	uint32_t landSerial = 0, builtLand = 0;
 	int builtStairsSide = -1; // (0.99) la case du groupe, quand un escalier qui descend la borde (il s'ouvre de son côté)
 	bool aimOnUi = false;     // le doigt vise une fenêtre ou l'écran
 	int visBlock = -1;        // case où se tient la vue 3D (elle ne suit pas le groupe dans une porte de boutique)

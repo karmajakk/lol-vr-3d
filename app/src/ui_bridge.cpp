@@ -103,7 +103,7 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 	if (face >= 0 && face != d && app.pickItem < 0) {
 		const int nb = (int)l.block + dz[face] * 32 + dx[face];
 		const uint8_t t = nb >= 0 && nb < 1024 ? l.walls[nb * 4 + ((face + 2) & 3)] : 0;
-		if (!t || !l.wallSpecial[t])
+		if (!t || (!l.wallSpecial[t] && !app.dunTex.place[t])) // (1.3 : l'image d'un lieu répond toujours)
 			return false;
 	}
 	app.pickFace = face;

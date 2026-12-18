@@ -633,6 +633,8 @@ struct Ui::Impl {
 	bool atlasCollapsed = false, atlasTabHot = false, atlasOn = true;
 	bool invExpanded = false;
 	int invHot = -1; // case visée : 0..47, 100 le bouton qui déplie, 101 le tri
+	bool partyCut = false; // (1.3) les cases des personnages découpées (la pierre autour transparente)
+	int invRow = 0;  // (1.3) la rangée montrée, l'inventaire fermé (0..5) ; ouvert, elle a un cadre doré
 	void composeInv(const UiFrameInput &in);
 	uint32_t atlasSerial = 0;
 	int atlasKey = -1;
@@ -801,7 +803,11 @@ void Ui::Impl::makeButtons() {
 	// Six images de 64 x 32 côte à côte (le haut de l'image vers l'extérieur) : le tri (normal,
 	// visé), ouvrir (inventaire fermé : la flèche vers l'extérieur allumée ; normal, visé), fermer
 	// (ouvert : la flèche vers l'intérieur allumée ; normal, visé). Le fond est transparent.
-	const int TW = 64, TH = 32, W = TW * 6, H = TH;
+	// (1.3 : huit images, pour des onglets sur les côtés — l'image couchée, son haut vers l'extérieur — : le
+	// tri ⇅ (à droite), ouvrir ≡ (à gauche), ▲ et ▼ (à droite) ; chacune normale, puis visée. Les icônes sont
+	// dessinées tournées, pour être droites une fois l'onglet couché : à droite, le haut du monde est vers la
+	// gauche de l'image ; à gauche, vers sa droite.)
+	const int TW = 64, TH = 32, W = TW * 8, H = TH;
 	std::vector<uint8_t> px((size_t)W * H * 4, 0);
 	auto put = [&](int x, int y, int r, int g, int b) {
 		if (x < 0 || y < 0 || x >= W || y >= H)
@@ -828,7 +834,7 @@ void Ui::Impl::makeButtons() {
 		}
 		return d;
 	};
-	for (int img = 0; img < 6; img++) {
+	for (int img = 0; img < 8; img++) {
 		const int ox = img * TW;
 		const bool hot = img % 2 == 1;
 		for (int y = 0; y < TH; y++)
@@ -856,31 +862,35 @@ void Ui::Impl::makeButtons() {
 				put(ox + x, y, r, g, b);
 			}
 		const int gr = hot ? 255 : 236, gg = hot ? 240 : 196, gb = hot ? 170 : 96; // l'icône allumée
-		const int dr = 150, dg = 96, db = 52;                                     // l'icône éteinte
 		// L'icône : une ombre portée d'abord, puis l'icône par-dessus.
 		struct Dot { int x, y, r, g, b; };
 		std::vector<Dot> icon;
 		auto px2 = [&](int x, int y, int r, int g, int b) { icon.push_back({x, y, r, g, b}); };
+		// Une flèche couchée : pointe vers la gauche (dir -1) ou la droite (+1) de l'image, centrée en (cx, cy).
+		auto arrowX = [&](int cx, int cy, int dir, int len) {
+			for (int i = 0; i < 6; i++)
+				for (int y = -i; y <= i; y++)
+					px2(cx + dir * (len / 2 - i), cy + y, gr, gg, gb);
+			for (int x = -len / 2 + 5; x <= len / 2 - 5; x++)
+				for (int y = -1; y <= 1; y++)
+					px2(cx - dir * x, cy + y, gr, gg, gb);
+		};
 		if (img < 2) {
-			// Trois barres parallèles
+			// Le tri ⇅ : une flèche vers le haut du monde (la gauche de l'image), une vers le bas, l'une sur l'autre
+			arrowX(32, 12, -1, 22);
+			arrowX(32, 23, 1, 22);
+		} else if (img < 4) {
+			// Ouvrir ≡ : trois barres horizontales dans le monde, debout dans l'image
 			for (int i = 0; i < 3; i++)
-				for (int x = 20; x < 44; x++)
+				for (int y = 8; y < 28; y++)
 					for (int t = 0; t < 2; t++)
-						px2(x, 11 + i * 6 + t, gr, gg, gb);
+						px2(23 + i * 7 + t, y, gr, gg, gb);
 		} else {
-			const bool open = img >= 4;
-			// Une flèche vers l'extérieur (vers le haut de l'image), une vers l'intérieur.
-			auto arrow = [&](int cx, bool up, bool lit) {
-				const int r = lit ? gr : dr, g = lit ? gg : dg, b = lit ? gb : db;
-				for (int i = 0; i < 6; i++)
-					for (int x = -i; x <= i; x++)
-						px2(cx + x, up ? 9 + i : 26 - i, r, g, b);
-				for (int y = 0; y < 7; y++)
-					for (int x = -1; x <= 1; x++)
-						px2(cx + x, up ? 15 + y : 14 + y - 1, r, g, b);
-			};
-			arrow(24, true, !open);
-			arrow(40, false, open);
+			// ▲ (4, 5) ou ▼ (6, 7) : un triangle plein, pointe vers la gauche de l'image (le haut) ou sa droite
+			const int dir = img < 6 ? -1 : 1;
+			for (int i = 0; i <= 16; i++)
+				for (int y = -i / 2; y <= i / 2; y++)
+					px2(32 + dir * (8 - i), 18 + y, gr, gg, gb);
 		}
 		for (const Dot &o : icon)
 			put(ox + o.x + 1, o.y + 1, 50, 14, 10);
@@ -892,7 +902,7 @@ void Ui::Impl::makeButtons() {
 
 void Ui::Impl::composeInv(const UiFrameInput &in) {
 	Composite &c = comp[kCompInv];
-	const int key = 1000 + (invExpanded ? 1 : 0);
+	const int key = 1000 + (invExpanded ? 1 : 0) + invRow * 2;
 	if (c.tex && c.serial == in.invSerial && c.key == key)
 		return;
 	c.serial = in.invSerial;
@@ -901,7 +911,7 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 	c.texH = kCompTexH[kCompInv];
 	c.pieces.clear();
 	c.w = 176; // (les cases seules : les boutons sont à côté, hors de la fenêtre)
-	c.h = invExpanded ? 132 : 44; // (deux lignes rapides)
+	c.h = invExpanded ? 132 : 22; // (1.3 : fermé, une seule rangée — celle choisie par ▲ ▼)
 	c.px.assign((size_t)c.texW * c.texH * 4, 0);
 	auto put = [&](int x, int y, uint8_t r, uint8_t g, uint8_t b) {
 		if (x < 0 || y < 0 || x >= c.texW || y >= c.texH)
@@ -912,17 +922,23 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 	for (int y = 0; y < c.h; y++)
 		for (int x = 0; x < c.w; x++)
 			put(x, y, 42, 28, 20);
-	const int rows = invExpanded ? 6 : 2;
-	{
-		for (int y = 0; y < rows * 22; y++)
-			for (int x = 0; x < 176; x++) {
-				const uint8_t *s = in.invRgb + ((size_t)y * 176 + x) * 3;
-				put(x, y, s[0], s[1], s[2]);
-			}
-		// Un filet entre les deux lignes rapides (jamais triées) et le reste.
-		if (invExpanded)
-			for (int x = 0; x < 176; x++)
-				put(x, 43, 200, 160, 80);
+	const int rows = invExpanded ? 6 : 1, first = invExpanded ? 0 : invRow;
+	for (int y = 0; y < rows * 22; y++)
+		for (int x = 0; x < 176; x++) {
+			const uint8_t *s = in.invRgb + ((size_t)(y + first * 22) * 176 + x) * 3;
+			put(x, y, s[0], s[1], s[2]);
+		}
+	// (1.3) Ouvert : la rangée choisie, celle qui reste quand on le referme, dans un fin cadre doré.
+	if (invExpanded) {
+		const int y0 = invRow * 22, y1 = y0 + 21;
+		for (int x = 0; x < 176; x++) {
+			put(x, y0, 230, 186, 90);
+			put(x, y1, 230, 186, 90);
+		}
+		for (int y = y0; y <= y1; y++) {
+			put(0, y, 230, 186, 90);
+			put(175, y, 230, 186, 90);
+		}
 	}
 	// (1.1 : plus de cadre jaune sur la case visée — le curseur et l'objet tenu suffisent)
 	upload(c.tex, c.px, c.texW, c.texH, "inventaire");
@@ -1129,6 +1145,65 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 			for (int x = 0; x < W; x++)
 				memcpy(px(x, y), px(x, from), 3);
 		}
+	}
+	// (1.3) Les cases des personnages découpées comme le parchemin (interfaces regroupée et en fenêtres) :
+	// la ligne de messages et chaque case entière (portrait, nom, barres, mains) ; la pierre autour et entre
+	// elles devient transparente. Les cases : le bord noir du haut (ligne 143 du jeu), sinon leur place
+	// calculée comme le jeu (calcCharPortraitXpos : 66 de large, réparties sur 235).
+	if (which == kCompParty)
+		partyCut = false;
+	if (which == kCompParty && !classicBar() && n > 0 && c.h == 57) {
+		const int W = std::min(c.w, c.texW), H = std::min(c.h, c.texH);
+		auto px = [&](int x, int y) { return &c.px[((size_t)y * c.texW + x) * 4]; };
+		int bx[4], nb = 0;
+		for (int x = 0; x < W && nb <= 4;) {
+			int e = x;
+			while (e < W && px(e, 22)[0] + px(e, 22)[1] + px(e, 22)[2] < 30)
+				e++;
+			if (e - x >= 60 && e - x <= 70) {
+				if (nb < 4)
+					bx[nb] = x;
+				nb++;
+			}
+			x = e > x ? e : x + 1;
+		}
+		if (nb != n) {
+			const int t = (235 - n * 66) / (n + 1);
+			for (int i = 0; i < n; i++)
+				bx[i] = i * 66 + t * (i + 1);
+			nb = n;
+		}
+		auto keep = [&](int x, int y) {
+			if (y <= 20)
+				return true; // (la ligne de messages, avec son liseré)
+			if (y < 22 || y > 55)
+				return false;
+			for (int i = 0; i < nb; i++)
+				if (x >= bx[i] && x < bx[i] + 66)
+					return true;
+			return false;
+		};
+		for (int y = 0; y < H; y++)
+			for (int x = 0; x < W; x++)
+				if (!keep(x, y))
+					px(x, y)[3] = 0;
+		// (l'image adoucie : chaque pixel effacé prend la couleur du pixel gardé le plus proche)
+		for (int y = 0; y < H; y++) {
+			int near = -1;
+			for (int x = 0; x < W; x++)
+				if (px(x, y)[3]) { near = x; break; }
+			for (int x = 0; x < W && near >= 0; x++) {
+				if (px(x, y)[3])
+					near = x;
+				else
+					memcpy(px(x, y), px(near, y), 3);
+			}
+		}
+		for (int y = 21; y < H; y++) // (les lignes sans case : celle d'à côté)
+			if (y == 21 || y > 55)
+				for (int x = 0; x < W; x++)
+					memcpy(px(x, y), px(x, y == 21 ? 22 : 55), 3);
+		partyCut = true;
 	}
 	// Le bandeau du livre de sorts : un clic l'ouvre ou le replie.
 	if (which == kCompSpells && kSpellTabH > 0) {
@@ -2319,7 +2394,7 @@ void Ui::placeParty(const UiFrameInput &in) {
 		const float frame = 0.092f * viewW, top = viewY + viewH * 0.5f, frameBelow = frame + 0.015f;
 		const float py = bottom - frameBelow - hh, total = pw + gap + iw;
 		set(kPanelParty, -total * 0.5f + pw * 0.5f, py, s);
-		set(kPanelInventory, total * 0.5f - iw * 0.5f, py - hh + 44.0f * 1.2f * s * 0.5f, s);
+		set(kPanelInventory, total * 0.5f - iw * 0.5f, py - hh + 22.0f * 1.2f * s * 0.5f, s);
 		const float sSp = 0.0018f, spH = 244.0f * 1.2f * sSp;
 		set(kPanelSpells, -(viewW * 0.5f + frame + 0.035f + 236.0f * sSp * 0.5f), top - spH * 0.5f, sSp);
 		const float sCol = 0.0026f, colH = 122.0f * 1.2f * sCol;
@@ -2330,9 +2405,9 @@ void Ui::placeParty(const UiFrameInput &in) {
 		// (posés autour des personnages à chaque image). Le bloc entier est centré.
 		// (l'inventaire et ses onglets au-dessus : le haut des onglets un peu sous la vue)
 		const float s = 0.0026f, hh = 57.0f * 1.2f * s * 0.5f, inv = 235.0f / 176.0f * s * 1.2f;
-		const float stackH = 2.0f * hh + 44.0f * inv, left = 112.0f * stackH / (244.0f * 1.2f), right = 32.0f * stackH / (122.0f * 1.2f);
+		const float stackH = 2.0f * hh + 22.0f * inv, left = 112.0f * stackH / (244.0f * 1.2f), right = 32.0f * stackH / (122.0f * 1.2f);
 		const float frameBelow = 0.092f * viewW + 0.015f; // (le cadre doré déborde sous l'image)
-		set(kPanelParty, (left - right) * 0.5f, bottom - frameBelow - 18.0f * inv - 44.0f * inv - 2.0f * hh + hh, s);
+		set(kPanelParty, (left - right) * 0.5f, bottom - frameBelow - 22.0f * inv - 2.0f * hh + hh, s);
 	}
 	// À côté des personnages : l'atlas.
 	d->placeAtlas(placement);
@@ -2886,7 +2961,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		iq.hw = sw * invScale * 0.5f;
 		iq.hh = sh * pixelAspect(kPanelInventory) * invScale * 0.5f;
 		iq.c = pq.c + pq.u * (pq.hh + blockGap + iq.hh);
-		const float invShutH = (in.invRgb ? 44.0f : sh) * pixelAspect(kPanelInventory) * invScale;
+		const float invShutH = (in.invRgb ? 22.0f : sh) * pixelAspect(kPanelInventory) * invScale; // (1.3 : une rangée)
 		note(kPanelInventory, popOut(iq, invScale));
 		const Vec3 bottom = pq.c - pq.u * pq.hh;
 		const float stackH = 2.0f * pq.hh + blockGap + invShutH;
@@ -2924,28 +2999,34 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		popOut(content[kPanelInventory], 1.0f);
 	// Les onglets au-dessus de l'inventaire, comme dans Lands of Lore 2 : à droite, ouvrir / fermer
 	// (deux flèches opposées) ; à gauche, trier (les lignes 3 à 6).
-	enum { kBtnExpand = 0, kBtnSort, kBtnCount };
+	// (1.3) Les onglets sur les côtés de l'inventaire (la maquette choisie) : à gauche, sur toute la hauteur de
+	// la rangée du haut, ouvrir / fermer ; à droite de la rangée (fermé), ▲ et ▼ l'un sur l'autre, pour
+	// changer de rangée ; ouvert, le tri, accroché à la case du bas à droite.
+	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnCount };
 	Quad btnQ[kBtnCount];
-	bool btnVis[kBtnCount] = {false, false};
+	bool btnVis[kBtnCount] = {false, false, false, false};
 	if (visible[kPanelInventory] && in.invRgb) {
 		const Quad &iq = content[kPanelInventory];
 		const float sc = 2.0f * iq.hw / (float)(d->comp[kCompInv].w > 0 ? d->comp[kCompInv].w : 176);
-		// Des onglets de livre (voir makeButtons) qui sortent de l'inventaire, un peu en avant de son cadre.
-		const float tw = 32.0f * sc, th = 15.0f * 1.2f * sc; // (une case et demie : plus faciles à viser)
+		const float depth = 15.0f * sc, cell = 22.0f * sc; // (combien l'onglet sort ; une case)
 		const Vec3 fwd = cross(iq.r, iq.u) * 0.0015f;
-		auto tab = [&](int b, Vec3 out, Vec3 along, float pos, float edge) {
+		// side +1 à droite, -1 à gauche ; yTop : du haut de l'inventaire au haut de l'onglet ; len : sa hauteur.
+		// (l'image de l'onglet a son haut vers l'extérieur : voir makeButtons)
+		auto tab = [&](int b, float side, float yTop, float len) {
 			Quad &q = btnQ[b];
-			q.r = along;
-			q.u = out;
-			q.hw = tw * 0.5f;
-			q.hh = th * 0.5f;
-			q.c = iq.c + out * (edge + th * 0.5f) + along * (pos * (iq.hw - tw * 0.5f)) + fwd; // (au-dessus de la case du bout)
+			q.u = iq.r * side;
+			q.r = iq.u * -side;
+			q.hw = len * 0.5f;
+			q.hh = depth * 0.5f;
+			q.c = iq.c + iq.r * (side * (iq.hw + depth * 0.5f)) + iq.u * (iq.hh - yTop - len * 0.5f) + fwd;
 			btnVis[b] = true;
 		};
-		{
-			// Au-dessus de l'inventaire : trier à gauche, ouvrir / fermer à droite.
-			tab(kBtnExpand, iq.u, iq.r, 1.0f, iq.hh);
-			tab(kBtnSort, iq.u, iq.r, -1.0f, iq.hh);
+		tab(kBtnExpand, -1.0f, 0.0f, cell);
+		if (d->invExpanded) {
+			tab(kBtnSort, 1.0f, 2.0f * iq.hh - cell, cell);
+		} else {
+			tab(kBtnUp, 1.0f, 0.0f, cell * 0.5f);
+			tab(kBtnDown, 1.0f, cell * 0.5f, cell * 0.5f);
 		}
 	}
 	if (visible[kPanelParty]) {
@@ -3637,6 +3718,12 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				out.layoutChanged = true;
 			} else if (hitIndex == kBtnSort) {
 				out.invSort = true;
+			} else if (hitIndex == kBtnUp || hitIndex == kBtnDown) {
+				const int row = d->invRow + (hitIndex == kBtnUp ? -1 : 1);
+				if (row >= 0 && row <= 5) {
+					d->invRow = row;
+					d->comp[kCompInv].key = -1;
+				}
 			}
 		}
 	} else if (hitKind == kHitIcon) {
@@ -3944,7 +4031,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				out.gv = 189.0f / 200.0f;
 				out.hitPixel = c.w > 0 ? 2.0f * q.hw / (float)c.w : 0.0f;
 				if (cx < 176.0f && cy >= 0.0f && cy < (float)c.h)
-					invHot = ((int)cy / 22) * 8 + (int)cx / 22;
+					invHot = ((int)cy / 22 + (d->invExpanded ? 0 : d->invRow)) * 8 + (int)cx / 22;
 				if (invHot >= 0 && in.triggerPressed) {
 					out.invSlot = invHot;
 					out.clicked = true;
@@ -4045,6 +4132,10 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 				p.border = blockThin;
 			if (i == kPanelSpells && !d->classicBar()) {
 				p.border = 0.0f; // (0.99 : le parchemin découpé, sans cadre)
+				p.cutout = true;
+			}
+			if (i == kPanelParty && d->partyCut) {
+				p.border = 0.0f; // (1.3 : les cases des personnages découpées, sans cadre)
 				p.cutout = true;
 			}
 			if (i == kPanelInventory && d->invExpanded)
@@ -4191,7 +4282,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		if (!btnVis[b] || np >= SceneState::kMaxPanels - 3)
 			continue;
 		const bool hot = hotButton == b;
-		const int img = (b == kBtnSort ? 0 : d->invExpanded ? 4 : 2) + (hot ? 1 : 0); // (voir makeButtons)
+		const int img = (b == kBtnSort ? 0 : b == kBtnExpand ? 2 : b == kBtnUp ? 4 : 6) + (hot ? 1 : 0); // (voir makeButtons)
 		SceneState::Panel &p = scene.panels[np++];
 		p = SceneState::Panel();
 		p.visible = true;
@@ -4204,10 +4295,10 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		p.cutout = true;
 		p.layer = 2; // (par-dessus le cadre de l'inventaire : l'onglet en sort)
 		p.texture = d->buttonTex;
-		p.texW = 64 * 6;
+		p.texW = 64 * 8;
 		p.texH = 32;
-		p.u0 = img / 6.0f;
-		p.u1 = (img + 1) / 6.0f;
+		p.u0 = img / 8.0f;
+		p.u1 = (img + 1) / 8.0f;
 		p.v0 = 0.0f;
 		p.v1 = 1.0f;
 	}

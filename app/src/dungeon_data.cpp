@@ -561,6 +561,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 		out.platePressed[i] = false;
 		out.plateFoot[i] = 0;
 		out.scenery[i] = false;
+		out.sceneryNear[i] = false;
 		out.hidden[i] = invisibleWall(g, (uint8_t)i);
 		out.doorTopV[i] = out.doorFootV[i] = out.doorLift[i] = 0.0f;
 		out.faceDepth[i] = 1.0f;
@@ -887,9 +888,14 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				const bool blocks = !g.wallFlags || (g.wallFlags[t] & 0x04) != 0;
 				if (x1 >= 0 && ((bw >= 56 && bh >= 44 && y0 < 28 && blocks) || framedPicture)) { // (la fontaine du château : y0 36)
 					out.scenery[t] = true;
+					// (1.3) Un paysage au loin dessiné petit (la Tour blanche, au bout de la forêt) : tel que le jeu
+					// le dessine sur la face de la case devant, à sa taille et à sa place — agrandi à tout le mur, la
+					// tour paraissait énorme et proche.
+					const bool near = g.wallFlags && (g.wallFlags[t] & 0x84) == 0x84 && (bw < 100 || bh < 70);
+					out.sceneryNear[t] = near;
 					for (int y = 0; y < kDunWallRows; y++)
 						for (int x = 0; x < kDunTexSize; x++) {
-							const int si = (y0 + y * bh / kDunWallRows) * kDunTexSize + x0 + x * bw / kDunTexSize;
+							const int si = near ? y * kDunTexSize + x : (y0 + y * bh / kDunWallRows) * kDunTexSize + x0 + x * bw / kDunTexSize;
 							img[y * kDunTexSize + x] = al[si] ? rgb(px[si]) : Rgba{0, 0, 0, 0};
 						}
 					// (un paysage au loin — le gouffre d'Yvel Wood, drapeaux 0x84 — : une image pleine ; ses bords
@@ -906,7 +912,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 								const int x = i % kDunTexSize, y = i / kDunTexSize;
 								const int nb[4] = {x > 0 ? i - 1 : -1, x < kDunTexSize - 1 ? i + 1 : -1, y > 0 ? i - kDunTexSize : -1, y < kDunWallRows - 1 ? i + kDunTexSize : -1};
 								for (int j : nb)
-									if (j >= 0 && !img[j].a) {
+									if (j >= 0 && !img[j].a && (!near || (j % kDunTexSize >= x0 && j % kDunTexSize <= x1 && j / kDunTexSize >= y0 && j / kDunTexSize <= y1))) {
 										img[j] = img[i];
 										next.push_back(j);
 									}
@@ -1485,6 +1491,12 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						openMask = 1 << live;
 						backdrop = true;
 					}
+					if (nOpen == 1 && tex.sceneryNear[t]) {
+						// (1.3) Sur la face tournée vers la case ouverte : vu de là, exactement comme le jeu.
+						objectDone = true;
+						upright(cx + dx[open] * (S * 0.5f - 0.01f), cz + dz[open] * (S * 0.5f - 0.01f), (float)dx[open], (float)dz[open], (float)tex.typeLayer[t], faceShade[open], 1.0f, false);
+						continue;
+					}
 					if (nOpen == 1) {
 						objectDone = true;
 						// (derrière l'image, un mur de la région cache la case en cul-de-sac)
@@ -1860,7 +1872,9 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					const int N = 7;
 					const float d0s = 0.10f * S;            // (le palier de plain-pied, devant)
 					const float Hd = H * 0.30f;             // (la profondeur des marches, au fond)
-					const float yOpen = yBot - Hd + H * 0.62f; // (le haut de l'ouverture noire, au fond : la hauteur du passage)
+					// (le haut de l'ouverture au fond : la hauteur du passage. 1.3 : hors des mines, à taille d'homme —
+					// 2,1 m au-dessus des marches du fond, sous le haut du trou du mur ; avant, 1,7 m, un passage de nain)
+					const float yOpen = g.stairsBlackHole ? yBot - Hd + H * 0.62f : std::max(yBot - Hd + H * 0.62f, std::min(yBot - Hd + 2.1f, yTop - 0.04f));
 					const float WLs = WL, FLs = FL;
 					const float cw = (W1 - W0) / S;
 					auto rect = [&](float la, float lb, float ya, float yb, float da, float db, float layerQ, float tu0, float tu1, float tv0, float tv1, float shade) {
@@ -2136,6 +2150,25 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 } // namespace lolvr
 
 namespace lolvr {
+
+void applyLandscapeView(DungeonTextures &tex, int type, const uint8_t *rgb) {
+	if (type <= 0 || type > 255 || !rgb || !tex.sceneryNear[type] || tex.typeLayer[type] < 0)
+		return;
+	const size_t layerBytes = (size_t)kDunTexSize * kDunTexSize * 4;
+	if ((size_t)(tex.typeLayer[type] + 1) * layerBytes > tex.rgba.size())
+		return;
+	uint8_t *img = &tex.rgba[(size_t)tex.typeLayer[type] * layerBytes];
+	for (int y = 0; y < kDunTexSize; y++)
+		for (int x = 0; x < kDunTexSize; x++) {
+			const int sy = 8 + (y < kDunWallRows ? y : kDunWallRows - 1), sx = 24 + x;
+			const uint8_t *q = rgb + ((size_t)sy * 176 + sx) * 3;
+			uint8_t *d = img + ((size_t)y * kDunTexSize + x) * 4;
+			d[0] = q[0];
+			d[1] = q[1];
+			d[2] = q[2];
+			d[3] = 255;
+		}
+}
 
 void applyPlacePicture(DungeonTextures &tex, int type, const uint8_t *rgb, bool flat) {
 	if (type <= 0 || type > 255 || !rgb || tex.kind[type] != kWallFace || tex.planeDepth[type] > 0.0f)
