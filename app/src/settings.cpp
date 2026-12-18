@@ -128,7 +128,16 @@ void loadSettings(App &app, int &environment) {
 			float v = 0.0f;
 			if (sscanf(rest, "%f", &v) == 1 && v > 0.0f)
 				app.ui.setWristMenuScale(v);
-		} else if (!strcmp(name, "menu_jeu_poignet")) {
+		} else if (!strcmp(name, "poignet_menus_hauteur") || !strcmp(name, "poignet_carte_hauteur")) { // (1.2)
+			float v = 0.0f;
+			if (sscanf(rest, "%f", &v) == 1)
+			{
+				if (name[8] == 'm')
+					app.ui.setWristMenuLift(v);
+				else
+					app.ui.setWristMapLift(v);
+			}
+		} else if (!strcmp(name, "menu_jeu_poignet_largeur")) { // (1.2 : nouveau nom, la largeur d'avant (0,35) oubliée)
 			float v = 0.0f;
 			if (sscanf(rest, "%f", &v) == 1 && v >= 0.12f && v <= 1.0f)
 				app.wristGameMenuW = v;
@@ -221,7 +230,9 @@ void saveSettings(App &app) {
 	fprintf(f, "carte_poignet_largeur %.3f\n", app.ui.wristMapWidth());
 	fprintf(f, "gaucher %d\n", app.leftHanded ? 1 : 0);
 	fprintf(f, "menus_poignet_echelle %.5f\n", app.ui.wristMenuScale());
-	fprintf(f, "menu_jeu_poignet %.3f\n", app.wristGameMenuW);
+	fprintf(f, "menu_jeu_poignet_largeur %.3f\n", app.wristGameMenuW);
+	fprintf(f, "poignet_menus_hauteur %.3f\n", app.ui.wristMenuLift());
+	fprintf(f, "poignet_carte_hauteur %.3f\n", app.ui.wristMapLift());
 	fprintf(f, "confort %d %d %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0,
 	        app.comfort.spatialAudio ? 1 : 0, app.comfort.spriteRelief ? 1 : 0);
 	fprintf(f, "cinema %d\n", app.cinemaSize);

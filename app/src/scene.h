@@ -83,7 +83,7 @@ struct SceneState {
 		float halfW = 0.05f, halfH = 0.012f;
 		float glow = 0.0f; // 1 = visée ou tenue
 	};
-	static const int kMaxHandles = 12;
+	static const int kMaxHandles = 16; // (1.2 : et les deux tiges du poignet)
 	Handle handles[kMaxHandles];
 
 	// Lueur du pointeur : repère du plan touché (par défaut, celui de l'écran).

@@ -48,15 +48,53 @@ const float kWristSlide = -0.8f, kWristLift = 0.010f, kWristRise = 0.004f;
 inline Vec3 wristSlotAlong() { const Vec3 n0 = wristButtonNormal(); return Vec3{0.0f, -n0.z, n0.y}; }
 inline Vec3 wristSlotOffset(bool left, float k) {
 	const float a = k + kWristSlide;
-	return wristButtonOffset(left) + wristSlotAlong() * (0.054f * a) + wristButtonNormal() * fmaxf(0.008f, kWristLift + kWristRise * a);
+	return wristButtonOffset(left) + wristSlotAlong() * (0.054f * a) + wristButtonNormal() * (kWristLift + kWristRise * a); // (1.2 : en ligne droite)
 }
 // (0.94-0.96) Les fenêtres au-dessus d'un poignet (la carte, les menus) : leur point d'appui, sur le dessus
 // du poignet (repère de visée de cette main) ; elles montent de là, tournées vers les yeux.
 // (0.98 : au milieu de l'avant-bras, 10 cm après le poignet, pour qu'elles restent droites quand on les regarde)
-// (1.0 : sur la ligne des boutons, au lieu de l'axe de la manette 3 cm plus haut — de côté, elles penchaient
-// vers le joueur, hors du milieu du bras ; left : la main gauche, dont les boutons sont en miroir)
-inline Vec3 wristWindowBase(const Vec3 &pos, const Quat &rot, bool left) { return pos + rotate(rot, {left ? -kWristFloppy.x : kWristFloppy.x, 0.005f, kWristFloppy.z + 0.10f}); }
-const float kWristWindowGap = 0.05f; // (leur bord du bas, au-dessus du point d'appui : au-dessus des boutons du poignet, qui gardent la main)
+// (1.2) Les fenêtres du poignet (les menus de l'engrenage au bras de l'engrenage, la carte à l'autre) :
+// - leur pied sur l'axe de la manchette du gant, au milieu de l'avant-bras en largeur, et la rotation du
+//   poignet sur lui-même ne les bouge pas (l'axe reste en place) ;
+// - leur bord côté main au-dessus du poignet (du côté main du ZZZ), elles s'étendent vers le coude ;
+// - droites ; tournées vers les yeux, mais à moitié avec l'avant-bras quand le coude s'ouvre ;
+// - lift : la hauteur de leur bord du bas au-dessus de la manchette (réglée par leur tige).
+const float kWristCuffTop = 0.035f;     // (de l'axe de la manchette à son dessus)
+const float kWristLiftDefault = 0.12f, kWristLiftMin = 0.03f, kWristLiftMax = 0.40f;
+inline Vec3 wristCuffPoint(const Vec3 &pos, const Quat &rot) { return pos + rotate(rot, {0.0f, -0.012f, 0.080f}); }
+struct WristWindow {
+	Vec3 c, r;   // le centre, la droite (horizontale)
+	float yaw;   // l'orientation (quatYaw(yaw) a r pour droite)
+	float armTop; // la hauteur (y) du dessus de la manchette sous la fenêtre
+	Vec3 foot, toElbow; // le point de la manchette au poignet ; le long de la fenêtre, vers le coude
+};
+inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &head, float hw, float hh, float lift) {
+	const Vec3 p = wristCuffPoint(pos, rot);
+	Vec3 nh = head - p;
+	nh.y = 0.0f;
+	const float nl = sqrtf(nh.x * nh.x + nh.z * nh.z);
+	nh = nl > 1e-3f ? nh * (1.0f / nl) : Vec3{0, 0, 1};
+	const Vec3 rh = normalize(cross({0, 1, 0}, nh));
+	const Vec3 ax = rotate(rot, {0.0f, -0.322f, 0.947f}); // (l'axe de la manchette, vers le coude)
+	Vec3 ah{ax.x, 0.0f, ax.z};
+	const float al = sqrtf(ah.x * ah.x + ah.z * ah.z);
+	Vec3 r = rh, toElbow = rh;
+	if (al > 0.2f) {
+		ah = ah * (1.0f / al);
+		const Vec3 ra = rh.x * ah.x + rh.z * ah.z >= 0.0f ? ah : ah * -1.0f;
+		r = normalize(rh + ra); // (la moitié du chemin entre « face aux yeux » et « le long du bras »)
+		toElbow = r.x * ah.x + r.z * ah.z >= 0.0f ? r : r * -1.0f;
+	}
+	WristWindow w;
+	w.r = r;
+	w.yaw = atan2f(-r.z, r.x);
+	w.armTop = p.y + kWristCuffTop;
+	w.foot = p;
+	w.toElbow = toElbow;
+	w.c = p + toElbow * hw;
+	w.c.y = w.armTop + lift + hh;
+	return w;
+}
 
 enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad };
 
@@ -239,6 +277,7 @@ struct UiFrameOutput {
 	// Déplacement à la poignée
 	bool dragging = false;        // un panneau ou l'écran est tenu (le joystick droit le règle)
 	bool screenDragging = false;  // … et c'est l'écran principal
+	bool wristLiftChanged = false; // (1.2) une tige lâchée : la hauteur d'une fenêtre du poignet a changé
 	bool screenResizing = false;  // un coin de l'écran est tenu : appliquer screenZoom à sa taille
 	Vec3 screenCenter = {0, 0, 0}; // où le joueur veut l'écran
 	float screenZoom = 1.0f;      // facteur à appliquer à sa taille
@@ -336,6 +375,10 @@ public:
 	void setMapWrist(int side);  // (0.94) la minicarte au-dessus d'un poignet : 0 non (flottante), 1 oui (0.96 : celui de l'engrenage)
 	void setLeftHanded(bool on); // (0.96) gaucher : les boutons des poignets changent de main, les fenêtres du poignet aussi
 	float wristMenuScale() const; // (0.96) les menus au poignet : mètres par pixel, réglés par un coin
+	float wristMenuLift() const; // (1.2) la hauteur des menus au poignet au-dessus de la manchette (m), réglée par leur tige
+	void setWristMenuLift(float m);
+	float wristMapLift() const;  // (1.2) celle de la carte au poignet
+	void setWristMapLift(float m);
 	void setWristMenuScale(float s);
 	float wristMapWidth() const;      // (0.95) sa largeur en mètres (10 à 40 cm), réglée par un coin
 	void setWristMapWidth(float w);

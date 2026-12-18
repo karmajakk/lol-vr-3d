@@ -638,6 +638,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 			pulse(app, app.leftHanded ? kRight : kLeft, 0.35f, 0.06f); // (0.96 : la main de l'engrenage)
 		app.gearNudgeAt = now + 8.0;
 	}
+	if (out.wristLiftChanged) // (1.2)
+		app.settingsDirty = true;
 	if (out.layoutChanged)
 		app.settingsDirty = true;
 	// (0.97) La disquette tenue : une vibration qui monte jusqu'au chargement.

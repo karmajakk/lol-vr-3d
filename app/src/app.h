@@ -398,7 +398,7 @@ struct App {
 	bool mapClassic = false;     // la carte comme dans le jeu : pas de minicarte ; la page du jeu, en mode cinéma
 	int mapWrist = 1;            // (0.94) la minicarte : 0 flottante, 1 au-dessus du poignet (par défaut ; 0.96 : celui de l'engrenage)
 	bool leftHanded = false;     // (0.96) gaucher : l'engrenage, la disquette et les fenêtres du poignet à droite
-	float wristGameMenuW = 0.35f; // (0.96) un menu du jeu montré seul au poignet : la largeur (comme celle de l'écran), réglée par un coin
+	float wristGameMenuW = 0.24f; // (1.2 : 0,35 avant, il dépassait du bras) // (0.96) un menu du jeu montré seul au poignet : la largeur (comme celle de l'écran), réglée par un coin
 	bool menuOnWrist = false;    // (0.96) ce menu est au-dessus du poignet de l'engrenage (pas la défaite : devant)
 	lolvr::UiComfort comfort;    // le confort (vignette, pas, vibrations, luminosité, pause au retrait du casque)
 	// Casque enlevé (XR_EXT_user_presence) : le menu du jeu ouvert, ou à défaut le jeu figé jusqu'au retour.

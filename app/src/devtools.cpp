@@ -8,7 +8,12 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(plantage1|Général|1.1 : si le jeu plante (un livre, un parchemin), le relancer puis faire un rapport|Le rapport emporte plantage.txt : ce qui se passait et où le programme a planté.
+static const char *const kChecklist = R"(bras8|Bras|1.2 : regarder le ZZZ, l'engrenage et la disquette côte à côte|La même terre cuite pour les trois (celle du ZZZ du jeu), sur une seule ligne droite, sans marches.
+poignet1|Menus au poignet|1.2 : ouvrir le menu de l'engrenage (et le menu VR), puis la carte au poignet|Leur bord côté main au-dessus du poignet, sur le milieu de l'avant-bras, plus haut qu'avant ; ils ne dépassent plus loin après le coude.
+poignet2|Menus au poignet|1.2 : tirer la tige de laiton sous le menu (puis sous la carte) vers le haut ou le bas|La fenêtre monte ou descend ; la hauteur est gardée à la prochaine ouverture (et après un redémarrage).
+poignet3|Menus au poignet|1.2 : le menu ouvert, ouvrir le coude (l'avant-bras vers l'avant), puis tourner le poignet sur lui-même|Le coude : le menu tourne à moitié avec l'avant-bras. Le poignet : il ne bouge pas. Toujours droit.
+poignet4|Menu du jeu|1.2 : le menu du jeu au poignet (Charger, Sauvegarder…)|Moins large qu'avant (24 cm), sur la même tige ; un coin l'agrandit encore.
+plantage1|Général|1.1 : si le jeu plante (un livre, un parchemin), le relancer puis faire un rapport|Le rapport emporte plantage.txt : ce qui se passait et où le programme a planté.
 mort1|Général|1.1 : mourir, puis charger une partie depuis la fenêtre de défaite|La liste des parties devant soi, pas au poignet, sans écran noir entre les deux.
 clic1|Général|1.1 : cliquer dans le vide ou sur un mur de côté ordinaire (la forêt)|Rien ne se passe : la boussole et la flèche de la carte ne tournent plus.
 bras7|Auberge de Timothy|1.1 : regarder la bande du bras droit dans l'auberge|Les icônes restent (boussole, atlas, lanterne, bourse), plus de rectangle noir.

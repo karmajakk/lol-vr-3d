@@ -3,6 +3,18 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.2.0] — The arms
+
+- The gear and floppy buttons wear the very texture of the game's ZZZ button, and the three stand on one
+  straight line, in one plane, like the stone strip.
+- The wrist windows (the gear's menus, the game menu, the wrist map) rise from the middle of the forearm,
+  their hand side above the wrist: they no longer run far past the elbow. The game menu is narrower by
+  default (24 cm; a corner still resizes it).
+- A brass stem holds each wrist window: drag it up or down to set the window's height, kept for next time.
+  They start higher than before.
+- Opening the elbow turns the window half as much as the forearm; twisting the wrist does not move it;
+  it always stays upright.
+
 ## [1.1.0] — Fixes: crashes traced, quicker reloads, cleaner wrists
 
 - Crashes: when the game crashes, what was happening and where is written to the bug reports
