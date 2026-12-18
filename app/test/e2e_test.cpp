@@ -860,6 +860,7 @@ int main(int argc, char **argv) {
 					g.ceilingStyle = ceilingStyleOf(gs.tileset);
 					g.stoneCeiling = !strncmp(gs.tileset, "MINE", 4);
 					g.stairsBlackHole = !strncmp(gs.tileset, "MINE", 4) || !strncmp(gs.tileset, "URBISH", 6);
+					g.floorWholeBlock = !strncmp(gs.tileset, "TOWER", 5);
 				}
 			}
 			printf("  murs dessinés par le moteur : %d (n°%u)\n", lvl.wallSlots, lvl.wallCaptureSerial);

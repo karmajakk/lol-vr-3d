@@ -3,6 +3,24 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.4.0] — Fixes from the headset
+
+- Every mode keeps the gear, the floppy and the rest on the arm (in classic mode nothing let you open the
+  settings any more, except L3).
+- Places: stepping onto a place's door block enters it at once (no more stop in front of the door).
+- No more game mouse arrow anywhere; the pointer's glow is a little bigger. A held item still follows it.
+- Wrist windows: no more brass stem — hold the trigger on the window and raise or lower your hand. They
+  sit 4 cm further toward the hand and turn 15° less toward the arm.
+- No faint outline around the cut-out scroll and character boxes; a gap between the inventory's tab and
+  the scroll.
+- Lyle: no glimpse of his window before his scene.
+- White Tower: real floor tiles, lined up from one block to the next; no bar floating in the stairs' hole.
+- The VR menu on the wrist is as wide as the game menu, without a black band.
+- Conversation boxes show all their lines; scrolls and notes are half as big.
+- Loading a game (from the menu or after a defeat): no flash of the game screen or black window between
+  the two windows.
+- When Timothy joins, his box appears with his portrait (no empty stone boxes first).
+
 ## [1.3.0] — The interface and the dungeon
 
 - Inventory: one row only, the one you choose with ▲ and ▼ on its right; the tab on its left opens all

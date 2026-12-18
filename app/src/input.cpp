@@ -160,11 +160,10 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	// ailleurs (dans l'image du jeu, il débordait sur deux fenêtres voisines).
 	{
 		const bool own = app.level.cursorW > 0 && app.level.cursorRgba.size() >= (size_t)app.level.cursorW * app.level.cursorH * 4;
-		CoreHost::get().setOwnCursor(own);
-		// (mode cinéma : pas de flèche sur la scène, le pointeur suffit ; un objet tenu reste montré)
-		// (1.1 : ni avant la partie — le choix du personnage, les menus de l'intro — : le pointeur suffit)
-		const bool cinemaArrow = (cinemaPlaced(app) || !app.gameStarted) && !app.level.itemInHand;
-		if (own && ui.pointerValid && ui.hitPixel > 0.0f && CoreHost::get().cursorShown() && !cinemaArrow)
+		// (1.4) Plus de flèche du jeu nulle part (le pointeur suffit) : le jeu ne la dessine jamais dans son
+		// image ; l'app ne montre que l'objet tenu.
+		CoreHost::get().setOwnCursor(true);
+		if (own && ui.pointerValid && ui.hitPixel > 0.0f && CoreHost::get().cursorShown() && app.level.itemInHand)
 			drawGameCursor(app, ui.hit, ui.hitRight, ui.hitUp, ui.hitPixel);
 	}
 	// Un objet posé visé (sur la case du groupe ou celle devant), la main vide : le jeu le met dans la
@@ -225,6 +224,16 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.synthV = app.placeClickV;
 			app.synthClickUntil = now + 0.16;
 			app.placeClickPending = false;
+		}
+	}
+	// (1.4) Sur la case d'un lieu, en y marchant : dès que le jeu montre le lieu, le pas qui y entre.
+	if (app.placeAutoEnter) {
+		if (now > app.placeAutoEnterUntil || !app.atHold || app.level.sceneBusy) {
+			app.placeAutoEnter = false;
+		} else if (app.holdPlaceShown && app.alignTurn == 0 && now >= app.synthClickUntil) {
+			typeKey(app, RETROK_UP, 0, now);
+			app.placeAutoEnter = false;
+			app.placeClickPending = false; // (le clic qui y menait n'a plus à être rejoué)
 		}
 	}
 	if (app.holdTrigger) {

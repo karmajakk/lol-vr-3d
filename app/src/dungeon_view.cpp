@@ -204,6 +204,7 @@ void updateDungeon(App &app, float dt) {
 	g.ceilingStyle = lolvr::ceilingStyleOf(app.tileset);
 	g.stoneCeiling = !strncmp(app.tileset, "MINE", 4);
 	g.stairsBlackHole = !strncmp(app.tileset, "MINE", 4) || !strncmp(app.tileset, "URBISH", 6);
+	g.floorWholeBlock = !strncmp(app.tileset, "TOWER", 5);
 	// Un nouveau décor (sortie du château, arrivée devant le garde) : les murs tels que le jeu les
 	// dessine arrivent un instant après ses graphismes. On attend ces dessins, la pièce dans le noir,
 	// plutôt que de montrer une fraction de seconde le décor tiré des seuls graphismes, puis l'autre.
@@ -512,6 +513,10 @@ void updateDungeon(App &app, float dt) {
 			app.previewEntered = true;
 			app.previewPic = pic;
 			app.previewSince = app.clock;
+			// (1.4) Et on y entre : dès que le jeu montre le lieu, un pas de plus (il n'y a plus l'étape où
+			// l'on attendait devant sa porte avant de cliquer)
+			app.placeAutoEnter = true;
+			app.placeAutoEnterUntil = nowSeconds() + 4.0;
 			// (0.81 : le noir d'un coup, sans fondu : en fondu, l'image du lieu sur le mur, en gros, se mêlait
 			// un instant à celle de l'écran de la scène, plus petite — comme une mise au point de caméra)
 			app.cinema = 1.0f;
@@ -541,7 +546,9 @@ void updateDungeon(App &app, float dt) {
 			static const int fdx[4] = {0, 1, 0, -1}, fdz[4] = {-1, 0, 1, 0};
 			const int fd = l.direction & 3, ahead = (l.block + fdx[fd] + fdz[fd] * 32) & 1023;
 			const uint8_t ft = l.walls[ahead * 4 + ((fd + 2) & 3)];
-			if (ft && app.dunTex.place[ft] && lolvr::isHoldBlock(l.walls, ahead, g))
+			// (1.4 : pas le type 255 — Lyle — : le jeu lance sa scène de lui-même dès qu'on lui fait face ; la
+			// fenêtre du lieu se montrait une fraction de seconde avant)
+			if (ft && ft != 255 && app.dunTex.place[ft] && lolvr::isHoldBlock(l.walls, ahead, g))
 				for (size_t i = 0; i < l.placeTypes.size(); i++)
 					if (l.placeTypes[i] == (int)ft && (i + 1) * 176 * 120 * 3 <= l.placeRgb.size())
 						facePic = (int)i;
@@ -564,8 +571,10 @@ void updateDungeon(App &app, float dt) {
 		if (l.sceneBusy || l.scenePicture || app.cutscene)
 			app.lastSceneSeen = app.clock;
 	}
-	if (!hold)
+	if (!hold) {
 		app.previewEntered = false;
+		app.placeAutoEnter = false;
+	}
 	app.holdFromBlock = hold ? app.holdFromBlock : (int)l.block;
 	if (hold && !app.atHold)
 		app.holdEnteredAt = nowSeconds();

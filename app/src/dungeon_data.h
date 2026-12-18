@@ -49,6 +49,7 @@ struct DungeonGfx {
 	// Les mines (MINE*) : la pierre de leurs parois (le plafond du jeu, des poutres vues en perspective, se
 	// répète mal à plat).
 	bool stoneCeiling = false;
+	bool floorWholeBlock = false; // (1.4) la Tour blanche : le sol d'une case entière, redressé (ses dalles)
 	bool stairsBlackHole = false; // (1.0) les mines : l'escalier qui descend finit sur l'ouverture noire d'avant la 0.99
 };
 

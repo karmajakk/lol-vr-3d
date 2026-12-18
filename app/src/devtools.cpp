@@ -8,7 +8,20 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(inventaire2|Inventaire|1.3 : l'inventaire fermé, ▲ et ▼ à sa droite, puis l'onglet de gauche (ouvrir, refermer), puis le tri|Une seule rangée, celle choisie ; ouvert, les six rangées, la choisie dans un cadre doré, le tri en bas à droite ; refermé, la même rangée revient.
+static const char *const kChecklist = R"(modes1|Général|1.4 : passer en mode classique (toutes ses vues), puis revenir en immersif|L'engrenage et la disquette restent sur le bras dans tous les modes.
+lieu6|Auberge de Timothy|1.4 : s'avancer devant l'auberge (sa fenêtre s'ouvre), puis un pas ou un clic|On entre dans l'auberge d'un coup : plus d'étape devant la porte.
+curseur1|Général|1.4 : viser l'écran, les fenêtres, le menu de départ|Plus de flèche du jeu nulle part ; le point du pointeur un peu plus grand. Un objet tenu suit toujours le pointeur.
+poignet5|Menus au poignet|1.4 : tenir la gâchette sur un menu du poignet (ou la carte) et lever ou baisser la main|La fenêtre monte ou descend (gardé) ; plus de tige. Elle dépasse un peu plus vers la main, tournée de 15° de moins vers le bras.
+contour1|Interface|1.4 : regarder autour du parchemin et des cases des personnages|Plus de liseré autour du vide découpé.
+onglet1|Inventaire|1.4 : l'onglet de gauche de l'inventaire et le parchemin|Un espace entre les deux.
+lyle2|Lyle|1.4 : faire face à Lyle|Sa scène commence sans montrer d'abord le cadre de sa fenêtre.
+tour2|Tour blanche|1.4 : regarder le sol de la Tour blanche, puis le trou de l'escalier qui descend|De vraies dalles alignées d'une case à l'autre ; plus de barre au milieu du trou.
+menuvr1|Menus au poignet|1.4 : ouvrir le menu VR au poignet, puis le menu du jeu|Même largeur, sans bande noire autour.
+texte2|Auberge de Timothy|1.4 : une longue réplique dans l'auberge|Toutes les lignes visibles dans la boîte de texte.
+parchemin2|Général|1.4 : lire un parchemin ou une note|Moitié moins grand qu'avant.
+charger1|Menu du jeu|1.4 : menu, Charger une partie (puis, après une défaite, Charger)|Plus d'image du jeu ni de fenêtre noire entre les deux fenêtres.
+timothy2|Personnages|1.4 : Timothy se joint au groupe|Sa case apparaît avec son portrait, sans cases de pierre vides avant.
+inventaire2|Inventaire|1.3 : l'inventaire fermé, ▲ et ▼ à sa droite, puis l'onglet de gauche (ouvrir, refermer), puis le tri|Une seule rangée, celle choisie ; ouvert, les six rangées, la choisie dans un cadre doré, le tri en bas à droite ; refermé, la même rangée revient.
 cases1|Personnages|1.3 : regarder les cases des personnages (interface regroupée, puis fenêtres séparées)|Chaque case entière (portrait, nom, barres, mains) et la ligne de messages ; plus de pierre autour ni entre elles.
 texte1|Auberge de Timothy|1.3 : parler à Timothy, puis une remarque d'un personnage dans le donjon|La boîte de texte aussi large que l'inventaire, bords alignés ; le texte va à la ligne dans cette largeur.
 lieu5|Lieux|1.3 : sur la case d'un lieu, viser son image de côté et cliquer|On entre d'un clic, sans quart de tour.
@@ -16,7 +29,6 @@ tour1|Tour blanche|1.3 : l'escalier qui descend, puis le mur du fond au bout de 
 marina2|Marina|1.3 : donner le parchemin à la dame, jusqu'au bateau|La dame reste, puis le bateau d'un coup : plus de fondu au noir ni de dame pâle entre les deux.
 bras8|Bras|1.2 : regarder le ZZZ, l'engrenage et la disquette côte à côte|La même terre cuite pour les trois (celle du ZZZ du jeu), sur une seule ligne droite, sans marches.
 poignet1|Menus au poignet|1.2 : ouvrir le menu de l'engrenage (et le menu VR), puis la carte au poignet|Leur bord côté main au-dessus du poignet, sur le milieu de l'avant-bras, plus haut qu'avant ; ils ne dépassent plus loin après le coude.
-poignet2|Menus au poignet|1.2 : tirer la tige de laiton sous le menu (puis sous la carte) vers le haut ou le bas|La fenêtre monte ou descend ; la hauteur est gardée à la prochaine ouverture (et après un redémarrage).
 poignet3|Menus au poignet|1.2 : le menu ouvert, ouvrir le coude (l'avant-bras vers l'avant), puis tourner le poignet sur lui-même|Le coude : le menu tourne à moitié avec l'avant-bras. Le poignet : il ne bouge pas. Toujours droit.
 poignet4|Menu du jeu|1.2 : le menu du jeu au poignet (Charger, Sauvegarder…)|Moins large qu'avant (24 cm), sur la même tige ; un coin l'agrandit encore.
 plantage1|Général|1.1 : si le jeu plante (un livre, un parchemin), le relancer puis faire un rapport|Le rapport emporte plantage.txt : ce qui se passait et où le programme a planté.

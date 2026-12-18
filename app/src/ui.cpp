@@ -598,6 +598,7 @@ struct Ui::Impl {
 	float wristMenuLift = kWristLiftDefault, wristMapLift = kWristLiftDefault;
 	int stemDrag = 0;
 	float stemY0 = 0.0f, stemLift0 = 0.0f;
+	int liftCand = 0; // (1.4) la gâchette appuyée sur une fenêtre du poignet : la monter ou la descendre si on lève la main
 	Vec3 stemP = {0, 0, 0}, stemN = {0, 0, 1};
 	// (0.96) Les coins des menus au poignet : des cibles comme l'écran
 	static const int kWristMenuTarget = 101, kWristNoticeTarget = 102;
@@ -1167,7 +1168,12 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 			}
 			x = e > x ? e : x + 1;
 		}
-		if (nb != n) {
+		// (1.4 : les cases que le jeu montre vraiment, même si leur nombre n'est pas encore le bon — quand
+		// Timothy se joint au groupe, le jeu dessine encore une seule case un instant ; à leurs places
+		// calculées, on voyait deux cases de pierre vides)
+		if (nb > 4)
+			nb = 4;
+		if (nb == 0) {
 			const int t = (235 - n * 66) / (n + 1);
 			for (int i = 0; i < n; i++)
 				bx[i] = i * 66 + t * (i + 1);
@@ -2701,6 +2707,9 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	// les menus. Elles montent du poignet, tournées vers les yeux, le haut vers le ciel.
 	const bool gearLeft = !d->leftHanded;
 	const bool gearHandValid = armsOn && (gearLeft ? in.wristValid : in.palmValid);
+	// (1.4) L'engrenage, la disquette et le ZZZ restent sur le bras dans tous les modes (en mode classique, rien
+	// ne permettait plus d'ouvrir les réglages, sauf L3) ; les fenêtres du poignet, elles, seulement avec les bras.
+	const bool gearButtonsValid = gearLeft ? in.wristValid : in.palmValid;
 	if (!armsOn)
 		d->wristHave = false; // (0.98 : rien sur les bras, les menus devant)
 	if (gearHandValid) {
@@ -2983,6 +2992,10 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			attach(kPanelSpells, cs.w ? (float)cs.w : 236.0f, cs.h ? (float)cs.h : 244.0f, -1.0f);
 			leftW = 0.0f;
 			content[kPanelSpells].c = content[kPanelSpells].c - pq.r * (blockThin * 2.0f);
+			// (1.4) Et à l'écart de l'onglet de l'inventaire (ouvrir), qui sort à gauche de 15 pixels : il le
+			// touchait presque.
+			if (visible[kPanelInventory] && in.invRgb)
+				content[kPanelSpells].c = content[kPanelSpells].c - pq.r * (17.0f * invScale);
 		}
 		if (visible[kPanelColumn])
 			attach(kPanelColumn, 32.0f, 122.0f, 1.0f);
@@ -3103,7 +3116,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		const Vec3 aW = rotate(rot, wristSlotAlong()), nW = normalize(rotate(rot, wristButtonNormal()));
 		q.r = normalize(q.r + nW * (kWristRise / 0.054f * (dot(q.r, aW) > 0.0f ? 1.0f : -1.0f)));
 	};
-	if (placed && gearHandValid) {
+	if (placed && gearButtonsValid) {
 		gearVisible = true;
 		// Tant que le joueur ne l'a jamais ouverte, la montre bat doucement pour se faire remarquer.
 		slot(gHandPos, gHandRot, gSide, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f, 1.0f);
@@ -3118,7 +3131,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	Quad palmQ;
 	// (le ZZZ n'est là que si le jeu montre son bouton de repos : pas dans l'introduction)
 	const bool zzzLive = d->readZzz(in);
-	if (placed && gearHandValid && d->zzzTex && (zzzLive || in.textBoxActive || in.gameModal)) {
+	if (placed && gearButtonsValid && d->zzzTex && (zzzLive || in.textBoxActive || in.gameModal)) {
 		palmVisible = true;
 		slot(gHandPos, gHandRot, gSide, palmQ, 0.024f, 0.0f);
 	}
@@ -3229,6 +3242,22 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	}
 	if (d->mapHave && atlasWrist && visible[kPanelAtlas])
 		makeStem(1, content[kPanelAtlas]);
+	// (1.4) Plus de tige : la gâchette tenue sur la fenêtre même, puis la main levée ou baissée de plus de
+	// 2 cm, la fenêtre monte ou descend (seulement de haut en bas ; un simple clic reste un clic).
+	if (d->liftCand && !d->stemDrag) {
+		if (!in.triggerDown || !stemOn[d->liftCand - 1]) {
+			d->liftCand = 0;
+		} else {
+			const float den = dot(in.dir, d->stemN);
+			if (fabsf(den) > 1e-3f) {
+				const float t = dot(d->stemP - in.tip, d->stemN) / den;
+				if (t > 0.0f && fabsf(in.tip.y + in.dir.y * t - d->stemY0) > 0.02f) {
+					d->stemDrag = d->liftCand;
+					d->liftCand = 0;
+				}
+			}
+		}
+	}
 	if (d->stemDrag) {
 		if (!in.triggerDown || !stemOn[d->stemDrag - 1]) {
 			d->stemDrag = 0;
@@ -3335,7 +3364,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	float cornerSx = 1.0f, cornerSy = 1.0f, cornerK = 1.0f;
 	if (in.aimValid && d->drag == -1 && d->resize == -1) {
 		for (int k = 0; k < 2; k++) { // (1.2 : les tiges, un peu plus larges à viser qu'à voir)
-			if (!stemOn[k] || d->stemDrag)
+			if (true || !stemOn[k] || d->stemDrag) // (1.4 : plus de tige à viser)
 				continue;
 			Quad h = stemQ[k];
 			h.hw = 0.012f;
@@ -3618,6 +3647,33 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		d->lastHoldOffset = (hitKind == kHitScreen ? in.screenPos : content[hitIndex].c) - p;
 	}
 
+	// (1.4) La gâchette appuyée sur une fenêtre du poignet : peut-être pour la monter ou la descendre.
+	if (in.triggerPressed && !d->stemDrag) {
+		int k = -1;
+		const Quad *wq = nullptr;
+		if (hitKind == kHitWrist && hitIndex == 1 && stemOn[0]) {
+			k = 0;
+			wq = &menuQ;
+		} else if (hitKind == kHitWrist && hitIndex == 2 && stemOn[0]) {
+			k = 0;
+			wq = &noticeQ;
+		} else if (hitKind == kHitPanel && hitIndex == kPanelHelp && helpWrist && stemOn[0]) {
+			k = 0;
+			wq = &content[kPanelHelp];
+		} else if (hitKind == kHitPanel && hitIndex == kPanelAtlas && stemOn[1]) {
+			k = 1;
+			wq = &content[kPanelAtlas];
+		}
+		if (wq) {
+			d->liftCand = k + 1;
+			d->stemP = wq->c;
+			d->stemN = normalize(cross(wq->r, wq->u));
+			const float den = dot(in.dir, d->stemN);
+			const float t = fabsf(den) > 1e-3f ? dot(d->stemP - in.tip, d->stemN) / den : 0.0f;
+			d->stemY0 = in.tip.y + in.dir.y * t;
+			d->stemLift0 = k == 0 ? d->wristMenuLift : d->wristMapLift;
+		}
+	}
 	if (hitKind == kHitScreen && screenHitOk) {
 		out.pointerValid = true;
 		out.buttonsToGame = true;
@@ -4345,7 +4401,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		p.up = q.u;
 		p.halfW = q.hw;
 		p.halfH = q.hh;
-		p.border = w == 0 || w == 3 ? 0.0f : 0.004f;
+		p.border = w == 0 || w == 3 || (w == 1 && d->wristHave) ? 0.0f : 0.004f; // (1.4 : le menu VR au poignet sans bande noire, comme celui du jeu)
 		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : in.quickSaveOk ? d->floppyTex : d->floppyOffTex;
 		p.texW = w == 0 || w == 3 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
 		p.texH = w == 0 || w == 3 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
@@ -4372,7 +4428,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	}
 	// (1.2) Les tiges des fenêtres du poignet : une barrette de laiton debout, plus vive visée ou tenue.
 	for (int k = 0; k < 2; k++) {
-		if (!stemOn[k] || nh >= SceneState::kMaxHandles)
+		if (true || !stemOn[k] || nh >= SceneState::kMaxHandles) // (1.4 : plus de tige dessinée)
 			continue;
 		SceneState::Handle &h = scene.handles[nh++];
 		h.visible = true;

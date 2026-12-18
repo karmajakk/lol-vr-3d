@@ -243,6 +243,17 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	// La disquette : une partie en cours (le donjon, une boutique, une fiche), aucun menu du jeu ouvert.
 	in.quickSaveOk = app.gameStarted && !app.gameMenuOpen && (app.inDungeon || app.charSheet || app.level.sceneBusy);
 	in.quickSaveShown = in.quickSaveOk || (app.gameStarted && app.gameMenuOpen); // (1.1 : grisée pendant le menu)
+	// (1.4) Le menu VR au poignet aussi large que le menu du jeu (360 pixels de large) : un coin de l'un
+	// agrandit l'autre.
+	{
+		static float lastW = -1.0f, lastScale = -1.0f;
+		if (app.wristGameMenuW != lastW)
+			app.ui.setWristMenuScale(app.wristGameMenuW / 360.0f);
+		else if (app.ui.wristMenuScale() != lastScale)
+			app.wristGameMenuW = clampf(app.ui.wristMenuScale() * 360.0f, 0.12f, 1.0f);
+		lastW = app.wristGameMenuW;
+		lastScale = app.ui.wristMenuScale();
+	}
 	// (0.89 : l'engrenage grisé là où le menu du jeu ne s'ouvre pas — une scène, une boutique, l'intro ;
 	// voir kUiActionGameMenu)
 	in.gearOk = app.gameMenuOpen || (app.gameStarted && (app.inDungeon || app.charSheet) && !(app.inDungeon && app.level.sceneBusy));

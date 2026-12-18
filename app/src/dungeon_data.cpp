@@ -1255,10 +1255,26 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 		Rgba *ceil = (Rgba *)&out.rgba[out.ceilingLayer * layerBytes];
 		// Le sol : la bande la plus proche du joueur (lignes 104 à 119, sous le mur à un pas) est vue
 		// presque de dessus ; étirée en hauteur et répétée deux fois, elle redonne le dallage.
-		for (int j = 0; j < kDunTexSize; j++) {
+		// (1.4) La Tour blanche : le sol d'une case entière, celle devant le joueur — entre le bas du mur à un pas (ligne
+		// 104, 128 pixels de large) et celui du mur à deux pas (ligne 76, 80 pixels) —, redressé avec la
+		// perspective (l'horizon vers la ligne 29). La bande étirée faisait des dalles de travers, qui ne
+		// s'emboîtaient pas d'une case à l'autre (la Tour blanche).
+		for (int j = 0; j < kDunTexSize && !g.floorWholeBlock; j++) {
 			int sy = 104 + (j * 16 * 2 / kDunTexSize) % 16;
 			for (int i = 0; i < kDunTexSize; i++)
 				floor[j * kDunTexSize + i] = bg[sy * kBgW + 24 + i];
+		}
+		for (int j = 0; j < kDunTexSize && g.floorWholeBlock; j++) {
+			const float v = ((float)j + 0.5f) / kDunTexSize; // (0 : le fond de la case, 1 : son bord proche)
+			const float z = 1.6f - 0.6f * v;                    // (la distance, en distances du mur à un pas)
+			int sy = (int)(29.3f + 74.7f / z);
+			sy = sy < 0 ? 0 : sy >= kBgH ? kBgH - 1 : sy;
+			const float w = 128.0f / z;
+			for (int i = 0; i < kDunTexSize; i++) {
+				int sx = (int)(88.0f + (((float)i + 0.5f) / kDunTexSize - 0.5f) * w);
+				sx = sx < 0 ? 0 : sx >= kBgW ? kBgW - 1 : sx;
+				floor[j * kDunTexSize + i] = bg[sy * kBgW + sx];
+			}
 		}
 		// Le plafond : la case devant le joueur, entre le haut du mur à un pas (ligne 8, 128 pixels
 		// de large) et le haut du mur à deux pas (ligne 16, 80 pixels).
@@ -1959,7 +1975,9 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					{
 						const int T = 6;
 						const float Dt = S * 1.2f, slope = Hd / (Dk - d0s), yEnd = yBot - Hd;
-						const float shStep = sh0 * 0.75f, shWall = sh0 * 0.70f, shRoof = sh0 * 0.60f; // (la lumière du groupe baisse déjà avec la distance)
+						// (1.4 : dans le prolongement des dernières marches, déjà sombres — avant, la suite repartait claire et
+						// faisait une dalle, une barre, qui flottait au milieu du trou)
+						const float shStep = sh0 * 0.20f, shWall = sh0 * 0.18f, shRoof = sh0 * 0.12f;
 						for (int j = 0; j < T; j++) {
 							const float da = Dk + Dt * (float)j / T, db = Dk + Dt * (float)(j + 1) / T;
 							const float fa = 1.0f - (float)j / T, fb = 1.0f - (float)(j + 1) / T;
@@ -1992,6 +2010,14 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 								at(lat, ca, da, ta, vOf(yOpen), q3);
 								quad(q0, q1, q2, q3, WLs, shWall * fm, true);
 							}
+						}
+						// (1.4) Au-dessus du sol du niveau, le passage sortirait de la case et croiserait le sol de la
+						// case d'après (une dalle claire qui flottait dans le trou) : là, du noir, juste avant le bout de
+						// la case ; les marches continuent dessous.
+						{
+							const float yRoof0 = std::min(yOpen, yTop - 0.002f);
+							if (yRoof0 > 0.0f)
+								rect(W0, W1, -0.01f, yRoof0 + 0.01f, Dk + 0.02f, Dk + 0.02f, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
 						}
 						// tout au bout, le noir (toute la largeur et la hauteur : rien ne se voit au-delà)
 						const float ye = yEnd - slope * Dt;

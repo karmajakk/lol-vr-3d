@@ -1067,11 +1067,25 @@ int main(int argc, char **argv) {
 			check(menu >= 0 && shown4 >= shown + 1 && m.center.y > wb.y + 0.02f && length(m.center - wb) < 0.5f, "réglages VR (0.96) : la fenêtre s'ouvre au-dessus du poignet gauche");
 			// (1.2) Son bord du bas à la hauteur réglée au-dessus de la manchette ; une tige dessous.
 			check(fabsf((m.center.y - m.halfH) - (wb.y + kWristCuffTop + ui.wristMenuLift())) < 0.002f, "poignet (1.2) : le menu à la hauteur de sa tige");
-			bool stem = false;
-			for (int i = 0; i < SceneState::kMaxHandles; i++)
-				if (tmp.handles[i].visible && tmp.handles[i].halfH > 0.02f && tmp.handles[i].halfW < 0.005f)
-					stem = true;
-			check(stem, "poignet (1.2) : la tige sous le menu");
+			// (1.4) Plus de tige : la gâchette tenue sur le menu (son titre), la main levée de 5 cm : il monte.
+			{
+				UiFrameInput li = in;
+				const Vec3 at = m.center + m.up * (m.halfH * 0.92f);
+				li.dir = normalize(at - li.tip);
+				const float lift0 = ui.wristMenuLift();
+				li.triggerDown = li.triggerPressed = true;
+				ui.update(li, o, tmp);
+				li.triggerPressed = false;
+				for (int k = 1; k <= 5; k++) {
+					li.tip.y += 0.01f;
+					ui.update(li, o, tmp);
+				}
+				li.triggerDown = false;
+				ui.update(li, o, tmp);
+				check(ui.wristMenuLift() > lift0 + 0.02f && ui.wristMenuLift() < lift0 + 0.07f, "poignet (1.4) : la gâchette tenue sur le menu, la main levée : il monte");
+				ui.setWristMenuLift(lift0);
+				ui.update(in, o, tmp);
+			}
 			int rows = 10; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, confort, manettes, crédits, fermer
 			check(fabsf(m.halfH / m.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : mode immersif, dix lignes (l'interface, le cinéma, la carte, le confort)");
 			auto row = [&](int r) { return m.center + m.up * ((1.0f - 2.0f * (r + 0.5f) * 44.0f / (44.0f * rows + 38.0f)) * m.halfH); };

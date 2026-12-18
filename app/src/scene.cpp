@@ -315,7 +315,10 @@ void main() {
 	}
 	if (uGlow > 2.5) {
 		// Découpe (le curseur du jeu) : pixels nets, le fond transparent n'est pas dessiné.
-		vec4 t = texture(uGame, (floor(vUv * uGameSize) + 0.5) / uGameSize);
+		// (1.4 : jamais hors de l'image : au bord du quad, l'échantillon débordait d'un pixel sur le reste de
+		// la texture, opaque — un liseré presque invisible autour du vide découpé)
+		vec2 half_ = 0.5 / uGameSize;
+		vec4 t = texture(uGame, clamp((floor(vUv * uGameSize) + 0.5) / uGameSize, uRect.xy + half_, uRect.zw - half_));
 		if (t.a < 0.5)
 			discard;
 		oColor = vec4(t.rgb * uAlpha, uAlpha);
@@ -1017,8 +1020,9 @@ void Scene::Impl::buildFx(const SceneState &s) {
 			r = s.hitRadius * (1.0f + 1.8f * s.clickPulse);
 			nrm = cross(sx, sy);
 		}
+		r *= 1.35f; // (1.4 : un peu plus grande, sans la flèche du jeu)
 		Vec3 c = s.hit + nrm * 0.006f;
-		const float col[4] = {1.0f, 0.84f, 0.50f, 0.30f + 0.55f * s.clickPulse};
+		const float col[4] = {1.0f, 0.84f, 0.50f, 0.38f + 0.5f * s.clickPulse};
 		fx.quad(c - sx * r - sy * r, c + sx * r - sy * r, c + sx * r + sy * r, c - sx * r + sy * r, col, kFxGlow);
 	}
 }

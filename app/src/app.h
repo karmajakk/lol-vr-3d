@@ -525,6 +525,11 @@ struct App {
 	// (0.92) un fondu du jeu dans une scène : l'écran garde sa dernière image (voir render.cpp)
 	bool fadeHold = false;
 	bool placeClickPending = false; // (0.92) un clic sur la fenêtre d'un lieu, à rejouer quand le jeu le montre
+	uint32_t menuBridgeRect = 0;    // (1.4) la fenêtre du menu du jeu, gardée d'une fenêtre à la suivante
+	double menuBridgeUntil = 0.0;
+	bool menuBridging = false;
+	bool placeAutoEnter = false;    // (1.4) un pas sur la case d'un lieu : on y entre dès que le jeu le montre
+	double placeAutoEnterUntil = 0.0;
 	bool placeClickAtHold = false;  // (0.98) … cliqué déjà sur sa case, avant l'image du jeu : rejoué dès qu'elle est là
 	float placeClickU = 0, placeClickV = 0;
 	double placeClickUntil = 0;

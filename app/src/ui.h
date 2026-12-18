@@ -60,6 +60,7 @@ inline Vec3 wristSlotOffset(bool left, float k) {
 // - droites ; tournées vers les yeux, mais à moitié avec l'avant-bras quand le coude s'ouvre ;
 // - lift : la hauteur de leur bord du bas au-dessus de la manchette (réglée par leur tige).
 const float kWristCuffTop = 0.035f;     // (de l'axe de la manchette à son dessus)
+const float kWristTowardHand = 0.04f;  // (1.4) la fenêtre du poignet dépasse le poignet de 4 cm vers la main
 const float kWristLiftDefault = 0.12f, kWristLiftMin = 0.03f, kWristLiftMax = 0.40f;
 inline Vec3 wristCuffPoint(const Vec3 &pos, const Quat &rot) { return pos + rotate(rot, {0.0f, -0.012f, 0.080f}); }
 struct WristWindow {
@@ -83,6 +84,16 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 		ah = ah * (1.0f / al);
 		const Vec3 ra = rh.x * ah.x + rh.z * ah.z >= 0.0f ? ah : ah * -1.0f;
 		r = normalize(rh + ra); // (la moitié du chemin entre « face aux yeux » et « le long du bras »)
+		// (1.4) Puis 15° de moins vers le bras (vers « face aux yeux ») : elle semblait désaxée.
+		const float a0 = atan2f(-rh.z, rh.x);
+		float d = atan2f(-r.z, r.x) - a0;
+		while (d > 3.14159265f)
+			d -= 6.2831853f;
+		while (d < -3.14159265f)
+			d += 6.2831853f;
+		const float k15 = 15.0f * 3.14159265f / 180.0f;
+		d = d > 0.0f ? fmaxf(0.0f, d - k15) : fminf(0.0f, d + k15);
+		r = {cosf(a0 + d), 0.0f, -sinf(a0 + d)};
 		toElbow = r.x * ah.x + r.z * ah.z >= 0.0f ? r : r * -1.0f;
 	}
 	WristWindow w;
@@ -91,7 +102,7 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 	w.armTop = p.y + kWristCuffTop;
 	w.foot = p;
 	w.toElbow = toElbow;
-	w.c = p + toElbow * hw;
+	w.c = p + toElbow * fmaxf(hw - kWristTowardHand, hw * 0.5f); // (1.4 : 4 cm plus vers la main)
 	w.c.y = w.armTop + lift + hh;
 	return w;
 }

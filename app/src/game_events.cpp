@@ -203,6 +203,24 @@ void updateGameEvents(App &app, double now) {
 	app.inDungeon = wanted && !gs.charSheet;
 	// Mode immersif : le menu du jeu (la disquette) se montre seul, sans le reste de l'image ni le cadre.
 	app.menuAlone = app.dungeonMode && gs.menuOpen && app.level.menuRect != 0 && !gs.automapOpen;
+	// (1.4) D'une fenêtre du menu à la suivante (Charger : le menu se ferme, la liste s'ouvre), le jeu montre
+	// une image de son écran entre les deux : la fenêtre gardait la sienne un instant. Jusqu'à 0,25 s, la
+	// dernière image du menu reste, à sa place, jusqu'à la suivante.
+	if (app.menuAlone) {
+		app.menuBridgeRect = app.level.menuRect;
+		app.menuBridgeUntil = now + 0.25;
+		app.menuBridging = false;
+	} else if (app.menuBridgeRect != 0 && now < app.menuBridgeUntil && app.dungeonMode && !gs.automapOpen) {
+		app.menuAlone = true;
+		app.level.menuRect = app.menuBridgeRect;
+		app.frameDirty = false; // (l'écran garde l'image du menu)
+		app.menuBridging = true;
+	} else {
+		app.menuBridgeRect = 0;
+		if (app.menuBridging)
+			app.frameDirty = true; // (la dernière image du jeu, enfin montrée)
+		app.menuBridging = false;
+	}
 	// (0.96) … au-dessus du poignet de l'engrenage, sauf la défaite (devant, comme dans le jeu). (0.98 :
 	// seulement quand l'écran montre le menu découpé, pas pendant une scène où l'écran entier — l'image
 	// de l'auberge — serait venu au poignet ; et pas sans boutons sur les bras.)

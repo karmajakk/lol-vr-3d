@@ -95,6 +95,10 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		// d'une mince bande de portraits)
 		if (out.partyBlockGameBottom - y1 < 14.0f)
 			y1 = out.partyBlockGameBottom;
+		// (1.4) La grande boîte d'une conversation (jusqu'au bas de l'écran du jeu) : entière, quitte à
+		// dépasser sous les portraits — coupée à leur bas, sa dernière ligne manquait.
+		if (by + bh > out.partyBlockGameBottom + 4.0f && app.level.textRect != 0)
+			y1 = by + bh;
 		if (x1 - x0 < 8.0f || y1 - y0 < 8.0f)
 			return;
 		bx = x0; by = y0; bw = x1 - x0; bh = y1 - y0;
@@ -317,7 +321,10 @@ void updateLayout(App &app, double now) {
 		// Largeur apparente : 55° (moyen), 68° (grand), 44° (petit). Tout est proportionnel à w.
 		static const float kAngle[3] = {60.0f, 72.0f, 48.0f};
 		const float a = kAngle[app.cinemaSize >= 0 && app.cinemaSize < 3 ? app.cinemaSize : 0] * 3.14159265f / 180.0f;
-		const float want = 2.0f * cinemaRadius(app) * tanf(a * 0.5f) * app.cinemaZoom;
+		float want = 2.0f * cinemaRadius(app) * tanf(a * 0.5f) * app.cinemaZoom;
+		// (1.4) Un parchemin, une note qu'on lit : moitié moins grand que l'écran du cinéma.
+		if (app.noteShown && app.dungeonMode && app.inDungeon)
+			want *= 0.5f;
 		app.cinemaW = clampf(w * want / app.dispW, 0.2f, 12.0f);
 		if (!app.cinemaYSet && app.headValid) {
 			app.cinemaY = app.headPos.y + cinemaEyeOffset(app) + app.cinemaLift;
