@@ -495,6 +495,10 @@ void updateScreenShown(App &app, double now) {
 				app.sceneWaitFrom = now;
 			const bool ready = app.cropLuma >= 0.03f && now - app.palChangedAt >= 0.09 && !app.frameIsDungeon;
 			wait = !ready && now - app.sceneWaitFrom < 1.2;
+			// (1.1) Pendant cette attente, pas d'écran du tout : les voyous du début du jeu, un cadre doré au
+			// noir paraissait au hasard dans le donjon avant leur image.
+			if (wait)
+				show = false;
 			if (!wait) {
 				app.cinema = 1.0f;
 				app.cinemaScreen = ready ? 1.0f : app.cinemaScreen;

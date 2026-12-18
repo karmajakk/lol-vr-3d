@@ -206,7 +206,16 @@ void updateGameEvents(App &app, double now) {
 	// (0.96) … au-dessus du poignet de l'engrenage, sauf la défaite (devant, comme dans le jeu). (0.98 :
 	// seulement quand l'écran montre le menu découpé, pas pendant une scène où l'écran entier — l'image
 	// de l'auberge — serait venu au poignet ; et pas sans boutons sur les bras.)
-	app.menuOnWrist = app.menuAlone && app.split && app.splitWanted && !gs.deathMenu && app.aimValid[app.leftHanded ? kRight : kLeft] &&
+	// (1.1) Après la défaite, la liste des parties à charger reste devant aussi, jusqu'au retour en jeu ;
+	// avant, elle passait au poignet dès qu'elle remplaçait la fenêtre de la défaite.
+	if (gs.deathMenu)
+		app.afterDeath = true;
+	else if (!app.gameMenuOpen && !app.menuAlone)
+		app.afterDeath = false;
+	// (1.1) Les petites fenêtres du menu (quitter, effacer, écraser : 52 pixels de haut, contre 150 pour le
+	// menu) : devant les yeux, pas au poignet.
+	const bool menuSmall = app.level.menuRect != 0 && (int)((app.level.menuRect >> 25) & 127) * 2 < 80;
+	app.menuOnWrist = app.menuAlone && app.split && app.splitWanted && !gs.deathMenu && !app.afterDeath && !menuSmall && app.aimValid[app.leftHanded ? kRight : kLeft] &&
 	                  (app.dungeonMode || (vrModeOf(app) == kVrMixed && classicViewOf(app) == 1));
 	wanted = wanted || app.menuAlone || app.atlasLive;
 	// Une scène qui prend la main (rencontre, cinématique) : en mode immersif, elle reste dans le

@@ -708,8 +708,10 @@ void updateDungeon(App &app, float dt) {
 			}
 		}
 	}
+	// (1.1) À la sortie d'un lieu (la hutte de Buck), le jeu remet le groupe une case en arrière, tourné
+	// vers le chemin : posé directement, sans le pas en arrière glissé.
 	bool snap = gfxChanged || app.shownLevel != l.level || app.shownDir < 0 ||
-	            dx * dx + dz * dz > 1.6f * lolvr::kBlockSize * 1.6f * lolvr::kBlockSize;
+	            dx * dx + dz * dz > 1.6f * lolvr::kBlockSize * 1.6f * lolvr::kBlockSize || nowSeconds() - app.placeExitAt < 1.0;
 	auto wrapPi = [](float a) {
 		while (a > 3.14159265f) a -= 6.2831853f;
 		while (a < -3.14159265f) a += 6.2831853f;

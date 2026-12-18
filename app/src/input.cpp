@@ -162,7 +162,8 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		const bool own = app.level.cursorW > 0 && app.level.cursorRgba.size() >= (size_t)app.level.cursorW * app.level.cursorH * 4;
 		CoreHost::get().setOwnCursor(own);
 		// (mode cinéma : pas de flèche sur la scène, le pointeur suffit ; un objet tenu reste montré)
-		const bool cinemaArrow = cinemaPlaced(app) && !app.level.itemInHand;
+		// (1.1 : ni avant la partie — le choix du personnage, les menus de l'intro — : le pointeur suffit)
+		const bool cinemaArrow = (cinemaPlaced(app) || !app.gameStarted) && !app.level.itemInHand;
 		if (own && ui.pointerValid && ui.hitPixel > 0.0f && CoreHost::get().cursorShown() && !cinemaArrow)
 			drawGameCursor(app, ui.hit, ui.hitRight, ui.hitUp, ui.hitPixel);
 	}

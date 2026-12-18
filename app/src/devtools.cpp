@@ -8,7 +8,19 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(auberge3|Auberge de Timothy|1.0 : s'avancer vers l'auberge, cliquer sur sa fenêtre, puis sur la porte|Sur la case de la porte, l'image de l'auberge tout de suite (plus de forêt une demi-seconde, plus de fondus) ; un clic entre aussitôt.
+static const char *const kChecklist = R"(plantage1|Général|1.1 : si le jeu plante (un livre, un parchemin), le relancer puis faire un rapport|Le rapport emporte plantage.txt : ce qui se passait et où le programme a planté.
+mort1|Général|1.1 : mourir, puis charger une partie depuis la fenêtre de défaite|La liste des parties devant soi, pas au poignet, sans écran noir entre les deux.
+clic1|Général|1.1 : cliquer dans le vide ou sur un mur de côté ordinaire (la forêt)|Rien ne se passe : la boussole et la flèche de la carte ne tournent plus.
+bras7|Auberge de Timothy|1.1 : regarder la bande du bras droit dans l'auberge|Les icônes restent (boussole, atlas, lanterne, bourse), plus de rectangle noir.
+sang2|Général|1.1 : tuer un monstre, regarder sa tache|Rouge vif et opaque, comme les flaques du manoir de Roland.
+buck1|Hutte de Buck|1.1 : sortir de la hutte par EXIT|Le groupe est posé sur le chemin, sans pas en arrière glissé.
+voyous1|Début du jeu|1.1 : la rencontre des voyous|Plus de cadre doré vide dans le donjon avant leur image.
+intro1|Intro|1.1 : le choix du personnage|Pas de flèche de souris : le pointeur de la manette seulement.
+inventaire1|Inventaire|1.1 : viser les cases de l'inventaire|Plus de cadre jaune sur la case visée.
+rapide5|Poignet|1.1 : quatre sauvegardes rapides de suite|Trois places tour à tour : la 4e remplace la plus ancienne.
+quitter1|Menu du jeu|1.1 : menu de l'engrenage, Quitter (puis Effacer une partie)|La petite fenêtre de confirmation devant les yeux, pas au poignet.
+disquette1|Poignet|1.1 : ouvrir le menu de l'engrenage|La disquette reste, grisée ; un appui ne fait qu'une petite vibration.
+auberge3|Auberge de Timothy|1.0 : s'avancer vers l'auberge, cliquer sur sa fenêtre, puis sur la porte|Sur la case de la porte, l'image de l'auberge tout de suite (plus de forêt une demi-seconde, plus de fondus) ; un clic entre aussitôt.
 auberge4|Auberge de Timothy|1.0 : cliquer EXIT en tenant déjà le joystick vers l'avant|Le groupe repart dès que le donjon revient, sans relâcher le joystick.
 bras5|Bras|1.0 : regarder les deux avant-bras|Les boutons glissés vers la main, tous visibles, posés près du gant sans y entrer (même au bout du coude de la bande).
 bras6|Bras|1.0 : viser la lanterne, la boussole, la bourse au poignet|Plus de flèche de souris du jeu sur les icônes ; le pointeur de la manette seulement. Les clics marchent.

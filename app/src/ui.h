@@ -163,6 +163,7 @@ struct UiFrameInput {
 	// Poignet gauche : l'engrenage (le menu du jeu) et la disquette (une sauvegarde rapide).
 	bool wristValid = false;
 	bool quickSaveOk = false; // la disquette sert (une partie en cours, pas de menu du jeu ouvert)
+	bool quickSaveShown = false; // (1.1) la disquette se montre, grisée si !quickSaveOk (le menu du jeu ouvert)
 	bool gearOk = true;       // l'engrenage ouvre le menu du jeu (pas dans une scène, une boutique : grisé)
 	Vec3 wristPos = {0, 0, 0};
 	Quat wristRot = {0, 0, 0, 1};
@@ -203,7 +204,8 @@ struct UiFrameInput {
 	// déplace ni ne se redimensionne à la main (sa taille est un réglage).
 	float curveRadius = 0.0f;
 	bool screenLocked = false;
-	bool sceneOverLine = false;   // (0.98) l'image d'une scène descend sur la ligne de messages (les textes du jeu coupés)
+	bool sceneOverLine = false;
+	bool sceneOverColumn = false; // (1.1) l'image d'une scène sur la colonne de la boussole (x 288-320 en haut)   // (0.98) l'image d'une scène descend sur la ligne de messages (les textes du jeu coupés)
 	bool screenFrameless = false; // (0.98) l'écran sans cadre doré (le cinéma, un menu du jeu montré seul) : les coins tout contre
 	bool screenOnWrist = false; // (0.96) un menu du jeu montré seul, au-dessus du poignet de l'engrenage : il ne se déplace pas
 	// Mode cinéma en partie : les fenêtres du jeu tournent avec l'écran (cinemaYaw, radians) et

@@ -53,6 +53,14 @@ jobs:
           export LOLVR_VERSION_NAME="${VERSION}"
           scripts/build.sh
 
+      - name: Keep the debug symbols (to read crash reports)
+        uses: actions/upload-artifact@v4
+        with:
+          name: symboles-${{ env.VERSION }}
+          path: build/symboles.zip
+          retention-days: 90
+          if-no-files-found: ignore
+
       - name: Publish the version
         if: env.PUBLIER == 'oui'
         run: |

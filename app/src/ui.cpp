@@ -329,6 +329,7 @@ struct Ui::Impl {
 	// Poignée tenue : -1 aucune, 0..kUiPanelCount-1 un panneau, kScreenTarget l'écran.
 	static const int kScreenTarget = 100;
 	GLuint gearOffTex = 0; // l'engrenage inactif (tramé) : le menu du jeu ne s'ouvre pas là
+	GLuint floppyOffTex = 0; // (1.1) la disquette inactive (tramée) : le menu du jeu ouvert
 	GLuint helpTex = 0, gearTex = 0, floppyTex = 0, menuTex = 0, hintTex = 0, chooserTex = 0, noticeTex = 0;
 	// Les boutons hors des fenêtres (déplier l'inventaire, trier, détacher) : une petite image de
 	// leurs icônes (22 x 22 chacune : vers le bas, vers le haut, le tri, la chaîne ; dessous, survolées).
@@ -357,6 +358,10 @@ struct Ui::Impl {
 		if (cursorU * 320.0f >= 284.0f && cursorV * 200.0f < 126.0f)
 			return;
 		auto at = [&](int x, int y) { return in.gameRgba + ((size_t)(y * in.gameH / 200) * in.gameW + (size_t)(x * in.gameW / 320)) * 4; };
+		// (1.1) Une scène sur toute la largeur (l'auberge) : la colonne n'est pas dessinée (du noir, ou
+		// l'image de la scène). La bande garde ses dernières icônes.
+		if (in.sceneOverColumn)
+			return;
 		std::vector<uint8_t> px((size_t)kStripW * kStripCell * 4, 255);
 		for (int k = 0; k < kIconCount; k++) {
 			int h = 0;
@@ -850,7 +855,7 @@ void Ui::Impl::makeButtons() {
 
 void Ui::Impl::composeInv(const UiFrameInput &in) {
 	Composite &c = comp[kCompInv];
-	const int key = 1000 + (invExpanded ? 1 : 0) + (invHot + 1) * 2;
+	const int key = 1000 + (invExpanded ? 1 : 0);
 	if (c.tex && c.serial == in.invSerial && c.key == key)
 		return;
 	c.serial = in.invSerial;
@@ -882,21 +887,7 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 			for (int x = 0; x < 176; x++)
 				put(x, 43, 200, 160, 80);
 	}
-	auto box = [&](int x0, int y0, int x1, int y1, bool hot) {
-		for (int x = x0; x < x1; x++) {
-			put(x, y0, hot ? 255 : 140, hot ? 230 : 108, hot ? 140 : 72);
-			put(x, y1 - 1, hot ? 255 : 140, hot ? 230 : 108, hot ? 140 : 72);
-		}
-		for (int y = y0; y < y1; y++) {
-			put(x0, y, hot ? 255 : 140, hot ? 230 : 108, hot ? 140 : 72);
-			put(x1 - 1, y, hot ? 255 : 140, hot ? 230 : 108, hot ? 140 : 72);
-		}
-	};
-	if (invHot >= 0 && invHot < 48 && invHot / 8 < rows) {
-		const int cx = (invHot % 8) * 22, cy = (invHot / 8) * 22;
-		box(cx, cy, cx + 22, cy + 22, true);
-		box(cx + 1, cy + 1, cx + 21, cy + 21, true);
-	}
+	// (1.1 : plus de cadre jaune sur la case visée — le curseur et l'objet tenu suffisent)
 	upload(c.tex, c.px, c.texW, c.texH, "inventaire");
 }
 
@@ -1629,7 +1620,7 @@ void Ui::Impl::renderGear() {
 					cv.rect(px, py, px + sc, py + sc, col);
 				}
 		upload(which == 0 ? gearTex : floppyTex, cv.px, N, N, which == 0 ? "engrenage" : "disquette");
-		if (which == 0) {
+		{ // (1.1 : la disquette aussi, grisée pendant le menu du jeu)
 			// (inactif : tramé d'un damier noir, comme le jeu le fait de son bouton ZZZ quand on ne peut
 			// pas se reposer — un point sur deux, à la taille des points du bouton du jeu)
 			std::vector<uint8_t> off = cv.px;
@@ -1640,7 +1631,7 @@ void Ui::Impl::renderGear() {
 						uint8_t *q = &off[((size_t)y * N + x) * 4];
 						q[0] = q[1] = q[2] = 0;
 					}
-			upload(gearOffTex, off, N, N, "engrenage inactif");
+			upload(which == 0 ? gearOffTex : floppyOffTex, off, N, N, which == 0 ? "engrenage inactif" : "disquette inactive");
 		}
 	}
 }
@@ -2989,7 +2980,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		// Tant que le joueur ne l'a jamais ouverte, la montre bat doucement pour se faire remarquer.
 		slot(gHandPos, gHandRot, gSide, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f, 1.0f);
 		// La disquette : une sauvegarde rapide (là où elle sert).
-		if (in.quickSaveOk) {
+		if (in.quickSaveOk || in.quickSaveShown) {
 			floppyVisible = true;
 			slot(gHandPos, gHandRot, gSide, floppyQ, 0.024f, 2.0f);
 		}
@@ -4143,7 +4134,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		p.halfW = q.hw;
 		p.halfH = q.hh;
 		p.border = w == 0 || w == 3 ? 0.0f : 0.004f;
-		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : d->floppyTex;
+		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : in.quickSaveOk ? d->floppyTex : d->floppyOffTex;
 		p.texW = w == 0 || w == 3 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
 		p.texH = w == 0 || w == 3 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
 		if (w == 1 && d->menuHot >= 1) {

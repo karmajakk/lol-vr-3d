@@ -97,6 +97,15 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 	const Vec3 hit = pk.hit, finalF = pk.forward, finalR = pk.right;
 	if (px < 0.0f)
 		return false;
+	// (1.1) Un mur de côté qui ne répond pas au clic (ni levier, ni bouton, ni niche, ni script) : rien. Avant,
+	// le groupe s'y tournait le temps du clic, puis revenait — la boussole et la flèche de la carte tournaient
+	// pour rien, et le clic tombait dans la vue de face.
+	if (face >= 0 && face != d && app.pickItem < 0) {
+		const int nb = (int)l.block + dz[face] * 32 + dx[face];
+		const uint8_t t = nb >= 0 && nb < 1024 ? l.walls[nb * 4 + ((face + 2) & 3)] : 0;
+		if (!t || !l.wallSpecial[t])
+			return false;
+	}
 	app.pickFace = face;
 	gu = px / 320.0f;
 	gv = py / 200.0f;
@@ -132,6 +141,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		in.spellsCovered = app.dungeonMode && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)(sr & 511) < 112;
 		// (0.98) Les textes coupés : l'image de la scène descend jusqu'à la ligne de messages.
 		in.sceneOverLine = app.dungeonMode && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)((sr >> 9) & 127) + (int)((sr >> 25) & 127) * 2 > 121;
+		in.sceneOverColumn = app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)(sr & 511) + (int)((sr >> 16) & 511) > 288 && (int)((sr >> 9) & 127) < 122;
 	}
 	in.stickX = rightStick.x;
 	in.stickY = rightStick.y;
@@ -232,6 +242,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.wristValid = app.aimValid[kLeft];
 	// La disquette : une partie en cours (le donjon, une boutique, une fiche), aucun menu du jeu ouvert.
 	in.quickSaveOk = app.gameStarted && !app.gameMenuOpen && (app.inDungeon || app.charSheet || app.level.sceneBusy);
+	in.quickSaveShown = in.quickSaveOk || (app.gameStarted && app.gameMenuOpen); // (1.1 : grisée pendant le menu)
 	// (0.89 : l'engrenage grisé là où le menu du jeu ne s'ouvre pas — une scène, une boutique, l'intro ;
 	// voir kUiActionGameMenu)
 	in.gearOk = app.gameMenuOpen || (app.gameStarted && (app.inDungeon || app.charSheet) && !(app.inDungeon && app.level.sceneBusy));
@@ -470,11 +481,11 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		pulse(app, kRight, 0.3f, 0.03f);
 		break;
 	case lolvr::kUiActionQuickSave:
-		// La disquette du poignet : une sauvegarde rapide (0.97 : cinq places tour à tour, la plus ancienne
+		// La disquette du poignet : une sauvegarde rapide (1.1 : trois places tour à tour, la plus ancienne
 		// remplacée), nommée de la date, de l'heure et du niveau ; la confirmation : trois petites
 		// vibrations de la main de la disquette, quand elle est faite. Deux clics en moins de 3 s : le
 		// second ne fait rien (un double clic), une petite vibration.
-		if (app.quickSaveAsked >= 0 && now - app.quickSaveAsked < 3.0) {
+		if ((app.quickSaveAsked >= 0 && now - app.quickSaveAsked < 3.0) || !(app.gameStarted && !app.gameMenuOpen)) { // (1.1 : grisée, rien)
 			pulse(app, app.leftHanded ? kRight : kLeft, 0.15f, 0.02f);
 			break;
 		}

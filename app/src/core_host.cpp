@@ -139,6 +139,7 @@ struct LolvrLevelData {
 	int32_t viewKind;
 	int32_t viewPlace;
 	uint32_t viewHash;
+	const uint8_t *specialWallTypes; // (1.1)
 };
 const LolvrLevelData *retro_lolvr_level(void);
 }
@@ -603,6 +604,8 @@ void copyLevel() {
 		memcpy(l.palette, s->palette, sizeof(l.palette));
 		memcpy(l.vmpMap, s->wllVmpMap, sizeof(l.vmpMap));
 		memcpy(l.wallFlags, s->wllWallFlags, sizeof(l.wallFlags));
+		if (s->specialWallTypes)
+			memcpy(l.wallSpecial, s->specialWallTypes, sizeof(l.wallSpecial));
 		l.gfxSerial = s->gfxSerial;
 		l.wallCaptureSerial = 0;
 		// Les murs aussi, au cas où ils n'auraient pas encore changé de numéro
@@ -951,6 +954,7 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 		memcpy(out.palette, l.palette, sizeof(out.palette));
 		memcpy(out.vmpMap, l.vmpMap, sizeof(out.vmpMap));
 		memcpy(out.wallFlags, l.wallFlags, sizeof(out.wallFlags));
+		memcpy(out.wallSpecial, l.wallSpecial, sizeof(out.wallSpecial));
 		out.gfxSerial = l.gfxSerial;
 	}
 	return true;

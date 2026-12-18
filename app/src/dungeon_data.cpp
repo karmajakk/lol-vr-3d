@@ -495,10 +495,12 @@ void tintBloodSprite(uint8_t *out) {
 		if (!o[3])
 			continue;
 		const int l = (o[0] * 3 + o[1] * 6 + o[2]) / 10;
-		o[0] = (uint8_t)(70 + l * 60 / 255);
-		o[1] = (uint8_t)(6 + l * 10 / 255);
-		o[2] = (uint8_t)(6 + l * 8 / 255);
-		o[3] = 128; // (vu à travers, comme le jeu le mêle au sol)
+		// (1.1 : opaque et rouge vif, comme les flaques que le jeu pose au sol — le manoir de Roland ; à demi
+		// transparente et sombre, elle ne se voyait pas)
+		o[0] = (uint8_t)(120 + l * 90 / 255);
+		o[1] = (uint8_t)(4 + l * 20 / 255);
+		o[2] = (uint8_t)(4 + l * 16 / 255);
+		o[3] = 255;
 	}
 }
 

@@ -10,6 +10,7 @@
 //   - le cœur ScummVM tourne dans son propre fil (voir core_host.cpp).
 
 #include "app.h"
+#include "crashlog.h"
 
 using namespace lolvrapp;
 
@@ -35,6 +36,9 @@ void android_main(android_app *androidApp) {
 	makeDirs(app.gameRoot);
 	makeDirs(app.decorDir);
 	app.devDir = external + "/rapports";
+	// (1.1) Un plantage écrit ce qui se passait dans rapports/plantage.txt ; le rapport suivant l'emporte.
+	makeDirs(app.devDir);
+	lolvr::crashLogInstall(app.devDir + "/plantage.txt");
 	if (app.devMode) {
 		makeDirs(app.devDir);
 		app.devItems = lolvr::devChecklist();

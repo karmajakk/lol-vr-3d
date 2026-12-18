@@ -342,6 +342,7 @@ struct App {
 	// Un pas dans un grand décor (le gouffre d'Yvel Wood) : le noir tout de suite, la scène suit.
 	double sceneryEnterAt = -10.0;
 	double placeExitAt = -10.0; // la sortie d'un lieu (l'auberge) : retour au jeu tout de suite, sans écran
+	bool afterDeath = false;     // (1.1) la défaite, puis la liste des parties : devant, pas au poignet
 	int moveRetryBlock = -1;     // (1.0) un pas tenu juste après un lieu : la case d'où il part, et quand le redemander
 	double moveRetryAt = 0.0;
 	bool atScenery = false;

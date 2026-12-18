@@ -156,6 +156,7 @@ struct LevelSnapshot {
 	uint8_t walls[1024 * 4] = {0};
 	uint8_t vmpMap[256] = {0};
 	uint8_t wallFlags[256] = {0};
+	uint8_t wallSpecial[256] = {0}; // (1.1) ce qu'un clic sur ce type de mur fait (0 : rien ; levier, niche, bouton…)
 	std::vector<uint16_t> vmp;
 	std::vector<uint8_t> vcn;
 	std::vector<uint8_t> vcnShift;

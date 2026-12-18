@@ -102,7 +102,7 @@ cp "$LIBRETRO_H" "$PREBUILT/include/"
 CLANG="$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/clang++ | head -1)"
 for src in main_xr.cpp util.cpp audio_out.cpp xr_platform.cpp xr_meta.cpp game.cpp input.cpp settings.cpp placement.cpp \
 	game_events.cpp screen_layout.cpp decor.cpp ui_bridge.cpp devreport.cpp render.cpp dungeon_view.cpp \
-	core_host.cpp scene.cpp room.cpp props.cpp mesh.cpp proctex.cpp ambience.cpp ui.cpp spatial.cpp; do
+	core_host.cpp scene.cpp room.cpp props.cpp mesh.cpp proctex.cpp ambience.cpp ui.cpp spatial.cpp crashlog.cpp; do
 	"$CLANG" --target=aarch64-linux-android29 -std=c++17 -fsyntax-only -Wall -Wextra -Wno-missing-field-initializers \
 		-I"$PREBUILT/include" -I"$NDK/sources/android/native_app_glue" "$ROOT/app/src/$src"
 done
@@ -149,4 +149,11 @@ cp -r "$SCUMMVM/LICENSES" "$APK_DIR/assets/licenses/scummvm/"
 "$BUILD_TOOLS/apksigner" verify "$BUILD/lol-vr-3d.apk"
 rm -f "$BUILD/base.apk" "$BUILD/aligned.apk" "$BUILD/lol-vr-3d.apk.idsig"
 ls -la "$BUILD/lol-vr-3d.apk"
+# (1.1) Les bibliothèques non réduites, pour retrouver les fonctions d'un plantage (rapports/plantage.txt).
+SYMS="$BUILD/symboles"
+rm -rf "$SYMS" "$BUILD/symboles.zip"
+mkdir -p "$SYMS"
+cp "$ROOT/android/obj/local/arm64-v8a/liblolvr.so" "$SYMS/" 2>/dev/null || true
+cp "$LIBRETRO/obj/local/arm64-v8a/libretro.so" "$SYMS/" 2>/dev/null || true
+(cd "$BUILD" && zip -q -r symboles.zip symboles) && ls -la "$BUILD/symboles.zip" || true
 echo "APK prêt : build/lol-vr-3d.apk"

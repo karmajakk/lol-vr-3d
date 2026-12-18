@@ -3,6 +3,22 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.1.0] — Fixes: crashes traced, quicker reloads, cleaner wrists
+
+- Crashes: when the game crashes, what was happening and where is written to the bug reports
+  (plantage.txt, joined to the next report), so a crash can be fixed precisely.
+- After a defeat, the list of saves to load stays in front, not on the wrist.
+- Clicking into empty space or on a plain side wall does nothing any more (the compass and the map
+  arrow no longer turn for nothing).
+- In a full-width scene (the inn), the arm's strip keeps its icons instead of turning black.
+- The blood a killed monster leaves is bright red and opaque, like the game's own puddles.
+- Leaving Buck's hut: the party is set on the path at once, without a backward glide.
+- No empty golden frame in the dungeon before a scene (the thugs at the start).
+- No mouse arrow while choosing a character; no yellow box on the aimed inventory slot.
+- Quick saves: three slots in turn instead of five.
+- The game menu's small confirmation windows (quit, delete) show in front, at eye level.
+- The floppy stays on the wrist, greyed, while the game menu is open.
+
 ## [1.0.0] — Quicker places, the arms tidied
 
 - Places (Timothy's inn, Buck's hut): on the door's block the place's picture comes at once — no more half

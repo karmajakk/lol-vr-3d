@@ -1,5 +1,6 @@
 // lol-vr-3d — devreport.cpp (voir app.h)
 #include "app.h"
+#include "crashlog.h"
 
 namespace lolvrapp {
 
@@ -73,6 +74,16 @@ void devFinishReport(App &app, double now) {
 	}
 	if (!saved)
 		note += "\n(sauvegarde : le jeu n'a pas pu sauvegarder à ce moment)\n";
+	// (1.1) Le dernier plantage, s'il y en a eu un depuis le rapport d'avant : joint, puis mis de côté.
+	{
+		std::vector<uint8_t> crash;
+		const std::string crashPath = app.devDir + "/plantage.txt";
+		if (lolvr::devReadFile(crashPath, crash) && !crash.empty()) {
+			zip.add("plantage.txt", crash);
+			note += "\n(un plantage d'une session précédente est joint : plantage.txt)\n";
+			rename(crashPath.c_str(), (app.devDir + "/plantage-envoye.txt").c_str());
+		}
+	}
 	zip.add("note.txt", note);
 	zip.add("journal.txt", app.devJournal.text(now, 20.0));
 	zip.add("liste.txt", lolvr::devChecksText(app.devItems));
@@ -106,6 +117,11 @@ void devFrame(App &app, double now) {
 	         (int)l.light, app.doorAnim, app.noteShown, app.automapOpen, app.gameMenuOpen, app.charSheet, app.cutscene,
 	         app.cinema, app.forceCinema, app.atHold, app.previewOn, app.exitStep, app.doorHold, app.lightLevel);
 	app.devJournal.add(now, line);
+	{
+		char ctx[600];
+		snprintf(ctx, sizeof(ctx), "%s | %s", LOLVR_VERSION_NAME, line);
+		lolvr::crashLogContext(ctx);
+	}
 	if (app.devPending && app.devCaptureWanted && now - app.devAskedAt > 5.0)
 		app.devCaptureWanted = false; // (la vue n'a pas été dessinée : le rapport part sans elle)
 	if (app.devPending && !app.devCaptureWanted && (app.quickSaveSeen != app.devSaveSerial || now - app.devAskedAt > 3.0 || !app.gameStarted))
