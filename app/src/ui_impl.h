@@ -1,0 +1,742 @@
+// lol-vr — interface détachée : ce que partagent les fichiers ui*.cpp (types, constantes, Ui::Impl).
+// (1.6 : ui.cpp découpé — ui.cpp : l'interface publique ; ui_compose.cpp : les fenêtres recomposées
+// de l'image du jeu ; ui_pages.cpp : les fenêtres dessinées par l'application (menu VR, aide, clavier,
+// notes) ; ui_frame.cpp : chaque image, la pose des fenêtres, la visée, les clics, la scène.)
+#pragma once
+
+#include "ui.h"
+
+#include <dirent.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+#include <algorithm>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <GLES3/gl3.h>
+
+#include "font8x16.h"
+#include "room.h"
+
+#ifndef GL_SRGB8_ALPHA8
+#define GL_SRGB8_ALPHA8 0x8C43
+#endif
+
+namespace lolvr {
+namespace uiimpl {
+
+
+// --- Zones de l'écran du jeu (pixels, image 320x200) ------------------------------------------
+
+struct Source {
+	float x, y, w, h;
+};
+
+// Clavier : grille de 11 colonnes sur 6 rangées.
+const int kCellW = 46, kCellH = 40, kCols = 11, kRows = 6;
+// Menu du poignet : engrenage et petit menu
+const int kGearSize = 64, kHintW = 440, kHintH = 84, kMenuW = 360, kMenuRowH = 44, kMenuMaxRows = 7, kMenuFootH = 38;
+// Panneau d'aide
+const int kHelpW = 640, kHelpH = 520, kChooserH = 624; // (le choix du premier lancement : un peu plus haut, pour les crédits)
+const int kInfoH = 0; // (plus de lignes d'information sous les touches)
+const int kKbW = kCellW * kCols, kKbH = kCellH * kRows + kInfoH;
+
+// L'atlas : le bandeau, le nom du niveau, la carte (carrée), la légende.
+// (la page du jeu, 320 x 200, en pixels doublés, sous le bandeau)
+const int kAtlasW = 640, kAtlasH = 400;
+const float kWristMapMinHalfW = 0.05f, kWristMapMaxHalfW = 0.20f; // (0.95) la carte au poignet : 10 à 40 cm
+const float kWristMenuMinScale = 0.00025f, kWristMenuMaxScale = 0.0012f; // (0.96) les menus au poignet (le menu : 9 à 43 cm)
+// La case vide en bas à droite de la page du jeu : on y écrit « Fermer » (pixels de la fenêtre).
+const int kAtlasCloseX0 = 553, kAtlasCloseX1 = 630, kAtlasCloseY0 = 352, kAtlasCloseY1 = 390;
+
+const Source kSources[kUiPanelCount] = {
+	{0, 0, 100, 150},    // à droite : recomposé (voir compose), taille variable
+	{83, 178, 237, 22},  // inventaire
+	{0, 0, 236, 40},     // à gauche : recomposé, bandeau, (parchemin des sorts,) messages
+	{0, 0, (float)kAtlasW, (float)kAtlasH}, // l'atlas, dessiné par l'application
+	{288, 0, 32, 122},   // la colonne de la boussole, détachée (recomposée)
+	{0, 0, (float)kKbW, (float)kKbH},
+	{0, 0, (float)kHelpW, (float)kHelpH},
+};
+
+// Fenêtres recomposées : des morceaux de l'image du jeu recopiés dans une petite image, chacun à
+// sa place et à sa taille (d* : dans la petite image, s* : dans l'image du jeu 320 x 200).
+struct Piece {
+	int dx, dy, dw, dh, sx, sy, sw, sh;
+	bool contains(float x, float y) const { return x >= dx && y >= dy && x < dx + dw && y < dy + dh; }
+};
+struct Composite {
+	int texW = 0, texH = 0;
+	GLuint tex = 0;
+	std::vector<uint8_t> px;
+	std::vector<Piece> pieces;
+	int w = 0, h = 0;      // partie utilisée
+	uint32_t serial = 0;
+	int key = -1;          // nombre de personnages, fenêtre éteinte... : refaire si cela change
+};
+const int kCompParty = 0, kCompSpells = 1, kCompAtlas = 2, kCompInv = 3, kCompColumn = 4;
+const int kCompTexW[5] = {240, 300, kAtlasW, 240, 32}, kCompTexH[5] = {64, 288, kAtlasH, 132, 124};
+const int kSpellTabH = 0; // (plus de bandeau au-dessus du livre de sorts) // bandeau du haut de la fenêtre de gauche : ouvrir ou replier le livre de sorts
+
+// Les pixels du jeu sont 1,2 fois plus hauts que larges ; ceux du clavier sont carrés.
+inline float pixelAspect(int id) {
+	return id >= kPanelKeyboard ? 1.0f : 1.2f;
+}
+
+struct Key {
+	int col, row, span;
+	std::string label, shiftLabel;
+	unsigned key; // code ASCII envoyé au jeu, 0 pour une touche spéciale
+	int action;   // UiAction, ou -1 pour la touche Maj
+};
+
+struct Quad {
+	Vec3 c = {0, 0, 0}, r = {1, 0, 0}, u = {0, 1, 0};
+	float hw = 0.1f, hh = 0.1f;
+};
+
+// Intersection d'un rayon avec un rectangle. x, y : position en demi-dimensions (-1..1 à l'intérieur).
+inline bool rayQuad(Vec3 origin, Vec3 dir, const Quad &q, float &t, float &x, float &y) {
+	Vec3 n = cross(q.r, q.u);
+	float denom = dot(dir, n);
+	if (fabsf(denom) < 1e-5f)
+		return false;
+	t = dot(q.c - origin, n) / denom;
+	if (t <= 0.0f)
+		return false;
+	Vec3 dlt = origin + dir * t - q.c;
+	x = dot(dlt, q.r) / q.hw;
+	y = dot(dlt, q.u) / q.hh;
+	return true;
+}
+
+inline float wrapAngle(float a) {
+	const float pi = 3.14159265f;
+	while (a > pi)
+		a -= 2.0f * pi;
+	while (a < -pi)
+		a += 2.0f * pi;
+	return a;
+}
+
+inline Vec3 directionFor(float yaw, float pitch) {
+	return {-sinf(yaw) * cosf(pitch), sinf(pitch), -cosf(yaw) * cosf(pitch)};
+}
+
+// --- La police et les couleurs du jeu -----------------------------------------------------------
+
+// La police des menus du jeu (FONT9P.FNT, format DOSFont de Westwood) : chaque caractère a sa
+// largeur (l'espace qui le suit comprise), 9 pixels de haut, un bit de couleur par pixel.
+struct GameFont {
+	std::vector<uint8_t> data;
+	int glyphs = 0, height = 0, bitmaps = 0, widths = 0, heights = 0;
+	bool ok() const { return glyphs > 0; }
+	int u16(size_t o) const { return o + 1 < data.size() ? (int)(data[o] | (data[o + 1] << 8)) : -1; }
+	bool parse(std::vector<uint8_t> &&d) {
+		data = std::move(d);
+		glyphs = 0;
+		if (data.size() < 16 || u16(2) != 0x0500)
+			return false;
+		const int desc = u16(4);
+		if (desc < 0 || desc + 5 >= (int)data.size())
+			return false;
+		const int n = data[desc + 3] + 1;
+		height = data[desc + 4];
+		bitmaps = u16(6);
+		widths = u16(8);
+		heights = u16(12);
+		const int size = (int)data.size();
+		if (height < 4 || height > 16 || bitmaps < 0 || widths < 0 || heights < 0 || bitmaps + 2 * n > size || widths + n > size || heights + 2 * n > size)
+			return false;
+		glyphs = n;
+		return true;
+	}
+	int width(unsigned c) const { return c < (unsigned)glyphs ? data[widths + c] : 0; }
+};
+extern GameFont g_font; // (défini dans ui.cpp)
+
+// Latin-1 -> code du jeu (page de code 437 des PC de l'époque) pour les lettres accentuées.
+inline unsigned gameCode(unsigned char c) {
+	static const unsigned char from[] = {0xE9, 0xE8, 0xEA, 0xEB, 0xE0, 0xE2, 0xE4, 0xE7, 0xC7, 0xC9 /* É : E, plus lisible */, 0xEE, 0xEF, 0xF4, 0xF6, 0xFB, 0xF9, 0xFC, 0xC4, 0xD6, 0xDC, 0xE1, 0xED, 0xF3, 0xFA, 0xF1, 0xD1, 0xDF};
+	static const unsigned char to[] = {130, 138, 136, 137, 133, 131, 132, 135, 128, 'E', 140, 139, 147, 148, 150, 151, 129, 142, 153, 154, 160, 161, 162, 163, 164, 165, 225};
+	if (c < 128)
+		return c;
+	for (size_t i = 0; i < sizeof(from); i++)
+		if (from[i] == c)
+			return to[i];
+	return '?';
+}
+
+// Le texte dans la langue de l'application : anglais, français ou allemand.
+inline const char *tr(int lang, const char *en, const char *fr, const char *de) { return lang == kLangFrench ? fr : lang == kLangGerman ? de : en; }
+
+// Les couleurs du menu des options du jeu : terre cuite, reliefs clair et sombre, texte or,
+// titre blanc ; le bleu du choix en cours du menu principal.
+struct Rgb {
+	uint8_t r, g, b;
+};
+const Rgb kFace = {164, 89, 77}, kLight = {206, 124, 100}, kDark = {119, 52, 48};
+const Rgb kGold = {246, 207, 121}, kWhite = {255, 255, 255}, kBlue = {79, 192, 255}, kPale = {240, 228, 204};
+
+// --- Dessin des fenêtres ------------------------------------------------------------------------
+
+struct Canvas {
+	int w, h;
+	std::vector<uint8_t> px;
+	void rect(int x0, int y0, int x1, int y1, uint8_t r, uint8_t g, uint8_t b) {
+		for (int y = y0 < 0 ? 0 : y0; y < y1 && y < h; y++)
+			for (int x = x0 < 0 ? 0 : x0; x < x1 && x < w; x++) {
+				uint8_t *p = &px[((size_t)y * w + x) * 4];
+				p[0] = r; p[1] = g; p[2] = b; p[3] = 255;
+			}
+	}
+	void rect(int x0, int y0, int x1, int y1, Rgb c) { rect(x0, y0, x1, y1, c.r, c.g, c.b); }
+	void text(const std::string &s, int x, int y, int scale, uint8_t r, uint8_t g, uint8_t b) {
+		for (size_t i = 0; i < s.size(); i++) {
+			unsigned ch = (unsigned char)s[i];
+			if (ch < 32)
+				continue;
+			const uint8_t *glyph = kFont8x16[ch - 32];
+			for (int gy = 0; gy < 16; gy++)
+				for (int gx = 0; gx < 8; gx++)
+					if (glyph[gy] & (0x80 >> gx))
+						rect(x + ((int)i * 8 + gx) * scale, y + gy * scale, x + ((int)i * 8 + gx + 1) * scale, y + (gy + 1) * scale, r, g, b);
+		}
+	}
+
+	// L'écriture du jeu (Latin-1), à `scale` pixels par pixel de la police. Sans la police du jeu, la
+	// police 8 x 16 (à peu près la même taille à l'échelle 2).
+	static int fallbackScale(int scale) { return scale >= 3 ? 2 : 1; }
+	static int textW(const std::string &s, int scale) {
+		if (!g_font.ok())
+			return (int)s.size() * 8 * fallbackScale(scale);
+		int w = 0;
+		for (unsigned char ch : s)
+			w += g_font.width(gameCode(ch));
+		return w * scale;
+	}
+	static int textH(int scale) { return g_font.ok() ? g_font.height * scale : 16 * fallbackScale(scale); }
+	void glyph(unsigned c, int x, int y, int s, Rgb col) {
+		if (c >= (unsigned)g_font.glyphs)
+			return;
+		const std::vector<uint8_t> &d = g_font.data;
+		int src = g_font.u16((size_t)g_font.bitmaps + 2 * c);
+		const int w = d[(size_t)g_font.widths + c], h1 = d[(size_t)g_font.heights + 2 * c], h2 = d[(size_t)g_font.heights + 2 * c + 1];
+		if (src <= 0 || !w)
+			return;
+		for (int row = 0; row < h2; row++) {
+			uint8_t b = 0;
+			for (int i = 0; i < w; i++) {
+				int v;
+				if (i & 1) {
+					v = b >> 4;
+				} else {
+					if (src >= (int)d.size())
+						return;
+					b = d[(size_t)src++];
+					v = b & 15;
+				}
+				if (v)
+					rect(x + i * s, y + (h1 + row) * s, x + (i + 1) * s, y + (h1 + row + 1) * s, col);
+			}
+		}
+	}
+	void gameLine(const std::string &s, int x, int y, int scale, Rgb col) {
+		for (unsigned char ch : s) {
+			unsigned c = gameCode(ch);
+			glyph(c, x, y, scale, col);
+			x += g_font.width(c) * scale;
+		}
+	}
+	// Comme dans le jeu : une ombre à gauche et dessous.
+	void gtext(const std::string &s, int x, int y, int scale, Rgb col, Rgb shadow = kDark) {
+		if (!g_font.ok()) {
+			const int fs = fallbackScale(scale);
+			text(s, x - fs, y + fs, fs, shadow.r, shadow.g, shadow.b);
+			text(s, x, y, fs, col.r, col.g, col.b);
+			return;
+		}
+		gameLine(s, x, y + scale, scale, shadow);
+		gameLine(s, x - scale, y, scale, shadow);
+		gameLine(s, x - scale, y + scale, scale, shadow);
+		gameLine(s, x, y, scale, col);
+	}
+	void gcenter(const std::string &s, int x0, int x1, int y, int scale, Rgb col) { gtext(s, x0 + (x1 - x0 - textW(s, scale)) / 2, y, scale, col); }
+	// La plus grande échelle (jusqu'à maxScale) où le texte tient dans maxW.
+	static int fit(const std::string &s, int maxW, int maxScale) {
+		int sc = maxScale;
+		while (sc > 1 && textW(s, sc) > maxW)
+			sc--;
+		return sc;
+	}
+	// Coupe un paragraphe en lignes de largeur maxW au plus.
+	static std::vector<std::string> wrap(const std::string &s, int maxW, int scale) {
+		std::vector<std::string> lines;
+		std::string line, word;
+		auto flush = [&]() {
+			if (word.empty())
+				return;
+			std::string t = line.empty() ? word : line + " " + word;
+			if (!line.empty() && textW(t, scale) > maxW) {
+				lines.push_back(line);
+				line = word;
+			} else {
+				line = t;
+			}
+			word.clear();
+		};
+		for (char ch : s) {
+			if (ch == ' ')
+				flush();
+			else
+				word += ch;
+		}
+		flush();
+		if (!line.empty())
+			lines.push_back(line);
+		return lines;
+	}
+	// Un bouton ou un cadre du jeu : face terre cuite, bord clair en haut et à gauche, sombre en bas et
+	// à droite (l'inverse s'il est enfoncé).
+	void bevel(int x0, int y0, int x1, int y1, int t, bool raised, Rgb face = kFace) {
+		rect(x0, y0, x1, y1, face);
+		const Rgb hi = raised ? kLight : kDark, lo = raised ? kDark : kLight;
+		rect(x0, y1 - t, x1, y1, lo);
+		rect(x1 - t, y0, x1, y1, lo);
+		rect(x0, y0, x1 - 1, y0 + t, hi);
+		rect(x0, y0, x0 + t, y1 - 1, hi);
+	}
+	void window() { bevel(0, 0, w, h, 3, true); }
+};
+
+
+// Texte UTF-8 -> Latin-1 (la police du clavier).
+inline std::string latin1(const char *utf8) {
+	std::string out;
+	for (const unsigned char *p = (const unsigned char *)utf8; *p; p++) {
+		if (*p < 0x80)
+			out += (char)*p;
+		else if ((*p == 0xC2 || *p == 0xC3) && p[1]) {
+			out += (char)(*p == 0xC3 ? p[1] + 0x40 : p[1]);
+			p++;
+		} else {
+			out += '?';
+			while ((p[1] & 0xC0) == 0x80)
+				p++;
+		}
+	}
+	return out;
+}
+
+// Boutons du bas de l'aide, et de la fenêtre de modification (pixels de leur image).
+const int kHelpBtnY0 = 466, kHelpBtnY1 = 506;
+const int kHelpBtnX[2][2] = {{110, 310}, {330, 530}};
+const int kEditProfY0 = 50, kEditProfY1 = 88, kEditRowY0 = 100, kEditRowH = 40, kEditValX0 = 300, kEditValX1 = 618;
+const int kEditArrowX[2][2] = {{232, 272}, {578, 618}};
+const int kEditBtnY0 = 438, kEditBtnY1 = 478;
+const int kEditBtnX[4][2] = {{12, 158}, {168, 314}, {324, 470}, {480, 628}};
+
+// La zone visée dans la fenêtre de modification : 0 et 1 profil précédent ou suivant, 10 + bouton
+// (20 + bouton : à gauche, la fonction précédente), 30 + n les boutons du bas ; -1 rien.
+inline int editorZone(int px, int py) {
+	if (py >= kEditProfY0 && py < kEditProfY1)
+		for (int k = 0; k < 2; k++)
+			if (px >= kEditArrowX[k][0] && px < kEditArrowX[k][1])
+				return k;
+	for (int s = 0; s < kSlotCount; s++) {
+		const int y0 = kEditRowY0 + s * kEditRowH;
+		if (py >= y0 + 3 && py < y0 + kEditRowH - 3 && px >= kEditValX0 && px < kEditValX1)
+			return (px < kEditValX0 + 44 ? 20 : 10) + s;
+	}
+	if (py >= kEditBtnY0 && py < kEditBtnY1)
+		for (int k = 0; k < 4; k++)
+			if (px >= kEditBtnX[k][0] && px < kEditBtnX[k][1])
+				return 30 + k;
+	return -1;
+}
+
+// Boutons de la fenêtre du choix de la vue, en pixels de son image (même taille que l'aide).
+const int kChooseY0 = 70, kChooseY1 = 292;
+const int kChooseX[3][2] = {{16, 212}, {222, 418}, {428, 624}}; // classique, réalité mixte, immersif
+// Dessous, la langue : trois boutons, le nom et le drapeau.
+const int kLangY0 = 304, kLangY1 = 412;
+const int kLangX[3][2] = {{24, 212}, {226, 414}, {428, 616}};
+
+// (0.81 : X, le sort suivant ou le niveau suivant ; Y, le clic droit — boire, utiliser ; la carte n'a plus de bouton)
+const uint8_t kClassicMap[kSlotCount] = {kFnAttack, kFnMagic, kFnNextSpell, kFnRightClick, kFnNextChar, kFnView, kFnRecenter};
+
+// Le rappel de la vue classique : L3 passe du grand écran aux fenêtres et au PC 486.
+const int kNoticeW = 480, kNoticeH = 200, kCreditsH = 350; // (crédits et prérequis : plus haut)
+// Mode développeur : la liste de contrôle (4 points par page) et le rapport, plus hauts.
+const int kDevH = 540, kDevPerPage = 4, kDevRowH = 96, kDevTop = 44, kDevFootY = kDevH - 54;
+
+} // namespace uiimpl
+using namespace uiimpl;
+
+struct Ui::Impl {
+	std::vector<Key> keys;
+	bool shift = false;
+	bool fireOn = false, detached = true;
+	int language = kLangEnglish;
+	std::string info[2];
+	GLuint kbTex = 0;
+	bool kbDirty = true;
+	bool srgb = true;
+	int hotKey = -1, lastHotKey = -1;
+	float pressFlash = 0.0f;
+	int pressKey = -1;
+
+	// Poignée tenue : -1 aucune, 0..kUiPanelCount-1 un panneau, kScreenTarget l'écran.
+	static const int kScreenTarget = 100;
+	GLuint gearOffTex = 0; // l'engrenage inactif (tramé) : le menu du jeu ne s'ouvre pas là
+	GLuint floppyOffTex = 0; // (1.1) la disquette inactive (tramée) : le menu du jeu ouvert
+	GLuint helpTex = 0, gearTex = 0, floppyTex = 0, menuTex = 0, hintTex = 0, chooserTex = 0, noticeTex = 0;
+	// Les boutons hors des fenêtres (déplier l'inventaire, trier, détacher) : une petite image de
+	// leurs icônes (22 x 22 chacune : vers le bas, vers le haut, le tri, la chaîne ; dessous, survolées).
+	GLuint buttonTex = 0;
+	GLuint zzzTex = 0; // le ZZZ du bouton de repos du jeu, sans son bouton (relevé dans l'image du jeu)
+	std::vector<uint8_t> zzzPx;
+	std::vector<uint8_t> btnBg; // (1.2) le fond du bouton ZZZ sans le ZZZ (20 x 20, RGB) : celui de l'engrenage et de la disquette
+	bool btnBgDirty = false;
+	// (0.98) La colonne de la boussole couchée le long de l'avant-bras de la main qui vise : une bande de
+	// pierre comme dans le jeu, la boussole, l'atlas, la lanterne et la bourse côte à côte (relevées dans
+	// l'image du jeu : la boussole tourne, l'or se compte, un objet absent laisse la pierre nue).
+	enum { kIconCompass = 0, kIconAtlas, kIconLamp, kIconGold, kIconCount };
+	static const int kStripCell = 32, kStripW = kStripCell * kIconCount;
+	static int stripRows(int k, int &h) { // (les lignes de chaque icône dans la colonne du jeu, x 288-320)
+		static const int y0[kIconCount] = {0, 28, 55, 92}, hh[kIconCount] = {28, 28, 29, 30};
+		h = hh[k];
+		return y0[k];
+	}
+	GLuint stripTex = 0;
+	std::vector<uint8_t> stripPx;
+	bool stripRead = false;
+	float cursorU = 0.5f, cursorV = 0.5f; // (où le curseur du jeu a été mis la dernière fois)
+	void readStrip(const UiFrameInput &in) {
+		// (comme la colonne : pas sous un menu du jeu, l'atlas plein écran ou une grande boîte de texte ;
+		// 0.98 : ni quand le curseur du jeu est dans la colonne, pour ne pas le relever avec)
+		if (!in.gameRgba || in.gameW < 320 || in.gameH < 200 || in.gameModal || in.mapOver || in.spellsCovered || in.compassBlank)
+			return;
+		if (cursorU * 320.0f >= 284.0f && cursorV * 200.0f < 126.0f)
+			return;
+		auto at = [&](int x, int y) { return in.gameRgba + ((size_t)(y * in.gameH / 200) * in.gameW + (size_t)(x * in.gameW / 320)) * 4; };
+		// (1.1) Une scène sur toute la largeur (l'auberge) : la colonne n'est pas dessinée (du noir, ou
+		// l'image de la scène). La bande garde ses dernières icônes.
+		if (in.sceneOverColumn)
+			return;
+		std::vector<uint8_t> px((size_t)kStripW * kStripCell * 4, 255);
+		for (int k = 0; k < kIconCount; k++) {
+			int h = 0;
+			const int y0 = stripRows(k, h), top = (kStripCell - h) / 2;
+			for (int y = 0; y < kStripCell; y++) {
+				// (au-dessus et au-dessous de l'icône : la pierre nue de la colonne, entre la lanterne et la bourse)
+				const int gy = y >= top && y < top + h ? y0 + (y - top) : 84 + (y % 8);
+				for (int x = 0; x < kStripCell; x++)
+					memcpy(&px[((size_t)y * kStripW + k * kStripCell + x) * 4], at(288 + x, gy), 3);
+			}
+		}
+		if (px != stripPx) {
+			stripPx = px;
+			upload(stripTex, stripPx, kStripW, kStripCell, "bande");
+		}
+		stripRead = true;
+	}
+	// Relève le ZZZ dans l'image du jeu ; vrai si le bouton y est (le donjon, sa barre du bas).
+	bool readZzz(const UiFrameInput &in) {
+		if (!in.gameRgba || in.gameW < 320 || in.gameH < 200)
+			return false;
+		const int W = 20, H = 20; // (l'intérieur du bouton, x 33-52, y 180-199 : sans ses lignes noires)
+		std::vector<uint8_t> rgb((size_t)W * H * 3);
+		std::vector<uint8_t> yellow((size_t)W * H, 0);
+		int n = 0;
+		for (int y = 0; y < H; y++)
+			for (int x = 0; x < W; x++) {
+				const uint8_t *q = in.gameRgba + ((size_t)((180 + y) * in.gameH / 200) * in.gameW + (size_t)((33 + x) * in.gameW / 320)) * 4;
+				memcpy(&rgb[((size_t)y * W + x) * 3], q, 3);
+				if (q[0] > 170 && q[1] > 95 && q[2] < 120 && q[0] > q[1]) {
+					yellow[(size_t)y * W + x] = 1;
+					n++;
+				}
+			}
+		// (et le fond rose du bouton tout autour : à l'écran du choix des personnages, le même
+		// endroit a quelques pixels jaunes sur du noir, et le ZZZ relevé était tout noir)
+		int pink = 0;
+		for (int i = 0; i < W * H; i++) {
+			const uint8_t *c = &rgb[(size_t)i * 3];
+			if (c[0] >= 110 && c[0] <= 190 && c[1] >= 45 && c[1] <= 105 && c[2] >= 40 && c[2] <= 100 && c[0] > c[1] + 35)
+				pink++;
+		}
+		if (n < 15 || n > 220 || pink < 120)
+			return false;
+		// (le bouton entier, son fond compris)
+		std::vector<uint8_t> px((size_t)W * H * 4, 255);
+		for (int i = 0; i < W * H; i++)
+			memcpy(&px[(size_t)i * 4], &rgb[(size_t)i * 3], 3);
+		if (px != zzzPx) {
+			zzzPx = px;
+			upload(zzzTex, zzzPx, W, H, "zzz");
+			// (1.2) Le fond du bouton, sans le ZZZ : celui de l'engrenage et de la disquette (le même grain de
+			// terre cuite, côte à côte). Chaque pixel du ZZZ (jaune, ou son contour sombre) prend celui du fond
+			// le plus proche sur sa ligne (puis sa colonne).
+			auto isPink = [&](int i) {
+				const uint8_t *c = &rgb[(size_t)i * 3];
+				return c[0] >= 110 && c[0] <= 190 && c[1] >= 45 && c[1] <= 105 && c[2] >= 40 && c[2] <= 100 && c[0] > c[1] + 35;
+			};
+			std::vector<uint8_t> bg = rgb;
+			for (int y = 0; y < H; y++)
+				for (int x = 0; x < W; x++) {
+					if (isPink(y * W + x))
+						continue;
+					int from = -1;
+					for (int dd = 1; dd < W && from < 0; dd++) {
+						if (x - dd >= 0 && isPink(y * W + x - dd))
+							from = y * W + x - dd;
+						else if (x + dd < W && isPink(y * W + x + dd))
+							from = y * W + x + dd;
+						else if (y - dd >= 0 && isPink((y - dd) * W + x))
+							from = (y - dd) * W + x;
+						else if (y + dd < H && isPink((y + dd) * W + x))
+							from = (y + dd) * W + x;
+					}
+					if (from >= 0)
+						memcpy(&bg[((size_t)y * W + x) * 3], &rgb[(size_t)from * 3], 3);
+				}
+			if (bg != btnBg) {
+				btnBg = bg;
+				btnBgDirty = true;
+			}
+		}
+		return true;
+	}
+	void makeButtons();
+	// Le fond des onglets : le grain d'une case vide de l'inventaire du jeu (18 x 18, RGB), relevé
+	// dans l'image de l'inventaire (la case la plus répétée : les cases vides sont identiques).
+	std::vector<uint8_t> tabPatch;
+	uint32_t tabPatchSerial = 0;
+	bool readTabPatch(const uint8_t *invRgb) {
+		std::map<uint64_t, int> count;
+		uint64_t hashes[48];
+		for (int sl = 0; sl < 48; sl++) {
+			uint64_t h = 1469598103934665603ull;
+			for (int y = 2; y < 20; y++)
+				for (int x = 2; x < 20; x++) {
+					const uint8_t *q = invRgb + ((size_t)((sl / 8) * 22 + y) * 176 + (sl % 8) * 22 + x) * 3;
+					for (int k = 0; k < 3; k++)
+						h = (h ^ q[k]) * 1099511628211ull;
+				}
+			hashes[sl] = h;
+			count[h]++;
+		}
+		// Une case vide : rien que le grain rouge brun du fond (un objet a d'autres couleurs). La plus
+		// répétée de celles-là ; trouvée une fois, on la garde (le fond ne change pas).
+		if (!tabPatch.empty())
+			return false;
+		auto plain = [&](int sl) {
+			for (int y = 2; y < 20; y++)
+				for (int x = 2; x < 20; x++) {
+					const uint8_t *q = invRgb + ((size_t)((sl / 8) * 22 + y) * 176 + (sl % 8) * 22 + x) * 3;
+					const int r = q[0], g = q[1], b = q[2];
+					if (r < 60 || r > 210 || g * 100 > r * 62 || b * 100 > r * 62 || abs(g - b) > 30)
+						return false;
+				}
+			return true;
+		};
+		int best = -1, bestN = 0;
+		for (int sl = 0; sl < 48; sl++)
+			if (count[hashes[sl]] > bestN && plain(sl)) {
+				bestN = count[hashes[sl]];
+				best = sl;
+			}
+		if (best < 0)
+			return false;
+		std::vector<uint8_t> patch((size_t)18 * 18 * 3);
+		for (int y = 0; y < 18; y++)
+			for (int x = 0; x < 18; x++)
+				memcpy(&patch[((size_t)y * 18 + x) * 3], invRgb + ((size_t)((best / 8) * 22 + y + 2) * 176 + (best % 8) * 22 + x + 2) * 3, 3);
+		if (patch == tabPatch)
+			return false;
+		tabPatch = patch;
+		return true;
+	}
+	bool helpDirty = true, menuDirty = true, hintDirty = true, chooserDirty = true;
+	bool menuKeyboard = false; // état montré dans le menu
+	int dungeonMode = 1;
+	void renderHint();
+	// Invitation du premier lancement : elle suit doucement le regard.
+	bool hintPlaced = false;
+	Vec3 hintPos = {0, 0, 0};
+	void renderHelp();
+	// Profils de manettes
+	struct Profile {
+		std::string name; // vide : « Classique »
+		uint8_t fn[kSlotCount];
+	};
+	std::vector<Profile> profiles;
+	int activeProfile = 0;
+	uint8_t draft[kSlotCount] = {0};
+	bool draftChanged() const { return memcmp(draft, profiles[activeProfile].fn, kSlotCount) != 0; }
+	void selectProfileIndex(int i) {
+		activeProfile = i;
+		memcpy(draft, profiles[i].fn, kSlotCount);
+		helpDirty = editDirty = true;
+	}
+	int helpMode = 0; // 0 l'aide, 1 la fenêtre de modification
+	bool helpWasOpen = false, naming = false, namingKbSeen = false;
+	std::string nameText;
+	int helpHot = -1, editHot = -1;
+	GLuint editTex = 0;
+	bool editDirty = true;
+	void renderEditor();
+	void renderChooser();
+	void renderGear();
+	void renderMenu();
+	void upload(GLuint &tex, const std::vector<uint8_t> &px, int w, int h, const char *name = "fenetre");
+	// Menu du poignet : ouvert, il reste où il est apparu.
+	bool menuOpen = false;
+	bool menuAhead = false; // à placer devant le joueur à la prochaine image
+	int vrMode = 1, classicView = 0;
+	int hudMode = 0; // mode immersif : 0 tout regroupé, 1 classique (la barre du bas du jeu), 2 fenêtres séparées
+	bool partyReplace = false;
+	// (0.89) la disposition des fenêtres de chaque mode (0 classique, 1 immersif), gardée en passant de
+	// l'un à l'autre : en revenant à l'immersif, ses fenêtres reviennent où elles étaient, à leur taille
+	UiPlacement modePlacement[2][kUiPanelCount];
+	bool modeSaved[2] = {false, false};
+	bool classicBar() const { return hudMode == 1 && dungeonMode; } // la barre du bas, comme dans le jeu
+	// Le grand bloc (tout regroupé dans un cadre) : en mode immersif s'il est choisi, et toujours dans
+	// la vue « Fenêtres » des modes classique et réalité mixte. Sinon (2), des fenêtres séparées.
+	bool grouped() const { return !dungeonMode || hudMode == 0; }
+	bool splitWins() const { return dungeonMode && hudMode == 2; }
+	bool gearShown = false; // la disquette du poignet (un peu de marge pour qu'elle ne clignote pas)
+	bool palmShown = false; // le repos sur la paume droite
+	// L'inventaire collé sous les personnages (un seul bloc, comme dans le jeu) ; un bouton (au
+	// survol) le détache, et le reposer contre le bloc l'y recolle.
+	// Le grand bloc (fenêtres) : sorts, personnages, inventaire, colonne de la boussole.
+	static bool isBlock(int id) { return id == kPanelParty || id == kPanelInventory || id == kPanelSpells || id == kPanelColumn; }
+
+	// Le rappel « L3 change la vue », devant le joueur
+	bool noticeOpen = false, noticeAhead = false, noticeDirty = true;
+	// (le mode développeur : sa fenêtre se déplace, tenue par son titre)
+	bool noticeDrag = false;
+	float noticeDragDist = 0.0f;
+	Vec3 noticeDragOff{0, 0, 0};
+	int noticeKind = 0; // 0 : « L3 change la vue », 1 : crédits et prérequis, 2 : la liste de contrôle, 3 : un rapport
+	// Mode développeur : la liste de contrôle (par pages) et la fenêtre du rapport
+	bool devMode = false;
+	std::vector<DevItem> devItems;
+	std::string devNote, devName, devStatus, devSig;
+	int devFocus = 0; // où écrit le clavier : 0 la note, 1 le nom du rapport
+	int devPage = 0, devItem = -1;
+	int noticeH() const;
+	Vec3 noticePos{0, 0, 0}, noticeRight{1, 0, 0}, noticeUp{0, 1, 0};
+	void renderNotice();
+	void renderDev(Canvas &cv);
+	void devClick(float x, float y, UiFrameOutput &out);
+	Vec3 menuPos = {0, 0, 0}, menuRight = {1, 0, 0}, menuUp = {0, 1, 0};
+	int menuHot = -1;
+	// Lignes : le titre, le mode VR, la vue (en mode immersif : l'interface), les manettes, crédits
+	// et prérequis, fermer.
+	// Mode immersif : deux lignes de plus, le mode cinéma (taille de l'écran) et l'avant-partie.
+	// Le confort : une ligne de plus (le sous-menu), avant les manettes.
+	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
+	// (1.5) La page « Poignet » (menuPage 2) : le titre, huit réglages (les menus, puis la carte), « Retour » ; le
+	// confort y mène (une ligne de plus).
+	int menuRows() const { return menuPage == 1 ? 11 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); } // (0.90 : sans le relief des monstres)
+	int menuPage = 0;
+	UiComfort comfort;
+	double calibratedAt = -10.0, menuTime = 0.0; // (« Hauteur calibrée » un instant sur son bouton)
+	bool calibratedShown = false;
+	bool mapClassic = false; // la carte comme dans le jeu (mode immersif)
+	int mapWrist = 0;        // (0.94) la minicarte au-dessus d'un poignet : 1 gauche, 2 droit
+	float wristMapHalfW = 0.10f; // (0.95) sa demi-largeur (m), réglée par un coin
+	bool leftHanded = false;     // (0.96) gaucher : l'engrenage et les fenêtres du poignet à droite
+	bool floppyHold = false, floppyFired = false; // (0.97) la disquette tenue ; le chargement déjà lancé
+	float floppyHeldT = 0.0f;
+	float wristMenuScale = 0.0005f; // (0.96) les menus au poignet : mètres par pixel (réglés par un coin)
+	// (le bras de l'engrenage, et l'autre — celui de la carte (1.0) —, la dernière fois vus)
+	Vec3 gearArmPos = {0, 0, 0}, mapArmPos = {0, 0, 0};
+	Quat gearArmRot = {0, 0, 0, 1}, mapArmRot = {0, 0, 0, 1};
+	bool wristHave = false, mapHave = false;
+	// (1.2) La hauteur des fenêtres du poignet, réglée par leur tige : 1 les menus, 2 la carte, tenue
+	float wristMenuLift = kWristLiftDefault, wristMapLift = kWristLiftDefault;
+	WristAdjust wristAdj[2]; // (1.5) le réglage à la main (menu VR « Poignet ») : 0 les menus, 1 la carte
+	int stemDrag = 0;
+	float stemY0 = 0.0f, stemLift0 = 0.0f;
+	int liftCand = 0; // (1.4) la gâchette appuyée sur une fenêtre du poignet : la monter ou la descendre si on lève la main
+	Vec3 stemP = {0, 0, 0}, stemN = {0, 0, 1};
+	// (0.96) Les coins des menus au poignet : des cibles comme l'écran
+	static const int kWristMenuTarget = 101, kWristNoticeTarget = 102;
+	int cinemaSize = 0;     // 0 moyen, 1 grand, 2 petit, 3 sans
+	float cinePitch = 0.0f;  // mode cinéma : la descente des fenêtres du jeu (radians)
+	float cineOffA[kUiPanelCount] = {0}, cineOffB[kUiPanelCount] = {0}; // (ce qui a été ajouté à chacune)
+	Vec3 shownC[kUiPanelCount]; // (où chaque fenêtre est montrée, la dernière image)
+	bool cinemaIntro = false; // l'intro et les menus d'avant la partie dans le noir aussi
+	// (dessous, sans bouton, les remerciements)
+	int menuH() const { return kMenuRowH * menuRows() + kMenuFootH; }
+	// 1 mode, 2 vue, 3 cinéma, 4 avant-partie, 10 la carte (immersif), 11 le confort, 5 manettes, 6 crédits, 7 fermer ; mode
+	// développeur : 8 la liste de contrôle, 9 signaler un bug, juste avant « Fermer ». La page du confort : 21 la vignette, 22 les
+	// pas, 23 les vibrations, 24 la luminosité, 25 calibrer la hauteur, 26 la pause au retrait du casque, 27 le son 3D,
+	// 28 le relief des monstres, 29 retour.
+	int menuItem(int row) const {
+		if (menuPage == 1)
+			return row == 9 ? 30 : row == 10 ? 29 : 20 + row; // (0.90 : le relief des monstres retiré ; 0.96 : 28, la main — droitier ou gaucher ; 1.5 : 30, la page « Poignet »)
+		if (menuPage == 2)
+			return row == 9 ? 39 : 30 + row; // (1.5 : 31 à 34 les menus — gauche-droite, haut-bas, avant-arrière, rotation —, 35 à 38 la carte, 39 retour)
+		const int rows = menuRows();
+		if (devMode && row == rows - 3)
+			return 8;
+		if (devMode && row == rows - 2)
+			return 9;
+		if (devMode && row == rows - 1)
+			return 7;
+		// (mode immersif : 10, la carte, après l'avant-partie)
+		if (dungeonMode)
+			return row <= 4 ? row : row == 5 ? 10 : row == 6 ? 11 : row - 2;
+		return row < 3 ? row : row == 3 ? 11 : row + 1;
+	}
+	// Colonne du groupe recomposée
+	int chooserHot = -1; // bouton visé dans la fenêtre du choix de la vue
+	Composite comp[5];
+	bool atlasCollapsed = false, atlasTabHot = false, atlasOn = true;
+	bool invExpanded = false;
+	int invHot = -1; // case visée : 0..47, 100 le bouton qui déplie, 101 le tri
+	bool partyCut = false; // (1.3) les cases des personnages découpées (la pierre autour transparente)
+	int invRow = 0;  // (1.3) la rangée montrée, l'inventaire fermé (0..5) ; ouvert, elle a un cadre doré
+	void composeInv(const UiFrameInput &in);
+	uint32_t atlasSerial = 0;
+	int atlasKey = -1;
+	void composeAtlas(const UiFrameInput &in);
+	std::vector<uint8_t> heldFrame; // l'image du jeu d'avant la boîte de texte (voir textBoxActive)
+	int heldW = 0, heldH = 0;
+	bool spellsCollapsed = false; // (le livre de sorts ne se replie plus)
+	bool spellTabHot = false;
+	void compose(int which, const UiFrameInput &in);
+	int compOf(int panel) const { return panel == kPanelParty ? kCompParty : panel == kPanelSpells ? kCompSpells : panel == kPanelAtlas ? kCompAtlas : panel == kPanelInventory ? kCompInv : panel == kPanelColumn ? kCompColumn : -1; }
+	// L'atlas à droite de la fenêtre des personnages, haut contre haut.
+	void placeAtlas(UiPlacement *placement);
+	// Gâchette maintenue pour déplacer : l'appui en attente, et ce que vise le doigt.
+	bool pendPress = false;
+	bool pokeArmed[2] = {true, true}; // le doigt s'est écarté du clavier depuis la dernière touche
+	double pendSince = 0.0;
+	bool lastHoldable = false;
+	int lastHoldTarget = -1;
+	float lastHoldT = 1.0f;
+	Vec3 lastHoldOffset = {0, 0, 0};
+	int drag = -1;
+	float grabDist = 1.0f;
+	Vec3 grabOffset = {0, 0, 0};
+	// Coin tenu (agrandir ou réduire) : même codage que « drag ».
+	int resize = -1;
+	float resizeSx = 1.0f, resizeSy = 1.0f; // quel coin
+	float resizeRef = 0.0f;                 // distance du doigt au centre, à l'image précédente
+
+	void buildKeys();
+	void renderKeyboard();
+};
+
+} // namespace lolvr

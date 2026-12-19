@@ -1,0 +1,981 @@
+// lol-vr — interface détachée : les fenêtres dessinées par l'application (clavier, boutons, menu VR, aide, profils de manettes, engrenage, liste de contrôle, notes).
+
+#include "ui_impl.h"
+
+namespace lolvr {
+
+
+void Ui::Impl::buildKeys() {
+	keys.clear();
+	keys.push_back({0, 0, 4, "", "", 0, kUiActionToggleDetach});
+	keys.push_back({4, 0, 4, "", "", 0, kUiActionResetLayout});
+	keys.push_back({8, 0, 3, "", "", 0, kUiActionCloseKeyboard});
+	const char *digits = "1234567890";
+	for (int i = 0; i < 10; i++)
+		keys.push_back({i, 1, 1, std::string(1, digits[i]), "", (unsigned)digits[i], kUiActionNone});
+	keys.push_back({10, 1, 1, "<-", "", 8, kUiActionNone});
+	const char *rows[3] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
+	for (int i = 0; i < 10; i++)
+		keys.push_back({i, 2, 1, std::string(1, rows[0][i]), std::string(1, (char)(rows[0][i] - 32)), (unsigned)rows[0][i], kUiActionNone});
+	keys.push_back({10, 2, 1, "-", "", '-', kUiActionNone});
+	for (int i = 0; i < 9; i++)
+		keys.push_back({i, 3, 1, std::string(1, rows[1][i]), std::string(1, (char)(rows[1][i] - 32)), (unsigned)rows[1][i], kUiActionNone});
+	keys.push_back({9, 3, 1, "'", "", '\'', kUiActionNone});
+	keys.push_back({10, 3, 1, "!", "", '!', kUiActionNone});
+	keys.push_back({0, 4, 1, "Maj", "MAJ", 0, -1});
+	for (int i = 0; i < 7; i++)
+		keys.push_back({1 + i, 4, 1, std::string(1, rows[2][i]), std::string(1, (char)(rows[2][i] - 32)), (unsigned)rows[2][i], kUiActionNone});
+	keys.push_back({8, 4, 1, ",", "", ',', kUiActionNone});
+	keys.push_back({9, 4, 1, ".", "", '.', kUiActionNone});
+	keys.push_back({10, 4, 1, "?", "", '?', kUiActionNone});
+	keys.push_back({0, 5, 2, "\xC9" "chap", "", 27, kUiActionNone});
+	keys.push_back({2, 5, 6, "Espace", "", ' ', kUiActionNone});
+	keys.push_back({8, 5, 3, "Entr\xE9" "e", "", 13, kUiActionNone});
+}
+
+void Ui::Impl::renderKeyboard() {
+	Canvas cv{kKbW, kKbH, std::vector<uint8_t>((size_t)kKbW * kKbH * 4)};
+	cv.window();
+	const int lg = language;
+	// (en Latin-1, comme les touches)
+	for (Key &k : keys) {
+		if (k.action == kUiActionToggleFire)
+			k.label = tr(lg, "Fire", "Feu", "Feuer"); // allumé : la touche est enfoncée, son nom en bleu
+		else if (k.action == kUiActionToggleDetach)
+			k.label = tr(lg, "Panels", "Panneaux", "Fenster");
+		else if (k.action == kUiActionResetLayout)
+			k.label = tr(lg, "Reset layout", "Tout ranger", "Ordnen");
+		else if (k.action == kUiActionCloseKeyboard)
+			k.label = tr(lg, "Close", "Fermer", "Schlie\xDF" "en");
+		else if (k.action == -1) {
+			k.label = tr(lg, "Shift", "Maj", "Umschalt");
+			k.shiftLabel = tr(lg, "SHIFT", "MAJ", "UMSCHALT");
+		} else if (k.key == 27)
+			k.label = tr(lg, "Esc", "\xC9" "chap", "Esc");
+		else if (k.key == ' ')
+			k.label = tr(lg, "Space", "Espace", "Leertaste");
+		else if (k.key == 13)
+			k.label = tr(lg, "Enter", "Entr\xE9" "e", "Eingabe");
+	}
+	for (size_t i = 0; i < keys.size(); i++) {
+		const Key &k = keys[i];
+		int x0 = k.col * kCellW + 2, y0 = k.row * kCellH + 2, x1 = (k.col + k.span) * kCellW - 2, y1 = (k.row + 1) * kCellH - 2;
+		bool option = k.row == 0;
+		bool lit = (k.action == -1 && shift) || (k.action == kUiActionToggleFire && fireOn) || (k.action == kUiActionToggleDetach && detached);
+		// Une touche est un bouton du jeu ; une option active est enfoncée, son nom en bleu.
+		cv.bevel(x0, y0, x1, y1, 2, !lit);
+		const Rgb col = lit ? kBlue : option ? kWhite : kGold;
+		if (k.action == -1) {
+			// Majuscules : une flèche vers le haut (le mot ne tient pas sur la touche)
+			const int cx = (x0 + x1) / 2 + (lit ? 1 : 0), cy = (y0 + y1) / 2 + (lit ? 1 : 0);
+			for (int pass = 0; pass < 12; pass++) {
+				const int o = pass ? 0 : 2;
+				const Rgb c = pass ? col : kDark;
+				for (int r = 0; r < 9; r++)
+					cv.rect(cx - r - o, cy - 11 + r + o, cx + r + 1 - o, cy - 10 + r + o, c);
+				cv.rect(cx - 4 - o, cy - 2 + o, cx + 5 - o, cy + 10 + o, c);
+			}
+			continue;
+		}
+		const std::string &label = (shift && !k.shiftLabel.empty()) ? k.shiftLabel : k.label; // déjà en Latin-1
+		int scale = Canvas::fit(label, x1 - x0 - 6, label.size() == 1 ? 3 : 2);
+		int tw = Canvas::textW(label, scale), th = Canvas::textH(scale);
+		cv.gtext(label, (x0 + x1 - tw) / 2 + (lit ? 1 : 0), (y0 + y1 - th) / 2 + (lit ? 1 : 0), scale, col);
+	}
+	upload(kbTex, cv.px, kKbW, kKbH, "clavier");
+	kbDirty = false;
+}
+
+
+void Ui::Impl::upload(GLuint &tex, const std::vector<uint8_t> &px, int w, int h, const char *name) {
+	// Banc d'essai : chaque fenêtre dessinée est aussi écrite en image (LOLVR_UI_DUMP = dossier).
+	if (const char *dir = getenv("LOLVR_UI_DUMP")) {
+		// (LOLVR_UI_DUMP_SEQ : chaque version gardée, numérotée)
+		static int seq = 0;
+		std::string path = std::string(dir) + "/" + name + (getenv("LOLVR_UI_DUMP_SEQ") ? "_" + std::to_string(seq++) : std::string()) + ".ppm";
+		if (FILE *f = fopen(path.c_str(), "wb")) {
+			fprintf(f, "P6\n%d %d\n255\n", w, h);
+			for (int i = 0; i < w * h; i++)
+				fwrite(&px[(size_t)i * 4], 1, 3, f);
+			fclose(f);
+		}
+	}
+	if (!tex)
+		glGenTextures(1, &tex);
+	glBindTexture(GL_TEXTURE_2D, tex);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	glTexImage2D(GL_TEXTURE_2D, 0, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+// Les deux fenêtres recomposées :
+//  - à droite, les personnages l'un sous l'autre, à leur droite la colonne de l'atlas (lampe,
+//    bourse), et sous la bourse le bouton du repos ;
+//  - à gauche, le parchemin des sorts (pixels doublés), et dessous la ligne de messages, à sa largeur.
+// La fenêtre d'inventaire : la barre rapide (les 8 premières cases) toujours, et dépliée les 5
+// autres rangées (40 cases, triables). Les cases sont celles que dessine le jeu.
+void Ui::Impl::makeButtons() {
+	// Les onglets, comme dans Lands of Lore 2 : des onglets de livre de la couleur des cases de
+	// l'inventaire, cerclés de laiton, le bas ouvert (ils sortent de l'inventaire), le haut arrondi.
+	// Six images de 64 x 32 côte à côte (le haut de l'image vers l'extérieur) : le tri (normal,
+	// visé), ouvrir (inventaire fermé : la flèche vers l'extérieur allumée ; normal, visé), fermer
+	// (ouvert : la flèche vers l'intérieur allumée ; normal, visé). Le fond est transparent.
+	// (1.3 : huit images, pour des onglets sur les côtés — l'image couchée, son haut vers l'extérieur — : le
+	// tri ⇅ (à droite), ouvrir ≡ (à gauche), ▲ et ▼ (à droite) ; chacune normale, puis visée. Les icônes sont
+	// dessinées tournées, pour être droites une fois l'onglet couché : à droite, le haut du monde est vers la
+	// gauche de l'image ; à gauche, vers sa droite.)
+	const int TW = 64, TH = 32, W = TW * 8, H = TH;
+	std::vector<uint8_t> px((size_t)W * H * 4, 0);
+	auto put = [&](int x, int y, int r, int g, int b) {
+		if (x < 0 || y < 0 || x >= W || y >= H)
+			return;
+		uint8_t *p = &px[((size_t)y * W + x) * 4];
+		p[0] = (uint8_t)(r < 0 ? 0 : r > 255 ? 255 : r);
+		p[1] = (uint8_t)(g < 0 ? 0 : g > 255 ? 255 : g);
+		p[2] = (uint8_t)(b < 0 ? 0 : b > 255 ? 255 : b);
+		p[3] = 255;
+	};
+	// Distance au bord de la forme (négative dehors) : côtés droits, coins du haut arrondis.
+	const float R = 9.0f, top = 2.0f, side = 2.0f;
+	auto inside = [&](float x, float y) {
+		const float l = side, r = TW - side;
+		if (y >= TH || x < l || x >= r || y < top)
+			return -1.0f;
+		float d = std::min(std::min(x - l, r - x), y - top);
+		if (y < top + R) {
+			const float cx = x < l + R ? l + R : x > r - R ? r - R : x;
+			if (cx != x) {
+				const float dx = x - cx, dy = y - (top + R);
+				d = R - sqrtf(dx * dx + dy * dy);
+			}
+		}
+		return d;
+	};
+	for (int img = 0; img < 8; img++) {
+		const int ox = img * TW;
+		const bool hot = img % 2 == 1;
+		for (int y = 0; y < TH; y++)
+			for (int x = 0; x < TW; x++) {
+				const float d = inside(x + 0.5f, y + 0.5f);
+				if (d < 0.0f)
+					continue;
+				// (le grain des cases de l'inventaire : celui du jeu dès qu'on l'a, sinon une imitation)
+				int r, g, b;
+				if (!tabPatch.empty()) {
+					const uint8_t *t = &tabPatch[((size_t)(y % 18) * 18 + (x % 18)) * 3];
+					r = t[0]; g = t[1]; b = t[2];
+				} else {
+					const unsigned h = (unsigned)(x * 73856093u ^ y * 19349663u ^ 0x5bd1e995u) % 23u;
+					const int n = (int)h - 11;
+					r = 124 + n; g = 40 + n / 2; b = 31 + n / 3;
+				}
+				if (hot) { r += 26; g += 12; b += 8; }
+				if (d < 2.0f) { // le laiton
+					r = hot ? 255 : 214; g = hot ? 226 : 160; b = hot ? 130 : 64;
+					if (d < 0.9f) { r = r * 3 / 5; g = g * 3 / 5; b = b * 3 / 5; }
+				} else if (d < 3.0f) { // l'ombre sous le laiton
+					r = r * 2 / 3; g = g * 2 / 3; b = b * 2 / 3;
+				}
+				put(ox + x, y, r, g, b);
+			}
+		const int gr = hot ? 255 : 236, gg = hot ? 240 : 196, gb = hot ? 170 : 96; // l'icône allumée
+		// L'icône : une ombre portée d'abord, puis l'icône par-dessus.
+		struct Dot { int x, y, r, g, b; };
+		std::vector<Dot> icon;
+		auto px2 = [&](int x, int y, int r, int g, int b) { icon.push_back({x, y, r, g, b}); };
+		// Une flèche couchée : pointe vers la gauche (dir -1) ou la droite (+1) de l'image, centrée en (cx, cy).
+		auto arrowX = [&](int cx, int cy, int dir, int len) {
+			for (int i = 0; i < 6; i++)
+				for (int y = -i; y <= i; y++)
+					px2(cx + dir * (len / 2 - i), cy + y, gr, gg, gb);
+			for (int x = -len / 2 + 5; x <= len / 2 - 5; x++)
+				for (int y = -1; y <= 1; y++)
+					px2(cx - dir * x, cy + y, gr, gg, gb);
+		};
+		if (img < 2) {
+			// Le tri ⇅ : une flèche vers le haut du monde (la gauche de l'image), une vers le bas, l'une sur l'autre
+			arrowX(32, 12, -1, 22);
+			arrowX(32, 23, 1, 22);
+		} else if (img < 4) {
+			// Ouvrir ≡ : trois barres horizontales dans le monde, debout dans l'image
+			for (int i = 0; i < 3; i++)
+				for (int y = 8; y < 28; y++)
+					for (int t = 0; t < 2; t++)
+						px2(23 + i * 7 + t, y, gr, gg, gb);
+		} else {
+			// ▲ (4, 5) ou ▼ (6, 7) : un triangle plein, pointe vers la gauche de l'image (le haut) ou sa droite
+			const int dir = img < 6 ? -1 : 1;
+			for (int i = 0; i <= 16; i++)
+				for (int y = -i / 2; y <= i / 2; y++)
+					px2(32 + dir * (8 - i), 18 + y, gr, gg, gb);
+		}
+		for (const Dot &o : icon)
+			put(ox + o.x + 1, o.y + 1, 50, 14, 10);
+		for (const Dot &o : icon)
+			put(ox + o.x, o.y, o.r, o.g, o.b);
+	}
+	upload(buttonTex, px, W, H, "onglets");
+}
+
+// Un drapeau de w x h pixels : anglais (Union Jack), français (le Québec), allemand.
+static void drawFlag(Canvas &cv, int lang, int x0, int y0, int w, int h) {
+	for (int y = 0; y < h; y++)
+		for (int x = 0; x < w; x++) {
+			Rgb c;
+			if (lang == kLangFrench) {
+				// Le fleurdelisé du Québec (3:2) : croix blanche (1/6 de la largeur, 1/4 de la hauteur),
+				// une fleur de lys au milieu de chaque quart bleu. La fleur : la couverture en blanc de
+				// chaque pixel d'un quart de 40 x 24, mesurée sur le drapeau officiel.
+				static const uint8_t kLys[24][40] = {
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 82, 108, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 244, 251, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 143, 255, 255, 168, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 214, 255, 255, 238, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 233, 255, 255, 254, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 192, 255, 255, 216, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 61, 85, 8, 108, 255, 255, 133, 4, 80, 67, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 94, 255, 255, 203, 31, 252, 255, 47, 184, 255, 255, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 199, 255, 255, 255, 106, 197, 221, 84, 255, 255, 255, 225, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 181, 254, 116, 150, 182, 140, 164, 161, 168, 113, 254, 205, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 182, 1, 3, 200, 117, 140, 193, 13, 1, 187, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 255, 255, 255, 255, 255, 255, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 57, 57, 206, 227, 57, 57, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 83, 253, 255, 105, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 213, 225, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 86, 112, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+				};
+				const int qw = w * 5 / 12, qh = h * 3 / 8; // un quart bleu
+				const Rgb blue = {0, 61, 165};
+				const bool inX = x < qw || x >= w - qw, inY = y < qh || y >= h - qh;
+				if (!inX || !inY) {
+					c = {255, 255, 255};
+				} else {
+					const int lx = (x < qw ? x : x - (w - qw)) * 40 / qw, ly = (y < qh ? y : y - (h - qh)) * 24 / qh;
+					const int a = kLys[ly < 24 ? ly : 23][lx < 40 ? lx : 39];
+					c = {(uint8_t)(blue.r + (255 - blue.r) * a / 255), (uint8_t)(blue.g + (255 - blue.g) * a / 255), (uint8_t)(blue.b + (255 - blue.b) * a / 255)};
+				}
+			} else if (lang == kLangGerman) {
+				c = y * 3 < h ? Rgb{0, 0, 0} : y * 3 < 2 * h ? Rgb{221, 0, 0} : Rgb{255, 206, 0};
+			} else {
+				// Fond bleu, sautoirs blancs et rouges, croix blanche et rouge
+				const float fx = (float)x + 0.5f, fy = (float)y + 0.5f, k = (float)h / (float)w;
+				const float n = sqrtf(1.0f + k * k);
+				const float d1 = fabsf(fy - fx * k) / n, d2 = fabsf(fy - ((float)h - fx * k)) / n;
+				const float dd = d1 < d2 ? d1 : d2;
+				const float cx = fabsf(fx - w * 0.5f), cy = fabsf(fy - h * 0.5f);
+				c = {1, 33, 105};
+				if (dd < h * 0.10f)
+					c = {255, 255, 255};
+				if (dd < h * 0.04f)
+					c = {200, 16, 46};
+				if (cx < h * 0.17f || cy < h * 0.17f)
+					c = {255, 255, 255};
+				if (cx < h * 0.10f || cy < h * 0.10f)
+					c = {200, 16, 46};
+			}
+			cv.rect(x0 + x, y0 + y, x0 + x + 1, y0 + y + 1, c);
+		}
+	// Un liseré sombre, comme les boutons du jeu
+	cv.rect(x0 - 1, y0 - 1, x0 + w + 1, y0, kDark);
+	cv.rect(x0 - 1, y0 + h, x0 + w + 1, y0 + h + 1, kDark);
+	cv.rect(x0 - 1, y0, x0, y0 + h, kDark);
+	cv.rect(x0 + w, y0, x0 + w + 1, y0 + h, kDark);
+}
+
+// Crédits et prérequis : sur quoi le mod repose, et merci.
+static const char *creditsTitle(int lang) { return tr(lang, "Credits & Requirements", "Crédits et prérequis", "Credits & Voraussetzungen"); }
+// Mentions légales : projet de fan, sans lien avec les ayants droit, fichiers du jeu à fournir.
+static const char *legalTitle(int lang) { return tr(lang, "Legal Notice", "Mentions légales", "Rechtlicher Hinweis"); }
+static const char *requirementsText(int lang) {
+	return tr(lang, "Unofficial, non-commercial fan project. Not affiliated with or endorsed by Electronic Arts, Westwood Studios, or Virgin Interactive. Requires legally obtained original game files (e.g., GOG release) to play.",
+	          "Projet de fan non officiel et non commercial. Non affilié à ou approuvé par Electronic Arts, Westwood Studios ou Virgin Interactive. Nécessite les fichiers originaux du jeu obtenus légalement (ex. version GOG).",
+	          "Inoffizielles, nicht kommerzielles Fanprojekt. Nicht mit Electronic Arts, Westwood Studios oder Virgin Interactive verbunden oder von ihnen unterstützt. Erfordert legal erworbene Originalspieldateien (z. B. die GOG-Version).");
+}
+static const char *creditsText(int lang) {
+	return tr(lang, "This VR mod runs on ScummVM, thanks to the hard work of its team.",
+	          "Ce mod VR fonctionne avec ScummVM, grâce au travail acharné de son équipe.",
+	          "Diese VR-Mod läuft mit ScummVM, dank der harten Arbeit seines Teams.");
+}
+
+// Premier lancement : vue classique ou mode immersif.
+void Ui::Impl::renderChooser() {
+	Canvas cv{kHelpW, kChooserH, std::vector<uint8_t>((size_t)kHelpW * kChooserH * 4)};
+	cv.window();
+	cv.gcenter(latin1(tr(language, "Choose your view and language", "Choisis ta vue et ta langue", "Wähle Ansicht und Sprache")), 0, kHelpW, 20, 3, kWhite);
+	static const char *const labels[3][3] = {{"Classic", "Mixed reality", "Immersive"}, {"Classique", "Réalité mixte", "Immersif"}, {"Klassisch", "Mixed Reality", "Immersiv"}};
+	static const char *const texts[3][3] = {
+		{"The game screen in a medieval library, or on an old 486 PC.",
+		 "The game screen in your own room, seen through the headset's cameras.",
+		 "Walk inside the dungeon rebuilt in 3D around you. The game screen appears when needed."},
+		{"L'écran du jeu dans une bibliothèque médiévale, ou sur un vieux PC 486.",
+		 "L'écran du jeu dans ta propre pièce, vue par les caméras du casque.",
+		 "Marche dans le donjon reconstruit en 3D autour de toi. L'écran du jeu vient au besoin."},
+		{"Der Spielbildschirm in einer mittelalterlichen Bibliothek oder auf einem alten 486er-PC.",
+		 "Der Spielbildschirm in deinem eigenen Zimmer, durch die Kameras des Headsets.",
+		 "Geh durch den Dungeon, in 3D um dich herum nachgebaut. Der Spielbildschirm erscheint bei Bedarf."}};
+	const int lang = language == kLangFrench ? 1 : language == kLangGerman ? 2 : 0;
+	for (int b = 0; b < 3; b++) {
+		int x0 = kChooseX[b][0], x1 = kChooseX[b][1];
+		cv.bevel(x0, kChooseY0, x1, kChooseY1, 3, true);
+		const std::string lb = latin1(labels[lang][b]);
+		cv.gcenter(lb, x0, x1, kChooseY0 + 22, Canvas::fit(lb, x1 - x0 - 16, 3), kGold);
+		int y = kChooseY0 + 78;
+		for (const std::string &l : Canvas::wrap(latin1(texts[lang][b]), x1 - x0 - 20, 2)) {
+			cv.gcenter(l, x0, x1, y, 2, kPale);
+			y += 22;
+		}
+	}
+	// La langue (celle de l'application et du jeu) : le nom dans sa langue, le drapeau dessous.
+	static const char *const names[3] = {"English", "Français", "Deutsch"};
+	for (int b = 0; b < 3; b++) {
+		const int x0 = kLangX[b][0], x1 = kLangX[b][1];
+		const bool on = language == b;
+		cv.bevel(x0, kLangY0, x1, kLangY1, 3, !on);
+		cv.gcenter(latin1(names[b]), x0 + (on ? 1 : 0), x1 + (on ? 1 : 0), kLangY0 + 9 + (on ? 1 : 0), 2, on ? kBlue : kGold);
+		drawFlag(cv, b, (x0 + x1) / 2 - 48 + (on ? 1 : 0), kLangY0 + 33 + (on ? 1 : 0), 96, 64);
+	}
+	int y = 426;
+	for (const std::string &l : Canvas::wrap(latin1(tr(language, "You can change this later: the gear on your left wrist opens the game menu, then \"VR controls\".",
+	                                                   "Tu pourras changer plus tard : l'engrenage sur ton poignet gauche ouvre le menu du jeu, puis \"Réglages VR\".",
+	                                                   "Du kannst das später ändern: Das Zahnrad an deinem linken Handgelenk öffnet das Spielmenü, dann \"VR-Optionen\".")),
+	                                         kHelpW - 48, 2)) {
+		cv.gcenter(l, 0, kHelpW, y, 2, kGold);
+		y += 22;
+	}
+	// Crédits et prérequis, sous un filet
+	y += 6;
+	cv.rect(24, y, kHelpW - 24, y + 1, kDark);
+	cv.rect(24, y + 1, kHelpW - 24, y + 2, kLight);
+	y += 8;
+	cv.gcenter(latin1(creditsTitle(language)), 0, kHelpW, y, 2, kWhite);
+	y += 24;
+	for (const std::string &l : Canvas::wrap(latin1(creditsText(language)), kHelpW - 48, 2)) {
+		cv.gcenter(l, 0, kHelpW, y, 2, kPale);
+		y += 20;
+	}
+	y += 4;
+	const std::string legal = latin1(legalTitle(language)) + " : " + latin1(requirementsText(language));
+	for (const std::string &l : Canvas::wrap(legal, kHelpW - 48, 1)) {
+		cv.gcenter(l, 0, kHelpW, y, 1, kGold);
+		y += 12;
+	}
+	upload(chooserTex, cv.px, kHelpW, kChooserH, "choix");
+	chooserDirty = false;
+}
+
+// --- Profils de manettes --------------------------------------------------------------------------
+
+
+static const char *slotName(int lang, int s) {
+	switch (s) {
+	case kSlotA: return "A";
+	case kSlotB: return "B";
+	case kSlotX: return "X";
+	case kSlotY: return "Y";
+	case kSlotGrip: return tr(lang, "Grips (left, right)", "Poignées (gauche, droite)", "Griffe (links, rechts)");
+	case kSlotL3: return tr(lang, "Left stick click", "Clic joystick gauche", "Linker Stick-Klick");
+	default: return tr(lang, "Right stick click", "Clic joystick droit", "Rechter Stick-Klick");
+	}
+}
+
+static const char *fnName(int lang, int f) {
+	switch (f) {
+	case kFnAttack: return tr(lang, "Attack (menus: Enter)", "Attaquer (menus : Entrée)", "Angriff (Menüs: Eingabe)");
+	case kFnMagic: return tr(lang, "Magic (menus: Escape)", "Magie (menus : Échap)", "Magie (Menüs: Esc)");
+	case kFnRightClick: return tr(lang, "Right click (drink, use)", "Clic droit (boire, utiliser)", "Rechtsklick (trinken, benutzen)");
+	case kFnMap: return tr(lang, "Map", "Carte", "Karte");
+	case kFnRecenter: return tr(lang, "Recenter", "Recentrer", "Zentrieren");
+	case kFnView: return tr(lang, "View; hold: screen size", "Vue ; maintenu : taille écran", "Ansicht; halten: Bildgröße");
+	case kFnEnter: return tr(lang, "Enter", "Entrée", "Eingabe");
+	case kFnEscape: return tr(lang, "Escape (skip)", "Échap (passer)", "Esc (überspringen)");
+	case kFnAtlas: return tr(lang, "Atlas window", "Fenêtre de l'atlas", "Atlas-Fenster");
+	case kFnNextChar: return tr(lang, "Change character", "Changer de personnage", "Figur wechseln");
+	case kFnKeyboard: return tr(lang, "Keyboard", "Clavier", "Tastatur");
+	case kFnNextSpell: return tr(lang, "Next spell; levels: next level", "Sort suivant ; niveaux : suivant", "Nächster Zauber; Stufen: nächste");
+	default: return tr(lang, "Nothing", "Rien", "Nichts");
+	}
+}
+
+// Le nom d'un profil, en Latin-1 (« Classique » dans la langue de l'application).
+static std::string profileLabel(int lang, const std::string &name) {
+	return name.empty() ? latin1(tr(lang, "Classic", "Classique", "Klassisch")) : name;
+}
+
+
+void Ui::Impl::renderHelp() {
+	const int L = language;
+	auto line = [](const char *a, const char *b) { return std::string(a) + " .. " + b; };
+	std::vector<std::string> lines = {
+		std::string("#") + tr(L, "CONTROLLER MAPPING", "LES MANETTES ET LES BOUTONS", "STEUERUNG UND TASTEN"),
+		"",
+		std::string("#") + tr(L, "Always", "Toujours", "Immer"),
+		line(tr(L, "Aim + trigger", "Viser + gâchette", "Zielen + Abzug"), tr(L, "left click", "clic gauche", "Linksklick")),
+		line(tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "walk where you look", "marcher là où l'on regarde", "dorthin gehen, wohin du schaust")),
+		line(tr(L, "Right stick (sideways)", "Joystick droit (côtés)", "Rechter Stick (seitlich)"), tr(L, "turn", "tourner", "drehen")),
+		line(tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "save, load, quit", "sauver, charger, quitter", "speichern, laden, beenden")),
+		// (0.96 : gaucher, les poignets échangés)
+		line(leftHanded ? tr(L, "Right wrist (gear)", "Poignet droit (engrenage)", "Rechtes Handgelenk (Zahnrad)") : tr(L, "Left wrist (gear)", "Poignet gauche (engrenage)", "Linkes Handgelenk (Zahnrad)"), tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen")),
+		line(leftHanded ? tr(L, "Right wrist (floppy)", "Poignet droit (disquette)", "Rechtes Handgelenk (Diskette)") : tr(L, "Left wrist (floppy)", "Poignet gauche (disquette)", "Linkes Handgelenk (Diskette)"), tr(L, "quick save; held 2 s: quick load", "sauvegarde rapide ; tenue 2 s : la recharger", "Schnellspeichern; 2 s halten: laden")),
+		line(leftHanded ? tr(L, "Right wrist (ZZZ)", "Poignet droit (ZZZ)", "Rechtes Handgelenk (ZZZ)") : tr(L, "Left wrist (ZZZ)", "Poignet gauche (ZZZ)", "Linkes Handgelenk (ZZZ)"), tr(L, "rest", "se reposer", "rasten")), // (0.98 : avec l'engrenage)
+		line(tr(L, "Brass bar + hold trigger", "Barrette + gâchette tenue", "Messingleiste + Abzug halten"), tr(L, "move a window", "déplacer une fenêtre", "Fenster verschieben")),
+		line(tr(L, "Corner + hold trigger", "Coin + gâchette tenue", "Ecke + Abzug halten"), tr(L, "resize", "agrandir, réduire", "Größe ändern")),
+		"",
+		std::string("#") + tr(L, "Buttons", "Boutons", "Tasten") + " : " + "\x01",
+	};
+	for (int sl = 0; sl < kSlotCount; sl++)
+		lines.push_back(line(slotName(L, sl), fnName(L, draft[sl])));
+	Canvas cv{kHelpW, kHelpH, std::vector<uint8_t>((size_t)kHelpW * kHelpH * 4)};
+	cv.window();
+	// « bouton .. action » : deux colonnes, l'écriture du jeu n'ayant pas des lettres de même
+	// largeur pour aligner les points.
+	auto split = [](const std::string &s, std::string &l, std::string &r) {
+		size_t p = s.find(" ..");
+		if (p == std::string::npos)
+			return false;
+		l = s.substr(0, p);
+		r = s.substr(p + 4);
+		return true;
+	};
+	const int x0 = 22, xMax = kHelpW - 12;
+	int col = x0, y = 20;
+	for (size_t i = 0; i < lines.size(); i++) {
+		const bool title = !lines[i].empty() && lines[i][0] == '#';
+		std::string text = latin1((title ? lines[i].substr(1) : lines[i]).c_str()), l, r;
+		const size_t mark = text.find('\x01');
+		if (mark != std::string::npos)
+			text = text.substr(0, mark) + profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "");
+		if (text.empty()) {
+			y += 6;
+			continue;
+		}
+		if (title) {
+			cv.gtext(text, 14, y, 2, kWhite);
+			cv.rect(10, y + 18, kHelpW - 10, y + 19, kDark);
+			cv.rect(10, y + 19, kHelpW - 10, y + 20, kLight);
+			y += 23;
+			col = x0;
+			for (size_t j = i + 1; j < lines.size() && (lines[j].empty() || lines[j][0] != '#'); j++) {
+				std::string t = latin1(lines[j].c_str()), a, b;
+				if (split(t, a, b) && x0 + Canvas::textW(a, 2) + 24 > col)
+					col = x0 + Canvas::textW(a, 2) + 24;
+			}
+		} else if (split(text, l, r)) {
+			cv.gtext(l, x0, y, 2, kGold);
+			const int sc = Canvas::fit(r, xMax - col, 2);
+			cv.gtext(r, col, y, sc, kPale);
+			y += 18;
+		} else {
+			cv.gtext(text, x0, y, Canvas::fit(text, xMax - x0, 2), kGold);
+			y += 18;
+		}
+	}
+	// En bas : modifier les boutons, fermer.
+	const char *labels[2] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Close", "Fermer", "Schließen")};
+	for (int k = 0; k < 2; k++) {
+		cv.bevel(kHelpBtnX[k][0], kHelpBtnY0, kHelpBtnX[k][1], kHelpBtnY1, 2, true);
+		cv.gcenter(latin1(labels[k]), kHelpBtnX[k][0], kHelpBtnX[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(2)) / 2, 2, kGold);
+	}
+	upload(helpTex, cv.px, kHelpW, kHelpH, "aide");
+	helpDirty = false;
+}
+
+// La fenêtre de modification : le profil (flèches pour en changer), chaque bouton et ce qu'il fait
+// (un clic : la fonction suivante ; sur la flèche de gauche : la précédente), puis Enregistrer,
+// Nouveau profil, Supprimer, Retour. « Classique » ne s'enregistre ni ne se supprime.
+void Ui::Impl::renderEditor() {
+	const int L = language;
+	Canvas cv{kHelpW, kHelpH, std::vector<uint8_t>((size_t)kHelpW * kHelpH * 4)};
+	cv.window();
+	cv.gcenter(latin1(tr(L, "Customize the buttons", "Modifier les boutons", "Tasten anpassen")), 0, kHelpW, 12, 2, kWhite);
+	cv.rect(10, 36, kHelpW - 10, 37, kDark);
+	cv.rect(10, 37, kHelpW - 10, 38, kLight);
+	const int th = Canvas::textH(2);
+	// Le profil
+	cv.gtext(latin1(tr(L, "Profile", "Profil", "Profil")), 22, (kEditProfY0 + kEditProfY1 - th) / 2, 2, kGold);
+	for (int k = 0; k < 2; k++) {
+		cv.bevel(kEditArrowX[k][0], kEditProfY0, kEditArrowX[k][1], kEditProfY1, 2, true);
+		cv.gcenter(k ? ">" : "<", kEditArrowX[k][0], kEditArrowX[k][1], (kEditProfY0 + kEditProfY1 - th) / 2, 2, kGold);
+	}
+	cv.bevel(kEditArrowX[0][1] + 6, kEditProfY0, kEditArrowX[1][0] - 6, kEditProfY1, 2, false);
+	const std::string pname = profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "");
+	cv.gcenter(pname, kEditArrowX[0][1] + 6, kEditArrowX[1][0] - 6, (kEditProfY0 + kEditProfY1 - th) / 2, Canvas::fit(pname, kEditArrowX[1][0] - kEditArrowX[0][1] - 24, 2), kBlue);
+	// Les boutons
+	for (int sl = 0; sl < kSlotCount; sl++) {
+		const int y0 = kEditRowY0 + sl * kEditRowH, by0 = y0 + 3, by1 = y0 + kEditRowH - 3, ty = (by0 + by1 - th) / 2;
+		const std::string n = latin1(slotName(L, sl)), v = latin1(fnName(L, draft[sl]));
+		cv.gtext(n, 22, ty, Canvas::fit(n, kEditValX0 - 34, 2), kGold);
+		cv.bevel(kEditValX0, by0, kEditValX1, by1, 2, true);
+		cv.gtext("<", kEditValX0 + 14, ty, 2, kLight);
+		cv.gtext(">", kEditValX1 - 26, ty, 2, kLight);
+		cv.gcenter(v, kEditValX0 + 40, kEditValX1 - 30, ty, Canvas::fit(v, kEditValX1 - kEditValX0 - 76, 2), kPale);
+	}
+	// Le nom du nouveau profil, tapé au clavier
+	const int ny = kEditRowY0 + kSlotCount * kEditRowH + 4;
+	if (naming) {
+		const std::string t = latin1(tr(L, "Name: ", "Nom : ", "Name: ")) + nameText + "_";
+		cv.gtext(t, 22, ny, 2, kWhite);
+	} else if (draftChanged()) {
+		cv.gtext(latin1(tr(L, "* not saved: the buttons already work this way.", "* pas enregistré : les boutons marchent déjà ainsi.", "* nicht gespeichert: die Tasten gehen schon so.")), 22, ny, 1, kPale);
+	}
+	// Les boutons du bas
+	const char *labels[4] = {tr(L, "Save", "Enregistrer", "Speichern"), tr(L, "Save as new", "Nouveau profil", "Neues Profil"),
+	                         tr(L, "Delete", "Supprimer", "Löschen"), tr(L, "Back", "Retour", "Zurück")};
+	for (int k = 0; k < 4; k++) {
+		const bool off = (k == 0 && (activeProfile == 0 || !draftChanged())) || (k == 2 && activeProfile == 0);
+		cv.bevel(kEditBtnX[k][0], kEditBtnY0, kEditBtnX[k][1], kEditBtnY1, 2, true);
+		const std::string l = latin1(labels[k]);
+		cv.gcenter(l, kEditBtnX[k][0], kEditBtnX[k][1], (kEditBtnY0 + kEditBtnY1 - th) / 2, Canvas::fit(l, kEditBtnX[k][1] - kEditBtnX[k][0] - 12, 2), off ? kDark : kGold);
+	}
+	const char *hint = naming ? tr(L, "Type the name on the keyboard: Enter saves, Esc cancels.", "Tape le nom au clavier : Entrée enregistre, Échap annule.", "Tippe den Namen: Eingabe speichert, Esc bricht ab.")
+	                          : tr(L, "Click a button's action to change it. Classic stays as it is.", "Clique sur l'action d'un bouton pour la changer. Classique ne change pas.", "Klicke auf eine Aktion, um sie zu ändern. Klassisch bleibt, wie es ist.");
+	cv.gcenter(latin1(hint), 0, kHelpW, kEditBtnY1 + 14, 1, kPale);
+	upload(editTex, cv.px, kHelpW, kHelpH, "boutons");
+	editDirty = false;
+}
+
+// Un engrenage d'acier, large et trapu comme une icône de réglages (26 x 26, deux pixels du casque
+// par point) : six grosses dents, un moyeu percé (le bouton se voit au travers), un liseré clair en haut
+// à gauche et sombre en bas à droite. '.' vide, 'G' acier, 'H' reflet, 'S' ombre.
+const int kGearGrid = 26;
+static bool gearSolid(int x, int y) {
+	if (x < 0 || y < 0 || x >= kGearGrid || y >= kGearGrid)
+		return false;
+	const float C = kGearGrid * 0.5f, R0 = 8.84f, R1 = 12.31f, hole = 3.29f, duty = 0.44f, ramp = 0.07f;
+	int cov = 0;
+	for (int sy = 0; sy < 4; sy++)
+		for (int sx = 0; sx < 4; sx++) {
+			const float cx = (float)x + ((float)sx + 0.5f) / 4.0f - C, cy = (float)y + ((float)sy + 0.5f) / 4.0f - C;
+			const float r = sqrtf(cx * cx + cy * cy), a = atan2f(cy, cx) + 1.5707963f;
+			float ph = a * 6.0f / 6.2831853f;
+			ph -= floorf(ph);
+			const float d = fabsf(ph - 0.5f);
+			// (des dents en trapèze : le flanc en pente douce)
+			const float R = d < duty * 0.5f ? R1 : d > duty * 0.5f + ramp ? R0 : R0 + (R1 - R0) * (duty * 0.5f + ramp - d) / ramp;
+			if (r >= hole && r <= R)
+				cov++;
+		}
+	return cov >= 8;
+}
+static char gearCell(int x, int y) {
+	if (!gearSolid(x, y))
+		return '.';
+	if (!gearSolid(x - 1, y) || !gearSolid(x, y - 1))
+		return 'H';
+	if (!gearSolid(x + 1, y) || !gearSolid(x, y + 1))
+		return 'S';
+	return 'G';
+}
+static Rgb gearColor(char c) { return c == 'H' ? Rgb{222, 224, 228} : c == 'S' ? Rgb{88, 90, 98} : Rgb{160, 163, 170}; }
+
+// Une disquette, comme le bouton des options du jeu : un bouton de terre cuite, la disquette bleu
+// nuit à étiquette lavande, ombre à gauche et dessous.
+static const char *const kFloppy[16] = {
+	"................",
+	".BBBBBBBBBBBBB..",
+	".BLLLLLLLLLLLBB.",
+	".BLWWWWWWWWWLBBB",
+	".BLLLLLLLLLLLBBB",
+	".BLWWWWWWWWWLBBB",
+	".BLLLLLLLLLLLBBB",
+	".BBBBBBBBBBBBBBB",
+	".BBBBBBBBBBBBBBB",
+	".BBBSSSSSSSSBBBB",
+	".BBBSSSSDDSSBBBB",
+	".BBBSSSSDDSSBBBB",
+	".BBBSSSSDDSSBBBB",
+	".BBBSSSSSSSSBBBB",
+	".BBBBBBBBBBBBBBB",
+	"................",
+};
+
+void Ui::Impl::renderGear() {
+	// Deux boutons de terre cuite, sans cadre : l'engrenage (le menu du jeu) et la disquette (une
+	// sauvegarde rapide).
+	const int N = kGearSize, S = 3, ox = (N - 16 * S) / 2 + 1, oy = (N - 16 * S) / 2;
+	for (int which = 0; which < 2; which++) {
+		Canvas cv{N, N, std::vector<uint8_t>((size_t)N * N * 4)};
+		if (btnBg.size() == (size_t)20 * 20 * 3) {
+			// (1.2) Le fond du bouton ZZZ du jeu, ses pixels agrandis : la même texture que lui.
+			for (int y = 0; y < N; y++)
+				for (int x = 0; x < N; x++) {
+					const uint8_t *c = &btnBg[((size_t)(y * 20 / N) * 20 + (size_t)(x * 20 / N)) * 3];
+					uint8_t *q = &cv.px[((size_t)y * N + x) * 4];
+					q[0] = c[0];
+					q[1] = c[1];
+					q[2] = c[2];
+					q[3] = 255;
+				}
+		} else {
+			cv.bevel(0, 0, N, N, 3, true);
+		}
+		const int n = which == 0 ? kGearGrid : 16, sc = which == 0 ? 2 : S, gx = which == 0 ? (N - n * sc) / 2 + 1 : ox, gy = which == 0 ? (N - n * sc) / 2 : oy;
+		for (int pass = 0; pass < 2; pass++)
+			for (int y = 0; y < n; y++)
+				for (int x = 0; x < n; x++) {
+					const char c = which == 0 ? gearCell(x, y) : kFloppy[y][x];
+					if (c == '.' || (which == 0 && !pass && c == 'D'))
+						continue;
+					Rgb col = kDark; // ombre
+					if (pass && which == 0)
+						col = gearColor(c);
+					else if (pass)
+						col = c == 'L' ? Rgb{184, 176, 216} : c == 'W' ? Rgb{150, 142, 190} : c == 'S' ? Rgb{168, 168, 184} : c == 'D' ? Rgb{48, 48, 64} : Rgb{56, 60, 104};
+					const int px = gx + x * sc - (pass ? 0 : 2), py = gy + y * sc + (pass ? 0 : 2);
+					cv.rect(px, py, px + sc, py + sc, col);
+				}
+		upload(which == 0 ? gearTex : floppyTex, cv.px, N, N, which == 0 ? "engrenage" : "disquette");
+		{ // (1.1 : la disquette aussi, grisée pendant le menu du jeu)
+			// (inactif : tramé d'un damier noir, comme le jeu le fait de son bouton ZZZ quand on ne peut
+			// pas se reposer — un point sur deux, à la taille des points du bouton du jeu)
+			std::vector<uint8_t> off = cv.px;
+			const int cell = 3;
+			for (int y = 0; y < N; y++)
+				for (int x = 0; x < N; x++)
+					if (((x / cell) + (y / cell)) & 1) {
+						uint8_t *q = &off[((size_t)y * N + x) * 4];
+						q[0] = q[1] = q[2] = 0;
+					}
+			upload(which == 0 ? gearOffTex : floppyOffTex, off, N, N, which == 0 ? "engrenage inactif" : "disquette inactive");
+		}
+	}
+}
+
+void Ui::Impl::renderMenu() {
+	// Comme le menu des options du jeu : le nom du réglage à gauche, sa valeur sur un bouton à droite ;
+	// dessous, deux grands boutons.
+	const int kMenuH = menuH(), kMenuRows = menuRows();
+	Canvas cv{kMenuW, kMenuH, std::vector<uint8_t>((size_t)kMenuW * kMenuH * 4)};
+	cv.window();
+	static const char *const modes[3][3] = {{"Immersive", "Classic", "Mixed reality"}, {"Immersif", "Classique", "Réalité mixte"}, {"Immersiv", "Klassisch", "Mixed Reality"}};
+	static const char *const views[3][3] = {{"Big screen", "Windows", "486 PC"}, {"Grand écran", "Fenêtres", "PC 486"}, {"Großbild", "Fenster", "486er-PC"}};
+	const int L = language, lg = L == kLangFrench ? 1 : L == kLangGerman ? 2 : 0, mode = dungeonMode ? 0 : vrMode, view = classicView < 0 || classicView > 2 ? 0 : classicView;
+	static const char *const huds[3][3] = {{"Grouped", "Classic", "Windows"}, {"Regroupée", "Classique", "Fenêtres"}, {"Gruppiert", "Klassisch", "Fenster"}};
+	// Mode immersif : à la place de la vue, l'interface (les fenêtres ou la barre du bas du jeu).
+	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), dungeonMode ? tr(L, "Interface", "Interface", "Oberfläche") : tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
+	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? huds[lg][hudMode < 0 || hudMode > 2 ? 0 : hudMode] : views[lg][view]};
+	const int split = 196, th = Canvas::textH(2);
+	auto setting = [&](const std::string &n, const std::string &v, int ty, int by0, int by1) {
+		cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
+		cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
+		cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
+	};
+	if (menuPage == 1) {
+		// Le confort : le nom du réglage à gauche, sa valeur à droite (un clic : la suivante) ; la
+		// luminosité : moins à gauche du bouton, plus à droite.
+		cv.gcenter(latin1(tr(L, "Comfort", "Confort", "Komfort")), 0, kMenuW, (kMenuRowH - th) / 2 + 2, 2, kWhite);
+		static const char *const vigs[3][3] = {{"None", "Light", "Strong"}, {"Aucune", "Légère", "Forte"}, {"Keine", "Leicht", "Stark"}};
+		static const char *const steps[3][3] = {{"Glide", "Fade", "Instant"}, {"Glissés", "Fondu", "Instantanés"}, {"Gleiten", "Blende", "Sofort"}};
+		static const char *const haps[3][4] = {{"Off", "Weak", "Normal", "Strong"}, {"Coupées", "Faibles", "Normales", "Fortes"}, {"Aus", "Schwach", "Normal", "Stark"}};
+		static const char *const yesNo[3][2] = {{"No", "Yes"}, {"Non", "Oui"}, {"Nein", "Ja"}};
+		const UiComfort &c = comfort;
+		for (int r = 1; r < kMenuRows; r++) {
+			const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
+			if (i == 21)
+				setting(latin1(tr(L, "Vignette", "Vignette", "Vignette")), latin1(vigs[lg][c.vignette < 0 || c.vignette > 2 ? 0 : c.vignette]), ty, by0, by1);
+			else if (i == 22)
+				setting(latin1(tr(L, "Steps", "Pas", "Schritte")), latin1(steps[lg][c.step < 0 || c.step > 2 ? 0 : c.step]), ty, by0, by1);
+			else if (i == 23)
+				setting(latin1(tr(L, "Vibrations", "Vibrations", "Vibration")), latin1(haps[lg][c.haptics < 0 || c.haptics > 3 ? 2 : c.haptics]), ty, by0, by1);
+			else if (i == 24) {
+				char v[24];
+				if (c.brightness <= 0)
+					snprintf(v, sizeof v, "<   %s   >", tr(L, "Normal", "Normale", "Normal"));
+				else
+					snprintf(v, sizeof v, "<   +%d   >", c.brightness);
+				setting(latin1(tr(L, "Brightness", "Luminosité", "Helligkeit")), latin1(v), ty, by0, by1);
+			} else if (i == 26)
+				setting(latin1(tr(L, "Pause when removed", "Pause casque retiré", "Pause abgenommen")), latin1(yesNo[lg][c.presencePause ? 1 : 0]), ty, by0, by1);
+			else if (i == 27)
+				setting(latin1(tr(L, "3D sound", "Son 3D", "3D-Klang")), latin1(yesNo[lg][c.spatialAudio ? 1 : 0]), ty, by0, by1);
+			else if (i == 28) {
+				static const char *const hands[3][2] = {{"Right-handed", "Left-handed"}, {"Droitier", "Gaucher"}, {"Rechtshänder", "Linkshänder"}};
+				setting(latin1(tr(L, "Hand", "Main", "Hand")), latin1(hands[lg][leftHanded ? 1 : 0]), ty, by0, by1);
+			}
+			else {
+				const std::string l = latin1(i == 25 ? (calibratedShown ? tr(L, "Height calibrated", "Hauteur calibrée", "Höhe kalibriert") : tr(L, "Calibrate my height", "Calibrer ma hauteur", "Meine Höhe kalibrieren")) :
+				                             i == 30 ? tr(L, "Wrist windows", "Fenêtres du poignet", "Handgelenk-Fenster") :
+				                             tr(L, "Back", "Retour", "Zurück"));
+				cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
+				cv.gcenter(l, 12, kMenuW - 12, ty, 2, i == 25 && calibratedShown ? kWhite : kGold);
+			}
+		}
+	} else if (menuPage == 2) {
+		// (1.5) Les fenêtres du poignet réglées à la main : moins à gauche du bouton, plus à droite.
+		cv.gcenter(latin1(tr(L, "Wrist windows", "Fenêtres du poignet", "Handgelenk-Fenster")), 0, kMenuW, (kMenuRowH - th) / 2 + 2, 2, kWhite);
+		for (int r = 1; r < kMenuRows; r++) {
+			const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
+			if (i >= 31 && i <= 38) {
+				const int k = i >= 35 ? 1 : 0, a = (i - 31) % 4;
+				static const char *const axes[3][4] = {{"left-right", "up-down", "near-far", "turn"}, {"gauche-droite", "haut-bas", "avant-arrière", "rotation"}, {"links-rechts", "oben-unten", "vor-zurück", "Drehung"}};
+				const std::string n = latin1((std::string(k ? tr(L, "Map", "Carte", "Karte") : tr(L, "Menus", "Menus", "Menüs")) + " : " + axes[lg][a]).c_str());
+				const WristAdjust &w = wristAdj[k];
+				char v[32];
+				if (a == 0)
+					snprintf(v, sizeof v, "<   %+d cm   >", (int)lroundf(w.x * 100.0f));
+				else if (a == 1)
+					snprintf(v, sizeof v, "<   %d cm   >", (int)lroundf((k ? wristMapLift : wristMenuLift) * 100.0f));
+				else if (a == 2)
+					snprintf(v, sizeof v, "<   %+d cm   >", (int)lroundf(w.z * 100.0f));
+				else
+					snprintf(v, sizeof v, "<   %+d°   >", (int)lroundf(w.yawDeg));
+				setting(n, latin1(v), ty, by0, by1);
+			} else {
+				cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
+				cv.gcenter(latin1(tr(L, "Back", "Retour", "Zurück")), 12, kMenuW - 12, ty, 2, kGold);
+			}
+		}
+	} else {
+	cv.gcenter(latin1(tr(L, "VR controls", "Réglages VR", "VR-Optionen")), 0, kMenuW, (kMenuRowH - th) / 2 + 2, 2, kWhite);
+	for (int r = 1; r < kMenuRows; r++) {
+		const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
+		if (i == 10) {
+			// (0.94 : la minicarte flottante, ou au-dessus d'un poignet)
+			// (0.96 : le poignet de l'engrenage, selon la main)
+			static const char *const maps[3][3] = {{"Floating", "Wrist", "Classic"}, {"Flottante", "Poignet", "Classique"}, {"Schwebend", "Handgelenk", "Klassisch"}};
+			const std::string n = latin1(tr(L, "Map", "Carte", "Karte")), v = latin1(maps[lg][mapClassic ? 2 : mapWrist ? 1 : 0]);
+			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
+			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
+			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
+		} else if (i <= 4) {
+			static const char *const cines[3][4] = {{"Medium", "Large", "Small", "Off"}, {"Moyen", "Grand", "Petit", "Sans"}, {"Mittel", "Groß", "Klein", "Aus"}};
+			static const char *const intros[3][2] = {{"Scenery", "Dark"}, {"Décor", "Noir"}, {"Kulisse", "Dunkel"}};
+			const std::string n = latin1(i <= 2 ? names[i - 1] : i == 3 ? tr(L, "Cinema", "Cinéma", "Kino") : tr(L, "Intro, menus", "Intro, menus", "Intro, Menüs"));
+			const std::string v = latin1(i <= 2 ? values[i - 1] : i == 3 ? cines[lg][cinemaSize < 0 || cinemaSize > 3 ? 0 : cinemaSize] : intros[lg][cinemaIntro ? 1 : 0]);
+			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
+			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
+			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
+		} else {
+			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 6 ? creditsTitle(L) :
+			                             i == 11 ? tr(L, "Comfort", "Confort", "Komfort") :
+			                             i == 8 ? "Liste de contrôle" : i == 9 ? "Signaler un bug" : tr(L, "Close", "Fermer", "Schließen"));
+			cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
+			cv.gcenter(l, 12, kMenuW - 12, ty, 2, kGold);
+		}
+	}
+	}
+	// Les remerciements
+	{
+		cv.rect(12, kMenuH - kMenuFootH + 2, kMenuW - 12, kMenuH - kMenuFootH + 3, kDark);
+		cv.rect(12, kMenuH - kMenuFootH + 3, kMenuW - 12, kMenuH - kMenuFootH + 4, kLight);
+		const std::string t = latin1(tr(L, "Runs on ScummVM - thanks to its team", "Fonctionne avec ScummVM - merci à son équipe", "Läuft mit ScummVM - danke an sein Team"));
+		cv.gcenter(t, 0, kMenuW, kMenuH - kMenuFootH + 9, 1, kPale);
+		const std::string u = latin1(tr(L, "Unofficial fan project, not affiliated with EA, Westwood or Virgin", "Projet de fan non officiel, non affilié à EA, Westwood ou Virgin", "Inoffizielles Fanprojekt, nicht mit EA, Westwood oder Virgin verbunden"));
+		cv.gcenter(u, 0, kMenuW, kMenuH - kMenuFootH + 22, 1, kPale);
+	}
+	upload(menuTex, cv.px, kMenuW, kMenuH, "menu");
+	menuDirty = false;
+}
+
+// Invitation du premier lancement : un engrenage et deux lignes.
+
+int Ui::Impl::noticeH() const { return noticeKind == 1 ? kCreditsH : noticeKind >= 2 ? kDevH : kNoticeH; }
+
+void Ui::Impl::renderDev(Canvas &cv) {
+	const int W = kNoticeW, th = Canvas::textH(2);
+	auto button = [&](int x0, int x1, const std::string &l) {
+		cv.bevel(x0, kDevFootY, x1, kDevFootY + 40, 2, true);
+		cv.gcenter(l, x0, x1, kDevFootY + (40 - th) / 2, Canvas::fit(l, x1 - x0 - 8, 2), kGold);
+	};
+	const int n = (int)devItems.size();
+	if (noticeKind == 2) {
+		int left = 0;
+		for (const DevItem &it : devItems)
+			left += it.checked ? 0 : 1;
+		const std::string title = latin1("Liste de contrôle : ") + std::to_string(left) + latin1(left > 1 ? " à vérifier" : " à vérifier");
+		cv.gcenter(title, 0, W, 12, Canvas::fit(title, W - 24, 2), kWhite);
+		const int pages = n > 0 ? (n + kDevPerPage - 1) / kDevPerPage : 1;
+		devPage = devPage < 0 ? 0 : devPage >= pages ? pages - 1 : devPage;
+		for (int r = 0; r < kDevPerPage; r++) {
+			const int i = devPage * kDevPerPage + r;
+			if (i >= n)
+				break;
+			const DevItem &it = devItems[(size_t)i];
+			const int y = kDevTop + r * kDevRowH;
+			cv.rect(12, y - 2, W - 12, y - 1, kDark);
+			cv.bevel(16, y + 6, 46, y + 36, 2, !it.checked, it.checked ? kDark : kFace);
+			if (it.checked)
+				cv.gcenter("X", 16, 46, y + 6 + (30 - th) / 2, 2, kGold);
+			const std::string head = latin1(it.point.c_str());
+			cv.gtext(head, 56, y + 4, Canvas::fit(head, W - 70, 2), it.checked ? kPale : kGold);
+			int ly = y + 4 + th + 2;
+			int lines = 0;
+			for (const std::string &l : Canvas::wrap(latin1(it.expect.c_str()), W - 70, 2)) {
+				if (++lines > 3)
+					break;
+				cv.gtext(l, 56, ly, 2, kPale);
+				ly += th;
+			}
+		}
+		button(12, 92, "<");
+		cv.gcenter(std::to_string(devPage + 1) + " / " + std::to_string(pages), 96, 226, kDevFootY + (40 - th) / 2, 2, kWhite);
+		button(230, 310, ">");
+		button(318, W - 12, latin1("Fermer"));
+		return;
+	}
+	// Le rapport
+	cv.gcenter(latin1("Signaler un bug"), 0, W, 12, 2, kWhite);
+	cv.gtext(latin1("Point concerné :"), 16, 48, 2, kPale);
+	cv.bevel(12, 72, 60, 112, 2, true);
+	cv.gcenter("<", 12, 60, 72 + (40 - th) / 2, 2, kGold);
+	cv.bevel(420, 72, W - 12, 112, 2, true);
+	cv.gcenter(">", 420, W - 12, 72 + (40 - th) / 2, 2, kGold);
+	cv.bevel(66, 72, 414, 112, 2, false, kDark);
+	const std::string item = devItem >= 0 && devItem < n ? latin1(devItems[(size_t)devItem].point.c_str()) : latin1("Autre (aucun point de la liste)");
+	cv.gcenter(item, 70, 410, 72 + (40 - Canvas::textH(Canvas::fit(item, 332, 2))) / 2, Canvas::fit(item, 332, 2), kGold);
+	// Le nom du rapport (le nom du fichier) et la note : un clic choisit où écrit le clavier.
+	cv.gtext(latin1("Nom du rapport :"), 16, 120, 2, devFocus == 1 ? kGold : kPale);
+	cv.bevel(12, 142, W - 12, 180, 2, false, kDark);
+	{
+		const std::string nm = latin1((devName + (devFocus == 1 ? "_" : "")).c_str());
+		cv.gtext(nm, 22, 150, Canvas::fit(nm, W - 44, 2), kWhite);
+	}
+	cv.gtext(latin1("Note :"), 16, 188, 2, devFocus == 0 ? kGold : kPale);
+	cv.bevel(12, 210, W - 12, 420, 2, false, kDark);
+	int ly = 218;
+	const std::vector<std::string> lines = Canvas::wrap(latin1((devNote + (devFocus == 0 ? "_" : "")).c_str()), W - 44, 2);
+	const size_t first = lines.size() > 9 ? lines.size() - 9 : 0; // (les dernières lignes)
+	for (size_t i = first; i < lines.size(); i++) {
+		cv.gtext(lines[i], 22, ly, 2, kWhite);
+		ly += th;
+	}
+	if (!devStatus.empty())
+		cv.gcenter(latin1(devStatus.c_str()), 0, W, 432, Canvas::fit(latin1(devStatus.c_str()), W - 24, 2), kBlue);
+	button(12, 300, latin1("Enregistrer le rapport"));
+	button(318, W - 12, latin1("Fermer"));
+}
+
+void Ui::Impl::devClick(float x, float y, UiFrameOutput &out) {
+	const int n = (int)devItems.size();
+	const bool foot = y >= kDevFootY && y <= kDevFootY + 40;
+	if (noticeKind == 2) {
+		const int pages = n > 0 ? (n + kDevPerPage - 1) / kDevPerPage : 1;
+		if (foot) {
+			if (x < 92)
+				devPage = devPage > 0 ? devPage - 1 : pages - 1;
+			else if (x >= 230 && x < 310)
+				devPage = devPage + 1 < pages ? devPage + 1 : 0;
+			else if (x >= 318)
+				noticeOpen = false;
+			noticeDirty = true;
+			return;
+		}
+		const int r = (int)((y - kDevTop) / kDevRowH);
+		const int i = devPage * kDevPerPage + r;
+		if (y >= kDevTop && r >= 0 && r < kDevPerPage && i < n)
+			out.devToggle = i; // (l'application coche, enregistre, et renvoie la liste)
+		return;
+	}
+	if (y >= 142 && y <= 180) {
+		devFocus = 1;
+		noticeDirty = true;
+		return;
+	}
+	if (y >= 210 && y <= 420) {
+		devFocus = 0;
+		noticeDirty = true;
+		return;
+	}
+	if (y >= 72 && y <= 112) {
+		if (x < 60)
+			devItem = devItem <= -1 ? n - 1 : devItem - 1;
+		else if (x >= 420)
+			devItem = devItem + 1 >= n ? -1 : devItem + 1;
+		noticeDirty = true;
+		return;
+	}
+	if (foot) {
+		if (x < 300)
+			out.devSubmit = true;
+		else if (x >= 318)
+			noticeOpen = false;
+		noticeDirty = true;
+	}
+}
+
+void Ui::Impl::renderNotice() {
+	const int nh = noticeH();
+	Canvas cv{kNoticeW, nh, std::vector<uint8_t>((size_t)kNoticeW * nh * 4)};
+	cv.window();
+	if (noticeKind == 2 || noticeKind == 3) {
+		renderDev(cv);
+		upload(noticeTex, cv.px, kNoticeW, nh, "dev");
+		noticeDirty = false;
+		return;
+	}
+	if (noticeKind == 1) {
+		// Crédits et prérequis
+		cv.gcenter(latin1(creditsTitle(language)), 0, kNoticeW, 14, 2, kWhite);
+		cv.rect(12, 34, kNoticeW - 12, 35, kDark);
+		cv.rect(12, 35, kNoticeW - 12, 36, kLight);
+		int y = 50;
+		for (const std::string &l : Canvas::wrap(latin1(creditsText(language)), kNoticeW - 40, 2)) {
+			cv.gcenter(l, 0, kNoticeW, y, 2, kGold);
+			y += 20;
+		}
+		y += 8;
+		cv.gcenter(latin1(legalTitle(language)), 0, kNoticeW, y, 2, kWhite);
+		y += 22;
+		for (const std::string &l : Canvas::wrap(latin1(requirementsText(language)), kNoticeW - 40, 2)) {
+			cv.gcenter(l, 0, kNoticeW, y, 2, kPale);
+			y += 20;
+		}
+		cv.bevel(kNoticeW / 2 - 50, nh - 42, kNoticeW / 2 + 50, nh - 12, 2, true);
+		cv.gcenter("OK", kNoticeW / 2 - 50, kNoticeW / 2 + 50, nh - 36, 2, kGold);
+		upload(noticeTex, cv.px, kNoticeW, nh, "credits");
+		noticeDirty = false;
+		return;
+	}
+	cv.gcenter(latin1(tr(language, "Change the view", "Changer de vue", "Ansicht wechseln")), 0, kNoticeW, 14, 2, kWhite);
+	cv.rect(12, 34, kNoticeW - 12, 35, kDark);
+	cv.rect(12, 35, kNoticeW - 12, 36, kLight);
+	int y = 48;
+	for (const std::string &l : Canvas::wrap(latin1(tr(language, "Click the left stick (L3) to go from the big screen to the windows, then to the 486 PC.",
+	                                                   "Clique sur le joystick gauche (L3) pour passer du grand écran aux fenêtres, puis au PC 486.",
+	                                                   "Klicke auf den linken Stick (L3), um vom Großbild zu den Fenstern und dann zum 486er-PC zu wechseln.")),
+	                                         kNoticeW - 40, 2)) {
+		cv.gcenter(l, 0, kNoticeW, y, 2, kGold);
+		y += 20;
+	}
+	cv.gcenter(latin1(tr(language, "Also in the game menu, VR controls.", "Aussi dans le menu du jeu, Réglages VR.", "Auch im Spielmenü, VR-Optionen.")), 0, kNoticeW, y + 6, 2, kPale);
+	cv.bevel(kNoticeW / 2 - 50, nh - 42, kNoticeW / 2 + 50, nh - 12, 2, true);
+	cv.gcenter("OK", kNoticeW / 2 - 50, kNoticeW / 2 + 50, nh - 36, 2, kGold);
+	upload(noticeTex, cv.px, kNoticeW, nh, "rappel");
+	noticeDirty = false;
+}
+
+void Ui::Impl::renderHint() {
+	Canvas cv{kHintW, kHintH, std::vector<uint8_t>((size_t)kHintW * kHintH * 4)};
+	cv.window();
+	// L'engrenage du poignet, à gauche
+	for (int pass = 0; pass < 2; pass++)
+		for (int y = 0; y < kGearGrid; y++)
+			for (int x = 0; x < kGearGrid; x++) {
+				const char c = gearCell(x, y);
+				if (c == '.' || (!pass && c == 'D'))
+					continue;
+				const Rgb col = !pass ? kDark : gearColor(c);
+				const int px = 12 + x * 2 - (pass ? 0 : 2), py = (kHintH - 2 * kGearGrid) / 2 + y * 2 + (pass ? 0 : 2);
+				cv.rect(px, py, px + 2, py + 2, col);
+			}
+	const std::string l1 = latin1(leftHanded ? tr(language, "Look at your right wrist:", "Regarde ton poignet droit :", "Schau auf dein rechtes Handgelenk:") : tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));
+	const std::string l2 = latin1(tr(language, "the gear opens the game menu.", "l'engrenage ouvre le menu du jeu.", "das Zahnrad öffnet das Spielmenü."));
+	cv.gtext(l1, 80, 18, Canvas::fit(l1, kHintW - 92, 2), kWhite);
+	cv.gtext(l2, 80, 46, Canvas::fit(l2, kHintW - 92, 2), kGold);
+	upload(hintTex, cv.px, kHintW, kHintH, "invitation");
+	hintDirty = false;
+}
+
+
+} // namespace lolvr

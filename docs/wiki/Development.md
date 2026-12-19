@@ -5,8 +5,9 @@
 ## Code layout
 
 - `app/`: the Quest app (C++, OpenXR, OpenGL ES). `core_host.cpp` runs ScummVM; the headset app is split by theme, listed at the top of `app.h` (`xr_platform.cpp` the headset, `input.cpp` the controllers, `render.cpp` the layers, `game_events.cpp` the haptics, `dungeon_view.cpp` the 3D dungeon...). What is specific to Meta headsets (mixed reality, Touch controllers) is gathered in `xr_meta.cpp`: a port to another standalone OpenXR headset would start there.
-- `app/src/scene.cpp`, `room.cpp`, `props.cpp`, `proctex.cpp`, `ambience.cpp`, `ui.cpp`: rendering, room and props, generated textures, spatial sound, windows, keyboard, wrist gear and floppy, VR controls and comfort.
-- `app/src/dungeon.cpp`, `dungeon_data.cpp`: the immersive mode's 3D dungeon (textures from the engine's own drawings, mesh, sprites).
+- `app/src/scene.cpp`, `room.cpp`, `props.cpp`, `proctex.cpp`, `ambience.cpp`: rendering, room and props, generated textures, spatial sound.
+- `app/src/ui.cpp` (the interface's public side), `ui_compose.cpp` (windows rebuilt from the game's picture and their cut-outs), `ui_pages.cpp` (windows the app draws: VR controls, help, keyboard, gear, checklist, notes), `ui_frame.cpp` (each frame: placing the windows, aiming, clicks, what the scene draws), `ui_impl.h` (what they share).
+- `app/src/dungeon.cpp`, `dungeon_textures.cpp`, `dungeon_mesh.cpp`: the immersive mode's 3D dungeon (textures from the engine's own drawings; the mesh, solid blocks and aiming in the dungeon; sprites).
 - `app/test/`: test benches that run on a PC without a headset.
 - `core/` and `patches/`: ScummVM settings and patches (libretro core limited to Lands of Lore). The first patch adds the absolute VR pointer; the second tells the app the game area, the screen in use (character sheet, menus) and events (hits, sounds); the third publishes the level, the engine's drawings of walls, doors, monsters and items, the light for the 3D dungeon, and adds "VR controls" to the game menu.
 - `scripts/build.sh`: builds the APK.

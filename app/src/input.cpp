@@ -291,7 +291,6 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.clickPulse = 1.0f;
 		pulse(app, hand, 0.28f, 0.018f);
 	}
-	float w = screenWidth(app);
 
 	// Joysticks : gauche = avancer/reculer/pas de côté, droit = tourner.
 	bool zoomMode = fnDown[lolvr::kFnView];

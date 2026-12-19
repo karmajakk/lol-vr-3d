@@ -102,7 +102,7 @@ cp "$LIBRETRO_H" "$PREBUILT/include/"
 CLANG="$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/clang++ | head -1)"
 for src in main_xr.cpp util.cpp audio_out.cpp xr_platform.cpp xr_meta.cpp game.cpp input.cpp settings.cpp placement.cpp \
 	game_events.cpp screen_layout.cpp decor.cpp ui_bridge.cpp devreport.cpp render.cpp dungeon_view.cpp \
-	core_host.cpp scene.cpp room.cpp props.cpp mesh.cpp proctex.cpp ambience.cpp ui.cpp spatial.cpp crashlog.cpp; do
+	core_host.cpp scene.cpp room.cpp props.cpp mesh.cpp proctex.cpp ambience.cpp ui.cpp ui_compose.cpp ui_pages.cpp ui_frame.cpp spatial.cpp crashlog.cpp; do
 	"$CLANG" --target=aarch64-linux-android29 -std=c++17 -fsyntax-only -Wall -Wextra -Wno-missing-field-initializers \
 		-I"$PREBUILT/include" -I"$NDK/sources/android/native_app_glue" "$ROOT/app/src/$src"
 done

@@ -11,7 +11,7 @@
 //   game_events.cpp   ce qui se passe dans le jeu : vibrations, sons, coups
 //   screen_layout.cpp ce que montre l'écran, le mode cinéma, la bande de texte
 //   decor.cpp         les images du joueur pour le décor
-//   ui_bridge.cpp     l'interface (ui.cpp) branchée sur le jeu, le doigt dans le donjon
+//   ui_bridge.cpp     l'interface (ui*.cpp) branchée sur le jeu, le doigt dans le donjon
 //   devreport.cpp     le mode développeur : rapports de bug
 //   dungeon_view.cpp  le donjon 3D, les objets en vol, le son 3D
 //   render.cpp        le rendu : l'image du jeu, la scène, chaque image du casque

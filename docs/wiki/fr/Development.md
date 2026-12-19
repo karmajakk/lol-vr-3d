@@ -5,8 +5,9 @@
 ## Organisation du code
 
 - `app/` : l'application Quest (C++, OpenXR, OpenGL ES). `core_host.cpp` fait tourner ScummVM ; l'application du casque est découpée par thème, la liste en tête d'`app.h` (`xr_platform.cpp` le casque, `input.cpp` les manettes, `render.cpp` les calques, `game_events.cpp` les vibrations, `dungeon_view.cpp` le donjon 3D...). Ce qui est propre aux casques Meta (réalité mixte, manettes Touch) est regroupé dans `xr_meta.cpp` : un portage vers un autre casque autonome OpenXR commencerait là.
-- `app/src/scene.cpp`, `room.cpp`, `props.cpp`, `proctex.cpp`, `ambience.cpp`, `ui.cpp` : le rendu, la pièce et les objets, les textures générées, le son dans l'espace, les fenêtres, le clavier, la disquette du poignet et les réglages VR.
-- `app/src/dungeon.cpp`, `dungeon_data.cpp` : le donjon en 3D du mode immersif (textures tirées des dessins du moteur, maillage, sprites).
+- `app/src/scene.cpp`, `room.cpp`, `props.cpp`, `proctex.cpp`, `ambience.cpp` : le rendu, la pièce et les objets, les textures générées, le son dans l'espace.
+- `app/src/ui.cpp` (le côté public de l'interface), `ui_compose.cpp` (les fenêtres recomposées de l'image du jeu et leurs découpes), `ui_pages.cpp` (les fenêtres dessinées par l'application : réglages VR, aide, clavier, engrenage, liste de contrôle, notes), `ui_frame.cpp` (chaque image : la pose des fenêtres, la visée, les clics, ce que la scène dessine), `ui_impl.h` (ce qu'ils partagent).
+- `app/src/dungeon.cpp`, `dungeon_textures.cpp`, `dungeon_mesh.cpp` : le donjon en 3D du mode immersif (textures tirées des dessins du moteur ; le maillage, les cases pleines et la visée dans le donjon ; sprites).
 - `app/test/` : des bancs d'essai qui tournent sur PC, sans casque.
 - `core/` et `patches/` : réglages et modifications de ScummVM (cœur libretro limité à Lands of Lore). La première modification ajoute le pointeur absolu de la VR ; la deuxième donne à l'application la zone du jeu, l'écran en cours (fiche de personnage, menus) et les événements (coups, sons) ; la troisième publie le niveau, les dessins du moteur pour les murs, les portes, les monstres et les objets, la lumière pour le donjon en 3D, et ajoute « Réglages VR » au menu du jeu.
 - `scripts/build.sh` : construit l'APK.

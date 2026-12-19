@@ -21,8 +21,8 @@ LOCAL_SRC_FILES := ../../app/src/main_xr.cpp ../../app/src/core_host.cpp \
 	../../app/src/game_events.cpp ../../app/src/screen_layout.cpp ../../app/src/decor.cpp ../../app/src/ui_bridge.cpp \
 	../../app/src/devreport.cpp ../../app/src/render.cpp ../../app/src/dungeon_view.cpp \
 	../../app/src/scene.cpp ../../app/src/room.cpp ../../app/src/props.cpp ../../app/src/mesh.cpp \
-	../../app/src/proctex.cpp ../../app/src/ambience.cpp ../../app/src/ui.cpp \
-	../../app/src/dungeon.cpp ../../app/src/dungeon_data.cpp ../../app/src/devtools.cpp ../../app/src/spatial.cpp ../../app/src/crashlog.cpp
+	../../app/src/proctex.cpp ../../app/src/ambience.cpp ../../app/src/ui.cpp ../../app/src/ui_compose.cpp ../../app/src/ui_pages.cpp ../../app/src/ui_frame.cpp \
+	../../app/src/dungeon.cpp ../../app/src/dungeon_textures.cpp ../../app/src/dungeon_mesh.cpp ../../app/src/devtools.cpp ../../app/src/spatial.cpp ../../app/src/crashlog.cpp
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/prebuilt/include
 LOCAL_CPPFLAGS := -std=c++17 -O2 -Wall -Wextra -Wno-missing-field-initializers
 LOCAL_LDLIBS := -llog -landroid -lEGL -lGLESv3 -laaudio -ldl

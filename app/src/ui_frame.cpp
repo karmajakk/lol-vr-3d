@@ -1,0 +1,1928 @@
+// lol-vr — interface détachée : chaque image — la pose des fenêtres, la visée du doigt, les clics, ce que la scène dessine.
+
+#include "ui_impl.h"
+
+namespace lolvr {
+
+namespace {
+
+// Garde un panneau dans la bibliothèque : au-dessus du plancher, devant les murs.
+Vec3 clampToRoom(const UiFrameInput &in, Vec3 c, float hw, float hh) {
+	Quat q = quatYaw(in.roomYaw);
+	Vec3 p = rotate(conjugate(q), c - in.roomPos);
+	float mx = fmaxf(0.0f, kRoomHalfX - 0.40f - hw * 0.8f);
+	p.x = clampf(p.x, -mx, mx);
+	p.z = clampf(p.z, kRoomFrontZ + 0.12f, kRoomBackZ - 0.25f);
+	float lo = hh + 0.04f, hi = kRoomHeight - hh - 0.06f;
+	if (hi < lo)
+		hi = lo;
+	p.y = clampf(p.y, lo, hi);
+	return rotate(q, p) + in.roomPos;
+}
+
+} // namespace
+
+void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &scene) {
+	out = UiFrameOutput();
+	// Mode développeur : la liste, la note et l'état du rapport, tels que l'application les tient.
+	if (in.devMode != d->devMode) {
+		d->devMode = in.devMode;
+		d->menuDirty = true;
+		if (!in.devMode && d->noticeKind >= 2)
+			d->noticeOpen = false;
+	}
+	if (in.devItems)
+		d->devItems = *in.devItems;
+	if (d->noticeOpen && d->noticeKind >= 2) {
+		std::string sig = in.devNote + "\x01" + in.devName + "\x01" + std::to_string(d->devFocus) + "\x01" + in.devStatus + "\x01" + std::to_string(d->devPage) + "\x01" + std::to_string(d->devItem);
+		for (const DevItem &it : d->devItems)
+			sig += it.checked ? '1' : '0';
+		if (sig != d->devSig) {
+			d->devSig = sig;
+			d->noticeDirty = true;
+		}
+	}
+	d->devNote = in.devNote;
+	d->devName = in.devName;
+	d->devStatus = in.devStatus;
+	out.devFocus = d->devFocus;
+	out.devItem = d->devItem;
+	out.devReportOpen = d->noticeOpen && d->noticeKind == 3;
+	for (int i = 0; i < SceneState::kMaxPanels; i++)
+		scene.panels[i].visible = false;
+	for (int i = 0; i < SceneState::kMaxHandles; i++)
+		scene.handles[i].visible = false;
+	if (d->kbDirty)
+		d->renderKeyboard();
+	// L'aide fermée : retour à l'aide, nom abandonné, changements non enregistrés oubliés.
+	if (d->helpWasOpen && !in.helpOpen) {
+		d->helpMode = 0;
+		if (d->naming) {
+			d->naming = false;
+			out.action = kUiActionCloseKeyboard;
+		}
+		if (d->draftChanged())
+			d->selectProfileIndex(d->activeProfile);
+	}
+	d->helpWasOpen = in.helpOpen;
+	// Le nom en cours : le clavier refermé l'abandonne.
+	if (d->naming) {
+		if (in.keyboardOpen)
+			d->namingKbSeen = true;
+		else if (d->namingKbSeen) {
+			d->naming = false;
+			d->editDirty = true;
+		}
+	}
+	if (d->helpDirty || !d->helpTex)
+		d->renderHelp();
+	if (d->helpMode == 1 && (d->editDirty || !d->editTex))
+		d->renderEditor();
+	if (!d->gearTex || d->btnBgDirty) {
+		d->btnBgDirty = false;
+		d->renderGear();
+	}
+	if (in.keyboardOpen != d->menuKeyboard) {
+		d->menuKeyboard = in.keyboardOpen;
+		d->menuDirty = true;
+	}
+	if (d->calibratedShown && in.time - d->calibratedAt > 1.5) {
+		d->calibratedShown = false;
+		d->menuDirty = true;
+	}
+	if (d->menuDirty || !d->menuTex)
+		d->renderMenu();
+	if (d->noticeOpen && (d->noticeDirty || !d->noticeTex))
+		d->renderNotice();
+	if (in.gearHint && (d->hintDirty || !d->hintTex))
+		d->renderHint();
+	if (in.chooserOpen && (d->chooserDirty || !d->chooserTex))
+		d->renderChooser();
+	d->pressFlash -= in.dt;
+
+	// Tant que la disposition n'est pas établie (écran pas encore placé), aucun panneau.
+	bool visible[kUiPanelCount];
+	for (int i = 0; i <= kPanelSpells; i++)
+		visible[i] = placed && in.split;
+	if (d->classicBar()) // (la ligne d'objets est dans la barre du bas)
+		visible[kPanelInventory] = false;
+	// (0.96) Mode immersif, la carte flottante ou au poignet : la lampe, l'atlas, la boussole et la
+	// bourse deviennent des boutons des poignets, et la colonne quitte l'interface.
+	d->readStrip(in);
+	// (0.98) Sur les bras : en mode immersif, et en réalité mixte vue Fenêtres (l'engrenage, la disquette et
+	// le ZZZ seulement) ; rien en mode classique ni en réalité mixte PC 486 ou grand écran (tout est à l'écran).
+	const bool armsOn = d->dungeonMode || (d->vrMode == 2 && d->classicView == 1);
+	// (1.5) Aussi en mode classique, l'interface séparée du jeu : la colonne (boussole, atlas, lanterne, bourse)
+	// sur le bras, comme en immersif.
+	const bool wristIcons = (d->dungeonMode ? armsOn : true) && placed && in.split && !d->classicBar() && !d->mapClassic && !in.compassBlank && d->stripRead;
+	// La colonne de la boussole, détachée du livre de sorts
+	visible[kPanelColumn] = placed && in.split && !d->classicBar() && !wristIcons;
+	// (0.98) La fiche d'un personnage couvre la colonne dans le jeu : sa fenêtre à part, éteinte, faisait une
+	// barre noire à côté de l'écran (interface en fenêtres) ; elle s'efface le temps de la fiche.
+	if (in.compassBlank && !d->grouped())
+		visible[kPanelColumn] = false;
+	if (visible[kPanelColumn])
+		d->compose(kCompColumn, in);
+	if (visible[kPanelParty]) {
+		d->compose(kCompParty, in);
+		if (d->partyReplace) { // l'interface vient de changer : la fenêtre à sa place par défaut
+			d->partyReplace = false;
+			placeParty(in);
+			out.layoutChanged = true;
+		}
+	}
+	if (visible[kPanelInventory])
+		d->compose(kCompInv, in);
+	if (visible[kPanelSpells])
+		d->compose(kCompSpells, in);
+	// L'atlas : quand le groupe a la carte (et le réglage le montre).
+	visible[kPanelAtlas] = placed && in.split && in.atlasOn && !in.cinemaOn && in.map && in.map->available && in.map->rgb;
+	// (0.96) La main de l'engrenage (la gauche d'un droitier) porte les fenêtres du poignet : la carte,
+	// les menus. Elles montent du poignet, tournées vers les yeux, le haut vers le ciel.
+	const bool gearLeft = !d->leftHanded;
+	const bool gearHandValid = armsOn && (gearLeft ? in.wristValid : in.palmValid);
+	// (1.4) L'engrenage, la disquette et le ZZZ restent sur le bras dans tous les modes (en mode classique, rien
+	// ne permettait plus d'ouvrir les réglages, sauf L3) ; les fenêtres du poignet, elles, seulement avec les bras.
+	const bool gearButtonsValid = gearLeft ? in.wristValid : in.palmValid;
+	if (!armsOn)
+		d->wristHave = false; // (0.98 : rien sur les bras, les menus devant)
+	if (gearHandValid) {
+		d->gearArmPos = gearLeft ? in.wristPos : in.palmPos;
+		d->gearArmRot = gearLeft ? in.wristRot : in.palmRot;
+		d->wristHave = true;
+	}
+	// (1.0) La carte, au-dessus de l'autre bras (le droit d'un droitier), celui des icônes et de l'atlas.
+	const bool mapHandValid = armsOn && (gearLeft ? in.palmValid : in.wristValid);
+	if (!armsOn)
+		d->mapHave = false;
+	if (mapHandValid) {
+		d->mapArmPos = gearLeft ? in.palmPos : in.wristPos;
+		d->mapArmRot = gearLeft ? in.palmRot : in.wristRot;
+		d->mapHave = true;
+	}
+	// (1.2) Voir wristWindow : sur le milieu du bras, le bord côté main au poignet, à la hauteur de la tige.
+	auto onWrist = [&](Quad &q, float hw, float hh, bool map = false) {
+		const WristWindow w = wristWindow(map ? d->mapArmPos : d->gearArmPos, map ? d->mapArmRot : d->gearArmRot, in.headPos, hw, hh,
+		                                  map ? d->wristMapLift : d->wristMenuLift, d->wristAdj[map ? 1 : 0]);
+		q.hw = hw;
+		q.hh = hh;
+		q.r = w.r;
+		q.u = {0, 1, 0};
+		q.c = w.c;
+	};
+	// Les menus au poignet : le menu des réglages VR, ses fenêtres (crédits, liste de contrôle), l'aide
+	// des manettes, un menu du jeu montré seul. (Le rapport reste devant, avec le clavier.)
+	const bool helpWrist = d->wristHave && in.helpOpen && !in.chooserOpen;
+	const bool noticeWrist = d->wristHave && d->noticeOpen && (d->noticeKind == 1 || d->noticeKind == 2);
+	const bool menuWrist = d->wristHave && d->menuOpen;
+	// (0.94) La carte au-dessus du poignet : quand la manette est suivie, et pas sous un menu (il prend sa place).
+	const bool atlasWrist = d->mapWrist != 0 && armsOn;
+	if (atlasWrist && !mapHandValid) // (1.0 : sur l'autre bras que les menus, elle reste avec eux)
+		visible[kPanelAtlas] = false;
+	if (visible[kPanelAtlas]) {
+		if (placement[kPanelAtlas].c < 0.19f) // (une disposition d'avant l'atlas)
+			d->placeAtlas(placement);
+		d->composeAtlas(in);
+	}
+	visible[kPanelKeyboard] = placed && in.keyboardOpen;
+	visible[kPanelHelp] = placed && (in.helpOpen || in.chooserOpen);
+	d->chooserHot = -1;
+	d->helpHot = d->editHot = -1;
+	auto isPanel = [](int target) { return target >= 0 && target < kUiPanelCount; };
+
+	Vec3 screenR = rotate(in.screenRot, {1, 0, 0}), screenU = rotate(in.screenRot, {0, 1, 0}), screenN = rotate(in.screenRot, {0, 0, 1});
+	Quat screenInv = conjugate(in.screenRot);
+	float screenDist = length(in.screenPos - in.anchorPos);
+	if (screenDist < 0.3f)
+		screenDist = 0.3f;
+	// --- 1. Poignée tenue : l'objet suit le rayon du doigt ---
+	if (d->drag != -1) {
+		bool gone = isPanel(d->drag) && !visible[d->drag];
+		if (!in.triggerDown || !in.aimValid || gone) {
+			d->drag = -1;
+			out.released = true;
+			out.layoutChanged = true;
+		} else {
+			d->grabDist = clampf(d->grabDist * expf(in.stickY * 1.3f * in.dt), 0.20f, 6.0f);
+			Vec3 c = in.tip + in.dir * d->grabDist + d->grabOffset;
+			out.dragging = true;
+			if (d->drag == Impl::kScreenTarget) {
+				out.screenDragging = true;
+				out.screenCenter = c;
+				out.screenZoom = expf(in.stickX * 0.9f * in.dt);
+			} else {
+				UiPlacement &pl = placement[d->drag];
+				const UiPlacement before = pl;
+				Vec3 v = c - in.anchorPos;
+				pl.c = clampf(length(v), 0.20f, 6.0f);
+				pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)), -1.35f, 1.35f);
+				pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - 0.0f);
+				pl.scale = clampf(pl.scale * expf(in.stickX * 0.9f * in.dt), 0.0004f, 0.02f);
+				// Le grand bloc (sorts, personnages, inventaire, colonne) bouge d'une pièce : on déplace les
+				// personnages d'autant, les autres se reposent autour d'eux.
+				if (d->grouped() && !d->classicBar() && d->drag != kPanelParty && Impl::isBlock(d->drag)) {
+					UiPlacement &pp = placement[kPanelParty];
+					pp.a = wrapAngle(pp.a + (pl.a - before.a));
+					pp.b = clampf(pp.b + (pl.b - before.b), -1.35f, 1.35f);
+					pp.c = clampf(pp.c * pl.c / before.c, 0.20f, 6.0f);
+					pp.scale = clampf(pp.scale * pl.scale / before.scale, 0.0004f, 0.02f);
+				}
+			}
+		}
+	}
+	// Coin tenu : relâché ?
+	if (d->resize != -1) {
+		bool gone = (isPanel(d->resize) && !visible[d->resize]) || (d->resize == Impl::kWristMenuTarget && !menuWrist) || (d->resize == Impl::kWristNoticeTarget && !noticeWrist);
+		if (!in.triggerDown || !in.aimValid || gone) {
+			d->resize = -1;
+			out.released = true;
+			out.layoutChanged = true;
+		}
+	}
+
+	// --- 2. Pose des panneaux et de leurs poignées ---
+	// Poignées : une par panneau, puis celle de l'écran.
+	const int kHandleScreen = kUiPanelCount, kHandleCount = kUiPanelCount + 1;
+	Quad content[kUiPanelCount], handle[kUiPanelCount + 1];
+	float panelDist[kUiPanelCount];
+	// Mode cinéma : les fenêtres du jeu suivent l'écran courbe (même lacet) et passent sous son bord du
+	// bas si elles le chevauchent (toutes ensemble : leur disposition ne change pas).
+	// (la descente est mesurée sur les fenêtres telles qu'elles sont posées, à la fin de l'étape 2)
+	if (!in.cinemaOn)
+		d->cinePitch = 0.0f;
+	const float cineYaw = in.cinemaOn ? in.cinemaYaw : 0.0f, cinePitch = d->cinePitch;
+	// Les fenêtres posées à côté de l'image (plus haut que son centre) s'écartent sur le côté ; celles
+	// d'en dessous descendent ensemble.
+	bool cineDown[kUiPanelCount] = {false};
+	float cineScreenYaw = 0.0f, cineScreenElev = 0.0f, cineHalfYaw = 0.0f;
+	if (in.cinemaOn) {
+		const Vec3 v = in.screenPos - in.anchorPos;
+		const float hd = sqrtf(v.x * v.x + v.z * v.z);
+		cineScreenYaw = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw);
+		cineScreenElev = atan2f(v.y, hd);
+		cineHalfYaw = atan2f(in.dispW * 0.5f, fmaxf(hd, 0.3f));
+	}
+	for (int i = 0; i < kUiPanelCount; i++) {
+		const UiPlacement &pl = placement[i];
+		Quad &q = content[i];
+		// (les fenêtres restent où elles sont pendant une scène : elles tournaient avec l'écran courbe et
+		// descendaient sous son bord, puis revenaient à la fin — l'interface bougeait à chaque scène)
+		const bool cineMoved = false && in.cinemaOn && i < kPanelKeyboard;
+		float cineA = 0.0f, cineB = 0.0f;
+		if (cineMoved && cineCustom) {
+			cineA = cineYaw; // (réglée à la main : seulement tournée avec l'écran)
+		} else if (cineMoved) {
+			cineA = cineYaw;
+			cineDown[i] = pl.b < cineScreenElev;
+			if (cineDown[i]) {
+				cineB = cinePitch;
+			} else {
+				// À côté : écartée juste assez pour ne pas toucher l'image.
+				const int ci = d->compOf(i);
+				const float sw = ci >= 0 && d->comp[ci].w ? (float)d->comp[ci].w : kSources[i].w;
+				const float half = atanf(sw * pl.scale * 0.5f / fmaxf(pl.c, 0.2f));
+				const float off = wrapAngle(pl.a + cineYaw - cineScreenYaw), need = cineHalfYaw + 0.03f + half;
+				if (fabsf(off) < need)
+					cineA += (off < 0.0f ? -need : need) - off;
+			}
+		}
+		d->cineOffA[i] = cineA;
+		d->cineOffB[i] = cineB;
+		q.c = in.anchorPos + directionFor(in.anchorYaw + pl.a + cineA, pl.b - cineB) * pl.c;
+		float scale = pl.scale;
+		const int ci = d->compOf(i);
+		float sw = ci >= 0 && d->comp[ci].w ? (float)d->comp[ci].w : kSources[i].w, sh = ci >= 0 && d->comp[ci].h ? (float)d->comp[ci].h : kSources[i].h;
+		if (i == kPanelHelp && in.chooserOpen)
+			sh = (float)kChooserH;
+		q.hw = sw * scale * 0.5f;
+		q.hh = sh * pixelAspect(i) * scale * 0.5f;
+		if (in.roomClamp)
+			q.c = clampToRoom(in, q.c, q.hw, q.hh);
+		// Chaque panneau est tourné vers le joueur.
+		Vec3 v = q.c - in.anchorPos;
+		float dist = length(v);
+		if (dist < 0.15f) {
+			q.c = in.anchorPos + (dist > 1e-4f ? v * (0.15f / dist) : Vec3{0, 0, -0.15f});
+			v = q.c - in.anchorPos;
+			dist = 0.15f;
+		}
+		panelDist[i] = dist;
+		Vec3 n = v * (-1.0f / dist);
+		Vec3 r = cross({0, 1, 0}, n);
+		float rl = length(r);
+		q.r = rl > 1e-4f ? r * (1.0f / rl) : Vec3{1, 0, 0};
+		q.u = cross(n, q.r);
+		Quad &hq = handle[i];
+		float border = clampf(0.012f * dist, 0.004f, 0.012f);
+		float thick = clampf(0.017f * dist, 0.008f, 0.06f), longSide = clampf(0.10f * dist, 0.03f, 0.35f);
+		hq.r = q.r;
+		hq.u = q.u;
+		if (i < kPanelKeyboard) {
+			// Fenêtres du jeu (inventaire, livre de sorts, personnages) : barrette dessous, toujours.
+			hq.hh = thick;
+			hq.hw = fminf(q.hw, longSide);
+			hq.c = q.c - q.u * (q.hh + border + hq.hh + 0.002f);
+		} else {
+			// Clavier, aide : barrette au-dessus.
+			hq.hh = thick;
+			hq.hw = fminf(q.hw, longSide);
+			hq.c = q.c + q.u * (q.hh + border + hq.hh + 0.002f);
+		}
+	}
+	// (0.94) La minicarte au poignet : environ 20 cm de large, son bord du bas juste au-dessus du poignet,
+	// tournée vers les yeux, le haut vers le ciel (elle ne tourne pas avec la main, pour rester lisible).
+	if (atlasWrist && visible[kPanelAtlas]) {
+		onWrist(content[kPanelAtlas], d->wristMapHalfW, d->wristMapHalfW * (float)kAtlasH * pixelAspect(kPanelAtlas) / (float)kAtlasW, true);
+		panelDist[kPanelAtlas] = length(content[kPanelAtlas].c - in.anchorPos);
+	}
+	// (0.96) L'aide des manettes au poignet, à l'échelle des menus.
+	if (helpWrist && visible[kPanelHelp]) {
+		onWrist(content[kPanelHelp], (float)kHelpW * d->wristMenuScale * 0.5f, (float)kHelpH * d->wristMenuScale * 0.5f);
+		panelDist[kPanelHelp] = length(content[kPanelHelp].c - in.anchorPos);
+	}
+	// Collé : l'inventaire prolonge le bloc des personnages, juste dessous, dans le même plan et à la
+	// même échelle (les deux cadres n'en font qu'un).
+	// Le grand bloc : ses fenêtres se touchent par leurs fins bords sombres ; son contour (frameQ) sert
+	// à l'agrandir par ses quatre coins.
+	Quad frameQ;
+	bool frameVis = false;
+	const float blockThin = clampf(0.0015f * panelDist[kPanelParty], 0.0008f, 0.002f), blockGap = 2.0f * blockThin;
+	// L'inventaire ouvert passe devant tout (la vue, le cadre de l'écran) : un peu plus près, un peu
+	// plus petit d'autant, il paraît à la même place et de la même taille.
+	auto popOut = [&](Quad &q, float scale) {
+		if (!d->invExpanded)
+			return scale;
+		// Il grandit sur place, dans le plan des autres fenêtres. Seulement s'il passe derrière l'écran
+		// (son image ou son cadre), juste assez en avant pour rester devant lui.
+		// (l'écran courbe du mode cinéma passe toujours derrière les fenêtres : rien à faire, sinon
+		// l'inventaire ouvert pendant une scène se rapprochait, plus petit et surélevé)
+		float k = 1.0f;
+		if (!in.screenHidden && in.curveRadius <= 0.0f) {
+			const float base = dot(in.screenPos - in.anchorPos, screenN);
+			for (int cx = -1; cx <= 1; cx += 2)
+				for (int cy = -1; cy <= 1; cy += 2) {
+					const Vec3 p = q.c + q.r * (cx * q.hw * 1.3f) + q.u * (cy * (q.hh + q.hw * 0.4f)) - in.anchorPos;
+					const float along = dot(p, screenN);
+					if ((base < 0.0f) == (along < 0.0f) && fabsf(along) > 1e-4f) {
+						const float sPlane = base / along; // (le plan de l'écran, en fraction du chemin)
+						const Vec3 h = in.anchorPos + p * sPlane - in.screenPos;
+						const bool onScreen = fabsf(dot(h, screenR)) < in.dispW * 0.62f && fabsf(dot(h, screenU)) < in.dispH * 0.5f + in.dispW * 0.11f;
+						if (onScreen && sPlane < 1.0f + 0.01f)
+							k = fminf(k, sPlane - 0.01f);
+					}
+				}
+		}
+		k = clampf(k, 0.45f, 1.0f);
+		q.c = in.anchorPos + (q.c - in.anchorPos) * k;
+		q.hw *= k;
+		q.hh *= k;
+		return scale * k;
+	};
+	auto note = [&](int id, float scale) {
+		panelDist[id] = length(content[id].c - in.anchorPos);
+		UiPlacement &pl = placement[id];
+		const Vec3 v = content[id].c - in.anchorPos;
+		pl.c = clampf(length(v), 0.20f, 6.0f);
+		pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)), -1.35f, 1.35f);
+		// (disposition des scènes : le lacet est relatif à l'écran courbe)
+		pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - 0.0f);
+		pl.scale = scale;
+	};
+	if (d->grouped() && visible[kPanelParty]) {
+		// Fenêtres : l'inventaire en haut, les personnages (la ligne de messages, les portraits) en bas ;
+		// à gauche le livre de sorts, à droite la colonne de la boussole, de toute la hauteur. Ouvert,
+		// l'inventaire grandit vers le haut.
+		const Quad &pq = content[kPanelParty];
+		Quad &iq = content[kPanelInventory];
+		const UiPlacement &pp = placement[kPanelParty];
+		const Composite &ci = d->comp[kCompInv];
+		const float sw = ci.w ? (float)ci.w : 235.0f, sh = ci.h ? (float)ci.h : 22.0f;
+		const float invScale = 2.0f * pq.hw / sw; // (aussi large que les personnages, tels qu'ils sont posés)
+		(void)pp;
+		iq.r = pq.r;
+		iq.u = pq.u;
+		iq.hw = sw * invScale * 0.5f;
+		iq.hh = sh * pixelAspect(kPanelInventory) * invScale * 0.5f;
+		iq.c = pq.c + pq.u * (pq.hh + blockGap + iq.hh);
+		const float invShutH = (in.invRgb ? 22.0f : sh) * pixelAspect(kPanelInventory) * invScale; // (1.3 : une rangée)
+		note(kPanelInventory, popOut(iq, invScale));
+		const Vec3 bottom = pq.c - pq.u * pq.hh;
+		const float stackH = 2.0f * pq.hh + blockGap + invShutH;
+		float leftW = 0.0f, rightW = 0.0f;
+		auto attach = [&](int id, float w, float h, float side) {
+			Quad &q = content[id];
+			const float scale = stackH / (h * pixelAspect(id));
+			q.r = pq.r;
+			q.u = pq.u;
+			q.hw = w * scale * 0.5f;
+			q.hh = stackH * 0.5f;
+			q.c = bottom + pq.r * (side * (pq.hw + blockGap + q.hw)) + pq.u * q.hh;
+			note(id, scale);
+			(side < 0.0f ? leftW : rightW) = blockGap + 2.0f * q.hw;
+		};
+		if (visible[kPanelSpells]) {
+			// (0.99) Le parchemin découpé flotte à gauche du bloc, hors de son cadre.
+			const Composite &cs = d->comp[kCompSpells];
+			attach(kPanelSpells, cs.w ? (float)cs.w : 236.0f, cs.h ? (float)cs.h : 244.0f, -1.0f);
+			leftW = 0.0f;
+			content[kPanelSpells].c = content[kPanelSpells].c - pq.r * (blockThin * 2.0f);
+			// (1.4) Et à l'écart de l'onglet de l'inventaire (ouvrir), qui sort à gauche de 15 pixels : il le
+			// touchait presque.
+			if (visible[kPanelInventory] && in.invRgb)
+				content[kPanelSpells].c = content[kPanelSpells].c - pq.r * (17.0f * invScale);
+		}
+		if (visible[kPanelColumn])
+			attach(kPanelColumn, 32.0f, 122.0f, 1.0f);
+		frameVis = true;
+		frameQ.r = pq.r;
+		frameQ.u = pq.u;
+		frameQ.hw = pq.hw + (leftW + rightW) * 0.5f + blockThin;
+		frameQ.hh = stackH * 0.5f + blockThin;
+		frameQ.c = bottom + pq.r * ((rightW - leftW) * 0.5f) + pq.u * (stackH * 0.5f);
+	}
+	if (frameVis)
+		frameQ.c = frameQ.c - cross(frameQ.r, frameQ.u) * 0.002f; // (derrière le bloc)
+	else if (visible[kPanelInventory] && in.invRgb) // (fenêtre seule, ouverte : devant le reste aussi)
+		popOut(content[kPanelInventory], 1.0f);
+	// Les onglets au-dessus de l'inventaire, comme dans Lands of Lore 2 : à droite, ouvrir / fermer
+	// (deux flèches opposées) ; à gauche, trier (les lignes 3 à 6).
+	// (1.3) Les onglets sur les côtés de l'inventaire (la maquette choisie) : à gauche, sur toute la hauteur de
+	// la rangée du haut, ouvrir / fermer ; à droite de la rangée (fermé), ▲ et ▼ l'un sur l'autre, pour
+	// changer de rangée ; ouvert, le tri, accroché à la case du bas à droite.
+	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnCount };
+	Quad btnQ[kBtnCount];
+	bool btnVis[kBtnCount] = {false, false, false, false};
+	if (visible[kPanelInventory] && in.invRgb) {
+		const Quad &iq = content[kPanelInventory];
+		const float sc = 2.0f * iq.hw / (float)(d->comp[kCompInv].w > 0 ? d->comp[kCompInv].w : 176);
+		const float depth = 15.0f * sc, cell = 22.0f * sc; // (combien l'onglet sort ; une case)
+		const Vec3 fwd = cross(iq.r, iq.u) * 0.0015f;
+		// side +1 à droite, -1 à gauche ; yTop : du haut de l'inventaire au haut de l'onglet ; len : sa hauteur.
+		// (l'image de l'onglet a son haut vers l'extérieur : voir makeButtons)
+		auto tab = [&](int b, float side, float yTop, float len) {
+			Quad &q = btnQ[b];
+			q.u = iq.r * side;
+			q.r = iq.u * -side;
+			q.hw = len * 0.5f;
+			q.hh = depth * 0.5f;
+			q.c = iq.c + iq.r * (side * (iq.hw + depth * 0.5f)) + iq.u * (iq.hh - yTop - len * 0.5f) + fwd;
+			btnVis[b] = true;
+		};
+		tab(kBtnExpand, -1.0f, 0.0f, cell);
+		if (d->invExpanded) {
+			tab(kBtnSort, 1.0f, 2.0f * iq.hh - cell, cell);
+		} else {
+			tab(kBtnUp, 1.0f, 0.0f, cell * 0.5f);
+			tab(kBtnDown, 1.0f, cell * 0.5f, cell * 0.5f);
+		}
+	}
+	if (visible[kPanelParty]) {
+		const Quad &pq = content[kPanelParty];
+		const Composite &cp = d->comp[kCompParty];
+		out.partyBlockValid = cp.w > 0;
+		out.partyBlockTopLeft = pq.c - pq.r * pq.hw + pq.u * pq.hh;
+		out.partyBlockRight = pq.r;
+		out.partyBlockUp = pq.u;
+		out.partyBlockPixel = cp.w > 0 ? 2.0f * pq.hw / (float)cp.w : 0.0f;
+		out.partyBlockGameX = d->classicBar() ? 0.0f : 83.0f;
+		out.partyBlockGameY = 121.0f;
+		out.partyBlockGameW = d->classicBar() ? 320.0f : 235.0f;
+		out.partyBlockGameBottom = d->classicBar() ? 200.0f : 178.0f;
+		out.partyBlockLiveLine = !d->classicBar();
+	}
+	// Poignée de l'écran : au-dessus du cadre (ou du moniteur)
+	{
+		Quad &hq = handle[kUiPanelCount];
+		hq.r = screenR;
+		hq.u = screenU;
+		hq.hh = clampf(0.020f * screenDist, 0.008f, 0.07f);
+		hq.hw = clampf(0.11f * screenDist, 0.03f, 0.40f);
+		float top = in.crt ? 0.50f * in.dispW : in.dispH * 0.5f + 0.165f * in.dispW;
+		hq.c = in.screenPos + screenU * (top + hq.hh) + screenN * (in.crt ? -0.02f * in.dispW : 0.02f * in.dispW);
+	}
+
+	// (le grand bloc n'a qu'une barrette, celle des personnages, posée sous l'inventaire)
+	auto handleShown = [&](int i) {
+		if (in.holdToMove)
+			return false;
+		if (i == kHandleScreen)
+			return !in.screenHidden && !in.screenLocked && !in.screenOnWrist;
+		if (d->grouped() && i != kPanelParty && Impl::isBlock(i))
+			return false;
+		if ((i == kPanelAtlas && atlasWrist) || (i == kPanelHelp && helpWrist)) // (0.94 : au poignet, elle suit la main)
+			return false;
+		return visible[i];
+	};
+	if ((in.screenHidden || in.screenLocked) && (d->drag == Impl::kScreenTarget || d->resize == Impl::kScreenTarget)) {
+		d->drag = -1;
+		d->resize = -1;
+	}
+
+	// Les boutons des poignets, toujours là : à gauche la disquette (le menu du jeu), à droite le repos
+	// (ZZZ). Ils sont sur le côté du poignet, côté pouce, comme une montre qu'on regarde de côté ; le
+	// haut de l'icône vers -X du repère de la main (la paume à droite, le dos de la main à gauche).
+	// L'autre main clique.
+	auto watch = [&](const Vec3 &pos, const Quat &rot, float side, Quad &q, float half) {
+		q.c = pos + rotate(rot, wristButtonOffset(side > 0.0f));
+		const Vec3 n = normalize(rotate(rot, wristButtonNormal()));
+		// (0.98) Le haut des boutons, à travers le bras : -X à gauche, +X à droite (les bras en miroir ; à
+		// droite, la boussole et la bourse étaient à l'envers — le ZZZ ne le montrait pas)
+		q.u = normalize(rotate(rot, {side > 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f}));
+		q.r = normalize(cross(q.u, n));
+		q.hw = q.hh = half;
+	};
+	bool gearVisible = false, floppyVisible = false;
+	Quad gearQ, menuQ, floppyQ;
+	// (0.98) Sur l'avant-bras de la main de l'engrenage (la gauche d'un droitier), de la main vers le
+	// coude : le repos (ZZZ), l'engrenage, la disquette. Sur l'autre (la main qui vise), la bande de pierre :
+	// la boussole, l'atlas, la lanterne, la bourse (mode immersif, carte flottante ou au poignet). Tous à la
+	// même hauteur au-dessus du bras.
+	const Vec3 &gHandPos = gearLeft ? in.wristPos : in.palmPos, &oHandPos = gearLeft ? in.palmPos : in.wristPos;
+	const Quat &gHandRot = gearLeft ? in.wristRot : in.palmRot, &oHandRot = gearLeft ? in.palmRot : in.wristRot;
+	const float gSide = gearLeft ? 1.0f : -1.0f;
+	// (1.2) Tous sur la même ligne droite et dans le même plan, penché comme la ligne monte vers le coude :
+	// le ZZZ, l'engrenage et la disquette alignés comme les cases de la bande (avant, chacun à plat à sa
+	// hauteur, ils faisaient des marches).
+	auto slot = [&](const Vec3 &pos, const Quat &rot, float side, Quad &q, float half, float k) {
+		watch(pos, rot, side, q, half);
+		q.c = pos + rotate(rot, wristSlotOffset(side > 0.0f, k));
+		const Vec3 aW = rotate(rot, wristSlotAlong()), nW = normalize(rotate(rot, wristButtonNormal()));
+		q.r = normalize(q.r + nW * (kWristRise / 0.054f * (dot(q.r, aW) > 0.0f ? 1.0f : -1.0f)));
+	};
+	if (placed && gearButtonsValid) {
+		gearVisible = true;
+		// Tant que le joueur ne l'a jamais ouverte, la montre bat doucement pour se faire remarquer.
+		slot(gHandPos, gHandRot, gSide, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f, 1.0f);
+		// La disquette : une sauvegarde rapide (là où elle sert).
+		if (in.quickSaveOk || in.quickSaveShown) {
+			floppyVisible = true;
+			slot(gHandPos, gHandRot, gSide, floppyQ, 0.024f, 2.0f);
+		}
+	}
+	d->gearShown = gearVisible;
+	bool palmVisible = false;
+	Quad palmQ;
+	// (le ZZZ n'est là que si le jeu montre son bouton de repos : pas dans l'introduction)
+	const bool zzzLive = d->readZzz(in);
+	if (placed && gearButtonsValid && d->zzzTex && (zzzLive || in.textBoxActive || in.gameModal)) {
+		palmVisible = true;
+		slot(gHandPos, gHandRot, gSide, palmQ, 0.024f, 0.0f);
+	}
+	// La bande : quatre cases de 4,8 cm, de la main vers le coude (lue de gauche à droite, le bras devant soi).
+	Quad stripQ;
+	const bool stripVisible = placed && (gearLeft ? in.palmValid : in.wristValid) && wristIcons && d->stripTex;
+	if (stripVisible) {
+		slot(oHandPos, oHandRot, -gSide, stripQ, 0.024f, 1.5f);
+		stripQ.hw = 0.024f * (float)Impl::kIconCount;
+		stripQ.hh = 0.024f * 1.2f;
+	}
+	d->palmShown = palmVisible;
+	const float kMenuScale = 0.0009f;
+	// Ouvert depuis le menu du jeu : devant le joueur, un peu sous le regard, tourné vers lui.
+	if (menuWrist)
+		d->menuAhead = false; // (0.96 : au poignet)
+	if (d->menuOpen && d->menuAhead) {
+		Vec3 f{in.headDir.x, 0.0f, in.headDir.z};
+		float fl = length(f);
+		f = fl > 1e-3f ? f * (1.0f / fl) : Vec3{0, 0, -1};
+		d->menuPos = in.headPos + f * 0.55f + Vec3{0, -0.10f, 0};
+		d->menuRight = cross({0, 1, 0}, f * -1.0f);
+		d->menuUp = {0, 1, 0};
+		d->menuAhead = false;
+	}
+	const float kNoticeScale = 0.0009f;
+	if (noticeWrist)
+		d->noticeAhead = false;
+	if (d->noticeOpen && d->noticeAhead) {
+		Vec3 f{in.headDir.x, 0.0f, in.headDir.z};
+		float fl = length(f);
+		f = fl > 1e-3f ? f * (1.0f / fl) : Vec3{0, 0, -1};
+		d->noticePos = in.headPos + f * 0.6f + Vec3{0, -0.05f, 0};
+		d->noticeRight = cross({0, 1, 0}, f * -1.0f);
+		d->noticeUp = {0, 1, 0};
+		d->noticeAhead = false;
+	}
+	if (d->noticeDrag) {
+		if (!in.triggerDown || !d->noticeOpen || !in.aimValid) {
+			d->noticeDrag = false;
+		} else {
+			// au bout du rayon, à la même distance ; tournée vers la tête
+			d->noticePos = in.tip + in.dir * d->noticeDragDist - d->noticeDragOff;
+			Vec3 f = d->noticePos - in.headPos;
+			f.y = 0.0f;
+			const float fl = length(f);
+			if (fl > 1e-3f) {
+				f = f * (1.0f / fl);
+				d->noticeRight = cross({0, 1, 0}, f * -1.0f);
+			}
+			d->noticeUp = {0, 1, 0};
+		}
+	}
+	Quad noticeQ;
+	noticeQ.c = d->noticePos;
+	noticeQ.r = d->noticeRight;
+	noticeQ.u = d->noticeUp;
+	noticeQ.hw = kNoticeW * kNoticeScale * 0.5f;
+	noticeQ.hh = d->noticeH() * kNoticeScale * 0.5f;
+	if (noticeWrist)
+		onWrist(noticeQ, (float)kNoticeW * d->wristMenuScale * 0.5f, (float)d->noticeH() * d->wristMenuScale * 0.5f);
+	if (menuWrist) {
+		onWrist(menuQ, (float)kMenuW * d->wristMenuScale * 0.5f, (float)d->menuH() * d->wristMenuScale * 0.5f);
+	} else if (d->menuOpen) {
+		menuQ.c = d->menuPos;
+		menuQ.r = d->menuRight;
+		menuQ.u = d->menuUp;
+		menuQ.hw = kMenuW * kMenuScale * 0.5f;
+		menuQ.hh = d->menuH() * kMenuScale * 0.5f;
+	}
+	d->menuHot = -1;
+
+	// Coins : une zone de prise juste à l'extérieur de chaque fenêtre (sur le cadre, pour l'écran).
+	Quad screenQuad;
+	screenQuad.c = in.screenPos;
+	screenQuad.r = screenR;
+	screenQuad.u = screenU;
+	screenQuad.hw = in.dispW * 0.5f;
+	screenQuad.hh = in.dispH * 0.5f;
+	// (1.2) Les tiges : sous la fenêtre du poignet, de la manchette à son bord du bas ; tenue et tirée, elle
+	// monte ou descend la fenêtre (la hauteur est gardée). 0 : les menus (bras de l'engrenage), 1 : la carte.
+	Quad stemQ[2];
+	bool stemOn[2] = {false, false};
+	auto makeStem = [&](int k, const Quad &w) {
+		const WristWindow ww = k == 0 ? wristWindow(d->gearArmPos, d->gearArmRot, in.headPos, 0.0f, 0.0f, 0.0f)
+		                              : wristWindow(d->mapArmPos, d->mapArmRot, in.headPos, 0.0f, 0.0f, 0.0f);
+		const float top = w.c.y - w.hh, bottom = ww.armTop;
+		if (top - bottom < 0.01f)
+			return;
+		// (debout sur la manchette, 4 cm après le poignet : sous le bord de la fenêtre côté main)
+		const Vec3 at = ww.foot + ww.toElbow * fminf(0.04f, w.hw);
+		stemQ[k].c = {at.x, (top + bottom) * 0.5f, at.z};
+		stemQ[k].r = w.r;
+		stemQ[k].u = {0, 1, 0};
+		stemQ[k].hw = 0.0035f;
+		stemQ[k].hh = (top - bottom) * 0.5f;
+		stemOn[k] = true;
+	};
+	if (d->wristHave) {
+		if (menuWrist)
+			makeStem(0, menuQ);
+		else if (noticeWrist)
+			makeStem(0, noticeQ);
+		else if (helpWrist)
+			makeStem(0, content[kPanelHelp]);
+		else if (in.screenOnWrist)
+			makeStem(0, screenQuad);
+	}
+	if (d->mapHave && atlasWrist && visible[kPanelAtlas])
+		makeStem(1, content[kPanelAtlas]);
+	// (1.4) Plus de tige : la gâchette tenue sur la fenêtre même, puis la main levée ou baissée de plus de
+	// 2 cm, la fenêtre monte ou descend (seulement de haut en bas ; un simple clic reste un clic).
+	if (d->liftCand && !d->stemDrag) {
+		if (!in.triggerDown || !stemOn[d->liftCand - 1]) {
+			d->liftCand = 0;
+		} else {
+			const float den = dot(in.dir, d->stemN);
+			if (fabsf(den) > 1e-3f) {
+				const float t = dot(d->stemP - in.tip, d->stemN) / den;
+				if (t > 0.0f && fabsf(in.tip.y + in.dir.y * t - d->stemY0) > 0.02f) {
+					d->stemDrag = d->liftCand;
+					d->liftCand = 0;
+				}
+			}
+		}
+	}
+	if (d->stemDrag) {
+		if (!in.triggerDown || !stemOn[d->stemDrag - 1]) {
+			d->stemDrag = 0;
+			out.wristLiftChanged = true;
+		} else {
+			out.dragging = true;
+			const float den = dot(in.dir, d->stemN);
+			if (fabsf(den) > 1e-3f) {
+				const float t = dot(d->stemP - in.tip, d->stemN) / den;
+				if (t > 0.0f) {
+					const float lift = clampf(d->stemLift0 + (in.tip.y + in.dir.y * t) - d->stemY0, kWristLiftMin, kWristLiftMax);
+					(d->stemDrag == 1 ? d->wristMenuLift : d->wristMapLift) = lift;
+				}
+			}
+		}
+	}
+	float cornerMargin[kUiPanelCount + 1];
+	for (int i = 0; i < kUiPanelCount; i++)
+		cornerMargin[i] = clampf(0.012f * panelDist[i], 0.004f, 0.012f) + 0.004f;
+	// (0.96-0.98 : sans cadre — au poignet, le cinéma, un menu montré seul — l'équerre tout contre le coin)
+	cornerMargin[kUiPanelCount] = in.screenOnWrist || in.cinemaOn || in.screenFrameless ? 0.006f : 0.095f * in.dispW;
+	// (le grand bloc s'agrandit par les coins de son cadre, autour des personnages)
+	if (frameVis)
+		cornerMargin[kPanelParty] = clampf(0.012f * panelDist[kPanelParty], 0.004f, 0.012f) + blockThin + 0.004f;
+	auto targetQuad = [&](int target) -> const Quad & {
+		return target == Impl::kScreenTarget ? screenQuad : target == Impl::kWristMenuTarget ? menuQ : target == Impl::kWristNoticeTarget ? noticeQ : target == kPanelParty && frameVis ? frameQ : content[target];
+	};
+	auto targetMargin = [&](int target) {
+		if (target == Impl::kScreenTarget)
+			return cornerMargin[kUiPanelCount];
+		if (target == Impl::kWristMenuTarget || target == Impl::kWristNoticeTarget)
+			return 0.006f;
+		const Quad &q = targetQuad(target);
+		return fminf(cornerMargin[target], fmaxf(0.12f * fminf(q.hw, q.hh), 0.002f)); // (petite fenêtre, petit coin)
+	};
+
+	// Coin tenu : la fenêtre grandit ou rapetisse autour de son centre, le coin suit le doigt.
+	if (d->resize != -1) {
+		const Quad &q = targetQuad(d->resize);
+		float m = targetMargin(d->resize), t, x, y;
+		out.dragging = true;
+		if (rayQuad(in.tip, in.dir, q, t, x, y)) {
+			float dd = sqrtf(x * q.hw * x * q.hw + y * q.hh * y * q.hh);
+			float cornerDist = sqrtf((q.hw + m) * (q.hw + m) + (q.hh + m) * (q.hh + m));
+			if (dd > 0.01f && cornerDist > 0.01f && d->resizeRef > 0.05f) {
+				float ratio = clampf(dd / d->resizeRef / cornerDist, 0.90f, 1.10f);
+				if (d->resize == Impl::kScreenTarget) {
+					out.screenResizing = true;
+					out.screenZoom = ratio;
+				} else if (d->resize == Impl::kWristMenuTarget || d->resize == Impl::kWristNoticeTarget || (d->resize == kPanelHelp && helpWrist)) {
+					// (0.96) Les menus au poignet : une seule échelle pour tous, ils restent collés au poignet.
+					d->wristMenuScale = clampf(d->wristMenuScale * ratio, kWristMenuMinScale, kWristMenuMaxScale);
+				} else if (d->resize == kPanelAtlas && atlasWrist) {
+					// (0.95) La carte au poignet : seule sa taille change, elle reste collée au poignet.
+					d->wristMapHalfW = clampf(d->wristMapHalfW * ratio, kWristMapMinHalfW, kWristMapMaxHalfW);
+				} else {
+					UiPlacement &pl = placement[d->resize];
+					pl.scale = clampf(pl.scale * ratio, 0.0004f, 0.02f);
+					// (l'inventaire collé : tout le bloc grandit)
+					if (d->resize != kPanelParty && Impl::isBlock(d->resize) && d->grouped())
+						placement[kPanelParty].scale = clampf(placement[kPanelParty].scale * ratio, 0.0004f, 0.02f);
+				}
+			}
+		}
+	}
+
+	for (int i = 0; i < kUiPanelCount; i++)
+		d->shownC[i] = content[i].c;
+	// Mode cinéma : le haut des fenêtres du jeu (sans la descente) ; elles descendent juste assez pour
+	// passer sous le bord du bas de l'écran courbe.
+	if (in.cinemaOn && !cineCustom) {
+		float top = -10.0f;
+		for (int i = 0; i < kPanelKeyboard; i++) {
+			if (!visible[i] || (!cineDown[i] && !(d->grouped() && Impl::isBlock(i) && cineDown[kPanelParty])))
+				continue;
+			const Quad &q = content[i];
+			for (int sx = -1; sx <= 1; sx++) { // (le haut d'une fenêtre plate sous les yeux : ses coins paraissent plus hauts)
+				const Vec3 p = q.c + q.u * q.hh + q.r * (q.hw * (float)sx) - in.anchorPos;
+				const float len = length(p);
+				if (len > 1e-3f)
+					top = fmaxf(top, asinf(clampf(p.y / len, -1.0f, 1.0f)));
+			}
+		}
+		if (top > -9.0f)
+			d->cinePitch = fmaxf(0.0f, top + d->cinePitch - (in.cinemaBottom - 0.04f));
+	}
+
+	bool tabHot = false; // le doigt est sur le bandeau du livre de sorts
+	bool atlasHot = false; // … ou sur celui de l'atlas
+	int invHot = -1;       // … ou sur une case de la fenêtre d'inventaire
+	int hotButton = -1;    // … ou sur un bouton hors des fenêtres
+	// --- 3. Que vise le doigt ? ---
+	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon, kHitStem };
+	int hitKind = kHitNone, hitIndex = -1;
+	float bestT = 1e9f, hx = 0, hy = 0;
+	// Repli : quand le doigt passe juste à côté d'une fenêtre, on prend la plus proche.
+	int nearKind = kHitNone, nearIndex = -1;
+	float nearExcess = 1e9f, nearT = 0, nearX = 0, nearY = 0;
+	bool screenHitOk = false;
+	float screenU01 = 0, screenV01 = 0, screenZ = 0;
+	d->lastHotKey = d->hotKey;
+	d->hotKey = -1;
+	int cornerTarget = -1;
+	float cornerSx = 1.0f, cornerSy = 1.0f, cornerK = 1.0f;
+	if (in.aimValid && d->drag == -1 && d->resize == -1) {
+		for (int k = 0; k < 2; k++) { // (1.2 : les tiges, un peu plus larges à viser qu'à voir)
+			if (true || !stemOn[k] || d->stemDrag) // (1.4 : plus de tige à viser)
+				continue;
+			Quad h = stemQ[k];
+			h.hw = 0.012f;
+			float t, x, y;
+			if (rayQuad(in.tip, in.dir, h, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
+				bestT = t;
+				hitKind = kHitStem;
+				hitIndex = k;
+				hx = x;
+				hy = y;
+			}
+		}
+		for (int i = 0; i < kHandleCount; i++) {
+			if (!handleShown(i))
+				continue;
+			float t, x, y;
+			// Zone de prise un peu plus généreuse que la poignée dessinée
+			bool upright = handle[i].hh > handle[i].hw;
+			if (rayQuad(in.tip, in.dir, handle[i], t, x, y) && t < bestT && fabsf(x) <= (upright ? 1.35f : 1.15f) && fabsf(y) <= (upright ? 1.15f : 1.35f)) {
+				bestT = t; hitKind = kHitHandle; hitIndex = i; hx = x; hy = y;
+			}
+		}
+		for (int i = 0; i < kUiPanelCount; i++) {
+			if (!visible[i])
+				continue;
+			float t, x, y;
+			if (!rayQuad(in.tip, in.dir, content[i], t, x, y))
+				continue;
+			if (fabsf(x) <= 1.0f && fabsf(y) <= 1.0f) {
+				if (t < bestT) {
+					bestT = t; hitKind = kHitPanel; hitIndex = i; hx = x; hy = y;
+				}
+			} else {
+				float e = fmaxf((fabsf(x) - 1.0f) * content[i].hw, (fabsf(y) - 1.0f) * content[i].hh);
+				if (e < 0.05f * t && e < nearExcess) {
+					nearExcess = e; nearKind = kHitPanel; nearIndex = i; nearT = t;
+					nearX = clampf(x, -1.0f, 1.0f); nearY = clampf(y, -1.0f, 1.0f);
+				}
+			}
+		}
+		// L'engrenage et le menu du poignet
+		for (int w = 0; w < 5; w++) {
+			if (w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : w == 3 ? !palmVisible : !floppyVisible)
+				continue;
+			float t, x, y;
+			if (rayQuad(in.tip, in.dir, w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : w == 3 ? palmQ : floppyQ, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
+				bestT = t; hitKind = kHitWrist; hitIndex = w; hx = x; hy = y;
+			}
+		}
+		// (0.98) La bande de pierre du bras
+		if (stripVisible) {
+			float t, x, y;
+			if (rayQuad(in.tip, in.dir, stripQ, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
+				bestT = t; hitKind = kHitIcon; hx = x; hy = y;
+				hitIndex = (int)((x + 1.0f) * 0.5f * (float)Impl::kIconCount);
+				hitIndex = hitIndex < 0 ? 0 : hitIndex >= Impl::kIconCount ? Impl::kIconCount - 1 : hitIndex;
+			}
+		}
+		for (int b = 0; b < kBtnCount; b++) {
+			float t, x, y;
+			if (btnVis[b] && rayQuad(in.tip, in.dir, btnQ[b], t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
+				bestT = t; hitKind = kHitButton; hitIndex = b; hx = x; hy = y;
+			}
+		}
+		// L'écran principal (la dalle du moniteur cathodique est bombée : on affine le point d'impact)
+		if (!in.screenHidden) {
+			Vec3 origin = rotate(screenInv, in.tip - in.screenPos);
+			Vec3 dir = rotate(screenInv, in.dir);
+			const float R = in.curveRadius;
+			if (R > 0.05f && !in.crt && dir.z < -1e-4f) {
+				// Mode cinéma : l'écran courbe, un cylindre vertical d'axe (0, y, R), le joueur dedans.
+				const float A = atanf(in.dispW * 0.5f / R);
+				const float ox = origin.x, oz = origin.z - R;
+				const float a2 = dir.x * dir.x + dir.z * dir.z, b = 2.0f * (ox * dir.x + oz * dir.z), c = ox * ox + oz * oz - R * R;
+				const float disc = b * b - 4.0f * a2 * c;
+				if (a2 > 1e-8f && disc >= 0.0f) {
+					const float t = (-b + sqrtf(disc)) / (2.0f * a2);
+					const Vec3 hit = origin + dir * t;
+					if (t > 0.0f) {
+						const float ang = atan2f(hit.x, R - hit.z);
+						float u = (ang / A + 1.0f) * 0.5f, v = 0.5f - hit.y / in.dispH;
+						float e = fmaxf((fabsf(ang) - A) * R, fmaxf(-v, v - 1.0f) * in.dispH);
+						screenU01 = clampf(u, 0.0f, 1.0f);
+						screenV01 = clampf(v, 0.0f, 1.0f);
+						screenZ = 0.0f;
+						if (e <= 0.0f) {
+							if (t < bestT) {
+								bestT = t; hitKind = kHitScreen; hitIndex = 0;
+							}
+						} else if (e < 0.05f * t && e < nearExcess) {
+							nearExcess = e; nearKind = kHitScreen; nearIndex = 0; nearT = t;
+						}
+						screenHitOk = true;
+					}
+				}
+			} else if (dir.z < -1e-4f && origin.z > 0.0f) {
+				float zPlane = 0.0f, t = 0.0f;
+				Vec3 hit = origin;
+				for (int it = 0; it < (in.crt ? 3 : 1); it++) {
+					t = (zPlane - origin.z) / dir.z;
+					hit = origin + dir * t;
+					if (in.crt)
+						zPlane = in.dispW * crtGlassZ(hit.x / in.dispW, hit.y / in.dispW);
+				}
+				float u = hit.x / in.dispW + 0.5f, v = 0.5f - hit.y / in.dispH;
+				float e = fmaxf(fmaxf(-u, u - 1.0f) * in.dispW, fmaxf(-v, v - 1.0f) * in.dispH);
+				screenU01 = clampf(u, 0.0f, 1.0f);
+				screenV01 = clampf(v, 0.0f, 1.0f);
+				screenZ = zPlane;
+				if (e <= 0.0f) {
+					if (t < bestT) {
+						bestT = t; hitKind = kHitScreen; hitIndex = 0;
+					}
+				} else if (e < 0.05f * t && e < nearExcess) {
+					nearExcess = e; nearKind = kHitScreen; nearIndex = 0; nearT = t;
+				}
+				screenHitOk = true;
+			}
+		}
+		// Les coins
+		{
+			float cornerT = 1e9f, cornerBest = 1e9f;
+			for (int i = 0; i <= kUiPanelCount; i++) {
+				if (i < kUiPanelCount ? !visible[i] : (in.screenHidden || in.screenLocked))
+					continue;
+				if (frameVis && i != kPanelParty && Impl::isBlock(i))
+					continue; // (les coins du bloc sont ceux de son cadre)
+				const Quad &q = i < kUiPanelCount ? targetQuad(i) : screenQuad;
+				float t, x, y;
+				if (!rayQuad(in.tip, in.dir, q, t, x, y) || (fabsf(x) <= 1.0f && fabsf(y) <= 1.0f))
+					continue; // à l'intérieur, les clics sont pour le jeu
+				// (la zone de prise et l'équerre suivent la taille de la fenêtre)
+				const float small = fminf(q.hw, q.hh);
+				float m = targetMargin(i < kUiPanelCount ? i : Impl::kScreenTarget);
+				float px = fabsf(x) * q.hw - (q.hw + m), py = fabsf(y) * q.hh - (q.hh + m);
+				float e = sqrtf(px * px + py * py);
+				if (e < fminf(0.045f * t, 0.5f * small + 0.012f) && e < cornerBest) {
+					cornerBest = e; cornerT = t;
+					cornerTarget = i < kUiPanelCount ? i : Impl::kScreenTarget;
+					cornerSx = x < 0.0f ? -1.0f : 1.0f;
+					cornerSy = y < 0.0f ? -1.0f : 1.0f;
+					float dd = sqrtf(x * q.hw * x * q.hw + y * q.hh * y * q.hh);
+					cornerK = dd / sqrtf((q.hw + m) * (q.hw + m) + (q.hh + m) * (q.hh + m));
+				}
+			}
+			// (0.96) Les coins des menus au poignet.
+			for (int k = 0; k < 2; k++) {
+				if (k == 0 ? !menuWrist : !noticeWrist)
+					continue;
+				const int target = k == 0 ? Impl::kWristMenuTarget : Impl::kWristNoticeTarget;
+				const Quad &q = k == 0 ? menuQ : noticeQ;
+				float t, x, y;
+				if (!rayQuad(in.tip, in.dir, q, t, x, y) || (fabsf(x) <= 1.0f && fabsf(y) <= 1.0f))
+					continue;
+				const float small = fminf(q.hw, q.hh);
+				const float m = targetMargin(target);
+				float px = fabsf(x) * q.hw - (q.hw + m), py = fabsf(y) * q.hh - (q.hh + m);
+				float e = sqrtf(px * px + py * py);
+				if (e < fminf(0.045f * t, 0.5f * small + 0.012f) && e < cornerBest) {
+					cornerBest = e; cornerT = t;
+					cornerTarget = target;
+					cornerSx = x < 0.0f ? -1.0f : 1.0f;
+					cornerSy = y < 0.0f ? -1.0f : 1.0f;
+					float dd = sqrtf(x * q.hw * x * q.hw + y * q.hh * y * q.hh);
+					cornerK = dd / sqrtf((q.hw + m) * (q.hw + m) + (q.hh + m) * (q.hh + m));
+				}
+			}
+			// Une poignée garde la priorité ; une fenêtre placée devant le coin aussi.
+			if (cornerTarget != -1 && hitKind != kHitHandle && (hitKind == kHitNone || cornerT < bestT - 0.01f)) {
+				hitKind = kHitCorner;
+				bestT = cornerT;
+			} else {
+				cornerTarget = -1;
+			}
+		}
+		if (hitKind == kHitNone && nearKind != kHitNone) {
+			hitKind = nearKind; hitIndex = nearIndex; bestT = nearT; hx = nearX; hy = nearY;
+		}
+	}
+
+	float handleGlow[kUiPanelCount + 1];
+	for (int i = 0; i < kHandleCount; i++)
+		handleGlow[i] = 0.0f;
+	if (d->drag != -1)
+		handleGlow[d->drag == Impl::kScreenTarget ? kHandleScreen : d->drag] = 1.0f;
+	out.pointerLong = hitKind != kHitScreen && hitKind != kHitPanel && hitKind != kHitWrist && hitKind != kHitButton;
+	// Une touche du clavier enfoncée (au doigt pointé ou du bout du doigt)
+	auto pressKey = [&](int idx) {
+		if (idx < 0 || idx >= (int)d->keys.size())
+			return;
+		const Key &key = d->keys[idx];
+		out.clicked = true;
+		d->pressKey = idx;
+		d->pressFlash = 0.15f;
+		if (key.action == -1) {
+			d->shift = !d->shift;
+			d->kbDirty = true;
+		} else if (key.action != kUiActionNone) {
+			out.action = key.action;
+		} else if (d->naming && key.key) {
+			// Le nom d'un nouveau profil de manettes
+			const unsigned c = key.key;
+			if (c == 13 || c == 27) {
+				if (c == 13) {
+					std::string nm = d->nameText;
+					while (!nm.empty() && nm.back() == ' ')
+						nm.pop_back();
+					if (nm.empty())
+						nm = "Profil " + std::to_string(d->profiles.size());
+					uint8_t fns[kSlotCount];
+					memcpy(fns, d->draft, kSlotCount);
+					addProfile(nm, fns);
+					selectProfile(nm.substr(0, 18));
+					out.layoutChanged = true;
+				}
+				d->naming = false;
+				out.action = kUiActionCloseKeyboard;
+			} else if (c == 8) {
+				if (!d->nameText.empty())
+					d->nameText.pop_back();
+			} else if (c >= 32 && c < 127 && d->nameText.size() < 18) {
+				const bool letter = c >= 'a' && c <= 'z';
+				d->nameText += (char)(letter && d->shift ? c - 32 : c);
+				if (d->shift) {
+					d->shift = false;
+					d->kbDirty = true;
+				}
+			}
+			d->editDirty = true;
+		} else if (key.key && out.keyCount < 4) {
+			bool letter = key.key >= 'a' && key.key <= 'z';
+			out.keys[out.keyCount] = key.key;
+			out.keyMods[out.keyCount] = (letter && d->shift) ? kUiModShift : 0;
+			out.keyCount++;
+			if (d->shift) {
+				d->shift = false;
+				d->kbDirty = true;
+			}
+		}
+	};
+	// Du bout du doigt : l'index qui traverse la surface du clavier enfonce la touche dessous ; il faut
+	// le ressortir (2 cm) pour taper la suivante.
+	for (int h = 0; h < 2; h++) {
+		bool near = false;
+		if (in.pokeValid[h] && visible[kPanelKeyboard] && d->drag == -1) {
+			const Quad &q = content[kPanelKeyboard];
+			const Vec3 n = cross(q.r, q.u);
+			const float side = dot(in.anchorPos - q.c, n) >= 0.0f ? 1.0f : -1.0f;
+			const Vec3 rel = in.poke[h] - q.c;
+			const float dist = side * dot(rel, n), x = dot(rel, q.r) / q.hw, y = dot(rel, q.u) / q.hh;
+			if (fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && dist > -0.06f && dist < 0.10f) {
+				near = true;
+				if (dist > 0.02f) {
+					d->pokeArmed[h] = true;
+				} else if (dist < 0.006f && d->pokeArmed[h]) {
+					d->pokeArmed[h] = false;
+					const float u = (x + 1.0f) * 0.5f, v = (1.0f - y) * 0.5f;
+					const int col = (int)(u * (float)kCols), row = (int)(v * (float)kKbH / (float)kCellH);
+					for (size_t k = 0; k < d->keys.size(); k++) {
+						const Key &key = d->keys[k];
+						if (key.row == row && col >= key.col && col < key.col + key.span) {
+							pressKey((int)k);
+							out.pokeHand = h;
+							break;
+						}
+					}
+				}
+			}
+		}
+		if (!near)
+			d->pokeArmed[h] = true;
+	}
+	// Ce qu'une gâchette maintenue déplacerait (voir update).
+	d->lastHoldable = false;
+	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelAtlas && atlasWrist) && !(hitIndex == kPanelHelp && helpWrist)) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked && !in.screenOnWrist))) {
+		const Vec3 p = in.tip + in.dir * bestT;
+		d->lastHoldable = true;
+		d->lastHoldTarget = hitKind == kHitScreen ? Impl::kScreenTarget : hitIndex;
+		d->lastHoldT = bestT;
+		d->lastHoldOffset = (hitKind == kHitScreen ? in.screenPos : content[hitIndex].c) - p;
+	}
+
+	// (1.4) La gâchette appuyée sur une fenêtre du poignet : peut-être pour la monter ou la descendre.
+	if (in.triggerPressed && !d->stemDrag) {
+		int k = -1;
+		const Quad *wq = nullptr;
+		if (hitKind == kHitWrist && hitIndex == 1 && stemOn[0]) {
+			k = 0;
+			wq = &menuQ;
+		} else if (hitKind == kHitWrist && hitIndex == 2 && stemOn[0]) {
+			k = 0;
+			wq = &noticeQ;
+		} else if (hitKind == kHitPanel && hitIndex == kPanelHelp && helpWrist && stemOn[0]) {
+			k = 0;
+			wq = &content[kPanelHelp];
+		} else if (hitKind == kHitPanel && hitIndex == kPanelAtlas && stemOn[1]) {
+			k = 1;
+			wq = &content[kPanelAtlas];
+		}
+		if (wq) {
+			d->liftCand = k + 1;
+			d->stemP = wq->c;
+			d->stemN = normalize(cross(wq->r, wq->u));
+			const float den = dot(in.dir, d->stemN);
+			const float t = fabsf(den) > 1e-3f ? dot(d->stemP - in.tip, d->stemN) / den : 0.0f;
+			d->stemY0 = in.tip.y + in.dir.y * t;
+			d->stemLift0 = k == 0 ? d->wristMenuLift : d->wristMapLift;
+		}
+	}
+	if (hitKind == kHitScreen && screenHitOk) {
+		out.pointerValid = true;
+		out.buttonsToGame = true;
+		out.hitValid = true;
+		out.hitRadius = 0.0f;
+		float rowY = screenV01 * (in.cropH + in.bandH);
+		if (in.bandH > 0.0f && rowY > in.cropH) {
+			// La bande collée sous la vue : la ligne de messages, ou la boîte de dialogue agrandie.
+			out.gu = (in.bandRect[0] + in.bandRect[2] * screenU01) / 320.0f;
+			out.gv = (in.bandRect[1] + (rowY - in.cropH) * in.bandRect[3] / in.bandH) / 200.0f;
+		} else {
+			out.gu = (in.cropX + in.cropW * screenU01) / 320.0f;
+			out.gv = (in.cropY + rowY) / 200.0f;
+		}
+		Vec3 local{(screenU01 - 0.5f) * in.dispW, (0.5f - screenV01) * in.dispH, screenZ + 0.004f};
+		Vec3 right{1, 0, 0};
+		if (in.curveRadius > 0.05f && !in.crt) {
+			const float R = in.curveRadius, ang = (screenU01 * 2.0f - 1.0f) * atanf(in.dispW * 0.5f / R);
+			local = cinemaPoint(R, ang, (0.5f - screenV01) * in.dispH) + Vec3{-sinf(ang), 0, cosf(ang)} * 0.004f;
+			right = {cosf(ang), 0, sinf(ang)};
+		}
+		out.hit = rotate(in.screenRot, local) + in.screenPos;
+		out.hitRight = rotate(in.screenRot, right);
+		out.hitUp = rotate(in.screenRot, Vec3{0, 1, 0});
+		out.hitPixel = in.cropW > 0.0f ? in.dispW / in.cropW : 0.0f;
+	} else if (hitKind == kHitHandle) {
+		handleGlow[hitIndex] = 0.7f;
+		const Quad &hq = handle[hitIndex];
+		Vec3 p = in.tip + in.dir * bestT;
+		out.hitValid = true;
+		out.hit = p;
+		out.hitRight = hq.r;
+		out.hitUp = hq.u;
+		out.hitRadius = 0.016f * bestT;
+		if (in.triggerPressed) {
+			d->drag = hitIndex == kHandleScreen ? Impl::kScreenTarget : hitIndex;
+			d->grabDist = bestT;
+			d->grabOffset = (hitIndex == kHandleScreen ? in.screenPos : content[hitIndex].c) - p;
+			handleGlow[hitIndex] = 1.0f;
+			out.grabbed = true;
+			out.dragging = true;
+			if (d->drag == Impl::kScreenTarget) {
+				out.screenDragging = true;
+				out.screenCenter = in.screenPos;
+			}
+		}
+	} else if (hitKind == kHitCorner) {
+		const Quad &q = targetQuad(cornerTarget);
+		out.hitValid = true;
+		out.hit = in.tip + in.dir * bestT;
+		out.hitRight = q.r;
+		out.hitUp = q.u;
+		out.hitRadius = 0.012f * bestT;
+		if (in.triggerPressed) {
+			d->resize = cornerTarget;
+			d->resizeSx = cornerSx;
+			d->resizeSy = cornerSy;
+			d->resizeRef = clampf(cornerK, 0.3f, 3.0f);
+			out.grabbed = true;
+			out.dragging = true;
+		}
+	} else if (hitKind == kHitStem) {
+		const Quad &q = stemQ[hitIndex];
+		out.hitValid = true;
+		out.hit = q.c + q.u * (hy * q.hh) + cross(q.r, q.u) * 0.002f;
+		out.hitRight = q.r;
+		out.hitUp = q.u;
+		out.hitRadius = 0.008f * bestT;
+		if (in.triggerPressed) {
+			d->stemDrag = hitIndex + 1;
+			d->stemP = q.c;
+			d->stemN = normalize(cross(q.r, q.u));
+			d->stemY0 = out.hit.y;
+			d->stemLift0 = hitIndex == 0 ? d->wristMenuLift : d->wristMapLift;
+			out.grabbed = true;
+			out.dragging = true;
+		}
+	} else if (hitKind == kHitButton) {
+		const Quad &q = btnQ[hitIndex];
+		out.hitValid = true;
+		out.hit = q.c + q.r * (hx * q.hw) + q.u * (hy * q.hh) + cross(q.r, q.u) * 0.001f;
+		out.hitRight = q.r;
+		out.hitUp = q.u;
+		out.hitRadius = 0.010f * bestT;
+		hotButton = hitIndex;
+		if (in.triggerPressed) {
+			out.clicked = true;
+			if (hitIndex == kBtnExpand) {
+				Composite &cc = d->comp[kCompInv];
+				const int oldH = cc.h;
+				d->invExpanded = !d->invExpanded;
+				cc.key = -1;
+				d->composeInv(in);
+				UiPlacement &pl = placement[kPanelInventory];
+				const float dh = (float)(cc.h - oldH) * pixelAspect(kPanelInventory) * pl.scale * 0.5f;
+				if (d->splitWins()) // (fenêtre seule : elle s'ouvre vers le haut, le bas reste en place)
+					pl.b = clampf(pl.b + atan2f(dh, pl.c), -1.35f, 1.35f);
+				out.layoutChanged = true;
+			} else if (hitIndex == kBtnSort) {
+				out.invSort = true;
+			} else if (hitIndex == kBtnUp || hitIndex == kBtnDown) {
+				const int row = d->invRow + (hitIndex == kBtnUp ? -1 : 1);
+				if (row >= 0 && row <= 5) {
+					d->invRow = row;
+					d->comp[kCompInv].key = -1;
+				}
+			}
+		}
+	} else if (hitKind == kHitIcon) {
+		// (0.96) Une icône du poignet : l'atlas ouvre la carte (flottante ou au poignet) ; la lampe, la
+		// boussole et la bourse reçoivent le clic du jeu, comme dans la colonne.
+		const Quad &q = stripQ;
+		out.hitValid = true;
+		out.hit = q.c + q.r * (hx * q.hw) + q.u * (hy * q.hh) + cross(q.r, q.u) * 0.001f;
+		out.hitRight = q.r;
+		out.hitUp = q.u;
+		out.hitRadius = 0.010f * bestT;
+		if (hitIndex == Impl::kIconAtlas && in.map && in.map->available) {
+			if (in.triggerPressed) {
+				out.action = kUiActionToggleAtlas;
+				out.clicked = true;
+			}
+		} else {
+			// (le point visé dans la case, ramené à la colonne du jeu)
+			int h = 0;
+			const int y0 = Impl::stripRows(hitIndex, h), top = (Impl::kStripCell - h) / 2;
+			const float cx = ((hx + 1.0f) * 0.5f * (float)Impl::kIconCount - (float)hitIndex) * (float)Impl::kStripCell;
+			const float cy = clampf((1.0f - hy) * 0.5f * (float)Impl::kStripCell - (float)top, 0.0f, (float)h - 0.5f);
+			out.pointerValid = true;
+			out.buttonsToGame = true;
+			out.gu = clampf((288.0f + cx) / 320.0f, 0.0f, 0.999f);
+			out.gv = clampf(((float)y0 + cy) / 200.0f, 0.0f, 0.999f);
+			// (1.0 : pas de flèche du jeu sur les icônes, le pointeur de la manette suffit)
+			out.hitPixel = 0.0f;
+		}
+	} else if (hitKind == kHitWrist) {
+		const Quad &q = hitIndex == 0 ? gearQ : hitIndex == 1 ? menuQ : hitIndex == 2 ? noticeQ : hitIndex == 3 ? palmQ : floppyQ;
+		out.hitValid = true;
+		out.hit = q.c + q.r * (hx * q.hw) + q.u * (hy * q.hh) + cross(q.r, q.u) * 0.001f;
+		out.hitRight = q.r;
+		out.hitUp = q.u;
+		out.hitRadius = 0.010f * bestT;
+		if (hitIndex == 4) {
+			// La disquette (0.97) : un clic, une sauvegarde rapide (au relâchement) ; tenue 2 s, le
+			// chargement de la plus récente (voir plus bas).
+			if (in.triggerPressed) {
+				d->floppyHold = true;
+				d->floppyFired = false;
+				d->floppyHeldT = 0.0f;
+				out.clicked = true;
+			}
+		} else if (hitIndex == 3) {
+			// Le repos : le bouton ZZZ du jeu
+			if (in.triggerPressed) {
+				out.restClick = true;
+				out.clicked = true;
+			}
+		} else if (hitIndex == 2 && (d->noticeKind == 2 || d->noticeKind == 3)) {
+			// Mode développeur : les boutons de la liste ou du rapport
+			if (in.triggerPressed) {
+				out.clicked = true;
+				const float py = (1.0f - hy) * 0.5f * (float)d->noticeH();
+				if (py < 38.0f && !noticeWrist) {
+					// le titre : la fenêtre se déplace tant que la gâchette est tenue
+					d->noticeDrag = true;
+					d->noticeDragDist = bestT;
+					d->noticeDragOff = out.hit - d->noticePos;
+				} else {
+					d->devClick((hx + 1.0f) * 0.5f * (float)kNoticeW, py, out);
+				}
+			}
+		} else if (hitIndex == 2) {
+			// Le rappel : un clic n'importe où le ferme
+			if (in.triggerPressed) {
+				d->noticeOpen = false;
+				out.clicked = true;
+			}
+		} else if (hitIndex == 0) {
+			if (in.triggerPressed && (in.gearOk || d->menuOpen)) {
+				// L'engrenage : le menu du jeu (sauvegarder, charger, et les réglages VR).
+				out.action = kUiActionGameMenu;
+				out.gearMenuOpened = true;
+				out.clicked = true;
+			} else if (in.triggerPressed) {
+				// (0.98) Sans menu du jeu (l'introduction, une scène) : les réglages VR directement.
+				d->menuOpen = true;
+				d->menuPage = 0;
+				d->menuAhead = true;
+				d->menuDirty = true;
+				out.gearMenuOpened = true;
+				out.clicked = true;
+			}
+		} else {
+			const int rows = d->menuRows();
+			int hotRow = (int)((1.0f - hy) * 0.5f * (float)d->menuH()) / kMenuRowH;
+			hotRow = hotRow < 0 ? 0 : hotRow >= rows ? -1 : hotRow; // (les remerciements : rien)
+			d->menuHot = hotRow;
+			const int row = hotRow < 0 ? -1 : d->menuItem(hotRow);
+			if (in.triggerPressed && row >= 1) {
+				out.clicked = true;
+				UiComfort &c = d->comfort;
+				if (row == 11 || row == 29 || row == 30 || row == 39) {
+					// Le sous-menu du confort, et le retour aux réglages ; (1.5) la page « Poignet », et le retour au confort
+					d->menuPage = row == 11 || row == 39 ? 1 : row == 30 ? 2 : 0;
+					d->menuHot = -1;
+					d->menuDirty = true;
+				} else if (row >= 31 && row <= 38) {
+					// (1.5) moins sur la moitié gauche du bouton, plus sur la droite : 1 cm, 5°
+					const float px = (hx + 1.0f) * 0.5f * (float)kMenuW;
+					const float dir = px < (196.0f + (float)(kMenuW - 12)) * 0.5f ? -1.0f : 1.0f;
+					const int k = row >= 35 ? 1 : 0, a = (row - 31) % 4;
+					WristAdjust w = d->wristAdj[k];
+					if (a == 0)
+						w.x += 0.01f * dir;
+					else if (a == 2)
+						w.z += 0.01f * dir;
+					else if (a == 3)
+						w.yawDeg += 5.0f * dir;
+					if (a == 1) {
+						float &lift = k ? d->wristMapLift : d->wristMenuLift;
+						lift = clampf(lift + 0.01f * dir, kWristLiftMin, kWristLiftMax);
+					} else {
+						w.x = clampf(w.x, -0.30f, 0.30f);
+						w.z = clampf(w.z, -0.30f, 0.30f);
+						w.yawDeg = clampf(w.yawDeg, -90.0f, 90.0f);
+						d->wristAdj[k] = w;
+					}
+					out.wristLiftChanged = true; // (gardés)
+					d->menuDirty = true;
+				} else if (row >= 21 && row <= 28) {
+					if (row == 21)
+						c.vignette = (c.vignette + 1) % 3;
+					else if (row == 22)
+						c.step = (c.step + 1) % 3;
+					else if (row == 23)
+						c.haptics = (c.haptics + 1) % 4;
+					else if (row == 24) {
+						// (moins sur la moitié gauche du bouton, plus sur la droite)
+						const float px = (hx + 1.0f) * 0.5f * (float)kMenuW;
+						const int dir = px < (196.0f + (float)(kMenuW - 12)) * 0.5f ? -1 : 1;
+						c.brightness = c.brightness + dir < 0 ? 0 : c.brightness + dir >= kBrightnessSteps ? kBrightnessSteps - 1 : c.brightness + dir;
+					} else if (row == 26)
+						c.presencePause = !c.presencePause;
+					else if (row == 27)
+						c.spatialAudio = !c.spatialAudio;
+					if (row == 28) {
+						out.action = kUiActionToggleHanded; // (0.96 : droitier ou gaucher)
+					} else if (row == 25) {
+						out.action = kUiActionCalibrateHeight;
+						d->calibratedAt = in.time;
+						d->calibratedShown = true;
+					} else {
+						out.action = kUiActionComfortChanged;
+					}
+					d->menuDirty = true;
+				} else if (row == 1) {
+					out.action = kUiActionToggleDungeon; // le mode VR suivant
+				} else if (row == 2) {
+					out.action = d->dungeonMode ? kUiActionToggleHud : kUiActionCycleView;
+				} else if (row == 3) {
+					out.action = kUiActionCycleCinema;
+				} else if (row == 4) {
+					out.action = kUiActionToggleCinemaIntro;
+				} else if (row == 10) {
+					out.action = kUiActionToggleMapClassic;
+				} else if (row == 5) {
+					out.action = kUiActionToggleHelp;
+					d->menuOpen = false;
+				} else if (row == 8 || row == 9) {
+					// Mode développeur : la liste de contrôle, ou un rapport, devant le joueur.
+					d->noticeKind = row == 8 ? 2 : 3;
+					d->noticeDirty = true;
+					d->noticeOpen = true;
+					d->noticeAhead = true;
+					d->menuOpen = false;
+				} else if (row == 6) {
+					// Crédits et prérequis : un petit mot devant le joueur, un clic le ferme.
+					d->noticeKind = 1;
+					d->noticeDirty = true;
+					d->noticeOpen = true;
+					d->noticeAhead = true;
+					d->menuOpen = false;
+				} else {
+					d->menuOpen = false;
+				}
+			}
+		}
+	} else if (hitKind == kHitPanel) {
+		const Quad &q = content[hitIndex];
+		out.hitValid = true;
+		out.hit = q.c + q.r * (hx * q.hw) + q.u * (hy * q.hh) + cross(q.r, q.u) * 0.001f;
+		out.hitRight = q.r;
+		out.hitUp = q.u;
+		out.hitRadius = 0.010f * bestT;
+		float u = (hx + 1.0f) * 0.5f, v = (1.0f - hy) * 0.5f;
+		if (hitIndex == kPanelHelp && in.chooserOpen) {
+			// Choix de la vue : un des deux grands boutons.
+			int px = (int)(u * (float)kHelpW), py = (int)(v * (float)kChooserH);
+			for (int b = 0; b < 3; b++)
+				if (px >= kChooseX[b][0] && px < kChooseX[b][1] && py >= kChooseY0 && py < kChooseY1)
+					d->chooserHot = b;
+			// La langue : 10, 11, 12 (anglais, français, allemand) ; la fenêtre reste ouverte.
+			for (int b = 0; b < 3; b++)
+				if (px >= kLangX[b][0] && px < kLangX[b][1] && py >= kLangY0 && py < kLangY1)
+					d->chooserHot = 10 + b;
+			if (in.triggerPressed && d->chooserHot >= 10) {
+				out.action = kUiActionChooseLanguage;
+				out.language = d->chooserHot - 10;
+				out.clicked = true;
+			} else if (in.triggerPressed && d->chooserHot >= 0) {
+				out.action = d->chooserHot == 0 ? kUiActionChooseClassic : d->chooserHot == 1 ? kUiActionChooseMixed : kUiActionChooseImmersive;
+				out.clicked = true;
+			}
+		} else if (hitIndex == kPanelHelp && d->helpMode == 0) {
+			// L'aide : Modifier (la fenêtre des boutons), Fermer.
+			const int px = (int)(u * (float)kHelpW), py = (int)(v * (float)kHelpH);
+			for (int k = 0; k < 2; k++)
+				if (px >= kHelpBtnX[k][0] && px < kHelpBtnX[k][1] && py >= kHelpBtnY0 && py < kHelpBtnY1)
+					d->helpHot = k;
+			if (in.triggerPressed && d->helpHot >= 0) {
+				out.clicked = true;
+				if (d->helpHot == 0) {
+					d->helpMode = 1;
+					d->editDirty = true;
+				} else {
+					out.action = kUiActionCloseHelp;
+				}
+			}
+		} else if (hitIndex == kPanelHelp) {
+			const int zone = editorZone((int)(u * (float)kHelpW), (int)(v * (float)kHelpH));
+			d->editHot = zone;
+			if (in.triggerPressed && zone >= 0) {
+				out.clicked = true;
+				const int n = (int)d->profiles.size();
+				auto endNaming = [&]() {
+					if (d->naming) {
+						d->naming = false;
+						out.action = kUiActionCloseKeyboard;
+					}
+				};
+				if (zone <= 1) {
+					endNaming();
+					d->selectProfileIndex((d->activeProfile + (zone ? 1 : n - 1)) % n);
+					out.layoutChanged = true; // (le profil choisi est retenu)
+				} else if (zone >= 10 && zone < 30) {
+					const int sl = zone % 10;
+					d->draft[sl] = (uint8_t)((d->draft[sl] + (zone >= 20 ? kFnCount - 1 : 1)) % kFnCount);
+					d->helpDirty = d->editDirty = true;
+				} else if (zone == 30) {
+					if (d->activeProfile > 0 && d->draftChanged()) {
+						memcpy(d->profiles[d->activeProfile].fn, d->draft, kSlotCount);
+						d->helpDirty = d->editDirty = true;
+						out.layoutChanged = true;
+					}
+				} else if (zone == 31) {
+					d->naming = true;
+					d->namingKbSeen = false;
+					d->nameText.clear();
+					d->editDirty = true;
+					out.action = kUiActionOpenKeyboard;
+				} else if (zone == 32) {
+					if (d->activeProfile > 0) {
+						endNaming();
+						d->profiles.erase(d->profiles.begin() + d->activeProfile);
+						d->selectProfileIndex(0);
+						out.layoutChanged = true;
+					}
+				} else {
+					endNaming();
+					d->helpMode = 0;
+					d->helpDirty = true;
+				}
+			}
+		} else if (hitIndex == kPanelKeyboard) {
+			int col = (int)(u * (float)kCols), row = (int)(v * (float)kKbH / (float)kCellH);
+			for (size_t k = 0; k < d->keys.size(); k++) {
+				const Key &key = d->keys[k];
+				if (key.row == row && col >= key.col && col < key.col + key.span)
+					d->hotKey = (int)k;
+			}
+			// (0.91) Un léger tic dans la main qui vise, quand la touche visée change
+			if (d->hotKey >= 0 && d->hotKey != d->lastHotKey)
+				out.keyTick = true;
+			if (d->hotKey >= 0 && in.triggerPressed)
+				pressKey(d->hotKey);
+		} else {
+			if (false) {
+				// Le bandeau : ouvrir ou replier le livre de sorts. Le bas de la fenêtre (les messages)
+				// ne bouge pas.
+				tabHot = true;
+				if (in.triggerPressed) {
+					Composite &c = d->comp[kCompSpells];
+					const int oldH = c.h;
+					d->spellsCollapsed = !d->spellsCollapsed;
+					c.key = -1;
+					d->compose(kCompSpells, in);
+					UiPlacement &pl = placement[kPanelSpells];
+					float dh = (float)(c.h - oldH) * pixelAspect(kPanelSpells) * pl.scale * 0.5f;
+					pl.b += atan2f(dh, pl.c);
+					out.clicked = true;
+					out.layoutChanged = true;
+				}
+			} else if (hitIndex == kPanelAtlas) {
+				// La case « Fermer » de la page de l'atlas.
+				const float ax = u * (float)kAtlasW, ay = v * (float)kAtlasH;
+				if (in.atlasLive) {
+					// L'atlas du jeu dans la fenêtre : ses flèches et EXIT, cliqués comme dans le jeu.
+					out.pointerValid = true;
+					out.buttonsToGame = true;
+					out.gu = clampf(ax / (float)kAtlasW, 0.0f, 0.999f);
+					out.gv = clampf(ay / (float)kAtlasH, 0.0f, 0.999f);
+					out.hitPixel = 2.0f * q.hw / 320.0f;
+				} else if (ax >= kAtlasCloseX0 && ax < kAtlasCloseX1 && ay >= kAtlasCloseY0 && ay < kAtlasCloseY1) {
+					atlasHot = true;
+					if (in.triggerPressed) {
+						out.action = kUiActionToggleAtlas;
+						out.clicked = true;
+					}
+				} else if (ax >= 462.0f && ax < 546.0f && ay >= 350.0f && ay < 400.0f && in.triggerPressed) {
+					// Les flèches : les cartes des autres niveaux, dans l'atlas du jeu lui-même (il les
+					// recharge) ; il s'ouvre sur l'écran, déjà tourné d'une page.
+					out.action = ax < 504.0f ? kUiActionAtlasPrev : kUiActionAtlasNext;
+					out.clicked = true;
+				}
+			} else if (hitIndex == kPanelInventory && in.invRgb) {
+				// La fenêtre d'inventaire de l'application : une case, le bouton qui déplie, le tri.
+				const Composite &c = d->comp[kCompInv];
+				const float cx = u * (float)c.w, cy = v * (float)c.h;
+				// Le curseur du jeu (l'objet tenu) se dessine ici aussi ; le pointeur du jeu attend sur sa
+				// propre bande d'objets, sans clic.
+				out.pointerValid = true;
+				out.buttonsToGame = false;
+				out.gu = 160.0f / 320.0f;
+				out.gv = 189.0f / 200.0f;
+				out.hitPixel = c.w > 0 ? 2.0f * q.hw / (float)c.w : 0.0f;
+				if (cx < 176.0f && cy >= 0.0f && cy < (float)c.h)
+					invHot = ((int)cy / 22 + (d->invExpanded ? 0 : d->invRow)) * 8 + (int)cx / 22;
+				if (invHot >= 0 && in.triggerPressed) {
+					out.invSlot = invHot;
+					out.clicked = true;
+				}
+			} else if (d->compOf(hitIndex) >= 0) {
+				// Fenêtre recomposée : retrouver le morceau visé, et l'endroit du jeu qu'il montre.
+				const Composite &c = d->comp[d->compOf(hitIndex)];
+				// (au bord exact d'une fenêtre : dans son dernier pixel)
+				float cx = clampf(u * (float)c.w, 0.0f, (float)c.w - 0.001f), cy = clampf(v * (float)c.h, 0.0f, (float)c.h - 0.001f);
+				for (const Piece &pc : c.pieces) {
+					if (!pc.contains(cx, cy))
+						continue;
+					if (pc.sx == 288 && in.compassBlank) // fenêtre éteinte : aucun clic
+						break;
+					out.pointerValid = true;
+					out.buttonsToGame = true;
+					out.gu = ((float)pc.sx + (cx - (float)pc.dx) * (float)pc.sw / (float)pc.dw) / 320.0f;
+					out.gv = ((float)pc.sy + (cy - (float)pc.dy) * (float)pc.sh / (float)pc.dh) / 200.0f;
+					out.hitPixel = 2.0f * q.hw / (float)c.w * (float)pc.dw / (float)(pc.sw > 0 ? pc.sw : 1);
+					// L'icône de l'atlas (le livre ouvert, sous la boussole) ouvre la fenêtre de l'atlas,
+					// à la place de la page plein écran du jeu.
+					if (pc.sx == 288 && in.map && in.map->available && !d->mapClassic) {
+						const float gx = out.gu * 320.0f, gy = out.gv * 200.0f;
+						if (gx >= 289.0f && gx < 319.0f && gy >= 31.0f && gy < 52.0f) {
+							out.buttonsToGame = false;
+							if (in.triggerPressed) {
+								out.action = kUiActionToggleAtlas;
+								out.clicked = true;
+							}
+						}
+					}
+					break;
+				}
+			} else {
+				const Source &src = kSources[hitIndex];
+				out.pointerValid = true;
+				out.buttonsToGame = true;
+				out.gu = (src.x + u * src.w) / 320.0f;
+				out.gv = (src.y + v * src.h) / 200.0f;
+				out.hitPixel = src.w > 0 ? 2.0f * q.hw / (float)src.w : 0.0f;
+			}
+		}
+	}
+
+	// (0.98) Où le curseur du jeu va (la bande ne se relève pas quand il est dans la colonne)
+	if (out.pointerValid) {
+		d->cursorU = out.gu;
+		d->cursorV = out.gv;
+	}
+	// (0.97) La disquette tenue : relâchée avant 2 s, une sauvegarde rapide ; à 2 s, le chargement rapide
+	// (une fois ; le relâchement ensuite ne fait rien).
+	if (d->floppyHold) {
+		if (!in.triggerDown || !floppyVisible) {
+			if (!d->floppyFired && floppyVisible)
+				out.action = kUiActionQuickSave;
+			d->floppyHold = false;
+		} else if (!d->floppyFired) {
+			d->floppyHeldT += in.dt;
+			out.floppyHold = clampf(d->floppyHeldT / 2.0f, 0.0f, 1.0f);
+			if (d->floppyHeldT >= 2.0f) {
+				d->floppyFired = true;
+				out.action = kUiActionQuickLoad;
+			}
+		}
+	}
+	if (invHot != d->invHot) {
+		d->invHot = invHot;
+		d->comp[kCompInv].key = -1;
+	}
+	if (atlasHot != d->atlasTabHot) {
+		d->atlasTabHot = atlasHot;
+		d->atlasKey = -1;
+	}
+	if (tabHot != d->spellTabHot) {
+		d->spellTabHot = tabHot;
+		d->comp[kCompSpells].key = -1;
+	}
+
+	// --- 4. Ce que la scène doit dessiner ---
+	int np = 0, nh = 0;
+	for (int i = 0; i < kUiPanelCount; i++) {
+		if (!visible[i])
+			continue;
+		const Quad &q = content[i];
+		const Source &src = kSources[i];
+		if (np < SceneState::kMaxPanels - 3) {
+			SceneState::Panel &p = scene.panels[np++];
+			p = SceneState::Panel();
+			p.visible = true;
+			p.center = q.c;
+			p.right = q.r;
+			p.up = q.u;
+			p.halfW = q.hw;
+			p.halfH = q.hh;
+			p.border = clampf(0.0035f * panelDist[i], 0.0015f, 0.004f); // (une ligne sombre, comme le jeu)
+			// (dans le grand bloc, un filet : le cadre est celui du bloc ; l'inventaire ouvert a le sien)
+			if (frameVis && Impl::isBlock(i) && !(i == kPanelInventory && d->invExpanded))
+				p.border = blockThin;
+			if (i == kPanelSpells && !d->classicBar()) {
+				p.border = 0.0f; // (0.99 : le parchemin découpé, sans cadre)
+				p.cutout = true;
+			}
+			if (i == kPanelParty && d->partyCut) {
+				p.border = 0.0f; // (1.3 : les cases des personnages découpées, sans cadre)
+				p.cutout = true;
+			}
+			if (i == kPanelInventory && d->invExpanded)
+				p.layer = 1; // (ouvert, il passe par-dessus les fenêtres voisines)
+			if (i == kPanelHelp && in.chooserOpen) {
+				p.texture = d->chooserTex;
+				p.texW = kHelpW;
+				p.texH = kChooserH;
+				if (d->chooserHot >= 0) {
+					p.hotOutline = true;
+					const bool lg = d->chooserHot >= 10;
+					const int *xs = lg ? kLangX[d->chooserHot - 10] : kChooseX[d->chooserHot];
+					p.hot[0] = (float)xs[0] / (float)kHelpW;
+					p.hot[1] = (float)(lg ? kLangY0 : kChooseY0) / (float)kChooserH;
+					p.hot[2] = (float)xs[1] / (float)kHelpW;
+					p.hot[3] = (float)(lg ? kLangY1 : kChooseY1) / (float)kChooserH;
+				}
+			} else if (i == kPanelHelp) {
+				p.texture = d->helpMode == 1 && d->editTex ? d->editTex : d->helpTex;
+				p.texW = kHelpW;
+				p.texH = kHelpH;
+				// Le bouton visé, encadré
+				int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+				if (d->helpMode == 0 && d->helpHot >= 0) {
+					x0 = kHelpBtnX[d->helpHot][0]; x1 = kHelpBtnX[d->helpHot][1]; y0 = kHelpBtnY0; y1 = kHelpBtnY1;
+				} else if (d->helpMode == 1 && d->editHot >= 0) {
+					const int z = d->editHot;
+					if (z <= 1) {
+						x0 = kEditArrowX[z][0]; x1 = kEditArrowX[z][1]; y0 = kEditProfY0; y1 = kEditProfY1;
+					} else if (z < 30) {
+						x0 = z >= 20 ? kEditValX0 : kEditValX0 + 44; x1 = z >= 20 ? kEditValX0 + 44 : kEditValX1;
+						y0 = kEditRowY0 + (z % 10) * kEditRowH + 3; y1 = y0 + kEditRowH - 6;
+					} else {
+						x0 = kEditBtnX[z - 30][0]; x1 = kEditBtnX[z - 30][1]; y0 = kEditBtnY0; y1 = kEditBtnY1;
+					}
+				}
+				if (x1 > x0) {
+					p.hotOutline = true;
+					p.hot[0] = (float)x0 / kHelpW;
+					p.hot[1] = (float)y0 / kHelpH;
+					p.hot[2] = (float)x1 / kHelpW;
+					p.hot[3] = (float)y1 / kHelpH;
+				}
+			} else if (i == kPanelKeyboard) {
+				p.texture = d->kbTex;
+				p.texW = kKbW;
+				p.texH = kKbH;
+				int k = d->pressFlash > 0.0f ? d->pressKey : d->hotKey;
+				if (k >= 0) {
+					const Key &key = d->keys[k];
+					p.hotKey = true;
+					p.hot[0] = (float)(key.col * kCellW) / (float)kKbW;
+					p.hot[1] = (float)(key.row * kCellH) / (float)kKbH;
+					p.hot[2] = (float)((key.col + key.span) * kCellW) / (float)kKbW;
+					p.hot[3] = (float)((key.row + 1) * kCellH) / (float)kKbH;
+				}
+			} else if (d->compOf(i) >= 0) {
+				const Composite &c = d->comp[d->compOf(i)];
+				p.texture = c.tex;
+				p.texW = c.texW;
+				p.texH = c.texH;
+				p.u0 = 0.0f;
+				p.v0 = 0.0f;
+				p.u1 = (float)c.w / (float)c.texW;
+				p.v1 = (float)c.h / (float)c.texH;
+				// Le personnage choisi pour les boutons d'attaque et de magie : son portrait encadré.
+				// (pas pendant que la zone de texte du jeu s'agrandit sur les portraits)
+				if (i == kPanelParty && in.partyMark[2] > 0.0f && !in.partyMarkOff) {
+					for (const Piece &pc : c.pieces) {
+						const float mx = in.partyMark[0], my = in.partyMark[1];
+						if (mx < pc.sx || mx >= pc.sx + pc.sw || my < pc.sy || my >= pc.sy + pc.sh)
+							continue;
+						const float kx = (float)pc.dw / (float)pc.sw, ky = (float)pc.dh / (float)pc.sh;
+						p.hotOutline = true;
+						p.hot[0] = (pc.dx + (mx - pc.sx) * kx) / (float)c.texW;
+						p.hot[1] = (pc.dy + (my - pc.sy) * ky) / (float)c.texH;
+						p.hot[2] = (pc.dx + (mx + in.partyMark[2] - pc.sx) * kx) / (float)c.texW;
+						p.hot[3] = (pc.dy + (my + in.partyMark[3] - pc.sy) * ky) / (float)c.texH;
+					}
+				}
+				// Le menu de magie ouvert : le niveau qui partira au prochain B, encadré.
+				if (i == kPanelParty && in.magicMark[2] > 0.0f) {
+					for (const Piece &pc : c.pieces) {
+						const float mx = in.magicMark[0], my = in.magicMark[1];
+						if (mx < pc.sx || mx >= pc.sx + pc.sw || my < pc.sy || my >= pc.sy + pc.sh)
+							continue;
+						const float kx = (float)pc.dw / (float)pc.sw, ky = (float)pc.dh / (float)pc.sh;
+						p.hotOutline = true;
+						p.hot[0] = (pc.dx + (mx - pc.sx) * kx) / (float)c.texW;
+						p.hot[1] = (pc.dy + (my - pc.sy) * ky) / (float)c.texH;
+						p.hot[2] = (pc.dx + (mx + in.magicMark[2] - pc.sx) * kx) / (float)c.texW;
+						p.hot[3] = (pc.dy + (my + in.magicMark[3] - pc.sy) * ky) / (float)c.texH;
+					}
+				}
+			} else {
+				p.u0 = src.x / 320.0f;
+				p.u1 = (src.x + src.w) / 320.0f;
+				p.v0 = src.y / 200.0f;
+				p.v1 = (src.y + src.h) / 200.0f;
+			}
+		}
+	}
+	// Invitation du premier lancement : un peu sous le regard, à portée de lecture, elle suit la tête
+	// sans à-coups. Elle s'efface quand on regarde sa main (l'engrenage prend le relais).
+	// (l'invitation s'efface dès qu'on regarde la montre)
+	const bool gearLooked = gearVisible && dot(normalize(gearQ.c - in.headPos), in.headDir) > 0.90f;
+	if (in.gearHint && placed && !d->menuOpen && !gearLooked && d->hintTex && np < SceneState::kMaxPanels - 3) {
+		Vec3 flat = {in.headDir.x, 0.0f, in.headDir.z};
+		float fl = length(flat);
+		flat = fl > 1e-3f ? flat * (1.0f / fl) : Vec3{0, 0, -1};
+		Vec3 target = in.headPos + flat * 0.80f + Vec3{0, -0.36f, 0};
+		if (!d->hintPlaced) {
+			d->hintPos = target;
+			d->hintPlaced = true;
+		}
+		d->hintPos = d->hintPos + (target - d->hintPos) * clampf(in.dt * 2.0f, 0.0f, 1.0f);
+		Vec3 n = in.headPos - d->hintPos;
+		float nl = length(n);
+		n = nl > 1e-3f ? n * (1.0f / nl) : Vec3{0, 0, 1};
+		Vec3 r = cross({0, 1, 0}, n);
+		float rl = length(r);
+		r = rl > 1e-4f ? r * (1.0f / rl) : Vec3{1, 0, 0};
+		SceneState::Panel &p = scene.panels[np++];
+		p = SceneState::Panel();
+		p.visible = true;
+		p.center = d->hintPos;
+		p.right = r;
+		p.up = cross(n, r);
+		p.halfW = 0.21f;
+		p.halfH = 0.21f * (float)kHintH / (float)kHintW;
+		p.border = 0.003f;
+		p.texture = d->hintTex;
+		p.texW = kHintW;
+		p.texH = kHintH;
+	}
+	if (in.invRgb && in.invSerial != d->tabPatchSerial) {
+		d->tabPatchSerial = in.invSerial;
+		if (d->readTabPatch(in.invRgb))
+			d->makeButtons();
+	}
+	if (!d->buttonTex)
+		d->makeButtons();
+	for (int b = 0; b < kBtnCount; b++) {
+		if (!btnVis[b] || np >= SceneState::kMaxPanels - 3)
+			continue;
+		const bool hot = hotButton == b;
+		const int img = (b == kBtnSort ? 0 : b == kBtnExpand ? 2 : b == kBtnUp ? 4 : 6) + (hot ? 1 : 0); // (voir makeButtons)
+		SceneState::Panel &p = scene.panels[np++];
+		p = SceneState::Panel();
+		p.visible = true;
+		p.center = btnQ[b].c;
+		p.right = btnQ[b].r;
+		p.up = btnQ[b].u;
+		p.halfW = btnQ[b].hw;
+		p.halfH = btnQ[b].hh;
+		p.border = 0.0f;
+		p.cutout = true;
+		p.layer = 2; // (par-dessus le cadre de l'inventaire : l'onglet en sort)
+		p.texture = d->buttonTex;
+		p.texW = 64 * 8;
+		p.texH = 32;
+		p.u0 = img / 8.0f;
+		p.u1 = (img + 1) / 8.0f;
+		p.v0 = 0.0f;
+		p.v1 = 1.0f;
+	}
+	if (palmVisible && np < SceneState::kMaxPanels - 3) {
+		// (le ZZZ du bouton du jeu)
+		SceneState::Panel &p = scene.panels[np++];
+		p = SceneState::Panel();
+		p.visible = true;
+		p.center = palmQ.c;
+		p.right = palmQ.r;
+		p.up = palmQ.u;
+		p.halfW = palmQ.hw;
+		p.halfH = palmQ.hh;
+		p.border = 0.0f; // (le bouton du jeu, sans cadre autour)
+		p.texture = d->zzzTex;
+		p.texW = 20;
+		p.texH = 20;
+	}
+	// (0.98) La bande de pierre, telle que la colonne du jeu, sans cadre (comme le ZZZ).
+	if (stripVisible && np < SceneState::kMaxPanels - 3) {
+		const Quad &q = stripQ;
+		SceneState::Panel &p = scene.panels[np++];
+		p = SceneState::Panel();
+		p.visible = true;
+		p.center = q.c;
+		p.right = q.r;
+		p.up = q.u;
+		p.halfW = q.hw;
+		p.halfH = q.hh;
+		p.border = 0.0f;
+		p.texture = d->stripTex;
+		p.texW = Impl::kStripW;
+		p.texH = Impl::kStripCell;
+	}
+	for (int w = 0; w < 4; w++) {
+		if ((w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : !floppyVisible) || np >= SceneState::kMaxPanels - 3)
+			continue;
+		const Quad &q = w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : floppyQ;
+		SceneState::Panel &p = scene.panels[np++];
+		p = SceneState::Panel();
+		p.visible = true;
+		p.center = q.c;
+		p.right = q.r;
+		p.up = q.u;
+		p.halfW = q.hw;
+		p.halfH = q.hh;
+		p.border = 0.0f; // (1.5 : aucune fenêtre VR avec une bande noire — menus, liste de contrôle, avis —, comme le menu du jeu)
+		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : in.quickSaveOk ? d->floppyTex : d->floppyOffTex;
+		p.texW = w == 0 || w == 3 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
+		p.texH = w == 0 || w == 3 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
+		if (w == 1 && d->menuHot >= 1) {
+			p.hot[0] = 0.0f;
+			p.hot[1] = (float)(d->menuHot * kMenuRowH) / (float)d->menuH();
+			p.hot[2] = 1.0f;
+			p.hot[3] = (float)((d->menuHot + 1) * kMenuRowH) / (float)d->menuH();
+		}
+	}
+	for (int i = 0; i < kHandleCount; i++) {
+		if (!handleShown(i) || nh >= SceneState::kMaxHandles)
+			continue;
+		SceneState::Handle &h = scene.handles[nh++];
+		const Quad &hq = handle[i];
+		h.visible = true;
+		h.center = hq.c;
+		h.right = hq.r;
+		h.up = hq.u;
+		h.halfW = hq.hw;
+		h.halfH = hq.hh;
+		h.glow = handleGlow[i];
+		h.alpha = 0.8f + 0.2f * handleGlow[i];
+	}
+	// (1.2) Les tiges des fenêtres du poignet : une barrette de laiton debout, plus vive visée ou tenue.
+	for (int k = 0; k < 2; k++) {
+		if (true || !stemOn[k] || nh >= SceneState::kMaxHandles) // (1.4 : plus de tige dessinée)
+			continue;
+		SceneState::Handle &h = scene.handles[nh++];
+		h.visible = true;
+		h.center = stemQ[k].c;
+		h.right = stemQ[k].r;
+		h.up = stemQ[k].u;
+		h.halfW = stemQ[k].hw;
+		h.halfH = stemQ[k].hh;
+		h.glow = d->stemDrag == k + 1 || (hitKind == kHitStem && hitIndex == k) ? 1.0f : 0.0f;
+		h.alpha = 0.85f + 0.15f * h.glow;
+	}
+	// Le coin visé ou tenu : une équerre de laiton.
+	int shown = d->resize != -1 ? d->resize : cornerTarget;
+	if (shown != -1) {
+		const Quad &q = targetQuad(shown);
+		const float m = targetMargin(shown);
+		float sx = d->resize != -1 ? d->resizeSx : cornerSx, sy = d->resize != -1 ? d->resizeSy : cornerSy;
+		float dist = length(q.c - in.anchorPos);
+		// (à la mesure de la fenêtre : petite fenêtre, petite équerre)
+		const float small = fminf(q.hw, q.hh);
+		float len = fminf(clampf(0.075f * dist, 0.03f, 0.26f), fmaxf(0.35f * small, 0.008f));
+		float th = fmaxf(fminf(clampf(0.008f * dist, 0.003f, 0.03f), len * 0.12f), 0.0012f);
+		// Devant le cadre en relief de l'écran ; à fleur des autres fenêtres.
+		float lift = shown == Impl::kScreenTarget && !(in.screenOnWrist || in.cinemaOn || in.screenFrameless) ? 0.07f * in.dispW : 0.003f;
+		Vec3 corner = q.c + q.r * (sx * (q.hw + m)) + q.u * (sy * (q.hh + m)) + cross(q.r, q.u) * lift;
+		for (int k = 0; k < 2 && nh < SceneState::kMaxHandles; k++) {
+			SceneState::Handle &h = scene.handles[nh++];
+			h.visible = true;
+			h.right = q.r;
+			h.up = q.u;
+			h.center = k == 0 ? corner - q.r * (sx * (len * 0.5f - th)) : corner - q.u * (sy * (len * 0.5f - th));
+			h.halfW = k == 0 ? len * 0.5f : th;
+			h.halfH = k == 0 ? th : len * 0.5f;
+			h.glow = d->resize != -1 ? 1.0f : 0.7f;
+			h.alpha = 1.0f;
+		}
+	}
+}
+
+
+} // namespace lolvr
