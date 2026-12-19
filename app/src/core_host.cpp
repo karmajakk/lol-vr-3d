@@ -6,6 +6,7 @@
 #include <string.h>
 #include <time.h>
 
+#include <algorithm>
 #include <atomic>
 #include <mutex>
 #include <thread>
@@ -464,10 +465,10 @@ void copyLevel() {
 		m.serial = s->mapSerial;
 		m.available = s->mapAvailable != 0;
 		memcpy(m.flags, s->mapFlags, sizeof(m.flags));
+		// (1.5 : la table du jeu n'a que 80 entrées — les types de murs d'un niveau — ; on en lisait 256)
+		memset(m.cls, 0x1F, sizeof(m.cls));
 		if (s->mapClass)
-			memcpy(m.cls, s->mapClass, sizeof(m.cls));
-		else
-			memset(m.cls, 0x1F, sizeof(m.cls));
+			memcpy(m.cls, s->mapClass, std::min<size_t>(80, sizeof(m.cls)));
 		m.title.assign(s->mapTitle, strnlen(s->mapTitle, sizeof(s->mapTitle)));
 		if (s->mapRgb)
 			m.rgb.assign(s->mapRgb, s->mapRgb + 320 * 200 * 3);

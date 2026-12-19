@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.5.1] — The crash in front of Lyle
+
+- Found with a memory checker on the test bench: the picture of Lyle (and of Paulson, in the mines) on
+  their wall was given a copy of the wall's data written past the end of one of the game's tables,
+  over other memory. That later crashed the game in front of Lyle, while it looked for a voice file.
+  Fixed; Paulson's picture again opens his window when you face him.
+- The app no longer reads past the end of that same table for the map.
+- Developers: scripts/dev/build_asan.sh builds the bench with the memory checker.
+
 ## [1.5.0] — Fixes from the headset
 
 - Leaving Roland's manor: no more brick wall to walk through before the forest.

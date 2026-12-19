@@ -547,9 +547,10 @@ void updateDungeon(App &app, float dt) {
 			static const int fdx[4] = {0, 1, 0, -1}, fdz[4] = {-1, 0, 1, 0};
 			const int fd = l.direction & 3, ahead = (l.block + fdx[fd] + fdz[fd] * 32) & 1023;
 			const uint8_t ft = l.walls[ahead * 4 + ((fd + 2) & 3)];
-			// (1.4 : pas le type 255 — Lyle — : le jeu lance sa scène de lui-même dès qu'on lui fait face ; la
-			// fenêtre du lieu se montrait une fraction de seconde avant)
-			if (ft && ft != 255 && app.dunTex.place[ft] && lolvr::isHoldBlock(l.walls, ahead, g))
+			// (1.4 : pas Lyle — niveau 18, case 73 — : le jeu lance sa scène de lui-même dès qu'on lui fait face ;
+			// la fenêtre du lieu se montrait une fraction de seconde avant. 1.5 : par sa case, son type n'est
+			// plus 255)
+			if (ft && !(l.level == 18 && ahead == 73) && app.dunTex.place[ft] && lolvr::isHoldBlock(l.walls, ahead, g))
 				for (size_t i = 0; i < l.placeTypes.size(); i++)
 					if (l.placeTypes[i] == (int)ft && (i + 1) * 176 * 120 * 3 <= l.placeRgb.size())
 						facePic = (int)i;

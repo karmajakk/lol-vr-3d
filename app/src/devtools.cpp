@@ -19,6 +19,7 @@ bord1|Menus au poignet|1.5 : ouvrir la liste de contrôle, le menu VR et le menu
 defaite1|Général|1.5 : mode immersif, perdre un combat (la défaite)|Les cases des personnages restent découpées, sans pierre autour.
 texte3|Général|1.5 : une longue conversation (plusieurs pages)|Plus de bouton MORE : les pages tournent avec la voix ; un clic les tourne tout de suite.
 menu15|Menus au poignet|1.5 : cliquer l'engrenage, puis « Contrôles VR », puis charger une partie|Le menu va directement au poignet ; les fenêtres changent d'un coup, sans se mêler ; pas de morceau de l'écran du jeu dans la fenêtre au chargement.
+lyle1|Tour blanche|1.5.1 : devant Lyle, tourner à gauche et à droite plusieurs fois, lui parler|Plus de plantage.
 poignet1|Menus au poignet|1.2 : ouvrir le menu de l'engrenage (et le menu VR), puis la carte au poignet|Leur bord côté main au-dessus du poignet, sur le milieu de l'avant-bras, plus haut qu'avant ; ils ne dépassent plus loin après le coude.
 poignet3|Menus au poignet|1.2 : le menu ouvert, ouvrir le coude (l'avant-bras vers l'avant), puis tourner le poignet sur lui-même|Le coude : le menu tourne à moitié avec l'avant-bras. Le poignet : il ne bouge pas. Toujours droit.
 plantage1|Général|1.1 : si le jeu plante (un livre, un parchemin), le relancer puis faire un rapport|Le rapport emporte plantage.txt : ce qui se passait et où le programme a planté.
