@@ -1,0 +1,15 @@
+liblolvr.so 0xbb844
+libretro.so 0x538238
+libretro.so 0x2d11c0
+libretro.so 0x31c574
+libretro.so 0x37aec8
+libretro.so 0x36e69c
+libretro.so 0x2fd644
+libretro.so 0x2fdfcc
+libretro.so 0x368ef4
+libretro.so 0x358f88
+libretro.so 0x35d8b4
+libretro.so 0x282484
+libretro.so 0x35808c
+libretro.so 0x336a54
+libretro.so 0x335968

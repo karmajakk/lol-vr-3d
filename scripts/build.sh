@@ -156,4 +156,15 @@ mkdir -p "$SYMS"
 cp "$ROOT/android/obj/local/arm64-v8a/liblolvr.so" "$SYMS/" 2>/dev/null || true
 cp "$LIBRETRO/obj/local/arm64-v8a/libretro.so" "$SYMS/" 2>/dev/null || true
 (cd "$BUILD" && zip -q -r symboles.zip symboles) && ls -la "$BUILD/symboles.zip" || true
+# (1.5) Un plantage à décoder : scripts/dev/pile.txt (« libretro.so 0x538238 » par ligne) ; les fonctions
+# et les lignes s'écrivent dans le journal de la compilation.
+if [ -f "$ROOT/scripts/dev/pile.txt" ]; then
+	A2L="$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/llvm-addr2line | head -1)"
+	echo "=== Pile décodée ==="
+	while read -r lib off; do
+		[ -n "$lib" ] && [ -f "$SYMS/$lib" ] || continue
+		echo "--- $lib $off"
+		"$A2L" -f -C -i -e "$SYMS/$lib" "$off" | sed "s|$ROOT/||; s|$SCUMMVM/||"
+	done < "$ROOT/scripts/dev/pile.txt"
+fi
 echo "APK prêt : build/lol-vr-3d.apk"
