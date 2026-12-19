@@ -205,6 +205,7 @@ void updateDungeon(App &app, float dt) {
 	g.stoneCeiling = !strncmp(app.tileset, "MINE", 4);
 	g.stairsBlackHole = !strncmp(app.tileset, "MINE", 4) || !strncmp(app.tileset, "URBISH", 6);
 	g.floorWholeBlock = !strncmp(app.tileset, "TOWER", 5);
+	g.floorNearPale = !strncmp(app.tileset, "MANOR", 5);
 	// Un nouveau décor (sortie du château, arrivée devant le garde) : les murs tels que le jeu les
 	// dessine arrivent un instant après ses graphismes. On attend ces dessins, la pièce dans le noir,
 	// plutôt que de montrer une fraction de seconde le décor tiré des seuls graphismes, puis l'autre.

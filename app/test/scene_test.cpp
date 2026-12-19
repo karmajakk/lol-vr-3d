@@ -369,8 +369,8 @@ int main(int argc, char **argv) {
 			      fabsf(ly(sp) - sp.halfH - bot) < 0.005f && fabsf(ly(co) - co.halfH - bot) < 0.005f,
 			      "un seul bloc : les sorts à gauche, la colonne à droite, de toute la hauteur, côte à côte");
 		}
-		// Mode immersif, interface classique : la barre du bas du jeu (384 x 79) sous la vue, la colonne
-		// de la boussole coupée en deux à sa droite ; plus de fenêtre d'inventaire.
+		// Mode immersif, interface classique : la barre du bas du jeu (342 x 79 : 1.5, la colonne en une, plus petite) sous la vue, la colonne
+		// de la boussole à sa droite ; plus de fenêtre d'inventaire.
 		{
 			ui.setDungeonOption(1);
 			ui.setHudClassic(true);
@@ -379,18 +379,18 @@ int main(int argc, char **argv) {
 			bool invShown = false;
 			for (int k = 0; k < SceneState::kMaxPanels; k++)
 				invShown |= tmp.panels[k].visible && tmp.panels[k].texW == 240 && tmp.panels[k].texH == 132;
-			check(!invShown && bar.visible && fabsf(bar.halfH / bar.halfW - 79.0f * 1.2f / 384.0f) < 0.01f && bar.center.y < in.screenPos.y - 0.2f,
+			check(!invShown && bar.visible && fabsf(bar.halfH / bar.halfW - 79.0f * 1.2f / 342.0f) < 0.01f && bar.center.y < in.screenPos.y - 0.2f,
 			      "interface classique : la barre du bas sous la vue, sans fenêtre d'inventaire");
-			aimIn(0, 200, 39, 384, 79);
+			aimIn(0, 200, 39, 342, 79);
 			check(near(200, 160), "interface classique : un personnage");
-			aimIn(0, 40, 30, 384, 79);
+			aimIn(0, 40, 30, 342, 79);
 			check(near(40, 151), "interface classique : les flèches de déplacement");
-			aimIn(0, 150, 68, 384, 79);
+			aimIn(0, 150, 68, 342, 79);
 			check(near(150, 189), "interface classique : la ligne d'objets du jeu");
-			aimIn(0, 336, 40, 384, 79);
+			aimIn(0, 331, 26, 342, 79);
 			check(near(304, 40), "interface classique : l'atlas, sous la boussole");
-			aimIn(0, 368, 50, 384, 79);
-			check(near(304, 104), "interface classique : la bourse, à droite");
+			aimIn(0, 331, 67, 342, 79);
+			check(near(304, 104), "interface classique : la bourse, en bas de la colonne");
 			ui.setHudClassic(false);
 			ui.update(in, o, tmp);
 			aimIn(0, 167, 39, 235, 57);
@@ -1114,9 +1114,9 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
-				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, dix lignes)");
+				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (11.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, onze lignes : 1.5, le poignet)");
 				m = pm;
-				rows = 10;
+				rows = 11;
 				UiComfort c0 = ui.comfort();
 				check(c0.vignette == 0 && c0.step == 0 && c0.haptics == 2 && c0.brightness == 0 && c0.presencePause && !c0.spatialAudio && !c0.spriteRelief,
 				      "confort : tout désactivé par défaut (vibrations normales, pause au retrait)");
@@ -1135,7 +1135,21 @@ int main(int argc, char **argv) {
 				check(click(7).action == kUiActionComfortChanged && ui.comfort().spatialAudio, "confort : le son 3D");
 				check(click(8).action == kUiActionToggleHanded, "confort (0.96) : la main, droitier ou gaucher");
 				ui.setComfort(UiComfort());
-				UiFrameOutput back = click(9); // (0.90 : plus de relief des monstres)
+				// (1.5) La page « Poignet » : la ligne 9 du confort ; un clic à droite de « Menus : gauche-droite » : +1 cm
+				click(9);
+				const SceneState::Panel pc = m;
+				for (int i = 0; i < SceneState::kMaxPanels; i++)
+					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) m = tmp.panels[i];
+				rows = 10;
+				clickX = 330.0f;
+				const UiFrameOutput adj = click(1);
+				check(adj.wristLiftChanged && fabsf(ui.wristAdjust(0).x - 0.01f) < 1e-4f, "poignet (1.5) : la page des fenêtres du poignet, gauche-droite +1 cm");
+				clickX = 180.0f;
+				ui.setWristAdjust(0, WristAdjust());
+				click(9); // (retour au confort)
+				m = pc;
+				rows = 11;
+				UiFrameOutput back = click(10); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
 				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "confort : retour aux réglages VR");
@@ -1159,7 +1173,7 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
-				check(fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
+				check(fabsf(pm.halfH / pm.halfW - (11.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
 				ui.openMenu(); // (rouvert : la page des réglages)
 				ui.update(in, o, tmp);
 			}
@@ -1547,6 +1561,12 @@ int main(int argc, char **argv) {
 		ui.update(in, uo, st);
 		for (int k = 0; cineShot && k < 8; k++) // (mode cinéma : les fenêtres descendent en une ou deux images)
 			ui.update(in, uo, st);
+		if (getenv("LOLVR_SHOT_MODAL")) { // (1.5 : un menu du jeu seul par-dessus — la défaite)
+			in.gameModal = true;
+			in.gameSerial++;
+			ui.update(in, uo, st);
+			ui.update(in, uo, st);
+		}
 		if (sh.mode == 7) {
 			// Le curseur du jeu (un objet tenu) : image détourée, dessinée par-dessus tout. Un disque
 			// rouge sur fond transparent, devant le joueur.

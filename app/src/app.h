@@ -528,6 +528,7 @@ struct App {
 	uint32_t menuBridgeRect = 0;    // (1.4) la fenêtre du menu du jeu, gardée d'une fenêtre à la suivante
 	double menuBridgeUntil = 0.0;
 	bool menuBridging = false;
+	double menuOpenSince = -1.0;    // (1.5) le menu du jeu ouvert depuis (sa fenêtre arrive un peu après)
 	bool placeAutoEnter = false;    // (1.4) un pas sur la case d'un lieu : on y entre dès que le jeu le montre
 	double placeAutoEnterUntil = 0.0;
 	bool placeClickAtHold = false;  // (0.98) … cliqué déjà sur sa case, avant l'image du jeu : rejoué dès qu'elle est là

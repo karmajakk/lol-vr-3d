@@ -128,6 +128,10 @@ void loadSettings(App &app, int &environment) {
 			float v = 0.0f;
 			if (sscanf(rest, "%f", &v) == 1 && v > 0.0f)
 				app.ui.setWristMenuScale(v);
+		} else if (!strcmp(name, "poignet_menus_reglage") || !strcmp(name, "poignet_carte_reglage")) { // (1.5)
+			lolvr::WristAdjust a;
+			if (sscanf(rest, "%f %f %f", &a.x, &a.z, &a.yawDeg) == 3)
+				app.ui.setWristAdjust(name[8] == 'm' ? 0 : 1, a);
 		} else if (!strcmp(name, "poignet_menus_hauteur") || !strcmp(name, "poignet_carte_hauteur")) { // (1.2)
 			float v = 0.0f;
 			if (sscanf(rest, "%f", &v) == 1)
@@ -233,6 +237,10 @@ void saveSettings(App &app) {
 	fprintf(f, "menu_jeu_poignet_largeur %.3f\n", app.wristGameMenuW);
 	fprintf(f, "poignet_menus_hauteur %.3f\n", app.ui.wristMenuLift());
 	fprintf(f, "poignet_carte_hauteur %.3f\n", app.ui.wristMapLift());
+	for (int k = 0; k < 2; k++) {
+		const lolvr::WristAdjust a = app.ui.wristAdjust(k);
+		fprintf(f, "%s %.3f %.3f %.1f\n", k ? "poignet_carte_reglage" : "poignet_menus_reglage", a.x, a.z, a.yawDeg);
+	}
 	fprintf(f, "confort %d %d %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0,
 	        app.comfort.spatialAudio ? 1 : 0, app.comfort.spriteRelief ? 1 : 0);
 	fprintf(f, "cinema %d\n", app.cinemaSize);

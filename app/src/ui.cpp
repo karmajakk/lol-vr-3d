@@ -578,7 +578,9 @@ struct Ui::Impl {
 	// Mode immersif : deux lignes de plus, le mode cinéma (taille de l'écran) et l'avant-partie.
 	// Le confort : une ligne de plus (le sous-menu), avant les manettes.
 	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
-	int menuRows() const { return menuPage == 1 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); } // (0.90 : sans le relief des monstres)
+	// (1.5) La page « Poignet » (menuPage 2) : le titre, huit réglages (les menus, puis la carte), « Retour » ; le
+	// confort y mène (une ligne de plus).
+	int menuRows() const { return menuPage == 1 ? 11 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
 	double calibratedAt = -10.0, menuTime = 0.0; // (« Hauteur calibrée » un instant sur son bouton)
@@ -596,6 +598,7 @@ struct Ui::Impl {
 	bool wristHave = false, mapHave = false;
 	// (1.2) La hauteur des fenêtres du poignet, réglée par leur tige : 1 les menus, 2 la carte, tenue
 	float wristMenuLift = kWristLiftDefault, wristMapLift = kWristLiftDefault;
+	WristAdjust wristAdj[2]; // (1.5) le réglage à la main (menu VR « Poignet ») : 0 les menus, 1 la carte
 	int stemDrag = 0;
 	float stemY0 = 0.0f, stemLift0 = 0.0f;
 	int liftCand = 0; // (1.4) la gâchette appuyée sur une fenêtre du poignet : la monter ou la descendre si on lève la main
@@ -615,7 +618,9 @@ struct Ui::Impl {
 	// 28 le relief des monstres, 29 retour.
 	int menuItem(int row) const {
 		if (menuPage == 1)
-			return row == 9 ? 29 : 20 + row; // (0.90 : le relief des monstres retiré ; 0.96 : 28, la main — droitier ou gaucher)
+			return row == 9 ? 30 : row == 10 ? 29 : 20 + row; // (0.90 : le relief des monstres retiré ; 0.96 : 28, la main — droitier ou gaucher ; 1.5 : 30, la page « Poignet »)
+		if (menuPage == 2)
+			return row == 9 ? 39 : 30 + row; // (1.5 : 31 à 34 les menus — gauche-droite, haut-bas, avant-arrière, rotation —, 35 à 38 la carte, 39 retour)
 		const int rows = menuRows();
 		if (devMode && row == rows - 3)
 			return 8;
@@ -995,13 +1000,14 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 	} else if (which == kCompParty && classicBar()) {
 		// La barre du bas du jeu telle quelle (la ligne de messages, les flèches, la disquette et le
 		// repos, les personnages, la ligne d'objets avec ses flèches) ; à sa droite, la colonne de la
-		// boussole coupée en deux : la boussole et l'atlas, puis la lampe et la bourse.
+		// boussole.
 		c.texW = 384;
 		c.texH = 80;
 		c.pieces.push_back({0, 0, 320, 79, 0, 121, 320, 79});
-		c.pieces.push_back({320, 0, 32, 54, 288, 0, 32, 54});
-		c.pieces.push_back({352, 0, 32, 68, 288, 54, 32, 68});
-		c.w = 384;
+		// (1.5 : une seule colonne, à la hauteur de la barre, ses icônes un peu plus petites — coupée en deux,
+		// elle faisait deux colonnes côte à côte)
+		c.pieces.push_back({321, 0, 21, 79, 288, 0, 32, 122});
+		c.w = 342;
 		c.h = 79;
 	} else if (which == kCompParty) {
 		// Comme dans le jeu : la ligne de messages, et dessous les personnages côte à côte (le jeu les
@@ -1820,9 +1826,35 @@ void Ui::Impl::renderMenu() {
 			}
 			else {
 				const std::string l = latin1(i == 25 ? (calibratedShown ? tr(L, "Height calibrated", "Hauteur calibrée", "Höhe kalibriert") : tr(L, "Calibrate my height", "Calibrer ma hauteur", "Meine Höhe kalibrieren")) :
+				                             i == 30 ? tr(L, "Wrist windows", "Fenêtres du poignet", "Handgelenk-Fenster") :
 				                             tr(L, "Back", "Retour", "Zurück"));
 				cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
 				cv.gcenter(l, 12, kMenuW - 12, ty, 2, i == 25 && calibratedShown ? kWhite : kGold);
+			}
+		}
+	} else if (menuPage == 2) {
+		// (1.5) Les fenêtres du poignet réglées à la main : moins à gauche du bouton, plus à droite.
+		cv.gcenter(latin1(tr(L, "Wrist windows", "Fenêtres du poignet", "Handgelenk-Fenster")), 0, kMenuW, (kMenuRowH - th) / 2 + 2, 2, kWhite);
+		for (int r = 1; r < kMenuRows; r++) {
+			const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
+			if (i >= 31 && i <= 38) {
+				const int k = i >= 35 ? 1 : 0, a = (i - 31) % 4;
+				static const char *const axes[3][4] = {{"left-right", "up-down", "near-far", "turn"}, {"gauche-droite", "haut-bas", "avant-arrière", "rotation"}, {"links-rechts", "oben-unten", "vor-zurück", "Drehung"}};
+				const std::string n = latin1((std::string(k ? tr(L, "Map", "Carte", "Karte") : tr(L, "Menus", "Menus", "Menüs")) + " : " + axes[lg][a]).c_str());
+				const WristAdjust &w = wristAdj[k];
+				char v[32];
+				if (a == 0)
+					snprintf(v, sizeof v, "<   %+d cm   >", (int)lroundf(w.x * 100.0f));
+				else if (a == 1)
+					snprintf(v, sizeof v, "<   %d cm   >", (int)lroundf((k ? wristMapLift : wristMenuLift) * 100.0f));
+				else if (a == 2)
+					snprintf(v, sizeof v, "<   %+d cm   >", (int)lroundf(w.z * 100.0f));
+				else
+					snprintf(v, sizeof v, "<   %+d°   >", (int)lroundf(w.yawDeg));
+				setting(n, latin1(v), ty, by0, by1);
+			} else {
+				cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
+				cv.gcenter(latin1(tr(L, "Back", "Retour", "Zurück")), 12, kMenuW - 12, ty, 2, kGold);
 			}
 		}
 	} else {
@@ -2245,6 +2277,14 @@ float Ui::wristMenuLift() const { return d->wristMenuLift; }
 void Ui::setWristMenuLift(float m) { d->wristMenuLift = clampf(m, kWristLiftMin, kWristLiftMax); }
 float Ui::wristMapLift() const { return d->wristMapLift; }
 void Ui::setWristMapLift(float m) { d->wristMapLift = clampf(m, kWristLiftMin, kWristLiftMax); }
+WristAdjust Ui::wristAdjust(int k) const { return d->wristAdj[k ? 1 : 0]; }
+void Ui::setWristAdjust(int k, const WristAdjust &a) {
+	WristAdjust &o = d->wristAdj[k ? 1 : 0];
+	o.x = clampf(a.x, -0.30f, 0.30f);
+	o.z = clampf(a.z, -0.30f, 0.30f);
+	o.yawDeg = clampf(a.yawDeg, -90.0f, 90.0f);
+	d->menuDirty = true;
+}
 float Ui::wristMenuScale() const { return d->wristMenuScale; }
 void Ui::setWristMenuScale(float s) { d->wristMenuScale = clampf(s, kWristMenuMinScale, kWristMenuMaxScale); }
 void Ui::setWristMapWidth(float w) { d->wristMapHalfW = clampf(w * 0.5f, kWristMapMinHalfW, kWristMapMaxHalfW); }
@@ -2680,7 +2720,9 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	// (0.98) Sur les bras : en mode immersif, et en réalité mixte vue Fenêtres (l'engrenage, la disquette et
 	// le ZZZ seulement) ; rien en mode classique ni en réalité mixte PC 486 ou grand écran (tout est à l'écran).
 	const bool armsOn = d->dungeonMode || (d->vrMode == 2 && d->classicView == 1);
-	const bool wristIcons = armsOn && placed && in.split && d->dungeonMode && !d->classicBar() && !d->mapClassic && !in.compassBlank && d->stripRead;
+	// (1.5) Aussi en mode classique, l'interface séparée du jeu : la colonne (boussole, atlas, lanterne, bourse)
+	// sur le bras, comme en immersif.
+	const bool wristIcons = (d->dungeonMode ? armsOn : true) && placed && in.split && !d->classicBar() && !d->mapClassic && !in.compassBlank && d->stripRead;
 	// La colonne de la boussole, détachée du livre de sorts
 	visible[kPanelColumn] = placed && in.split && !d->classicBar() && !wristIcons;
 	// (0.98) La fiche d'un personnage couvre la colonne dans le jeu : sa fenêtre à part, éteinte, faisait une
@@ -2729,7 +2771,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	// (1.2) Voir wristWindow : sur le milieu du bras, le bord côté main au poignet, à la hauteur de la tige.
 	auto onWrist = [&](Quad &q, float hw, float hh, bool map = false) {
 		const WristWindow w = wristWindow(map ? d->mapArmPos : d->gearArmPos, map ? d->mapArmRot : d->gearArmRot, in.headPos, hw, hh,
-		                                  map ? d->wristMapLift : d->wristMenuLift);
+		                                  map ? d->wristMapLift : d->wristMenuLift, d->wristAdj[map ? 1 : 0]);
 		q.hw = hw;
 		q.hh = hh;
 		q.r = w.r;
@@ -3105,7 +3147,6 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	// même hauteur au-dessus du bras.
 	const Vec3 &gHandPos = gearLeft ? in.wristPos : in.palmPos, &oHandPos = gearLeft ? in.palmPos : in.wristPos;
 	const Quat &gHandRot = gearLeft ? in.wristRot : in.palmRot, &oHandRot = gearLeft ? in.palmRot : in.wristRot;
-	const bool oHandValid = armsOn && (gearLeft ? in.palmValid : in.wristValid);
 	const float gSide = gearLeft ? 1.0f : -1.0f;
 	// (1.2) Tous sur la même ligne droite et dans le même plan, penché comme la ligne monte vers le coude :
 	// le ZZZ, l'engrenage et la disquette alignés comme les cases de la bande (avant, chacun à plat à sa
@@ -3137,7 +3178,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 	}
 	// La bande : quatre cases de 4,8 cm, de la main vers le coude (lue de gauche à droite, le bras devant soi).
 	Quad stripQ;
-	const bool stripVisible = placed && oHandValid && wristIcons && d->stripTex;
+	const bool stripVisible = placed && (gearLeft ? in.palmValid : in.wristValid) && wristIcons && d->stripTex;
 	if (stripVisible) {
 		slot(oHandPos, oHandRot, -gSide, stripQ, 0.024f, 1.5f);
 		stripQ.hw = 0.024f * (float)Impl::kIconCount;
@@ -3875,10 +3916,33 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 			if (in.triggerPressed && row >= 1) {
 				out.clicked = true;
 				UiComfort &c = d->comfort;
-				if (row == 11 || row == 29) {
-					// Le sous-menu du confort, et le retour aux réglages
-					d->menuPage = row == 11 ? 1 : 0;
+				if (row == 11 || row == 29 || row == 30 || row == 39) {
+					// Le sous-menu du confort, et le retour aux réglages ; (1.5) la page « Poignet », et le retour au confort
+					d->menuPage = row == 11 || row == 39 ? 1 : row == 30 ? 2 : 0;
 					d->menuHot = -1;
+					d->menuDirty = true;
+				} else if (row >= 31 && row <= 38) {
+					// (1.5) moins sur la moitié gauche du bouton, plus sur la droite : 1 cm, 5°
+					const float px = (hx + 1.0f) * 0.5f * (float)kMenuW;
+					const float dir = px < (196.0f + (float)(kMenuW - 12)) * 0.5f ? -1.0f : 1.0f;
+					const int k = row >= 35 ? 1 : 0, a = (row - 31) % 4;
+					WristAdjust w = d->wristAdj[k];
+					if (a == 0)
+						w.x += 0.01f * dir;
+					else if (a == 2)
+						w.z += 0.01f * dir;
+					else if (a == 3)
+						w.yawDeg += 5.0f * dir;
+					if (a == 1) {
+						float &lift = k ? d->wristMapLift : d->wristMenuLift;
+						lift = clampf(lift + 0.01f * dir, kWristLiftMin, kWristLiftMax);
+					} else {
+						w.x = clampf(w.x, -0.30f, 0.30f);
+						w.z = clampf(w.z, -0.30f, 0.30f);
+						w.yawDeg = clampf(w.yawDeg, -90.0f, 90.0f);
+						d->wristAdj[k] = w;
+					}
+					out.wristLiftChanged = true; // (gardés)
 					d->menuDirty = true;
 				} else if (row >= 21 && row <= 28) {
 					if (row == 21)
@@ -4401,7 +4465,7 @@ void Ui::updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &sce
 		p.up = q.u;
 		p.halfW = q.hw;
 		p.halfH = q.hh;
-		p.border = w == 0 || w == 3 || (w == 1 && d->wristHave) ? 0.0f : 0.004f; // (1.4 : le menu VR au poignet sans bande noire, comme celui du jeu)
+		p.border = 0.0f; // (1.5 : aucune fenêtre VR avec une bande noire — menus, liste de contrôle, avis —, comme le menu du jeu)
 		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : in.quickSaveOk ? d->floppyTex : d->floppyOffTex;
 		p.texW = w == 0 || w == 3 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
 		p.texH = w == 0 || w == 3 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();

@@ -3217,7 +3217,7 @@ index 6f5d080..a90b025 100644
  	bool allowEmptySlots = (_vm->game() == GI_EOB1 || _vm->game() == GI_EOB2);
  
 diff --git a/engines/kyra/gui/gui_lol.cpp b/engines/kyra/gui/gui_lol.cpp
-index b2732d2..269899b 100644
+index b2732d2..08c84a0 100644
 --- a/engines/kyra/gui/gui_lol.cpp
 +++ b/engines/kyra/gui/gui_lol.cpp
 @@ -76,8 +76,11 @@ void LoLEngine::gui_drawPlayField() {
@@ -3332,7 +3332,17 @@ index b2732d2..269899b 100644
  			Screen::FontId f = _screen->setFont(Screen::FID_6_FNT);
  			_screen->fprintString("v%s", menu.x + 8, menu.y + menu.height - 12, 204, 0, 8, _vm->_versionString.c_str());
  			_screen->setFont(f);
-@@ -2471,6 +2490,20 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2460,6 +2479,9 @@ int GUI_LoL::runMenu(Menu &menu) {
+ 				// Restore keyboard keymap after text input (save menu)
+ 				lolKeyboardKeymap->setEnabled(true);
+ 			}
++			// lol-vr-3d (1.5): the menu box is gone before the screen behind it comes back (the headset
++			// kept showing the box's place, which then held a piece of the game screen)
++			g_lolvrLevel.menuRect = 0;
+ 			restorePage0();
+ 		}
+ 
+@@ -2471,6 +2493,20 @@ int GUI_LoL::runMenu(Menu &menu) {
  		_newMenu = 0;
  	}
  
@@ -3353,7 +3363,7 @@ index b2732d2..269899b 100644
  	if (_savegameList) {
  		for (int i = 0; i < _savegameListSize; i++)
  			delete[] _savegameList[i];
-@@ -2592,6 +2625,12 @@ int GUI_LoL::getInput() {
+@@ -2592,6 +2628,12 @@ int GUI_LoL::getInput() {
  	_vm->_mouseX = p.x;
  	_vm->_mouseY = p.y;
  
@@ -3366,7 +3376,7 @@ index b2732d2..269899b 100644
  	if (_currentMenu == &_savenameMenu) {
  		_vm->updateInput();
  
-@@ -2656,6 +2695,13 @@ int GUI_LoL::clickedMainMenu(Button *button) {
+@@ -2656,6 +2698,13 @@ int GUI_LoL::clickedMainMenu(Button *button) {
  	case 0x4005:
  		_displayMenu = false;
  		break;
@@ -3380,7 +3390,7 @@ index b2732d2..269899b 100644
  	default:
  		break;
  	}
-@@ -2756,6 +2802,7 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
+@@ -2756,6 +2805,7 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
  		break;
  	case 0xFFF4:
  		_vm->_lang = (_vm->_lang + 1) % 3;
@@ -3388,7 +3398,7 @@ index b2732d2..269899b 100644
  		break;
  	case 0xFFF3:
  		_vm->_configVoice ^= 3;
-@@ -2934,6 +2981,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
+@@ -2934,6 +2984,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
  }
  
  Common::String GUI_LoL::getMenuItemTitle(const MenuItem &menuItem) {
@@ -3838,3 +3848,54 @@ index 22882f4..16f0c9b 100644
  		_vm->_fadeText = false;
  		_vm->_textColorFlag = 0;
  		_vm->_timer->disable(11);
+diff --git a/engines/kyra/text/text_rpg.cpp b/engines/kyra/text/text_rpg.cpp
+index e97ec3b..bd73721 100644
+--- a/engines/kyra/text/text_rpg.cpp
++++ b/engines/kyra/text/text_rpg.cpp
+@@ -668,6 +668,12 @@ void TextDisplayer_rpg::textPageBreak() {
+ 	uint32 speechPartTime = 0;
+ 	if (_vm->speechEnabled() && _vm->_activeVoiceFileTotalTime && _numCharsTotal)
+ 		speechPartTime = _vm->_system->getMillis() + ((_numCharsPrinted * _vm->_activeVoiceFileTotalTime) / _numCharsTotal);
++	// lol-vr-3d: no "MORE" button; the next page comes with the voice (or, for a text without one, after
++	// time to read it). A click still turns the page at once.
++	const bool lolvrNoButton = _vm->game() == GI_LOL;
++	uint32 lolvrReadTime = 0;
++	if (lolvrNoButton && !speechPartTime)
++		lolvrReadTime = _vm->_system->getMillis() + 3000 + _numCharsPrinted * 45;
+ 
+ 	int sdx = _screen->curDimIndex();
+ 	const ScreenDim *dim = _screen->getScreenDim(sdx);
+@@ -695,7 +701,9 @@ void TextDisplayer_rpg::textPageBreak() {
+ 		w = _vm->guiSettings()->buttons.waitWidth[_waitButtonMode];
+ 	}
+ 
+-	if (_vm->game() == GI_LOL && _vm->gameFlags().use16ColorMode) {
++	if (lolvrNoButton) {
++		// lol-vr-3d: (the button is not drawn)
++	} else if (_vm->game() == GI_LOL && _vm->gameFlags().use16ColorMode) {
+ 		_vm->gui_drawBox(x + 8, (y & ~7) - 1, 66, 10, 0xEE, 0xCC, -1);
+ 		_screen->printText(_pageBreakString.c_str(), (x + 37 - (_pageBreakString.size() << 1) + 4) & ~3, (y + 2) & ~7, 0xC1, 0);
+ 	} else {
+@@ -729,6 +737,11 @@ void TextDisplayer_rpg::textPageBreak() {
+ 					break;
+ 				}
+ 			}
++			if (lolvrReadTime && _vm->_system->getMillis() > lolvrReadTime) { // lol-vr-3d
++				loop = false;
++				inputFlag = _vm->_keyMap[Common::KEYCODE_RETURN];
++				break;
++			}
+ 
+ 			inputFlag = _vm->checkInput(0, false) & 0xFF;
+ 			_vm->removeInputTop();
+@@ -739,7 +752,9 @@ void TextDisplayer_rpg::textPageBreak() {
+ 		if (inputFlag == _vm->_keyMap[Common::KEYCODE_SPACE] || inputFlag == _vm->_keyMap[Common::KEYCODE_RETURN]) {
+ 			loop = false;
+ 		} else if (inputFlag == 199 || inputFlag == 201) {
+-			if (_vm->posWithinRect(_vm->_mouseX, _vm->_mouseY, x, y, x + w, y + _vm->guiSettings()->buttons.height)) {
++			if (lolvrNoButton) { // lol-vr-3d: a click anywhere turns the page
++				target = true;
++			} else if (_vm->posWithinRect(_vm->_mouseX, _vm->_mouseY, x, y, x + w, y + _vm->guiSettings()->buttons.height)) {
+ 				if (_vm->game() == GI_LOL)
+ 					target = true;
+ 				else

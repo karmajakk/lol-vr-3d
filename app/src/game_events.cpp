@@ -198,7 +198,16 @@ void updateGameEvents(App &app, double now) {
 			app.keyboardAuto = false;
 		}
 	}
-	bool wanted = app.gameStarted && gs.controlMode == 0 && !gs.automapOpen && !gs.menuOpen;
+	// (1.5) Le menu du jeu s'ouvre un instant avant que sa fenêtre soit connue : pendant ce temps, l'écran
+	// entier apparaissait devant le joueur, une image, avant que le menu passe au poignet. Jusqu'à
+	// 0,3 s, on attend sa fenêtre sans rien montrer.
+	if (!gs.menuOpen)
+		app.menuOpenSince = -1.0;
+	else if (app.menuOpenSince < 0.0)
+		app.menuOpenSince = now;
+	const bool menuPending = app.dungeonMode && gs.menuOpen && app.level.menuRect == 0 && !gs.automapOpen && !gs.deathMenu &&
+	                         now - app.menuOpenSince < 0.3;
+	bool wanted = app.gameStarted && gs.controlMode == 0 && !gs.automapOpen && (!gs.menuOpen || menuPending);
 	app.charSheet = gs.charSheet;
 	app.inDungeon = wanted && !gs.charSheet;
 	// Mode immersif : le menu du jeu (la disquette) se montre seul, sans le reste de l'image ni le cadre.
@@ -210,7 +219,10 @@ void updateGameEvents(App &app, double now) {
 		app.menuBridgeRect = app.level.menuRect;
 		app.menuBridgeUntil = now + 0.25;
 		app.menuBridging = false;
-	} else if (app.menuBridgeRect != 0 && now < app.menuBridgeUntil && app.dungeonMode && !gs.automapOpen) {
+	} else if (app.menuBridgeRect != 0 && now < app.menuBridgeUntil && app.dungeonMode && !gs.automapOpen &&
+	           !(app.ui.settingsOpen() || app.helpOpen || app.devReportOpen)) {
+		// (1.5 : pas vers les réglages VR — « Contrôles VR » — : le menu du jeu restait un quart de seconde
+		// par-dessus, les deux fenêtres se mêlaient)
 		app.menuAlone = true;
 		app.level.menuRect = app.menuBridgeRect;
 		app.frameDirty = false; // (l'écran garde l'image du menu)

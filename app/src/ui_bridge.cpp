@@ -287,7 +287,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		in.gameH = app.frame.height;
 	}
 	in.gameSerial = app.frameSerial;
-	in.characters = app.inDungeon || app.cutscene ? app.characters : 0;
+	// (1.5 : aussi sous un menu du jeu — la défaite — : sans personnages, la découpe de leurs cases tombait
+	// et la pierre revenait autour)
+	in.characters = app.inDungeon || app.cutscene || app.gameMenuOpen ? app.characters : 0;
 	for (int i = 0; i < in.characters && i < 4; i++)
 		in.portraitX[i] = portraitX(in.characters, i);
 	in.gearHint = !app.gearKnown && !app.chooserOpen;

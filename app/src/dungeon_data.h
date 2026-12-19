@@ -50,6 +50,7 @@ struct DungeonGfx {
 	// répète mal à plat).
 	bool stoneCeiling = false;
 	bool floorWholeBlock = false; // (1.4) la Tour blanche : le sol d'une case entière, redressé (ses dalles)
+	bool floorNearPale = false;   // (1.5) le manoir de Roland : le sol proche, redressé, en miroir, d'un ton pâle uni
 	bool stairsBlackHole = false; // (1.0) les mines : l'escalier qui descend finit sur l'ouverture noire d'avant la 0.99
 };
 

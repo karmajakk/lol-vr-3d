@@ -3,6 +3,25 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.5.0] — Fixes from the headset
+
+- Leaving Roland's manor: no more brick wall to walk through before the forest.
+- Roland's manor floor: pale, even stones lined up from one block to the next.
+- White Tower stairs going down: the steps under a ceiling that slopes down into the dark (no black
+  panel, no bar).
+- Blood on the floor: a red halfway between 1.0 and 1.4.
+- Classic mode with the interface apart from the game: the compass column (atlas, lantern, purse) is on
+  the arm too. Immersive grouped: one column the bar's height, its icons a little smaller.
+- No black band around any VR window.
+- Wrist windows lean 15° the other way (counter-clockwise). New "Wrist windows" page (VR menu >
+  Comfort): left-right, up-down, near-far and rotation, for the menus and for the map, saved.
+- Defeat: the character boxes stay cut out, without the stone around them.
+- No more MORE button: conversation pages turn with the voice (a click still turns them at once).
+- Menus: opening the game menu sends it straight to the wrist (no glimpse in front first); going from it
+  to the VR menu is instant, the two no longer blend; loading a game no longer shows a piece of the
+  game screen in the menu's window.
+- A crash report can now be decoded while the app is built.
+
 ## [1.4.1] — The compass
 
 - The compass no longer spins round and round once found (from a game saved before having it): the

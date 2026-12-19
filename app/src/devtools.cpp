@@ -8,59 +8,20 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(compas1|Auberge de Timothy|1.4.1 : d'une partie sauvée avant d'avoir le compas, le récupérer chez Philippe puis sortir|L'aiguille se pose aussitôt sur la bonne direction, sans tourner en rond.
-modes2|Général|1.4 : passer en mode classique (toutes ses vues), puis revenir en immersif|L'engrenage et la disquette restent sur le bras dans tous les modes.
-lieu6|Auberge de Timothy|1.4 : s'avancer devant l'auberge (sa fenêtre s'ouvre), puis un pas ou un clic|On entre dans l'auberge d'un coup : plus d'étape devant la porte.
-curseur1|Général|1.4 : viser l'écran, les fenêtres, le menu de départ|Plus de flèche du jeu nulle part ; le point du pointeur un peu plus grand. Un objet tenu suit toujours le pointeur.
-poignet7|Menus au poignet|1.4 : tenir la gâchette sur un menu du poignet (ou la carte) et lever ou baisser la main|La fenêtre monte ou descend (gardé) ; plus de tige. Elle dépasse un peu plus vers la main, tournée de 15° de moins vers le bras.
-contour1|Interface|1.4 : regarder autour du parchemin et des cases des personnages|Plus de liseré autour du vide découpé.
-onglet1|Inventaire|1.4 : l'onglet de gauche de l'inventaire et le parchemin|Un espace entre les deux.
-lyle3|Lyle|1.4 : faire face à Lyle|Sa scène commence sans montrer d'abord le cadre de sa fenêtre.
-tour2|Tour blanche|1.4 : regarder le sol de la Tour blanche, puis le trou de l'escalier qui descend|De vraies dalles alignées d'une case à l'autre ; plus de barre au milieu du trou.
-menuvr1|Menus au poignet|1.4 : ouvrir le menu VR au poignet, puis le menu du jeu|Même largeur, sans bande noire autour.
-texte2|Auberge de Timothy|1.4 : une longue réplique dans l'auberge|Toutes les lignes visibles dans la boîte de texte.
-parchemin3|Général|1.4 : lire un parchemin ou une note|Moitié moins grand qu'avant.
-charger1|Menu du jeu|1.4 : menu, Charger une partie (puis, après une défaite, Charger)|Plus d'image du jeu ni de fenêtre noire entre les deux fenêtres.
-timothy2|Personnages|1.4 : Timothy se joint au groupe|Sa case apparaît avec son portrait, sans cases de pierre vides avant.
-cases1|Personnages|1.3 : regarder les cases des personnages (interface regroupée, puis fenêtres séparées)|Chaque case entière (portrait, nom, barres, mains) et la ligne de messages ; plus de pierre autour ni entre elles.
-texte1|Auberge de Timothy|1.3 : parler à Timothy, puis une remarque d'un personnage dans le donjon|La boîte de texte aussi large que l'inventaire, bords alignés ; le texte va à la ligne dans cette largeur.
-lieu5|Lieux|1.3 : sur la case d'un lieu, viser son image de côté et cliquer|On entre d'un clic, sans quart de tour.
-tour1|Tour blanche|1.3 : l'escalier qui descend, puis le mur du fond au bout de la salle|L'ouverture de l'escalier à hauteur d'homme (environ 2 m) ; l'image du mur du fond comme celle du jeu.
-marina2|Marina|1.3 : donner le parchemin à la dame, jusqu'au bateau|La dame reste, puis le bateau d'un coup : plus de fondu au noir ni de dame pâle entre les deux.
+static const char *const kChecklist = R"(onglet1|Inventaire|1.4 : l'onglet de gauche de l'inventaire et le parchemin|Un espace entre les deux.
+mur1|Manoir de Roland|1.5 : sortir du manoir de Roland vers la forêt|Plus de mur de briques traversé avant la forêt : le paysage dès la sortie.
+tuiles1|Manoir de Roland|1.5 : regarder le sol du manoir|Des dalles d'un ton pâle et égal, alignées ; plus de cône répété.
+tour3|Tour blanche|1.5 : regarder dans le trou de l'escalier qui descend|Les marches, et un plafond en pente qui plonge dans le noir ; ni aplat noir ni barre.
+sang2|Général|1.5 : tuer un monstre et regarder son sang au sol|Un rouge entre celui de la 1.0 et celui de la 1.4 : ni trop sombre ni trop vif.
+colonne1|Interface|1.5 : mode classique, interface séparée ; puis immersif regroupé|Classique : la boussole, l'atlas, la lanterne et la bourse sur le bras. Regroupé : une seule colonne, à la hauteur de la barre.
+poignet4|Menus au poignet|1.5 : menu VR > Confort > Fenêtres du poignet ; régler, puis rouvrir le menu et la carte|Les réglages changent la place du menu et de la carte, et restent après un redémarrage. Penchés de 15° dans l'autre sens (anti-horaire).
+bord1|Menus au poignet|1.5 : ouvrir la liste de contrôle, le menu VR et le menu du jeu|Aucune bande noire autour des fenêtres VR.
+defaite1|Général|1.5 : mode immersif, perdre un combat (la défaite)|Les cases des personnages restent découpées, sans pierre autour.
+texte3|Général|1.5 : une longue conversation (plusieurs pages)|Plus de bouton MORE : les pages tournent avec la voix ; un clic les tourne tout de suite.
+menu15|Menus au poignet|1.5 : cliquer l'engrenage, puis « Contrôles VR », puis charger une partie|Le menu va directement au poignet ; les fenêtres changent d'un coup, sans se mêler ; pas de morceau de l'écran du jeu dans la fenêtre au chargement.
 poignet1|Menus au poignet|1.2 : ouvrir le menu de l'engrenage (et le menu VR), puis la carte au poignet|Leur bord côté main au-dessus du poignet, sur le milieu de l'avant-bras, plus haut qu'avant ; ils ne dépassent plus loin après le coude.
 poignet3|Menus au poignet|1.2 : le menu ouvert, ouvrir le coude (l'avant-bras vers l'avant), puis tourner le poignet sur lui-même|Le coude : le menu tourne à moitié avec l'avant-bras. Le poignet : il ne bouge pas. Toujours droit.
-poignet4|Menu du jeu|1.2 : le menu du jeu au poignet (Charger, Sauvegarder…)|Moins large qu'avant (24 cm), sur la même tige ; un coin l'agrandit encore.
 plantage1|Général|1.1 : si le jeu plante (un livre, un parchemin), le relancer puis faire un rapport|Le rapport emporte plantage.txt : ce qui se passait et où le programme a planté.
-mort1|Général|1.1 : mourir, puis charger une partie depuis la fenêtre de défaite|La liste des parties devant soi, pas au poignet, sans écran noir entre les deux.
-buck1|Hutte de Buck|1.1 : sortir de la hutte par EXIT|Le groupe est posé sur le chemin, sans pas en arrière glissé.
-auberge3|Auberge de Timothy|1.0 : s'avancer vers l'auberge, cliquer sur sa fenêtre, puis sur la porte|Sur la case de la porte, l'image de l'auberge tout de suite (plus de forêt une demi-seconde, plus de fondus) ; un clic entre aussitôt.
-auberge4|Auberge de Timothy|1.0 : cliquer EXIT en tenant déjà le joystick vers l'avant|Le groupe repart dès que le donjon revient, sans relâcher le joystick.
-carte5|Carte au poignet|1.0 : carte au poignet, ouvrir l'atlas (droitier, puis gaucher)|La carte au-dessus du bras des icônes (le droit d'un droitier, le gauche d'un gaucher), même avec un menu ouvert sur l'autre bras.
-menu6|Menus au poignet|1.0 : ouvrir le menu de l'engrenage, puis la carte|Les fenêtres montent du milieu de l'avant-bras, sur la ligne des boutons, plus penchées vers soi.
-escalier6|Mines|1.0 : s'approcher d'un escalier qui descend dans les mines|L'ouverture noire d'avant (comme en 0.98) ; dans la Tour blanche, le passage qui s'assombrit reste.
-parchemin2|Général|1.0 : interface Regroupée ou Fenêtres, avec des sorts|Plus de liseré gris ni de pixels de pierre au bord du parchemin (au-dessus du rouleau du haut surtout).
-escalier4|Général|0.99 : s'approcher d'un escalier qui descend (la Tour blanche, les mines)|Plus de rectangle noir net : le passage continue, de plus en plus sombre, jusqu'au noir.
-escalier5|Général|0.99 : sur la case à côté d'un escalier qui descend, sans y faire face, regarder de côté|On voit son ouverture comme de face, pas un mur.
-parchemin1|Général|0.99 : interface Regroupée, puis Fenêtres, avec des sorts|Le parchemin seul, sans la pierre grise autour ; en Regroupée, il flotte à gauche du bloc. Les clics sur les sorts marchent.
-bras1|Général|0.98 : mode immersif, carte « Poignet » ; regarder les deux avant-bras, puis tenir le bras devant soi comme une montre|Gauche, du coude vers la main : disquette, engrenage, ZZZ. Droit : une bande de pierre — boussole, atlas, lanterne, bourse — de la main vers le coude. Tout à l'endroit, sur les deux bras ; pas de curseur de souris dans les icônes.
-bras2|Général|0.98 : Confort → Main « Gaucher », puis revenir à « Droitier »|Tout change de bras et reste à l'endroit.
-bras3|Général|0.98 : Mode VR Classique (grand écran), puis Réalité mixte PC 486, puis Réalité mixte Fenêtres|Classique et PC 486 : rien sur les bras, les menus devant. Fenêtres : disquette, engrenage et ZZZ seulement.
-bras4|Général|0.98 : dans l'introduction (le choix du héros), l'engrenage|Il n'est plus grisé : les Réglages VR s'ouvrent.
-menu5|Général|0.98 : l'engrenage, puis Réglages VR ; la carte au poignet|Le menu du jeu, les Réglages VR et la carte : droits, au-dessus du milieu de l'avant-bras.
-ecran1|Général|0.98 : une scène (le roi Richard) : viser un coin de l'écran courbe|L'équerre est tout contre le coin.
-auberge1|Général|0.98 : avancer sur la case devant l'auberge, cliquer la porte tout de suite ; puis EXIT et avancer aussitôt|On entre dès la première image ; dehors, le groupe avance tout de suite.
-auberge2|Général|0.98 : dans l'auberge, l'engrenage ; et les textes du jeu coupés|Le menu du jeu s'ouvre sur l'écran, pas l'image de l'auberge au poignet ; la ligne de messages reste la ligne de messages.
-fiche1|Général|0.98 : interface Fenêtres, la fiche d'un personnage|Plus de barre noire à côté de l'écran.
-lyle2|Général|0.98 : à côté de la cellule de Lyle, regarder son mur de côté|Son image à plat sur le mur, comme un tableau ; plus de vide ni d'image de profil.
-rapide4|Général|0.97 : la disquette tenue 2 s dans une boutique|Rien ne se charge : deux petites vibrations.
-menu3|Général|0.96 : l'engrenage ; puis « Réglages VR », Confort, Manettes, Crédits ; un coin d'une de ces fenêtres|Le menu du jeu, puis chaque fenêtre, s'ouvrent au-dessus du poignet de l'engrenage (la carte s'efface le temps du menu). Un coin agrandit ou rapetisse ; elles restent collées au poignet.
-menu4|Général|0.96 : mode développeur, « Signaler un bug » ; et la défaite (le groupe vaincu)|Le rapport s'ouvre devant, avec le clavier ; la boîte de la défaite aussi, devant.
-carte3|Général|0.96 : Carte « Classique », puis « Flottante »|Classique : aucune icône aux poignets, la colonne revient, la page du jeu en plein écran. Flottante : les icônes aux poignets, la fenêtre de la carte à sa place d'avant.
-coupe1|Scènes|0.92 : l'auberge (entrer, sortir), Lyle, la marina (la dame puis le bateau)|Jamais de noir entre deux images d'une scène : l'image reste, puis la suivante d'un coup. La sortie : noir jusqu'à la 3D.
-lieux2|Lieux|0.92 : face à l'auberge, clic sur la porte dans la fenêtre|On entre d'un seul clic, sans fondu.
-escalier3|Mine|0.92 : un escalier qui descend, en approchant|Une pente douce, des marches qu'on devine jusqu'au noir.
-alcove1|Mine|0.92 : le parchemin de l'alcôve, de face puis de côté|Il reste à plat dans l'alcôve, sans en dépasser.
-lyle1|Tour blanche|0.91 : la cellule de Lyle, avant de le rencontrer|Lyle enchaîné sur le mur du fond ; dès que la rencontre commence, il quitte le mur.
 )";
 
 std::vector<DevItem> devChecklist() {

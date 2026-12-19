@@ -495,12 +495,12 @@ void tintBloodSprite(uint8_t *out) {
 		if (!o[3])
 			continue;
 		const int l = (o[0] * 3 + o[1] * 6 + o[2]) / 10;
-		// (1.1 : opaque et rouge vif, comme les flaques que le jeu pose au sol — le manoir de Roland ; à demi
-		// transparente et sombre, elle ne se voyait pas)
-		o[0] = (uint8_t)(120 + l * 90 / 255);
-		o[1] = (uint8_t)(4 + l * 20 / 255);
-		o[2] = (uint8_t)(4 + l * 16 / 255);
-		o[3] = 255;
+		// (1.5 : à mi-chemin entre la 1.0 — à demi transparente et sombre, elle ne se voyait pas — et la 1.1,
+		// opaque et rouge vif, trop marquée)
+		o[0] = (uint8_t)(95 + l * 75 / 255);
+		o[1] = (uint8_t)(5 + l * 15 / 255);
+		o[2] = (uint8_t)(5 + l * 12 / 255);
+		o[3] = 192;
 	}
 }
 
@@ -1259,7 +1259,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 		// 104, 128 pixels de large) et celui du mur à deux pas (ligne 76, 80 pixels) —, redressé avec la
 		// perspective (l'horizon vers la ligne 29). La bande étirée faisait des dalles de travers, qui ne
 		// s'emboîtaient pas d'une case à l'autre (la Tour blanche).
-		for (int j = 0; j < kDunTexSize && !g.floorWholeBlock; j++) {
+		for (int j = 0; j < kDunTexSize && !g.floorWholeBlock && !g.floorNearPale; j++) {
 			int sy = 104 + (j * 16 * 2 / kDunTexSize) % 16;
 			for (int i = 0; i < kDunTexSize; i++)
 				floor[j * kDunTexSize + i] = bg[sy * kBgW + 24 + i];
@@ -1274,6 +1274,62 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				int sx = (int)(88.0f + (((float)i + 0.5f) / kDunTexSize - 0.5f) * w);
 				sx = sx < 0 ? 0 : sx >= kBgW ? kBgW - 1 : sx;
 				floor[j * kDunTexSize + i] = bg[sy * kBgW + sx];
+			}
+		}
+		// (1.5) Le manoir de Roland : des dalles irrégulières, pâles près du joueur, assombries au loin. Le sol
+		// proche — des lignes 88 à 119, redressé avec la perspective — sur une demi-case, puis en miroir sur
+		// l'autre, sans couture ; chaque ligne ramenée à la clarté des plus proches : d'un ton pâle uni. (La
+		// bande étirée faisait des dalles en cône tronqué qui se répétaient.)
+		if (g.floorNearPale) {
+			const int N = kDunTexSize, H2 = N / 2;
+			std::vector<Rgba> half((size_t)N * H2);
+			for (int j = 0; j < H2; j++) {
+				const float v = ((float)j + 0.5f) / H2;      // (0 : le plus loin, 1 : le plus proche)
+				const float z = 1.27f - (1.27f - 0.84f) * v; // (en distances du mur à un pas)
+				int sy = (int)(29.3f + 74.7f / z);
+				sy = sy < 0 ? 0 : sy >= kBgH ? kBgH - 1 : sy;
+				const float w = 128.0f / z;
+				for (int i = 0; i < N; i++) {
+					int sx = (int)(88.0f + (((float)i + 0.5f) / N - 0.5f) * w);
+					sx = sx < 0 ? 0 : sx >= kBgW ? kBgW - 1 : sx;
+					half[(size_t)j * N + i] = bg[sy * kBgW + sx];
+				}
+			}
+			std::vector<float> rowL(H2, 0.0f);
+			for (int j = 0; j < H2; j++) {
+				float acc = 0.0f;
+				for (int i = 0; i < N; i++) {
+					const Rgba &c = half[(size_t)j * N + i];
+					acc += 0.3f * c.r + 0.59f * c.g + 0.11f * c.b;
+				}
+				rowL[j] = acc / N;
+			}
+			// (la teinte et la clarté des lignes les plus proches ; chaque pixel garde seulement son écart à la
+			// clarté de sa ligne : les joints, les reliefs)
+			float ref[3] = {0, 0, 0};
+			for (int j = H2 - H2 / 8; j < H2; j++)
+				for (int i = 0; i < N; i++) {
+					const Rgba &c = half[(size_t)j * N + i];
+					ref[0] += c.r;
+					ref[1] += c.g;
+					ref[2] += c.b;
+				}
+			for (float &r : ref)
+				r /= (float)((H2 / 8) * N);
+			for (int j = 0; j < H2; j++) {
+				for (int i = 0; i < N; i++) {
+					Rgba &c = half[(size_t)j * N + i];
+					const float l = 0.3f * c.r + 0.59f * c.g + 0.11f * c.b;
+					const float k = rowL[j] > 1.0f ? std::min(1.8f, l / rowL[j]) : 1.0f;
+					c.r = (uint8_t)std::min(255.0f, ref[0] * k);
+					c.g = (uint8_t)std::min(255.0f, ref[1] * k);
+					c.b = (uint8_t)std::min(255.0f, ref[2] * k);
+				}
+			}
+			for (int j = 0; j < N; j++) {
+				const int hj = j < H2 ? j : N - 1 - j;
+				for (int i = 0; i < N; i++)
+					floor[j * N + i] = half[(size_t)hj * N + i];
 			}
 		}
 		// Le plafond : la case devant le joueur, entre le haut du mur à un pas (ligne 8, 128 pixels
@@ -1474,6 +1530,19 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 				if (!isSolidBlock(walls, nb, g))
 					upright(cx + dx[k] * (S * 0.5f - 0.01f), cz + dz[k] * (S * 0.5f - 0.01f), (float)dx[k], (float)dz[k], (float)tex.typeLayer[t], faceShade[k], 1.0f, false);
 				continue;
+			}
+			// (1.5) Une case en cul-de-sac fermée par une image sur son seul côté ouvert (la sortie du manoir de
+			// Roland : la forêt dans l'encadrement) : on y entre un instant avant que le jeu change de niveau, et
+			// l'on voyait ses murs de brique ; la même image, au fond, tournée vers l'entrée.
+			if (!solid && tex.kind[t] == kWallFace && tex.typeLayer[t] >= 0 && tex.doorLayer[t] < 0) {
+				int nOpenHere = 0, openHere = -1;
+				for (int k2 = 0; k2 < 4; k2++)
+					if (!isSolidBlock(walls, (b + dx[k2] + dz[k2] * 32) & 1023, g)) {
+						nOpenHere++;
+						openHere = k2;
+					}
+				if (nOpenHere == 1 && openHere == k)
+					upright(cx - dx[k] * (S * 0.5f - 0.02f), cz - dz[k] * (S * 0.5f - 0.02f), (float)dx[k], (float)dz[k], (float)tex.typeLayer[t], faceShade[k], 1.0f, false);
 			}
 			// Un objet au milieu de la case : deux images croisées, visibles des deux côtés.
 			if (tex.kind[t] == kWallObject) {
@@ -1965,7 +2034,9 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						rect(W0, W1, yOpen, yTop, Dk, Dk, WLs, 0.5f - cw * 0.5f, 0.5f + cw * 0.5f, vOf(yTop), vOf(yOpen), sh0 * 0.45f);
 						rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yOpen, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
 					} else {
-					rect(-0.5f * S, 0.5f * S, yOpen, yTop, Dk, Dk, WLs, 0.0f, 1.0f, vOf(yTop), vOf(yOpen), sh0 * 0.45f); // (0.99 : toute la largeur)
+					// (1.5 : au début du plafond en pente, voir plus bas, et non au bout de la case : sans fente entre eux)
+					const float dRock = std::min(yOpen, yTop - 0.002f) > -0.01f ? Dk - (Dk - d0s) * 0.35f : Dk;
+					rect(-0.5f * S, 0.5f * S, yOpen, yTop, dRock, dRock, WLs, 0.0f, 1.0f, vOf(yTop), vOf(yOpen), sh0 * 0.45f); // (0.99 : toute la largeur)
 					// (0.99) Plus de rectangle noir aux bords nets : le passage continue de descendre au-delà, ses
 					// marches, ses parois et son plafond de plus en plus sombres, jusqu'au noir — une obscurité qui
 					// s'épaissit. De part et d'autre de l'ouverture, la roche du fond, sombre.
@@ -1975,17 +2046,28 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					{
 						const int T = 6;
 						const float Dt = S * 1.2f, slope = Hd / (Dk - d0s), yEnd = yBot - Hd;
-						// (1.4 : dans le prolongement des dernières marches, déjà sombres — avant, la suite repartait claire et
-						// faisait une dalle, une barre, qui flottait au milieu du trou)
-						const float shStep = sh0 * 0.20f, shWall = sh0 * 0.18f, shRoof = sh0 * 0.12f;
+						const float shStep = sh0 * 0.75f, shWall = sh0 * 0.70f, shRoof = sh0 * 0.60f; // (la lumière du groupe baisse déjà avec la distance)
+						// (1.5) Le plafond du passage passe sous le sol du niveau avant le bout de la case : au-delà, il
+						// sortait de la case et croisait le sol de la case d'après (une dalle claire qui flottait dans le
+						// trou). Au-dessus des dernières marches, un plafond en pente y descend.
+						const float yRoofA = std::min(yOpen, yTop - 0.002f), yRoofT = std::min(yRoofA, -0.02f);
+						if (yRoofA > yRoofT + 0.01f) {
+							const float L = (Dk - d0s) * 0.35f;
+							float q0[5], q1[5], q2[5], q3[5];
+							// (le bas de la roche, uni, et sombre : on passe dessous vers le noir)
+							at(W0, yRoofA, Dk - L, 0.5f - cw * 0.5f, vBottom * 0.62f, q0);
+							at(W1, yRoofA, Dk - L, 0.5f + cw * 0.5f, vBottom * 0.62f, q1);
+							at(W1, yRoofT, Dk, 0.5f + cw * 0.5f, vBottom, q2);
+							at(W0, yRoofT, Dk, 0.5f - cw * 0.5f, vBottom, q3);
+							quad(q0, q1, q2, q3, WLs, sh0 * 0.16f, true);
+						}
 						for (int j = 0; j < T; j++) {
 							const float da = Dk + Dt * (float)j / T, db = Dk + Dt * (float)(j + 1) / T;
 							const float fa = 1.0f - (float)j / T, fb = 1.0f - (float)(j + 1) / T;
 							const float fm = (fa + fb) * 0.5f; // (vers le noir, sans bord net)
 							const float fa_ = da - Dk, fb_ = db - Dk;
 							const float ya = yEnd - slope * fa_, yb = yEnd - slope * fb_;
-							const float yRoof = std::min(yOpen, yTop - 0.002f); // (sous le haut du trou du mur : pas de fente au-dessus)
-							const float ca = yRoof - slope * fa_, cb = yRoof - slope * fb_;
+							const float ca = yRoofT - slope * fa_, cb = yRoofT - slope * fb_;
 							float q0[5], q1[5], q2[5], q3[5];
 							// (les coordonnées d'image restent dans l'image : au-delà, ses lignes transparentes)
 							const float ta = (float)j / T, tb = (float)(j + 1) / T;
@@ -2010,14 +2092,6 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 								at(lat, ca, da, ta, vOf(yOpen), q3);
 								quad(q0, q1, q2, q3, WLs, shWall * fm, true);
 							}
-						}
-						// (1.4) Au-dessus du sol du niveau, le passage sortirait de la case et croiserait le sol de la
-						// case d'après (une dalle claire qui flottait dans le trou) : là, du noir, juste avant le bout de
-						// la case ; les marches continuent dessous.
-						{
-							const float yRoof0 = std::min(yOpen, yTop - 0.002f);
-							if (yRoof0 > 0.0f)
-								rect(W0, W1, -0.01f, yRoof0 + 0.01f, Dk + 0.02f, Dk + 0.02f, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
 						}
 						// tout au bout, le noir (toute la largeur et la hauteur : rien ne se voit au-delà)
 						const float ye = yEnd - slope * Dt;

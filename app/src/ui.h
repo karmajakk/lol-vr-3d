@@ -69,7 +69,14 @@ struct WristWindow {
 	float armTop; // la hauteur (y) du dessus de la manchette sous la fenêtre
 	Vec3 foot, toElbow; // le point de la manchette au poignet ; le long de la fenêtre, vers le coude
 };
-inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &head, float hw, float hh, float lift) {
+// (1.5) Le réglage à la main d'une fenêtre du poignet (le menu VR « Poignet ») : gauche-droite et
+// avant-arrière (m), rotation sur elle-même (degrés, sens inverse des aiguilles vu du dessus) ; haut-bas,
+// c'est sa hauteur (lift).
+struct WristAdjust {
+	float x = 0.0f, z = 0.0f, yawDeg = 0.0f;
+};
+
+inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &head, float hw, float hh, float lift, const WristAdjust &adj = WristAdjust()) {
 	const Vec3 p = wristCuffPoint(pos, rot);
 	Vec3 nh = head - p;
 	nh.y = 0.0f;
@@ -84,7 +91,8 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 		ah = ah * (1.0f / al);
 		const Vec3 ra = rh.x * ah.x + rh.z * ah.z >= 0.0f ? ah : ah * -1.0f;
 		r = normalize(rh + ra); // (la moitié du chemin entre « face aux yeux » et « le long du bras »)
-		// (1.4) Puis 15° de moins vers le bras (vers « face aux yeux ») : elle semblait désaxée.
+		// (1.4) Puis 15° dans le sens inverse des aiguilles d'une montre, vu du dessus (1.5 : sur les deux
+		// bras — la 1.4 tournait l'autre bras dans l'autre sens).
 		const float a0 = atan2f(-rh.z, rh.x);
 		float d = atan2f(-r.z, r.x) - a0;
 		while (d > 3.14159265f)
@@ -92,7 +100,7 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 		while (d < -3.14159265f)
 			d += 6.2831853f;
 		const float k15 = 15.0f * 3.14159265f / 180.0f;
-		d = d > 0.0f ? fmaxf(0.0f, d - k15) : fminf(0.0f, d + k15);
+		d += k15;
 		r = {cosf(a0 + d), 0.0f, -sinf(a0 + d)};
 		toElbow = r.x * ah.x + r.z * ah.z >= 0.0f ? r : r * -1.0f;
 	}
@@ -104,6 +112,14 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 	w.toElbow = toElbow;
 	w.c = p + toElbow * fmaxf(hw - kWristTowardHand, hw * 0.5f); // (1.4 : 4 cm plus vers la main)
 	w.c.y = w.armTop + lift + hh;
+	// (1.5) Le réglage à la main : déplacée le long d'elle-même et vers les yeux, puis tournée sur elle-même.
+	if (adj.x != 0.0f || adj.z != 0.0f || adj.yawDeg != 0.0f) {
+		const Vec3 n = normalize(cross(w.r, {0, 1, 0})); // (vers les yeux)
+		w.c = w.c + w.r * adj.x + n * adj.z;
+		const float a = w.yaw + adj.yawDeg * 3.14159265f / 180.0f;
+		w.r = {cosf(a), 0.0f, -sinf(a)};
+		w.yaw = a;
+	}
 	return w;
 }
 
@@ -390,6 +406,8 @@ public:
 	void setWristMenuLift(float m);
 	float wristMapLift() const;  // (1.2) celle de la carte au poignet
 	void setWristMapLift(float m);
+	WristAdjust wristAdjust(int k) const;          // (1.5) le réglage à la main : 0 les menus, 1 la carte
+	void setWristAdjust(int k, const WristAdjust &a);
 	void setWristMenuScale(float s);
 	float wristMapWidth() const;      // (0.95) sa largeur en mètres (10 à 40 cm), réglée par un coin
 	void setWristMapWidth(float w);

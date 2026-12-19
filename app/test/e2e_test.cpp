@@ -392,7 +392,7 @@ int main(int argc, char **argv) {
 				}
 				char line[300];
 				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d atlas %d%d note %d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy, (int)gs.automapOpen, (int)gs.atlasOther, (int)gs.noteShown);
-				snprintf(line + strlen(line), sizeof line - strlen(line), " vue %d", lum);
+				snprintf(line + strlen(line), sizeof line - strlen(line), " vue %d persos %d", lum, gs.characters);
 				// (un compagnon blessé : par quel monstre, d'où — sa case)
 				if (gs.hurtSerial != lastHurt) {
 					lastHurt = gs.hurtSerial;
@@ -861,6 +861,7 @@ int main(int argc, char **argv) {
 					g.stoneCeiling = !strncmp(gs.tileset, "MINE", 4);
 					g.stairsBlackHole = !strncmp(gs.tileset, "MINE", 4) || !strncmp(gs.tileset, "URBISH", 6);
 					g.floorWholeBlock = !strncmp(gs.tileset, "TOWER", 5);
+					g.floorNearPale = !strncmp(gs.tileset, "MANOR", 5);
 				}
 			}
 			printf("  murs dessinés par le moteur : %d (n°%u)\n", lvl.wallSlots, lvl.wallCaptureSerial);
@@ -1006,7 +1007,7 @@ int main(int argc, char **argv) {
 						if (lvl.walls[b * 4 + k] && tex.doorLayer[lvl.walls[b * 4 + k]] >= 0)
 							printf("    porte : bloc %d (%d,%d) côté %d type %d\n", b, b & 31, b >> 5, k, lvl.walls[b * 4 + k]);
 			if (!getenv("LOLVR_NOIR"))
-			for (int b : {lvl.block - 33, lvl.block - 32, lvl.block - 31, lvl.block - 1, lvl.block, lvl.block + 1})
+			for (int b : {lvl.block - 33, lvl.block - 32, lvl.block - 31, lvl.block - 1, lvl.block, lvl.block + 1, lvl.block + 31, lvl.block + 32, lvl.block + 33, lvl.block + 64})
 				if (b >= 0 && b < 1024)
 					printf("    bloc %d (%d,%d) : %d %d %d %d\n", b, b & 31, b >> 5, lvl.walls[b * 4], lvl.walls[b * 4 + 1], lvl.walls[b * 4 + 2], lvl.walls[b * 4 + 3]);
 			{

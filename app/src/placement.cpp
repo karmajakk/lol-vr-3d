@@ -25,7 +25,7 @@ static bool wristMenuPose(const App &app, Vec3 &center, float &yaw) {
 		return false;
 	// (1.2) Comme les autres fenêtres du poignet : voir lolvr::wristWindow (et la tige des menus).
 	const lolvr::WristWindow w = lolvr::wristWindow(toVec3(app.aimPose[h].position), toQuat(app.aimPose[h].orientation), app.headPos,
-	                                                app.dispW * 0.5f, app.dispH * 0.5f, app.ui.wristMenuLift());
+	                                                app.dispW * 0.5f, app.dispH * 0.5f, app.ui.wristMenuLift(), app.ui.wristAdjust(0));
 	yaw = w.yaw;
 	center = w.c;
 	return true;
