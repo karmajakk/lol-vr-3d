@@ -180,5 +180,5 @@
 - **Clé de signature** : secrets `LOLVR_KEYSTORE_B64` et `LOLVR_KEYSTORE_PASS`, copie hors ligne chez le mainteneur ; empreinte attendue dans `scripts/sign_apk.sh`.
 - **Moteur** : ScummVM épinglé dans `scripts/build.sh` ; patchs `0001` à `0004` dans `patches/` (`0003` = correctifs proposables à ScummVM, édité à la main ; `0004` regénéré par `scripts/dev/regen_patch.sh`).
 - **Banc d'essai** : `scripts/dev/README.md` ; `scene_test … uitest` doit dire « TOUT EST BON ».
-- **Bilan détaillé** (outils, réflexes, limites de l'environnement de Claude, incidents) : « Lands of Lore VR 3D — leçons apprises et principes pour la suite », https://claude.ai/artifact/GyMkS7rWSEFUHSWWVbvn3L
+- **Bilan détaillé** (outils, réflexes, limites de l'environnement de Claude, incidents) : [`docs/lecons-apprises.md`](docs/lecons-apprises.md). C'est la version de référence ; le document claude.ai d'origine (https://claude.ai/artifact/GyMkS7rWSEFUHSWWVbvn3L) n'est qu'une copie, qui peut ne plus être à jour ou ne plus être accessible.
 
