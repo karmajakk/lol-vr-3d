@@ -1,6 +1,6 @@
 // lol-vr-3d — son 3D : les bruitages que le jeu joue depuis une case du donjon (un monstre, une porte,
 // un levier) sont placés autour du joueur, là où se trouve cette case, avec un rendu binaural (HRTF)
-// et un son étouffé derrière un mur. Le jeu les mélange à part (patches/0003, audio/mixer.cpp) quand
+// et un son étouffé derrière un mur. Le jeu les mélange à part (patches/0004, audio/mixer.cpp) quand
 // le réglage est actif ; OpenAL Soft (chargé à la demande, libopenal.so) les rend en stéréo, que l'on
 // ajoute au son du jeu. Le volume reste celui que le jeu a choisi (la distance, les murs) : seule la
 // direction (et l'étouffement) vient d'ici.

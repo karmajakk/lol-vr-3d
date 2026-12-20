@@ -11,7 +11,8 @@
 - `app/test/`: Prüfstände, die am PC ohne Headset laufen.
 - `core/` und `patches/`: Einstellungen und Änderungen an ScummVM (libretro-Kern nur für Lands of Lore). Die erste Änderung fügt den absoluten VR-Zeiger hinzu; die zweite meldet der App den Spielbereich, den aktuellen Bildschirm (Figurenbogen, Menüs) und Ereignisse (Treffer, Töne); die dritte enthält zwei Korrekturen für ScummVM selbst (der Kompass eines geladenen Spielstands, ein beschädigter Spielstand in der Liste), getrennt gehalten, um sie ScummVM anzubieten; die vierte veröffentlicht das Level, die Zeichnungen der Engine für Wände, Türen, Monster und Gegenstände, das Licht für den 3D-Dungeon, und fügt „VR-Optionen“ ins Spielmenü ein.
 - `scripts/build.sh`: baut die APK.
-- `keystore/debug.keystore`: ein öffentlicher Test-Signaturschlüssel, nur damit Aktualisierungen über die vorige Version installiert werden.
+- Signatur (seit 1.5.4): veröffentlichte APKs werden mit dem eigenen privaten Schlüssel des Projekts signiert, als zwei Repository-Secrets auf GitHub gespeichert (`LOLVR_KEYSTORE_B64`, `LOLVR_KEYSTORE_PASS`) und nur vom Veröffentlichungsschritt benutzt (`scripts/sign_apk.sh`). `keystore/debug.keystore` ist ein öffentlicher Schlüssel nur für lokale und Test-Builds: diese lassen sich nicht über die offizielle Version installieren. Bis 1.5.3 waren die Versionen mit diesem öffentlichen Schlüssel signiert: von 1.5.3 oder früher auf 1.5.4 muss man zuerst deinstallieren (vorher den Ordner der App sichern).
+- `scripts/release_notes.py`: Versionshinweise aus dem CHANGELOG und ihr Abgleich auf GitHub.
 
 Die Kommentare im Code sind auf Französisch.
 

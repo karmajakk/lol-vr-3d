@@ -856,6 +856,12 @@ int main(int argc, char **argv) {
 			clickAt(helpAt(200, 486));
 			ui.update(in, o, tmp);
 			check(tmp.panels[4].texture != help.texture, "aide : Modifier ouvre la fenêtre des boutons");
+			{ // (1.5.4) le profil « Classique », tel que le disent les README et le wiki (Commandes)
+				const uint8_t *m = ui.buttonMap();
+				check(m[kSlotA] == kFnAttack && m[kSlotB] == kFnMagic && m[kSlotX] == kFnNextSpell && m[kSlotY] == kFnRightClick &&
+				          m[kSlotGrip] == kFnNextChar && m[kSlotL3] == kFnView && m[kSlotR3] == kFnRecenter,
+				      "boutons : Classique = A attaque, B magie, X sort suivant, Y clic droit, poignées personnage, L3 vue, R3 recentrer (comme la doc)");
+			}
 			const uint8_t before = ui.buttonMap()[kSlotY];
 			clickAt(helpAt(500, 100 + 3 * 40 + 20)); // la ligne de Y : la fonction suivante
 			check(ui.buttonMap()[kSlotY] == (before + 1) % kFnCount, "boutons : un clic change l'action de Y (aussitôt)");

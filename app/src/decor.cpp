@@ -30,6 +30,12 @@ bool loadImageFile(App &app, int slot, const std::string &path) {
 		data.insert(data.end(), buf, buf + n);
 	fclose(f);
 	int w = 0, h = 0, comp = 0;
+	// (1.5.4) Ses dimensions d'abord : au-delà de 64 millions de pixels (256 Mo une fois décodée), on ne
+	// la décode pas — l'application se ferait tuer au démarrage, et encore au suivant.
+	if (!data.empty() && stbi_info_from_memory(data.data(), (int)data.size(), &w, &h, &comp) && (int64_t)w * h > 64000000) {
+		LOGW("image trop grande : %s (%d x %d)", path.c_str(), w, h);
+		return false;
+	}
 	unsigned char *px = data.empty() ? nullptr : stbi_load_from_memory(data.data(), (int)data.size(), &w, &h, &comp, 4);
 	if (!px) {
 		LOGW("image illisible : %s (%s)", path.c_str(), stbi_failure_reason() ? stbi_failure_reason() : "?");

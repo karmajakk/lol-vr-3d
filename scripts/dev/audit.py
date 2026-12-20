@@ -193,27 +193,34 @@ def main():
     out = sys.argv[1]
     levels = [int(a) for a in sys.argv[2:]] or LEVELS
     os.makedirs(out, exist_ok=True)
+    problems = 0  # (1.5.4) les anomalies comptées : le code de sortie n'est 0 que sans aucune
     for level in levels:
         d = os.path.join(out, f"niveau{level}")
         os.makedirs(d, exist_ok=True)
         rows, types, pos = level_info(level, d)
         if not rows:
             print(f"niveau {level} : pas de carte (niveau absent ?)")
+            problems += 1
             continue
         doors = audit_doors(level, rows, types, pos, d)
         empty = [] if os.environ.get("AUDIT_DOORS_ONLY") else audit_empty(level, rows, d)
+        problems += len(empty)
         print(f"niveau {level} : {len(doors)} série(s) de portes " +
               ", ".join(f"type {b} ({'plan %.2f' % p if p > 0 else 'debout'})" for b, p in doors) +
               f" ; vues vides : {len(empty)}" + (" " + " ".join(f"{b}/{dd}:{pc}%" for b, dd, pc in empty[:12]) if empty else ""))
         if not os.environ.get("AUDIT_DOORS_ONLY"):
             checked, wanted, bad = audit_clicks(level, rows, types, pos, d)
+            problems += len(bad)
             print(f"  clics : {checked} mur(s) sur {wanted} vérifié(s), {len(bad)} mal visé(s)" +
                   (" " + " ".join(f"{b}/{dd} ({e}% contre {e8}%)" for b, dd, e, e8 in bad) if bad else ""))
             ent_empty, ent = audit_entrances(level, types, pos, d)
+            problems += len(ent_empty)
             print(f"  entrées vues de l'intérieur : {ent}, vides : {len(ent_empty)}" +
                   (" " + " ".join(f"{b}/{dd}:{pc}%" for b, dd, pc in ent_empty) if ent_empty else ""))
         sys.stdout.flush()
+    print(f"anomalies : {problems}")
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

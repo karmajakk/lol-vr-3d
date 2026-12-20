@@ -8,12 +8,18 @@
                                  at each build of main, about a hundred calls to GitHub)
 """
 import json
+import os
 import subprocess
 import sys
 import tempfile
 
 INSTALL = ("Installation: download `lol-vr-3d.apk` below and install it with SideQuest, over the "
            "previous version (saves are kept).")
+# (1.5.4) From 1.5.4 on, the APK is signed with the project's own key: it can't go over 1.5.3 or older.
+INSTALL_NEW_KEY = ("Installation: download `lol-vr-3d.apk` below and install it with SideQuest. **Coming from 1.5.3 "
+                   "or earlier:** first copy the folder `Android/data/com.karmajakk.lolvr3d/files` to your PC (saves, "
+                   "settings, game files), uninstall the app, install this APK, launch it once and copy the folder back "
+                   "(see the README). From one 1.5.4+ version to the next, it installs over the previous one as before.")
 LEGAL = ("Unofficial, non-commercial fan project, not affiliated with or endorsed by Electronic Arts, "
          "Westwood Studios or Virgin Interactive. No game files are included: you need your own legally "
          "obtained copy of Lands of Lore (CD or GOG).")
@@ -35,13 +41,21 @@ def section(version):
     return "".join(out)
 
 
+def install_line(version):
+    try:
+        v = tuple(int(x) for x in version.split(".")[:3])
+    except ValueError:
+        return INSTALL
+    return INSTALL_NEW_KEY if v >= (1, 5, 4) else INSTALL
+
+
 def notes(version, fallback=True):
     text = section(version)
     if not text.strip():
         if not fallback:
             return None
         text = "Version %s.\n" % version
-    return text + "\n" + INSTALL + "\n\n" + LEGAL + "\n"
+    return text + "\n" + install_line(version) + "\n\n" + LEGAL + "\n"
 
 
 def sync(repo):
@@ -70,8 +84,11 @@ def sync(repo):
             continue
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as f:
             f.write(body)
-        subprocess.run(["gh", "release", "edit", tag, "--repo", repo, "--title", title, "--notes-file", f.name],
-                       check=True, stdout=subprocess.DEVNULL)
+        try:
+            subprocess.run(["gh", "release", "edit", tag, "--repo", repo, "--title", title, "--notes-file", f.name],
+                           check=True, stdout=subprocess.DEVNULL)
+        finally:
+            os.unlink(f.name)
         changed += 1
         print("notes updated:", tag)
     print("%d release(s) checked, %d updated" % (len(releases), changed))

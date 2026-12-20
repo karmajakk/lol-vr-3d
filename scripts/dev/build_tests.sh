@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Builds the Linux test benches into $LOLVR_DEV/bin:
-#   scene_test  the app's 3D scene and interface (no game needed): run "scene_test <out> uitest"
-#   e2e_test    the real game through the core (needs build_core.sh first)
+#   scene_test     the app's 3D scene and interface (no game needed): run "scene_test <out> uitest"
+#   ambience_test  the room's sound, worked out offline (no game, no screen): checks its levels
+#   tex_dump       each generated texture into a PPM picture
+#   dungeon_test   the 3D dungeon built straight from the game's files: dungeon_test <DATA> <out> [level]
+#   e2e_test       the real game through the core (needs build_core.sh first)
+#   host_test      the bare core running, pictures every few seconds (needs build_core.sh first)
 source "$(dirname "$0")/common.sh"
 need_khronos
 cd "$ROOT"
@@ -11,6 +15,13 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wno-missing-field-initializers $GL_INCLUDES \
 	app/src/proctex.cpp app/src/dungeon.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp \
 	-o "$BIN/scene_test" $GLLIBS -lpthread
 echo "built $BIN/scene_test"
+# (1.5.4) the other benches, so that none can rot unseen
+g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/ambience_test.cpp app/src/ambience.cpp app/src/proctex.cpp -o "$BIN/ambience_test"
+g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/tex_dump.cpp app/src/proctex.cpp -o "$BIN/tex_dump"
+g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Iapp/src $GL_INCLUDES \
+	app/test/dungeon_test.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp app/src/dungeon.cpp \
+	-o "$BIN/dungeon_test" $GLLIBS
+echo "built $BIN/ambience_test, tex_dump, dungeon_test"
 if [ -f "$CORE" ]; then
 	g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Iapp/src $GL_INCLUDES \
 		-I"$LIBRETRO/deps/libretro-common/include" \
@@ -18,6 +29,10 @@ if [ -f "$CORE" ]; then
 		app/src/spatial.cpp \
 		-o "$BIN/e2e_test" "$CORE" $GLLIBS -lpthread -ldl -Wl,-rpath,"$LIBRETRO"${OPENAL_DIR:+ -Wl,-rpath,$OPENAL_DIR}
 	echo "built $BIN/e2e_test"
+	g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Iapp/src -I"$LIBRETRO/deps/libretro-common/include" \
+		app/test/host_test.cpp app/src/core_host.cpp app/src/spatial.cpp \
+		-o "$BIN/host_test" "$CORE" -lpthread -ldl -Wl,-rpath,"$LIBRETRO"
+	echo "built $BIN/host_test"
 else
 	echo "no core yet: run build_core.sh, then this again, for e2e_test"
 fi

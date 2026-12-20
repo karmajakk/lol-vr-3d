@@ -58,6 +58,13 @@ Détail des versions : [CHANGELOG.md](CHANGELOG.md) (en anglais).
 
 ## Installation (rien à compiler)
 
+> **Mise à jour de la 1.5.3 ou d'avant vers la 1.5.4 ou après :** depuis la 1.5.4, l'APK est signée
+> avec la clé du projet ; elle ne s'installe donc pas par-dessus une version plus ancienne. Copie
+> d'abord sur ton PC, avec SideQuest, le dossier `Android/data/com.karmajakk.lolvr3d/files` (tes
+> sauvegardes, tes réglages et les fichiers du jeu y sont), désinstalle l'application, installe la
+> nouvelle APK, lance-la une fois, puis remets le dossier. Les mises à jour suivantes s'installent
+> par-dessus comme avant.
+
 1. Télécharge `lol-vr-3d.apk` depuis la
    [dernière version](https://github.com/karmajakk/lol-vr-3d/releases/latest).
 2. Branche le casque à ton PC, ouvre [SideQuest](https://sidequestvr.com) et installe l'APK.
@@ -80,9 +87,11 @@ tes sauvegardes de lol-vr.
 
 ## Commandes
 
-Comme dans lol-vr : vise et appuie sur la gâchette pour cliquer, X (ou la poignée) pour un clic
-droit (boire une potion, utiliser un objet), joystick gauche pour marcher, joystick droit pour
-tourner, A pour attaquer, B pour la magie, Y pour la carte. Regarde ta main gauche et clique sur
+Vise et appuie sur la gâchette pour cliquer, Y pour un clic droit (boire une potion, utiliser un
+objet), X pour le sort suivant du livre de sorts (niveaux du sort ouverts : le niveau suivant), les
+poignées pour changer de personnage, joystick gauche pour marcher, joystick droit pour
+tourner, A pour attaquer, B pour la magie. La carte n'a pas de bouton : ouvre-la depuis l'interface
+du jeu. Regarde ta main gauche et clique sur
 l'engrenage pour le menu du jeu ; on y trouve « Réglages VR », les réglages du casque (mode VR,
 la vue en Classique et en Réalité mixte, confort, manettes et boutons). La disquette, à côté, fait
 une sauvegarde rapide (une nouvelle à chaque fois, nommée de la date et de l'heure). « Confort »

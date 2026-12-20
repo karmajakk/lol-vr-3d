@@ -4,6 +4,11 @@ name: Build the APK
 # A version is published when the VERSION file of the main branch holds a number
 # whose "vX.Y.Z" release doesn't exist yet (or when a "vX.Y.Z" tag is pushed).
 # The APK is attached and the notes come from CHANGELOG.md.
+#
+# (1.5.4) Two jobs. "apk" builds and tests with a read-only token and no secret: it runs code
+# downloaded from elsewhere (ScummVM's makefiles, OpenAL's CMake). "publish" signs the APK with the
+# application's key (repository secrets) and creates the release; it is the only job allowed to
+# write, and it runs nothing but this repository's scripts.
 on:
   push:
     branches: ['**']
@@ -11,18 +16,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: apk-${{ github.ref }}
-  cancel-in-progress: true
+  # (a build of main or of a tag is never cancelled halfway: it may be publishing)
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    env:
-      GH_TOKEN: ${{ github.token }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      candidate: ${{ steps.version.outputs.candidate }}
     steps:
       - name: Get the code
         run: |
@@ -30,22 +37,18 @@ jobs:
           git checkout --quiet "${GITHUB_SHA}"
 
       - name: Work out the version
+        id: version
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
-            echo "PUBLIER=oui" >> "$GITHUB_ENV"
+            V="${GITHUB_REF_NAME#v}"; C=yes
           elif [[ "${GITHUB_REF}" == refs/heads/main ]]; then
-            V="$(tr -d '[:space:]' < VERSION)"
-            echo "VERSION=${V}" >> "$GITHUB_ENV"
-            if gh release view "v${V}" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-              echo "PUBLIER=non" >> "$GITHUB_ENV"
-            else
-              echo "PUBLIER=oui" >> "$GITHUB_ENV"
-            fi
+            V="$(tr -d '[:space:]' < VERSION)"; C=yes
           else
-            echo "VERSION=dev-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
-            echo "PUBLIER=non" >> "$GITHUB_ENV"
+            V="dev-${GITHUB_RUN_NUMBER}"; C=no
           fi
+          echo "VERSION=${V}" >> "$GITHUB_ENV"
+          echo "version=${V}" >> "$GITHUB_OUTPUT"
+          echo "candidate=${C}" >> "$GITHUB_OUTPUT"
 
       - name: Check the interface (scene_test uitest, no game needed)
         run: |
@@ -57,12 +60,23 @@ jobs:
           mkdir -p build/dev/uitest
           build/dev/bin/scene_test build/dev/uitest uitest | tee build/dev/uitest.log | tail -5
           grep -q "TOUT EST BON" build/dev/uitest.log
+          # (1.5.4) the ambience test needs neither the game nor a screen
+          build/dev/bin/ambience_test
 
       - name: Build the APK
         run: |
           export LOLVR_VERSION_CODE="${GITHUB_RUN_NUMBER}"
           export LOLVR_VERSION_NAME="${VERSION}"
           scripts/build.sh
+
+      - name: Keep the APK (unsigned for the release; signed with the debug key, for tests)
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ env.VERSION }}
+          path: |
+            build/non-signee.apk
+            build/lol-vr-3d.apk
+          retention-days: 14
 
       - name: Keep the debug symbols (to read crash reports)
         uses: actions/upload-artifact@v4
@@ -72,13 +86,53 @@ jobs:
           retention-days: 90
           if-no-files-found: ignore
 
-      - name: Publish the version
-        if: env.PUBLIER == 'oui'
+  publish:
+    needs: apk
+    if: needs.apk.outputs.candidate == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    # (one publication at a time, never cancelled: a tag and main with the same VERSION wait for each other)
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.apk.outputs.version }}
+    steps:
+      - name: Get the code
         run: |
-          # Notes = the "## [X.Y.Z]" section of CHANGELOG.md (scripts/release_notes.py)
-          python3 scripts/release_notes.py notes "$VERSION" > notes.md
-          gh release create "v${VERSION}" build/lol-vr-3d.apk --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "Lands of Lore VR 3D ${VERSION}" --notes-file notes.md --latest
+          git clone --no-checkout "https://github.com/${GITHUB_REPOSITORY}.git" .
+          git checkout --quiet "${GITHUB_SHA}"
+
+      - name: Get the APK built above
+        uses: actions/download-artifact@v4
+        with:
+          name: apk-${{ needs.apk.outputs.version }}
+          path: build
+
+      - name: Publish the version (or finish one left without its APK)
+        env:
+          LOLVR_KEYSTORE_B64: ${{ secrets.LOLVR_KEYSTORE_B64 }}
+          LOLVR_KEYSTORE_PASS: ${{ secrets.LOLVR_KEYSTORE_PASS }}
+        run: |
+          # (1.5.4) Looked at just before publishing. A release that already has its APK: nothing to
+          # do. One left without it (a build stopped halfway): the APK is added to it.
+          ASSETS="$(gh release view "v${VERSION}" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || echo NONE)"
+          if [ "$ASSETS" != NONE ] && printf '%s\n' "$ASSETS" | grep -qx lol-vr-3d.apk; then
+            echo "v${VERSION} is already published with its APK."
+            exit 0
+          fi
+          scripts/sign_apk.sh build/non-signee.apk lol-vr-3d.apk
+          sha256sum lol-vr-3d.apk | tee lol-vr-3d.apk.sha256
+          if [ "$ASSETS" = NONE ]; then
+            python3 scripts/release_notes.py notes "$VERSION" > notes.md
+            gh release create "v${VERSION}" lol-vr-3d.apk lol-vr-3d.apk.sha256 --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "Lands of Lore VR 3D ${VERSION}" --notes-file notes.md --latest
+          else
+            gh release upload "v${VERSION}" lol-vr-3d.apk lol-vr-3d.apk.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+          fi
 
       - name: Sync the notes of every release with CHANGELOG.md
         if: github.ref == 'refs/heads/main'

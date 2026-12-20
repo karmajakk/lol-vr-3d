@@ -10,18 +10,20 @@
 | **Griffe** | Im Dungeon: **linker Griff** die Figur darüber (vorige), **rechter Griff** die darunter (nächste) |
 | A | Im Dungeon: **angreifen** mit der gewählten Figur. Sonst: Eingabe |
 | B | Im Dungeon: die **Zauberstufen** der gewählten Figur öffnen, dann wirkt B noch einmal die hervorgehobene Stufe. Sonst: Esc (Zwischensequenz überspringen) |
-| Y | Karte |
-| **X** | **Rechtsklick**, wohin du zielst: Trank trinken, Gegenstand benutzen |
+| **Y** | **Rechtsklick**, wohin du zielst: Trank trinken, Gegenstand benutzen |
+| **X** | Der **nächste Zauber** im Zauberbuch; bei offenen Zauberstufen die nächste Stufe |
+| Karte | Keine Taste (seit 0.81): öffne sie über die Oberfläche des Spiels |
 | Menütaste (linker Controller) | ScummVM-Menü: speichern, laden, beenden |
-| **Diskette, Seite des linken Handgelenks** | Das Spielmenü (laden, speichern, Sprache …), und darin „VR-Optionen“: VR-Modus, Ansicht, Atlas, Steuerung und Tasten |
+| **Zahnrad, Seite des linken Handgelenks** | Das Spielmenü (laden, speichern, Sprache …), und darin „VR-Optionen“: VR-Modus, Ansicht, Komfort, Steuerung und Tasten |
+| **Diskette, neben dem Zahnrad** | Schnellspeichern: jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt (drei kurze Vibrationen am Ende) |
 | **ZZZ, Seite des rechten Handgelenks** | Immer da: schau auf die Seite deines Handgelenks (Daumenseite) und klicke ihn mit der linken Hand, um zu rasten |
 | Rechten Stick klicken | Bildschirm, Raum und Fenster vor dir neu ausrichten. Bei offenen Zauberstufen: nächste Stufe |
 | Linken Stick kurz klicken (L3) | Klassisch und Mixed Reality: nächste Ansicht (Großbild → Fenster → 486er-PC) |
 | Linken Stick gedrückt halten + rechter Stick | Auf/ab: Bildschirmgröße; links/rechts: Abstand |
 
-## Die Diskette am Handgelenk, die VR-Optionen
+## Zahnrad und Diskette am Handgelenk, die VR-Optionen
 
-Dreh deine linke Hand und schau auf den Handrücken, wie beim Blick auf die Uhr: Eine kleine Diskette erscheint darauf, wie der Optionsknopf des Spiels (der nicht mehr im Gruppenfenster ist). Beim ersten Start weisen dich ein Hinweis unter deinem Blick und ein leichtes Vibrieren des linken Controllers darauf hin, bis du sie einmal anklickst. Klicke sie mit dem Abzug der rechten Hand an: Das Spielmenü öffnet sich (laden, speichern, ein Spiel löschen, Spiel- und Toneinstellungen, beenden). Klicke erneut auf die Diskette, um es zu schließen.
+Zwei Knöpfe sitzen an der Seite deines linken Handgelenks, wie an einer Uhr: ein Messingzahnrad und daneben, zum Ellbogen hin, eine Diskette. Beim ersten Start weisen dich ein Hinweis unter deinem Blick und ein leichtes Vibrieren des linken Controllers auf das Zahnrad hin, bis du es einmal anklickst. Klicke es mit dem Abzug der rechten Hand an: Das Spielmenü öffnet sich (laden, speichern, ein Spiel löschen, Spiel- und Toneinstellungen, beenden). Klicke erneut auf das Zahnrad, um es zu schließen. Die Diskette (während eines Spiels sichtbar) speichert schnell: jedes Mal ein neuer Spielstand am ersten freien Platz, nach Datum und Uhrzeit benannt; laden kannst du ihn wie jeden anderen über das Load-Menü des Spiels.
 
 Unten in diesem Menü, links von „Resume game“, öffnet **VR-Optionen** die Einstellungen des Headsets vor dir, angeordnet wie die Optionen des Spiels (die Einstellung links, ihr Wert auf einem Knopf):
 
@@ -46,7 +48,7 @@ Die Tastatur öffnet sich von selbst, wenn das Spiel nach dem Namen eines Spiels
 
 Im Dungeon ist eine Figur „gewählt“: Sie ist in der Gruppenspalte gelb umrahmt. **A** lässt sie angreifen, **B** öffnet die Stufen des im Zauberbuch gewählten Zaubers, Stufe 1 umrahmt; **rechten Stick klicken** umrahmt die nächste Stufe, die die Figur wirken kann (1, 2, 3, 4, dann 1), und **B** noch einmal wirkt sie. Eine Stufe mit dem Abzug anklicken geht auch. Tippe den rechten Stick nach oben oder unten, um die nächste oder vorige Figur zu wählen. In Menüs, Zwischensequenzen, auf der Karte und in einem Figurenbogen werden A und B wieder zu Eingabe und Esc; die Esc-Taste ist auch auf der Tastatur.
 
-Um einen **Trank zu trinken** oder einen Gegenstand zu benutzen: ziele im Inventar darauf und drücke **X** (ein Rechtsklick, wie im Originalspiel).
+Um einen **Trank zu trinken** oder einen Gegenstand zu benutzen: ziele im Inventar darauf und drücke **Y** (ein Rechtsklick, wie im Originalspiel).
 
 ## Bildschirm und Fenster verschieben
 

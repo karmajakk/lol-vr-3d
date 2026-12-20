@@ -10,18 +10,20 @@
 | **Poignées** | Dans le donjon : **poignée gauche** le personnage d'au-dessus (précédent), **poignée droite** celui d'en dessous (suivant) |
 | A | Dans le donjon : **attaquer** avec le personnage choisi. Ailleurs : Entrée |
 | B | Dans le donjon : ouvrir les **niveaux du sort** du personnage choisi, puis B à nouveau **lance** le niveau en surbrillance. Ailleurs : Échap (passer une cinématique) |
-| Y | Carte |
-| **X** | **Clic droit** là où tu vises : boire une potion, utiliser un objet |
+| **Y** | **Clic droit** là où tu vises : boire une potion, utiliser un objet |
+| **X** | Le **sort suivant** du livre de sorts ; niveaux du sort ouverts : le niveau suivant |
+| Carte | Pas de bouton (depuis la 0.81) : ouvre-la depuis l'interface du jeu |
 | Bouton menu (manette gauche) | Menu de ScummVM : sauvegarder, charger, quitter |
-| **Disquette, côté du poignet gauche** | Le menu du jeu (charger, sauvegarder, langue…), et dedans « Réglages VR » : mode VR, vue, atlas, manettes et boutons |
+| **Engrenage, côté du poignet gauche** | Le menu du jeu (charger, sauvegarder, langue…), et dedans « Réglages VR » : mode VR, vue, confort, manettes et boutons |
+| **Disquette, à côté de l'engrenage** | Sauvegarde rapide : une nouvelle sauvegarde à chaque fois, nommée avec la date et l'heure (trois petites vibrations à la fin) |
 | **ZZZ, côté du poignet droit** | Toujours là : regarde le côté de ton poignet (côté pouce) et clique-le avec la main gauche pour te reposer |
 | Clic du joystick droit | Recentrer l'écran, la pièce et les fenêtres devant toi. Niveaux de sort ouverts : niveau suivant |
 | Clic court du joystick gauche (L3) | Classique et réalité mixte : vue suivante (grand écran → fenêtres → PC 486) |
 | Clic du joystick gauche tenu + joystick droit | Haut/bas : taille de l'écran ; gauche/droite : distance |
 
-## La disquette du poignet, les réglages VR
+## L'engrenage et la disquette du poignet, les réglages VR
 
-Tourne ta main gauche et regarde le dessus, comme pour lire l'heure : une petite disquette y apparaît (pas quand la main repose sur tes genoux), comme le bouton des options du jeu (qui n'est plus dans la fenêtre du groupe). Au premier lancement, une note sous ton regard et une légère vibration de la manette gauche te la montrent, jusqu'à ce que tu cliques dessus une fois. Clique dessus avec la gâchette de la main droite : le menu du jeu s'ouvre (charger, sauvegarder, effacer une partie, options de jeu et du son, quitter). Clique de nouveau sur la disquette pour le fermer.
+Deux boutons sont sur le côté de ton poignet gauche, comme sur une montre : un engrenage de laiton et, à côté vers le coude, une disquette. Au premier lancement, une note sous ton regard et une légère vibration de la manette gauche te montrent l'engrenage, jusqu'à ce que tu cliques dessus une fois. Clique dessus avec la gâchette de la main droite : le menu du jeu s'ouvre (charger, sauvegarder, effacer une partie, options de jeu et du son, quitter). Clique de nouveau sur l'engrenage pour le fermer. La disquette (montrée pendant une partie) fait une sauvegarde rapide : une nouvelle sauvegarde à chaque fois, à la première place libre, nommée avec la date et l'heure ; on la charge depuis le menu Load du jeu comme les autres.
 
 En bas de ce menu, à gauche de « Resume game », **Réglages VR** ouvre devant toi les réglages du casque, disposés comme les options du jeu (le réglage à gauche, sa valeur sur un bouton) :
 
@@ -46,7 +48,7 @@ Le clavier s'ouvre tout seul quand le jeu demande le nom d'une sauvegarde, et se
 
 Dans le donjon, un personnage est « choisi » : il est encadré de jaune dans la colonne du groupe. **A** le fait attaquer, **B** ouvre les niveaux du sort choisi dans le livre de sorts, le niveau 1 encadré ; le **clic du joystick droit** encadre le niveau suivant que le personnage peut lancer (1, 2, 3, 4, puis 1), et **B** à nouveau le lance. Cliquer un niveau avec la gâchette marche aussi. Pousse le joystick droit vers le haut ou le bas pour choisir le personnage suivant ou précédent. Dans les menus, les cinématiques, la carte et une fiche de personnage, A et B redeviennent Entrée et Échap ; la touche Échap est aussi sur le clavier.
 
-Pour **boire une potion** ou utiliser un objet : vise-le dans l'inventaire et appuie sur **X** (un clic droit, comme dans le jeu original).
+Pour **boire une potion** ou utiliser un objet : vise-le dans l'inventaire et appuie sur **Y** (un clic droit, comme dans le jeu original).
 
 ## Déplacer l'écran et les fenêtres
 

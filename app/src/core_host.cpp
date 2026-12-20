@@ -35,15 +35,15 @@ void retro_lolvr_set_lang(int lang);
 void retro_lolvr_inventory(int op, int arg);
 void retro_lolvr_hide_cursor(int hide);
 int retro_lolvr_cursor_shown(void);
-// Le son 3D (voir patches/0003, audio/mixer.cpp et sound_lol.cpp) : les bruitages venus d'une case,
+// Le son 3D (voir patches/0004, audio/mixer.cpp et sound_lol.cpp) : les bruitages venus d'une case,
 // mélangés à part en six places, et la case (et le niveau) de chacune.
 void retro_lolvr_spatial_enable(int on);
 int retro_lolvr_spatial_enabled(void);
 int retro_lolvr_spatial_read(int16_t *out, int frames);
 uint32_t retro_lolvr_spatial_slots(int *out);
-int retro_lolvr_hurt_source(void); // le monstre qui a blessé (patches/0003, inflictDamage)
+int retro_lolvr_hurt_source(void); // le monstre qui a blessé (patches/0004, inflictDamage)
 
-// Un monstre ou un objet près du groupe (voir patches/0003).
+// Un monstre ou un objet près du groupe (voir patches/0004).
 struct LolvrSprite {
 	int16_t x, y;
 	uint8_t kind;
@@ -62,7 +62,7 @@ struct LolvrFlight {
 	uint8_t dir;
 };
 
-// Le niveau en cours, pour le donjon en 3D (voir patches/0003).
+// Le niveau en cours, pour le donjon en 3D (voir patches/0004).
 struct LolvrLevelData {
 	int32_t version;
 	uint32_t gfxSerial;
@@ -143,6 +143,8 @@ struct LolvrLevelData {
 	const uint8_t *specialWallTypes; // (1.1)
 };
 const LolvrLevelData *retro_lolvr_level(void);
+// (1.5.4) La taille des deux structures côté moteur : 0 LolvrGameState, 1 LolvrLevelData.
+int retro_lolvr_struct_size(int which);
 }
 
 namespace lolvr {
@@ -164,6 +166,7 @@ struct State {
 	std::atomic<bool> quit{false};
 	std::atomic<bool> running{false};
 	std::atomic<bool> finished{false};
+	std::atomic<bool> loadFailed{false}; // (1.5.4) retro_load_game a échoué
 	std::atomic<bool> paused{false};
 
 	// Niveau en cours (donjon en 3D), copié par le fil du cœur entre deux images
@@ -440,14 +443,30 @@ void sleepUntil(double t) {
 
 // Copie le niveau publié par le moteur. Appelée par le fil du cœur juste après retro_run() : le
 // moteur est alors arrêté, ses tableaux ne bougent pas pendant la copie.
+// (1.5.4) Les deux structures ont la même taille de chaque côté (sinon, un champ ajouté d'un seul côté :
+// tous les suivants lus de travers). Vérifié une fois ; sinon, on ne les lit pas.
+static bool structMatches(int which, size_t mine) {
+	const int theirs = retro_lolvr_struct_size(which);
+	if (theirs == (int)mine)
+		return true;
+	static bool told[2] = {false, false};
+	if (!told[which & 1]) {
+		told[which & 1] = true;
+		logf(RETRO_LOG_ERROR, "[lol-vr] %s : %d octets dans le moteur, %d dans l'application — pas lue",
+		     which == 0 ? "LolvrGameState" : "LolvrLevelData", theirs, (int)mine);
+	}
+	return false;
+}
+
 void copyLevel() {
+	static const bool sizeOk = structMatches(1, sizeof(LolvrLevelData));
 	const LolvrLevelData *s = retro_lolvr_level();
-	if (!s || s->version != 1)
+	if (!s || s->version != 1 || !sizeOk)
 		return;
 	std::lock_guard<std::mutex> lock(g.levelMutex);
 	LevelSnapshot &l = g.level;
 	l.level = s->level;
-	l.block = s->block;
+	l.block = s->block >= 0 && s->block < 1024 ? s->block : 0; // (1.5.4 : une case du plan de 32 x 32, toujours)
 	l.direction = s->direction;
 	l.nearObjects = s->nearObjects;
 	l.sceneBusy = s->sceneBusy != 0;
@@ -576,7 +595,8 @@ void copyLevel() {
 	}
 	// Les murs dessinés par le moteur (décors et portes compris), une fois par niveau
 	if (s->wallCaptureSerial && s->wallCaptureSerial == s->gfxSerial && l.wallCaptureSerial != s->wallCaptureSerial &&
-	    l.gfxSerial == s->gfxSerial && s->wallPixels && s->wallAlpha && s->wallSlots > 0) {
+	    l.gfxSerial == s->gfxSerial && s->wallPixels && s->wallAlpha && s->wallSlots > 0 && s->wallSlots <= 256) {
+		// (1.5.4 : au plus une place par type de mur, 256)
 		const size_t n = (size_t)s->wallSlots * 128 * 96;
 		l.wallPixels.assign(s->wallPixels, s->wallPixels + n);
 		l.wallAlpha.assign(s->wallAlpha, s->wallAlpha + n);
@@ -594,7 +614,8 @@ void copyLevel() {
 		l.wallCaptureSerial = s->wallCaptureSerial;
 	}
 	if (l.gfxSerial != s->gfxSerial && s->vmp && s->vcnBlocks && s->vcnColTable && s->wllVmpMap && s->wllWallFlags &&
-	    s->vmpLen > 0 && s->vcnCount > 0) {
+	    s->vmpLen > 0 && s->vmpLen <= 65535 && s->vcnCount > 0 && s->vcnCount <= 65535) {
+		// (1.5.4 : des tailles que les fichiers du jeu peuvent avoir — comptées sur 16 bits — et pas plus)
 		l.vmp.assign(s->vmp, s->vmp + s->vmpLen);
 		l.vcn.assign(s->vcnBlocks, s->vcnBlocks + (size_t)s->vcnCount * 32);
 		if (s->vcnShift)
@@ -640,6 +661,7 @@ void coreThread() {
 
 	if (!loaded) {
 		logf(RETRO_LOG_ERROR, "[lol-vr] retro_load_game a échoué");
+		g.loadFailed = true;
 		g.finished = true;
 	} else {
 		retro_system_av_info av;
@@ -722,6 +744,7 @@ bool CoreHost::start(const HostConfig &cfg) {
 	g.cfg = cfg;
 	g.quit = false;
 	g.finished = false;
+	g.loadFailed = false;
 	g.running = true;
 	g.thread = std::thread(coreThread);
 	return true;
@@ -740,6 +763,10 @@ bool CoreHost::running() const {
 
 bool CoreHost::finished() const {
 	return g.finished;
+}
+
+bool CoreHost::loadFailed() const {
+	return g.loadFailed;
 }
 
 bool CoreHost::fetchFrame(Frame &out) {
@@ -826,8 +853,9 @@ void CoreHost::readAudio(int16_t *out, size_t frames, int16_t *slots) {
 bool CoreHost::gameState(GameState &out) const {
 	if (!g.running || g.finished)
 		return false;
+	static const bool sizeOk = structMatches(0, sizeof(LolvrGameState));
 	const LolvrGameState *s = retro_lolvr_state();
-	if (!s || s->version != 1)
+	if (!s || s->version != 1 || !sizeOk)
 		return false;
 	// Lecture sans verrou depuis un autre fil : les compteurs sont lus en premier, si bien
 	// qu'un événement en cours d'écriture sera simplement vu à l'image suivante.

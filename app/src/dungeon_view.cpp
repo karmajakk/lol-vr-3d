@@ -290,7 +290,7 @@ void updateDungeon(App &app, float dt) {
 		// Le bloc d'entrée où se tient le groupe : sans ses murs, comme le jeu le dessine de l'intérieur.
 		uint8_t walls[4096];
 		memcpy(walls, l.walls, sizeof(walls));
-		if (app.openBlock >= 0)
+		if (app.openBlock >= 0 && app.openBlock < 1024)
 			memset(walls + app.openBlock * 4, 0, 4);
 		lolvr::buildDungeonMesh(walls, g, app.dunTex, verts, app.builtDir, app.builtStairsSide);
 		app.dungeon.setMesh(verts);

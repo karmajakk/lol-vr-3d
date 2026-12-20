@@ -10,8 +10,9 @@
 | **Grips** | In the dungeon: **left grip** the character above (previous), **right grip** the one below (next) |
 | A | In the dungeon: **attack** with the selected character. Elsewhere: Enter |
 | B | In the dungeon: open the selected character's **spell levels**, then press B again to **cast** the highlighted level. Elsewhere: Escape (skip a cutscene) |
-| Y | Map |
-| **X** | **Right click** where you aim: drink a potion, use an item |
+| **Y** | **Right click** where you aim: drink a potion, use an item |
+| **X** | The **next spell** of the spellbook; with the spell levels open, the next level |
+| Map | No button (since 0.81): open it from the game's interface |
 | Menu button (left controller) | ScummVM menu: save, load, quit |
 | **Gear, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, comfort, controller mapping |
 | **Floppy, next to the gear** | Quick save: a new save each time, named with the date and time (three short buzzes when done) |
@@ -41,7 +42,7 @@ At the bottom of that menu, left of "Resume game", **VR controls** opens the hea
   - **3D sound**: Yes or No (immersive mode). The sound effects the game plays from a square of the dungeon (monsters, doors, levers...) come from that square, around you (binaural rendering), and sound muffled behind a solid wall. Their loudness stays the game's; music, voices and the party's own sounds are not moved.
 - **Controller mapping**: a panel summing up every button for the profile in use. **Customize** opens the button editor:
   - **Profile** `<` `>`: choose a profile (it is used at once). **Classic**, the default, is always there and cannot be changed or deleted.
-  - A, B, X, Y, the grips (Classic: change character) and the two stick clicks: click an action to switch to the next one (the left arrow goes back): attack, magic, right click, map, recenter, view, Enter, Escape, atlas window, next character, keyboard or nothing. The buttons work that way right away.
+  - A, B, X, Y, the grips (Classic: change character) and the two stick clicks: click an action to switch to the next one (the left arrow goes back): attack, magic, right click, map, recenter, view, Enter, Escape, atlas window, next character, keyboard, next spell or nothing. The buttons work that way right away.
   - **Save** (your own profiles), **Save as new** (type a name on the keyboard, Enter saves), **Delete**, **Back**. Changes not saved are dropped when the panel closes.
   - The trigger, the sticks (walk, turn), the menu button, the gear and the floppy always stay the same.
 - **Credits & Requirements**: a short note on what the mod runs on and who made it possible (also on the first-launch window).
@@ -57,7 +58,7 @@ The keyboard opens by itself when the game asks for a save description, and clos
 
 In the dungeon, one character is "selected": they are framed in yellow in the party column. **A** makes them attack, **B** opens the levels of the spell chosen in the spellbook, level 1 framed; the **left stick click** (immersive mode; right stick click in the other modes) frames the next level the character can cast (1, 2, 3, 4, back to 1), and **B** again casts it. Clicking a level with the trigger works too. Flick the right stick down or up to pick the next or previous character (in the order of the party window). In menus, cutscenes, the map and a character sheet, A and B go back to Enter and Escape; the Escape key is also on the keyboard.
 
-To **drink a potion** or use an item: aim at it in the inventory and press **X** (a right click, like in the original game).
+To **drink a potion** or use an item: aim at it in the inventory and press **Y** (a right click, like in the original game).
 
 ## Moving the screen and windows
 

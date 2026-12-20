@@ -3,18 +3,35 @@
 #
 # Prérequis : Android SDK (ANDROID_HOME) et NDK (ANDROID_NDK_HOME), git, curl, unzip, zip.
 # Sur GitHub Actions, tout est déjà installé. Résultat : build/lol-vr-3d.apk
+#
+# Signature (1.5.4) : build/lol-vr-3d.apk est signée avec la clé de débogage du dépôt
+# (keystore/debug.keystore, publique) : pour les essais, elle ne s'installe pas par-dessus la
+# version officielle. build/non-signee.apk est la même, sans signature : la publication la signe
+# avec la clé de l'application (scripts/sign_apk.sh, secrets du dépôt sur GitHub).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$ROOT/build"
+# (1.5.4) Les versions, et ce qu'on attend d'elles : un téléchargement différent arrête la compilation.
 SCUMMVM_TAG="v2026.4.0"
+SCUMMVM_COMMIT="7d2709da5136866589f7602f5f5a7b17de03420e"
 OPENAL_TAG="1.25.2"
+OPENAL_COMMIT="b2c48f7718ef3fcf67921a8b6534c4914e328970"
+OPENXR_VERSION="1.1.65"
+OPENXR_SHA256="a298c326085b09181c85235fb04d37510939bd30938ed4322c093c09780e8643"
+NDK_VERSION="30.0.16248370"
 VERSION_NAME="${LOLVR_VERSION_NAME:-0.1-dev}"
 VERSION_CODE="${LOLVR_VERSION_CODE:-1}"
 JOBS="$(nproc)"
 
-NDK="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+# Le NDK : la version épinglée si elle est installée ; sinon le plus récent, avec un avertissement.
+NDK=""
+[ -n "$SDK" ] && [ -x "$SDK/ndk/$NDK_VERSION/ndk-build" ] && NDK="$SDK/ndk/$NDK_VERSION"
+if [ -z "$NDK" ]; then
+	NDK="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+	echo "AVERTISSEMENT : NDK $NDK_VERSION absent, on prend $NDK (mettre NDK_VERSION à jour dans scripts/build.sh)"
+fi
 [ -n "$NDK" ] && [ -x "$NDK/ndk-build" ] || { echo "NDK introuvable (ANDROID_NDK_HOME)"; exit 1; }
 [ -n "$SDK" ] && [ -d "$SDK/build-tools" ] || { echo "SDK introuvable (ANDROID_HOME)"; exit 1; }
 BUILD_TOOLS="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -1)"
@@ -33,12 +50,20 @@ step() { echo; echo "=== $* ==="; }
 # ---------------------------------------------------------------------------
 step "1/6 Sources de ScummVM ($SCUMMVM_TAG)"
 SCUMMVM="$BUILD/scummvm"
+# (1.5.4) Un dossier déjà là ne sert que s'il a été fait avec la même version et les mêmes correctifs.
+SCUMMVM_STAMP="$SCUMMVM_TAG $SCUMMVM_COMMIT $(cat "$ROOT"/patches/*.patch | sha256sum | cut -c1-16)"
+if [ -d "$SCUMMVM/.git" ] && [ "$(cat "$SCUMMVM/.lolvr-stamp" 2>/dev/null)" != "$SCUMMVM_STAMP" ]; then
+	echo "ScummVM : version ou correctifs changés, on recommence"
+	rm -rf "$SCUMMVM"
+fi
 if [ ! -d "$SCUMMVM/.git" ]; then
 	git clone --depth 1 --branch "$SCUMMVM_TAG" https://github.com/scummvm/scummvm.git "$SCUMMVM"
+	[ "$(git -C "$SCUMMVM" rev-parse HEAD)" = "$SCUMMVM_COMMIT" ] || { echo "ScummVM $SCUMMVM_TAG n'est pas le commit attendu $SCUMMVM_COMMIT"; exit 1; }
 	for p in "$ROOT"/patches/*.patch; do
 		echo "Correctif : $(basename "$p")"
 		git -C "$SCUMMVM" apply "$p"
 	done
+	echo "$SCUMMVM_STAMP" > "$SCUMMVM/.lolvr-stamp"
 fi
 LIBRETRO="$SCUMMVM/backends/platform/libretro"
 cp "$ROOT/core/Android.mk" "$ROOT/core/Application.mk" "$LIBRETRO/jni/"
@@ -47,14 +72,18 @@ cp "$ROOT/core/lite_engines.list" "$LIBRETRO/lite_engines.list"
 # ---------------------------------------------------------------------------
 step "2/6 Chargeur OpenXR pour Android"
 OPENXR="$BUILD/openxr"
+# (1.5.4) Une version fixe, vérifiée par son empreinte (avant : la dernière publiée, sans vérification).
+if [ -f "$OPENXR/loader.aar" ] && [ "$(cat "$OPENXR/version.txt" 2>/dev/null)" != "$OPENXR_VERSION" ]; then
+	rm -rf "$OPENXR"
+fi
 if [ ! -f "$OPENXR/loader.aar" ]; then
 	mkdir -p "$OPENXR"
 	MAVEN="https://repo1.maven.org/maven2/org/khronos/openxr/openxr_loader_for_android"
-	curl -fsSL "$MAVEN/maven-metadata.xml" -o "$OPENXR/metadata.xml"
-	OPENXR_VERSION="$(grep -o '<release>[^<]*' "$OPENXR/metadata.xml" | sed 's/<release>//')"
-	[ -n "$OPENXR_VERSION" ] || OPENXR_VERSION="$(grep -o '<version>[^<]*' "$OPENXR/metadata.xml" | sed 's/<version>//' | sort -V | tail -1)"
 	echo "Version du chargeur OpenXR : $OPENXR_VERSION"
-	curl -fsSL "$MAVEN/$OPENXR_VERSION/openxr_loader_for_android-$OPENXR_VERSION.aar" -o "$OPENXR/loader.aar"
+	curl -fsSL "$MAVEN/$OPENXR_VERSION/openxr_loader_for_android-$OPENXR_VERSION.aar" -o "$OPENXR/loader.aar.part"
+	GOT="$(sha256sum "$OPENXR/loader.aar.part" | cut -d' ' -f1)"
+	[ "$GOT" = "$OPENXR_SHA256" ] || { echo "Chargeur OpenXR : empreinte $GOT, attendue $OPENXR_SHA256"; exit 1; }
+	mv "$OPENXR/loader.aar.part" "$OPENXR/loader.aar"
 	echo "$OPENXR_VERSION" > "$OPENXR/version.txt"
 	(cd "$OPENXR" && unzip -q -o loader.aar -d aar)
 fi
@@ -76,8 +105,12 @@ fi
 step "2b/6 OpenAL Soft $OPENAL_TAG (son 3D, chargé à la demande par l'application)"
 OPENAL_SRC="$BUILD/openal-soft"
 OPENAL_OUT="$BUILD/openal-build"
+if [ -f "$OPENAL_OUT/libopenal.so" ] && [ "$(cat "$OPENAL_OUT/.lolvr-stamp" 2>/dev/null)" != "$OPENAL_COMMIT" ]; then
+	rm -rf "$OPENAL_SRC" "$OPENAL_OUT" # (une autre version : on recommence)
+fi
 if [ ! -f "$OPENAL_OUT/libopenal.so" ]; then
 	[ -d "$OPENAL_SRC/.git" ] || git clone --depth 1 --branch "$OPENAL_TAG" https://github.com/kcat/openal-soft.git "$OPENAL_SRC"
+	[ "$(git -C "$OPENAL_SRC" rev-parse HEAD)" = "$OPENAL_COMMIT" ] || { echo "OpenAL $OPENAL_TAG n'est pas le commit attendu $OPENAL_COMMIT"; exit 1; }
 	cmake -S "$OPENAL_SRC" -B "$OPENAL_OUT" -DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a \
 		-DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_static \
@@ -85,6 +118,7 @@ if [ ! -f "$OPENAL_OUT/libopenal.so" ]; then
 		-DALSOFT_INSTALL_CONFIG=OFF -DALSOFT_INSTALL_HRTF_DATA=OFF -DALSOFT_INSTALL_AMBDEC_PRESETS=OFF \
 		-DALSOFT_BACKEND_OBOE=OFF -DALSOFT_EMBED_HRTF_DATA=ON
 	cmake --build "$OPENAL_OUT" -j"$JOBS"
+	echo "$OPENAL_COMMIT" > "$OPENAL_OUT/.lolvr-stamp"
 fi
 [ -f "$OPENAL_OUT/libopenal.so" ] || { echo "libopenal.so introuvable"; exit 1; }
 "$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)" --strip-unneeded -o "$PREBUILT/libopenal.so" "$OPENAL_OUT/libopenal.so"
@@ -100,9 +134,10 @@ cp "$LIBRETRO_H" "$PREBUILT/include/"
 # Compilation à blanc (sans édition de liens) : détecte les erreurs en quelques secondes,
 # avant la longue compilation de ScummVM.
 CLANG="$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/clang++ | head -1)"
-for src in main_xr.cpp util.cpp audio_out.cpp xr_platform.cpp xr_meta.cpp game.cpp input.cpp settings.cpp placement.cpp \
-	game_events.cpp screen_layout.cpp decor.cpp ui_bridge.cpp devreport.cpp render.cpp dungeon_view.cpp \
-	core_host.cpp scene.cpp room.cpp props.cpp mesh.cpp proctex.cpp ambience.cpp ui.cpp ui_compose.cpp ui_pages.cpp ui_frame.cpp spatial.cpp crashlog.cpp; do
+# (1.5.4) La liste vient de android/jni/Android.mk (avant : recopiée ici, et des fichiers y manquaient).
+APP_SOURCES="$(grep -o 'app/src/[a-z_0-9]*\.cpp' "$ROOT/android/jni/Android.mk" | sed 's|app/src/||' | sort -u)"
+[ -n "$APP_SOURCES" ] || { echo "aucune source trouvée dans android/jni/Android.mk"; exit 1; }
+for src in $APP_SOURCES; do
 	"$CLANG" --target=aarch64-linux-android29 -std=c++17 -fsyntax-only -Wall -Wextra -Wno-missing-field-initializers \
 		-I"$PREBUILT/include" -I"$NDK/sources/android/native_app_glue" "$ROOT/app/src/$src"
 done
@@ -146,6 +181,7 @@ cp -r "$SCUMMVM/LICENSES" "$APK_DIR/assets/licenses/scummvm/"
 "$BUILD_TOOLS/zipalign" -f -p 4 "$BUILD/base.apk" "$BUILD/aligned.apk"
 "$BUILD_TOOLS/apksigner" sign --ks "$ROOT/keystore/debug.keystore" --ks-pass pass:android --key-pass pass:android \
 	--ks-key-alias lolvr --out "$BUILD/lol-vr-3d.apk" "$BUILD/aligned.apk"
+cp "$BUILD/aligned.apk" "$BUILD/non-signee.apk"
 "$BUILD_TOOLS/apksigner" verify "$BUILD/lol-vr-3d.apk"
 rm -f "$BUILD/base.apk" "$BUILD/aligned.apk" "$BUILD/lol-vr-3d.apk.idsig"
 ls -la "$BUILD/lol-vr-3d.apk"

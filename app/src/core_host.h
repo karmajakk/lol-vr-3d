@@ -60,7 +60,7 @@ struct GameState {
 };
 
 // Un monstre ou un objet près du groupe, dessiné par le moteur en grand dans une image de
-// kSpriteW x kSpriteH (patches/0003).
+// kSpriteW x kSpriteH (patches/0004).
 const int kSpriteW = 176, kSpriteH = 120;
 struct LevelSprite {
 	int x = 0, y = 0;          // position dans le niveau : bloc x * 256 + fin (de même pour y)
@@ -73,7 +73,7 @@ struct LevelSprite {
 	int flightDir = 0;         // sa direction (0 nord .. 3 ouest)
 };
 
-// L'atlas tel que le groupe l'a exploré (patches/0003) : drapeaux de chaque case (bits 0-2 : vue),
+// L'atlas tel que le groupe l'a exploré (patches/0004) : drapeaux de chaque case (bits 0-2 : vue),
 // classe de carte de chaque type de mur (0xC0 plein, 5 bits bas : un symbole, 0x1F aucun), titre
 // et légende (textes dans la page de code du jeu).
 struct MapSnapshot {
@@ -90,7 +90,7 @@ struct MapSnapshot {
 	std::vector<uint8_t> rgb; // la page de l'atlas comme le jeu la dessine (320 x 200, RVB)
 };
 
-// Le niveau en cours, pour le donjon en 3D (patches/0003). Les gros tableaux ne sont recopiés que
+// Le niveau en cours, pour le donjon en 3D (patches/0004). Les gros tableaux ne sont recopiés que
 // quand gfxSerial change (changement de niveau), les murs quand wallsSerial change (portes).
 struct LevelSnapshot {
 	uint32_t gfxSerial = 0;   // 0 = rien encore
@@ -206,6 +206,7 @@ public:
 	bool running() const;
 	// Vrai quand ScummVM s'est terminé de lui-même (bouton « Quitter »).
 	bool finished() const;
+	bool loadFailed() const; // (1.5.4) fini parce que le jeu n'a pas pu se charger (fichiers abîmés ?)
 
 	// Copie l'image courante dans `out` si elle est plus récente que out.serial.
 	bool fetchFrame(Frame &out);

@@ -284,7 +284,7 @@ struct App {
 	};
 	Flight flights[8];
 	std::vector<lolvr::DungeonSprite> spriteList;
-	int flightOf[32];
+	int flightOf[32] = {}; // (1.5.4 : zéro au départ)
 	float clock = 0.0f;
 	uint32_t seenFlights = 0;
 	int spriteId[32] = {0};
@@ -600,6 +600,7 @@ struct App {
 	std::string systemDir, saveDir, gameRoot, gameDir, settingsPath, decorDir;
 	bool imagesLoaded = false;
 	bool coreStarted = false;
+	bool loadFailShown = false; // (1.5.4) le message « le jeu n'a pas pu se charger » est à l'écran
 	double nextScan = 0;
 	Frame frame;
 	bool frameDirty = false;

@@ -12,7 +12,6 @@ Das sind Ideen, keine Versprechen.
 ## Immersion
 
 - Raumbeleuchtung, die mit dem Dungeon verknüpft ist (Fackeln, Zauber, Schaden).
-- Eine live aktualisierte Karte (braucht eine Änderung an der Engine).
 - Mehr Gegenstände und Abwechslung in der Bibliothek.
 
 ## Einfachere Installation

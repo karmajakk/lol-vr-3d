@@ -3,6 +3,29 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.5.4] — Hardening (new signing key: read before installing)
+
+- **The APK is now signed with the project's own private key** (until now, a public test key that
+  anyone could use to make an APK installing over this one). Because of that, 1.5.4 does not install
+  over 1.5.3 or earlier: first copy the folder `Android/data/com.karmajakk.lolvr3d/files` to your PC
+  with SideQuest (saves, settings, game files), uninstall the app, install 1.5.4, launch it once and
+  copy the folder back. Later versions install over 1.5.4 as before.
+- The controls in the README and the wiki are right again: Y is the right click (drink, use), X the
+  next spell (or the next level), the map has no button. A test now checks the default buttons
+  against what the documentation says.
+- If the game files are found but the game cannot load (damaged or incomplete files), a message says
+  so, instead of the app closing without a word.
+- Safety nets: the party's block, the size of the level's tables and of your scenery pictures are
+  checked before use; the app and the engine check at start that they agree on the shape of the data
+  they share.
+- Publishing: the OpenXR loader, ScummVM, OpenAL and the NDK are pinned to known versions (the loader
+  checked by its fingerprint); the build runs without any right to write and without the key, which
+  only the separate publishing step has; a release left without its APK is finished at the next
+  build; the APK's SHA-256 fingerprint is published with it.
+- GitHub also runs the sound test, and builds every test bench so none can rot unseen; the quick check
+  of the app's code covers all its files; the MIT license texts of libretro.h and stb_image are in
+  `LICENSES/`.
+
 ## [1.5.3] — Audit (nothing changes in the headset)
 
 - GitHub now runs the interface checks of the test bench at every build: a failure stops before any

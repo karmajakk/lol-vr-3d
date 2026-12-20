@@ -49,6 +49,47 @@ void showMissingFilesMessage(App &app) {
 	app.frameDirty = true;
 }
 
+// (1.5.4) Les fichiers sont là, mais le jeu ne se charge pas.
+static void showLoadFailedMessage(App &app) {
+	std::string shortPath = app.gameRoot;
+	size_t pos = shortPath.find("/Android/");
+	if (pos != std::string::npos)
+		shortPath = shortPath.substr(pos + 1);
+	std::string body;
+	if (app.language == lolvr::kLangFrench)
+		body = "Le jeu n'a pas pu se charger.\n"
+		       "\n"
+		       "Des fichiers du jeu sont peut-être abîmés ou\n"
+		       "incomplets. Copiez-les à nouveau (les fichiers\n"
+		       ".PAK, dont GENERAL.PAK) dans ce dossier :\n"
+		       "\n"
+		       "   " + shortPath + "\n"
+		       "\n"
+		       "puis relancez l'application.";
+	else if (app.language == lolvr::kLangGerman)
+		body = "Das Spiel konnte nicht geladen werden.\n"
+		       "\n"
+		       "Vielleicht sind Spieldateien beschädigt oder\n"
+		       "unvollständig. Kopiere sie noch einmal (die\n"
+		       ".PAK-Dateien, auch GENERAL.PAK) in diesen Ordner:\n"
+		       "\n"
+		       "   " + shortPath + "\n"
+		       "\n"
+		       "und starte die App dann neu.";
+	else
+		body = "The game could not be loaded.\n"
+		       "\n"
+		       "Some game files may be damaged or incomplete.\n"
+		       "Copy them again (the .PAK files, including\n"
+		       "GENERAL.PAK) into this folder:\n"
+		       "\n"
+		       "   " + shortPath + "\n"
+		       "\n"
+		       "then start the app again.";
+	lolvr::renderMessage(app.frame, "Lands of Lore VR", body.c_str());
+	app.frameDirty = true;
+}
+
 void updateGame(App &app) {
 	CoreHost &host = CoreHost::get();
 	if (!app.coreStarted) {
@@ -87,6 +128,16 @@ void updateGame(App &app) {
 		stopAudio(app.audio);
 		app.audioRate = host.sampleRate();
 		app.audio = startAudio(app.audioRate);
+	}
+	// (1.5.4) Les fichiers trouvés mais le jeu ne se charge pas (fichiers abîmés ou incomplets) : un
+	// message, au lieu de fermer l'application sans rien dire.
+	if (host.finished() && host.loadFailed()) {
+		if (!app.loadFailShown) {
+			app.loadFailShown = true;
+			LOGI("le jeu n'a pas pu se charger : message");
+			showLoadFailedMessage(app);
+		}
+		return;
 	}
 	if (host.finished() && !app.exitRequested) {
 		LOGI("ScummVM s'est terminé : fermeture de l'application");

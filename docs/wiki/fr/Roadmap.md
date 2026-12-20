@@ -12,7 +12,6 @@ Ce sont des idées, pas des promesses.
 ## Immersion
 
 - Un éclairage de la pièce lié au donjon (torches, sorts, blessures).
-- Une carte mise à jour en direct (demande une modification du moteur).
 - Plus d'objets et de variété dans la bibliothèque.
 
 ## Installation plus simple

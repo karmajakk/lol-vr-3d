@@ -12,7 +12,6 @@ These are ideas, not promises.
 ## Immersion
 
 - Room lighting tied to the dungeon (torches, spells, damage).
-- Live-updating map (needs an engine change).
 - More objects and variety in the library.
 
 ## Easier installation

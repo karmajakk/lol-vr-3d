@@ -53,6 +53,12 @@ Version details: [CHANGELOG.md](CHANGELOG.md).
 
 ## Installation (nothing to compile)
 
+> **Updating from 1.5.3 or earlier to 1.5.4 or later:** since 1.5.4 the APK is signed with the
+> project's own key, so it won't install over an older version. First copy the folder
+> `Android/data/com.karmajakk.lolvr3d/files` to your PC with SideQuest (your saves, settings and the
+> game files are in it), uninstall the app, install the new APK, launch it once, then copy the folder
+> back. Later updates install over it as before.
+
 1. Download `lol-vr-3d.apk` from the
    [latest release](https://github.com/karmajakk/lol-vr-3d/releases/latest).
 2. Connect the headset to your PC, open [SideQuest](https://sidequestvr.com) and install the APK.
@@ -75,9 +81,10 @@ saves there.
 
 ## Controls
 
-Same as lol-vr: aim and pull the trigger to click, X (or the grip) for a right click (drink a
-potion, use an item), left stick to walk, right stick to turn, A to attack, B for magic, Y for the
-map. Look at your left hand and click the gear for the game menu; in it, "VR controls" holds the
+Aim and pull the trigger to click, Y for a right click (drink a potion, use an item), X for the
+next spell of the spellbook (with the spell levels open: the next level), left stick to walk, right
+stick to turn, A to attack, B for magic, the grips to change character. The map has no button: open
+it from the game's interface. Look at your left hand and click the gear for the game menu; in it, "VR controls" holds the
 headset settings (VR mode, the view in Classic and Mixed reality, comfort, controller mapping). The
 floppy next to it makes a quick save (a new one each time, named with the date and time). "Comfort"
 sets the vignette while moving, the steps (glide, fade, instant), vibrations, brightness, your
