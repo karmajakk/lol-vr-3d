@@ -3,6 +3,18 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.5.3] — Audit (nothing changes in the headset)
+
+- GitHub now runs the interface checks of the test bench at every build: a failure stops before any
+  release.
+- Publishing rewrites only the release notes that changed (before: all of them, each time).
+- The two fixes for ScummVM itself (the compass of a loaded save, a broken save in the save list) have
+  their own patch, `patches/0003-correctifs-scummvm.patch`, ready to be offered upstream; the rest of
+  the engine changes is now `patches/0004-niveau-pour-le-donjon-3d.patch`.
+- The interface's per-frame code is split into steps (prepare, held handle, place, aim, click, draw)
+  instead of one function of 1,900 lines; small duplicates removed.
+- Developers: `E2E_SAVE=<save> scripts/dev/e2e_save.sh` starts the bench from a headset save.
+
 ## [1.5.2] — Tidying (nothing changes in the headset)
 
 - The two largest source files are split by theme: `ui.cpp` into `ui.cpp`, `ui_compose.cpp`,
