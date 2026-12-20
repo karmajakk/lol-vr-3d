@@ -1,4 +1,4 @@
-ScummVM fixes for Lands of Lore, independent of the VR mod (meant to be offered upstream):
+ScummVM fixes for Lands of Lore, independent of the VR mod (to be reported to ScummVM as bugs, not submitted as code: ScummVM does not accept AI-written code):
 - loading a save: the compass direction is read signed (-1 came back as 65535 and the needle spun);
 - the save list: a save whose header cannot be read is left out instead of stopping the game.
 

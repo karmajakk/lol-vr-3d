@@ -66,7 +66,9 @@ The test save is the start of the game in English with one champion, Michael, in
 ## Regenerating patch 0004
 
 Patches 0001 and 0002 are kept as they are. 0003 holds the fixes meant for ScummVM itself (bugs of
-the original engine, nothing about VR), edited by hand, ready to be offered upstream. 0004 holds every
+the original engine, nothing about VR), edited by hand, kept apart. They are to be reported on bugs.scummvm.org
+(by the maintainer, in his own words), not submitted as code: ScummVM's `AI-GUIDELINES.md` does not
+accept AI-written code. 0004 holds every
 other engine change; `scripts/dev/regen_patch.sh` rebuilds it from the patched tree (against the
 upstream files with 0001 to 0003 applied). A new fix for ScummVM itself goes in 0003 by hand, then
 `regen_patch.sh` takes it out of 0004.

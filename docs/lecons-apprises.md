@@ -24,7 +24,7 @@ En chiffres au 20 décembre 2026 : 122 versions, environ 22 800 lignes dans l’
 
 Architecture, en une phrase par pièce :
 
-- `patches/` : 0001 pointeur VR, 0002 état du jeu pour l’application, 0003 vrais bugs de ScummVM (prêts pour l’amont), 0004 tout le reste (niveau, dessins des murs, son 3D, menus).
+- `patches/` : 0001 pointeur VR, 0002 état du jeu pour l’application, 0003 vrais bugs de ScummVM (gardés à part ; à signaler sur bugs.scummvm.org, pas à soumettre comme code : ScummVM refuse le code écrit par une IA), 0004 tout le reste (niveau, dessins des murs, son 3D, menus).
 - `app/src` : un fichier par thème (rendu, scène, donjon, interface, entrées, placement, son, plateforme Meta isolée dans `xr_meta.cpp`).
 - `app/test` : les bancs PC, dont `scene_test` (interface, images comparées à l’octet) et `e2e_test` (le vrai jeu, à partir d’une sauvegarde).
 - `scripts/build.sh` et `.github/workflows/build.yml` : la compilation, la signature et la publication.
@@ -203,4 +203,4 @@ Le prochain projet prévu est Eye of the Beholder, dans son propre dépôt, cré
 
 * [ ] Dès la première version au casque : la liste de contrôle, le rapport de bug zip (sauvegarde + capture + état), le journal de plantage décodé dans la compilation, et une bibliothèque des sauvegardes du mainteneur par endroit.
 
-Pour Lands of Lore lui-même, avant de le dire terminé : la Tour blanche et la fin du jeu au casque, la liste des cas codés en dur dans `Development.md`, la contribution du patch 0003 à ScummVM, et un dernier audit externe.
+Pour Lands of Lore lui-même, avant de le dire terminé : la Tour blanche et la fin du jeu au casque, la liste des cas codés en dur dans `Development.md`, le signalement des deux bogues du patch 0003 sur bugs.scummvm.org, par le mainteneur, dans ses mots, et un dernier audit externe.
