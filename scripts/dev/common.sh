@@ -27,6 +27,7 @@ need_scummvm() {
 		done
 	fi
 	cp "$ROOT/core/lite_engines.list" "$LIBRETRO/lite_engines.list"
+	cp "$ROOT/core/lolvr_abi.h" "$SCUMMVM/engines/kyra/engine/lolvr_abi.h" # (1.5.5) the structures shared with the app
 }
 
 need_khronos() {

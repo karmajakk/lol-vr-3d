@@ -1986,173 +1986,41 @@ index c4f86a3..934bec8 100644
  
  void LoLEngine::updateAutoMap(uint16 block) {
 diff --git a/engines/kyra/engine/lol.h b/engines/kyra/engine/lol.h
-index a9028a2..155b580 100644
+index a9028a2..1106dc0 100644
 --- a/engines/kyra/engine/lol.h
 +++ b/engines/kyra/engine/lol.h
-@@ -50,6 +50,162 @@ struct LolvrGameState {
- 	int32 reserved[4];  // [0] dungeon loop ticks, [1] control mode, [2] bit 0: automap open, bit 1: game menu open
- };
+@@ -32,24 +32,14 @@
+ 
+ #include "common/list.h"
+ 
+-// lol-vr: game state shared with the VR frontend. The frontend reads it through
+-// retro_lolvr_state(), exported by the libretro core.
++// lol-vr: the data shared with the VR frontend (game state, level, sprites, flights). Defined once in
++// lolvr_abi.h, which the app's build copies here from the project (core/lolvr_abi.h).
++#include "kyra/engine/lolvr_abi.h"
+ extern "C" {
+-struct LolvrGameState {
+-	int32 version;
+-	int32 level;        // current level number (0 before a game is started)
+-	char tileset[16];   // level graphics set, e.g. "FOREST1"
+-	uint32 sfxSerial;   // incremented each time a sound effect is played
+-	int32 sfxTrack;
+-	int32 sfxVolume;    // 0..255
+-	uint32 hurtSerial;  // incremented each time a party member takes damage
+-	int32 hurtDamage;
+-	uint32 hitSerial;   // incremented each time the party damages a monster
+-	int32 hitDamage;
+-	char sfxName[16];   // sound file of the last effect, e.g. "DOORMTOP" (empty if none)
+-	int32 reserved[4];  // [0] dungeon loop ticks, [1] control mode, [2] bit 0: automap open, bit 1: game menu open
+-};
  extern LolvrGameState g_lolvrState;
 +extern int g_lolvrLangRequest; // lol-vr-3d: language picked in the headset, -1 none
 +extern bool g_lolvrVrWait;     // lol-vr-3d: "VR controls" open in the headset: the game menu waits (game paused, music on)
-+
-+// lol-vr-3d: a monster or an item near the party, drawn by the engine at full size (as if right in
-+// front of the party) into a private 176 x 120 picture.
-+struct LolvrSprite {
-+	int16 x, y;        // position in the level: block x * 256 + fine x (same for y)
-+	uint8 kind;        // 0 monster, 1 item
-+	uint8 ceiling;     // hangs from the ceiling
-+	int16 x0, y0, x1, y1; // drawn part of the picture (x1, y1 excluded)
-+	uint32 version;    // changes when the picture changes
-+	uint16 id;         // object number (monster | 0x8000, or item)
-+	uint8 flying;      // an item in flight: its height (the game's flyingHeight), else 0
-+	uint8 flightDir;   // its direction of flight, 0 north .. 3 west
-+};
-+
-+// lol-vr-3d: an object in flight (thrown item, projectile), updated at each step of its flight.
-+struct LolvrFlight {
-+	uint16 item;       // 0 = none
-+	uint16 x, y;       // position in the level, as LolvrSprite
-+	uint8 height;      // the game's flyingHeight
-+	uint8 dir;         // 0 north .. 3 west
-+};
-+
-+// lol-vr-3d: the current level, for the 3D dungeon. The frontend reads it through
-+// retro_lolvr_level(). The pointers stay valid until gfxSerial changes.
-+struct LolvrLevelData {
-+	int32 version;          // 1
-+	uint32 gfxSerial;       // incremented each time level graphics are (re)loaded
-+	uint32 wallsSerial;     // incremented each time the walls array below changes
-+	int32 level;            // 0 = no level loaded
-+	int32 block;            // party position: block index (y * 32 + x)
-+	int32 direction;        // 0 north, 1 east, 2 south, 3 west
-+	int32 inDungeon;        // 1 while the dungeon loop runs
-+	uint8 walls[1024 * 4];  // wall type of each side (N, E, S, W) of each block
-+	const uint8 *wllVmpMap; // 256: wall type -> VMP page (0 = nothing drawn)
-+	const uint8 *wllWallFlags; // 256
-+	const int8 *wllShapeMap;   // 256: wall type -> decoration
-+	const uint16 *vmp;      // VMP table
-+	int32 vmpLen;
-+	const uint8 *vcnBlocks; // 8x8 blocks, 4 bits per pixel (32 bytes each)
-+	const uint8 *vcnShift;  // per block palette shift
-+	int32 vcnCount;
-+	const uint8 *vcnColTable; // 128
-+	uint8 palette[384];     // 128 colours, 6-bit VGA
-+	// Each wall type drawn by the engine itself, seen face on one step away (128 x 96 pixels),
-+	// with its decorations and doors: palette indices, and 0/255 coverage.
-+	uint32 wallCaptureSerial;  // incremented each time the captures below are redone
-+	int16 wallSlot[256];       // wall type -> capture slot (-1 = none)
-+	int32 wallSlots;
-+	const uint8 *wallPixels;   // wallSlots * 128 * 96
-+	const uint8 *wallAlpha;    // wallSlots * 128 * 96
-+	uint8 screenPalette[768];  // 256 colours, 6-bit VGA, at capture time
-+	// Bit k set: monsters or items in the block k steps ahead of the party (0 = its own block).
-+	int32 nearObjects;
-+	// The door of each wall type alone (doors stand in the middle of their block, not on its face).
-+	const uint8 *doorPixels;   // wallSlots * 128 * 96
-+	const uint8 *doorAlpha;
-+	// Monsters and items near the party (up to 32), redrawn as the game goes.
-+	uint32 spriteSerial;
-+	int32 spriteCount;
-+	LolvrSprite sprites[32];
-+	const uint8 *spritePixels; // 32 * 176 * 120 palette indices
-+	const uint8 *spriteAlpha;
-+	// 1 while the scene window shows something else than the dungeon (shop, dialogue, special scene)
-+	int32 sceneBusy;
-+	// Brightness of the palette on screen compared to the level palette (256 = full light): dark
-+	// places, the lamp, fades.
-+	int32 light;
-+	// Spell being cast: what changed in the scene window (176 x 120, palette indices; alpha 0/255)
-+	// since the spell began, i.e. its effects drawn over the dungeon. spellSerial changes each update.
-+	int32 spellBusy;
-+	uint32 spellSerial;
-+	const uint8 *spellPixels;
-+	const uint8 *spellAlpha;
-+	// 1 while the text field is expanded (83,122 - 318,179): conversations and shops, often with
-+	// the speaker's portrait in it.
-+	int32 textBox;
-+	// The item held by the pointer (0 = none) and the game's mouse cursor (its picture: palette
-+	// indices, cursorKey = transparent; the palette on screen when it was set, 6-bit VGA).
-+	int32 itemInHand;
-+	uint32 cursorSerial;
-+	int32 cursorW, cursorH, cursorHotX, cursorHotY, cursorKey;
-+	uint8 cursorPixels[64 * 64];
-+	uint8 cursorPalette[768];
-+	// A door between closed and open, per wall type: how many rows of the capture it is raised
-+	// (0 = closed, or not a door). Its capture (doorPixels) shows it closed.
-+	uint8 doorRaise[256];
-+	// Objects in flight: they move every tick (a throw lasts a fraction of a second), faster than
-+	// the sprite capture; flightSerial changes at each step.
-+	uint32 flightSerial;
-+	LolvrFlight flights[8];
-+	// The spell levels menu of a character (after its magic button): the character (-1 = closed)
-+	// and how many levels it can cast now (they are listed from level 1).
-+	int32 magicMenu;
-+	int32 magicLevels;
-+	// The pictures of places (a hut, a keep, a marina) the game shows in the scene window when the
-+	// party walks into their picture on a wall: placeCount images of 176 x 120 RGB (8 bits), one
-+	// per wall type placeType[i]. placeSerial changes when one is added.
-+	uint32 placeSerial;
-+	int32 placeCount;
-+	int32 placeType[16];
-+	const uint8 *placeRgb;
-+	// A scene shows its own picture or animation in the scene window (a shop, a person, a
-+	// cutscene). 0 when the window still shows the dungeon (a remark, a monster that talks).
-+	int32 scenePicture;
-+	// Where the scene shows on the game screen: x | y << 9 | w << 16 | h << 25 (0: the view,
-+	// 112, 0, 176 x 120). Some cutscenes use the whole width.
-+	uint32 sceneRect;
-+	int32 spellCount; // the spells on the scroll (a new one: the headset opens the spellbook window)
-+	// The atlas as the party explores it, for the headset's live map window: the flags of each
-+	// block (bits 0-2 set: explored, as in the game's map), the map class of each wall type
-+	// (_wllAutomapData: 0xC0 solid, low 5 bits a symbol, 0x1F none), whether the party has the
-+	// map, the level's map title and its legend (a place's name shows once its block is
-+	// explored; a mark on the map when markBlock is not 0xFFFF). Texts are in the game's code
-+	// page. mapSerial changes with any of them.
-+	uint32 mapSerial;
-+	int32 mapAvailable;
-+	uint8 mapFlags[1024];
-+	const uint8 *mapClass;
-+	char mapTitle[40];
-+	int32 mapLegendCount;
-+	uint16 mapLegend[32][3]; // trigger block, mark block (0xFFFF: none), symbol
-+	char mapLegendText[32][40];
-+	// The atlas page itself, as the game draws it (320 x 200, RGB), at each change (mapSerial).
-+	const uint8 *mapRgb;
-+	// The 48 inventory slots, as the game draws them (8 per row, 6 rows, cells of 22 x 22 pixels:
-+	// 176 x 132, RGB), for the headset's inventory window; invSerial changes with them.
-+	uint32 invSerial;
-+	const uint8 *invRgb;
-+	// An animation of a script is playing (a wall crumbling under a hammer...), even outside a
-+	// conversation: the headset shows the game's view while it runs.
-+	uint32 animBusy;
-+	// The lantern, in a dark place (caves...): 0 full of oil .. 7 nearly empty, 8 out ; -1 where
-+	// the lantern does not matter (outdoors, lit places).
-+	int32 lamp;
-+	// The game menu open (the floppy): its box, x | y << 9 | w << 16 | (h / 2) << 25 (0: none).
-+	uint32 menuRect;
-+	// A spell changing the colours of the whole view (Freeze: blue, with the palette): 1 while it does,
-+	// and the colour change as a matrix (new rgb = M * rgb at the spell's start), 256 = 1, by rows.
-+	uint32 spellTint;
-+	int16 spellMatrix[9];
-+	// lol-vr-3d (0.88): what the game's view (the scene window) shows, as the engine draws it — the
-+	// headset reads it instead of guessing from the picture. viewSerial changes with each new content.
-+	// viewKind: 0 the dungeon (the maze, drawn by drawScene), 1 a picture of the scene's own (a place,
-+	// a person, an animation), 2 cleared to black. viewPlace: the wall type of the place whose picture
-+	// the view shows (-1: none, or another picture).
-+	uint32 viewSerial;
-+	int32 viewKind;
-+	int32 viewPlace;
-+	uint32 viewHash;    // the view's pixels (a hash): the same picture again has the same hash
-+	// lol-vr-3d (1.1): what a click on each wall type does (_specialWallTypes, 256: 0 nothing, a lever,
-+	// a niche, a button...): the headset turns to a side wall only for one that answers a click.
-+	const uint8 *specialWallTypes;
-+};
 +extern LolvrLevelData g_lolvrLevel;
  }
  
  namespace Audio {
-@@ -62,6 +218,12 @@ class Keymap;
+@@ -62,6 +52,12 @@ class Keymap;
  
  namespace Kyra {
  
@@ -2165,7 +2033,7 @@ index a9028a2..155b580 100644
  class Screen_LoL;
  class WSAMovie_v2;
  struct Button;
-@@ -335,6 +497,70 @@ private:
+@@ -335,6 +331,70 @@ private:
  
  	// main loop
  	void runLoop();
@@ -2236,7 +2104,7 @@ index a9028a2..155b580 100644
  	void update() override;
  
  	// mouse
-@@ -1332,6 +1558,7 @@ private:
+@@ -1332,6 +1392,7 @@ private:
  	// save
  	Common::Error loadGameState(int slot) override;
  	Common::Error saveGameStateIntern(int slot, const char *saveName, const Graphics::Surface *thumbnail) override;

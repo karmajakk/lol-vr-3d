@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.5.5] — Hardening, second audit (nothing changes in the headset)
+
+- The structures the engine and the app share are defined in one file only (`core/lolvr_abi.h`),
+  instead of two copies kept in step by hand.
+- The crash log is written with calls that are safe at the moment of a crash (the list of libraries
+  is prepared beforehand), keeps the line of context whole, and only the app can read it.
+- Publishing checks that the APK is signed with the project's certificate, and stops otherwise.
+- The build checks the hardening of each native library, and that every source file of the app is
+  built; GitHub's actions are pinned by their commit, on a fixed system image; the Android build
+  tools and platform are pinned too (never a beta).
+
 ## [1.5.4] — Hardening (new signing key: read before installing)
 
 - **The APK is now signed with the project's own private key** (until now, a public test key that

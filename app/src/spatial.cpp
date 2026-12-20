@@ -1,5 +1,6 @@
 // lol-vr-3d — son 3D (voir spatial.h).
 #include "spatial.h"
+#include "crashlog.h"
 
 #include <dlfcn.h>
 #include <string.h>
@@ -123,6 +124,7 @@ bool loadAl(int rate) {
 		SPATIAL_LOG("son 3D : libopenal.so introuvable (%s)", dlerror());
 		return false;
 	}
+	lolvr::crashLogRefreshModules(); // (1.5.5) pour que le journal des plantages connaisse OpenAL
 	bool ok = sym(a.lib, "alcGetProcAddress", a.alcProc) && sym(a.lib, "alGetProcAddress", a.alProc) &&
 	          sym(a.lib, "alcCreateContext", a.createContext) && sym(a.lib, "alcMakeContextCurrent", a.makeCurrent) &&
 	          sym(a.lib, "alcGetIntegerv", a.getIntegerv) && sym(a.lib, "alcGetString", a.getString) &&

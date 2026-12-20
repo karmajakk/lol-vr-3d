@@ -17,5 +17,11 @@ trap 'rm -f "$KS"' EXIT
 printf '%s' "$LOLVR_KEYSTORE_B64" | base64 -d > "$KS"
 "$BUILD_TOOLS/apksigner" sign --ks "$KS" --ks-pass env:LOLVR_KEYSTORE_PASS --key-pass env:LOLVR_KEYSTORE_PASS \
 	--ks-key-alias lolvr --out "$OUT" "$IN"
-"$BUILD_TOOLS/apksigner" verify --print-certs "$OUT" | grep -i "SHA-256 digest" | head -1
+# (1.5.5) The certificate must be the application's: a wrong key in the secrets would publish an APK
+# that cannot update the one installed (Android refuses another signer). Change this line only with a
+# new key, and say so in the release notes.
+EXPECTED="e216b7429594563155ec0d911715ca44e8b05b94c2c586cdf32fd08387d4e21a"
+GOT="$("$BUILD_TOOLS/apksigner" verify --print-certs "$OUT" | grep -i "certificate SHA-256 digest" | head -1 | awk '{print $NF}' | tr 'A-F' 'a-f')"
+echo "Certificat SHA-256 : $GOT"
+[ "$GOT" = "$EXPECTED" ] || { echo "ERREUR : ce n'est pas le certificat de l'application (attendu $EXPECTED)."; rm -f "$OUT"; exit 1; }
 rm -f "$OUT.idsig"

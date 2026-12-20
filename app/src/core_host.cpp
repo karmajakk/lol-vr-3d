@@ -13,23 +13,10 @@
 
 #include "font8x16.h"
 #include "libretro.h"
+#include "../../core/lolvr_abi.h" // (1.5.5) les structures partagées avec le moteur, une seule définition
 
 // État partagé exporté par le cœur (voir patches/0002 et engines/kyra/engine/lol.h).
 extern "C" {
-struct LolvrGameState {
-	int32_t version;
-	int32_t level;
-	char tileset[16];
-	uint32_t sfxSerial;
-	int32_t sfxTrack;
-	int32_t sfxVolume;
-	uint32_t hurtSerial;
-	int32_t hurtDamage;
-	uint32_t hitSerial;
-	int32_t hitDamage;
-	char sfxName[16];
-	int32_t reserved[4];
-};
 const LolvrGameState *retro_lolvr_state(void);
 void retro_lolvr_set_lang(int lang);
 void retro_lolvr_inventory(int op, int arg);
@@ -43,105 +30,8 @@ int retro_lolvr_spatial_read(int16_t *out, int frames);
 uint32_t retro_lolvr_spatial_slots(int *out);
 int retro_lolvr_hurt_source(void); // le monstre qui a blessé (patches/0004, inflictDamage)
 
-// Un monstre ou un objet près du groupe (voir patches/0004).
-struct LolvrSprite {
-	int16_t x, y;
-	uint8_t kind;
-	uint8_t ceiling;
-	int16_t x0, y0, x1, y1;
-	uint32_t version;
-	uint16_t id;
-	uint8_t flying;
-	uint8_t flightDir;
-};
 
-struct LolvrFlight {
-	uint16_t item;
-	uint16_t x, y;
-	uint8_t height;
-	uint8_t dir;
-};
 
-// Le niveau en cours, pour le donjon en 3D (voir patches/0004).
-struct LolvrLevelData {
-	int32_t version;
-	uint32_t gfxSerial;
-	uint32_t wallsSerial;
-	int32_t level;
-	int32_t block;
-	int32_t direction;
-	int32_t inDungeon;
-	uint8_t walls[1024 * 4];
-	const uint8_t *wllVmpMap;
-	const uint8_t *wllWallFlags;
-	const int8_t *wllShapeMap;
-	const uint16_t *vmp;
-	int32_t vmpLen;
-	const uint8_t *vcnBlocks;
-	const uint8_t *vcnShift;
-	int32_t vcnCount;
-	const uint8_t *vcnColTable;
-	uint8_t palette[384];
-	uint32_t wallCaptureSerial;
-	int16_t wallSlot[256];
-	int32_t wallSlots;
-	const uint8_t *wallPixels;
-	const uint8_t *wallAlpha;
-	uint8_t screenPalette[768];
-	int32_t nearObjects;
-	const uint8_t *doorPixels;
-	const uint8_t *doorAlpha;
-	uint32_t spriteSerial;
-	int32_t spriteCount;
-	LolvrSprite sprites[32];
-	const uint8_t *spritePixels;
-	const uint8_t *spriteAlpha;
-	int32_t sceneBusy;
-	int32_t light;
-	int32_t spellBusy;
-	uint32_t spellSerial;
-	const uint8_t *spellPixels;
-	const uint8_t *spellAlpha;
-	int32_t textBox;
-	int32_t itemInHand;
-	uint32_t cursorSerial;
-	int32_t cursorW, cursorH, cursorHotX, cursorHotY, cursorKey;
-	uint8_t cursorPixels[64 * 64];
-	uint8_t cursorPalette[768];
-	uint8_t doorRaise[256];
-	uint32_t flightSerial;
-	LolvrFlight flights[8];
-	int32_t magicMenu;
-	int32_t magicLevels;
-	uint32_t placeSerial;
-	int32_t placeCount;
-	int32_t placeType[16];
-	const uint8_t *placeRgb;
-	int32_t scenePicture;
-	uint32_t sceneRect;
-	int32_t spellCount;
-	uint32_t mapSerial;
-	int32_t mapAvailable;
-	uint8_t mapFlags[1024];
-	const uint8_t *mapClass;
-	char mapTitle[40];
-	int32_t mapLegendCount;
-	uint16_t mapLegend[32][3];
-	char mapLegendText[32][40];
-	const uint8_t *mapRgb;
-	uint32_t invSerial;
-	const uint8_t *invRgb;
-	uint32_t animBusy;
-	int32_t lamp;
-	uint32_t menuRect;
-	uint32_t spellTint;
-	int16_t spellMatrix[9];
-	uint32_t viewSerial; // (0.88) ce que montre la vue du jeu, dit par le moteur
-	int32_t viewKind;
-	int32_t viewPlace;
-	uint32_t viewHash;
-	const uint8_t *specialWallTypes; // (1.1)
-};
 const LolvrLevelData *retro_lolvr_level(void);
 // (1.5.4) La taille des deux structures côté moteur : 0 LolvrGameState, 1 LolvrLevelData.
 int retro_lolvr_struct_size(int which);

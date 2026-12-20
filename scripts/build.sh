@@ -20,6 +20,8 @@ OPENAL_COMMIT="b2c48f7718ef3fcf67921a8b6534c4914e328970"
 OPENXR_VERSION="1.1.65"
 OPENXR_SHA256="a298c326085b09181c85235fb04d37510939bd30938ed4322c093c09780e8643"
 NDK_VERSION="30.0.16248370"
+BUILD_TOOLS_VERSION="37.0.0"   # (1.5.5) build-tools: aapt2, zipalign, apksigner
+PLATFORM_VERSION="android-36"  # (1.5.5) android.jar for aapt2 (stable, not a beta)
 VERSION_NAME="${LOLVR_VERSION_NAME:-0.1-dev}"
 VERSION_CODE="${LOLVR_VERSION_CODE:-1}"
 JOBS="$(nproc)"
@@ -34,8 +36,23 @@ if [ -z "$NDK" ]; then
 fi
 [ -n "$NDK" ] && [ -x "$NDK/ndk-build" ] || { echo "NDK introuvable (ANDROID_NDK_HOME)"; exit 1; }
 [ -n "$SDK" ] && [ -d "$SDK/build-tools" ] || { echo "SDK introuvable (ANDROID_HOME)"; exit 1; }
-BUILD_TOOLS="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -1)"
-PLATFORM_JAR="$SDK/platforms/$(ls "$SDK/platforms" | sort -V | tail -1)/android.jar"
+# (1.5.5) Build tools and platform pinned like the NDK: the pinned one if installed; else the most recent
+# STABLE one (never a beta: GitHub's image of December 2026 had android-38.0-beta1 as its latest), with
+# a warning. Only aapt2 uses the platform (to link the manifest against android.jar).
+if [ -x "$SDK/build-tools/$BUILD_TOOLS_VERSION/aapt2" ]; then
+	BUILD_TOOLS="$SDK/build-tools/$BUILD_TOOLS_VERSION"
+else
+	BUILD_TOOLS="$SDK/build-tools/$(ls "$SDK/build-tools" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
+	echo "AVERTISSEMENT : build-tools $BUILD_TOOLS_VERSION absents, on prend $BUILD_TOOLS (mettre BUILD_TOOLS_VERSION à jour)"
+fi
+if [ -f "$SDK/platforms/$PLATFORM_VERSION/android.jar" ]; then
+	PLATFORM_JAR="$SDK/platforms/$PLATFORM_VERSION/android.jar"
+else
+	echo "Plateformes installées : $(ls "$SDK/platforms" | tr '\n' ' ')"
+	PLATFORM_JAR="$SDK/platforms/$(ls "$SDK/platforms" | grep -E '^android-[0-9]+(\.[0-9]+)?$' | sort -V | tail -1)/android.jar"
+	echo "AVERTISSEMENT : plateforme $PLATFORM_VERSION absente, on prend $PLATFORM_JAR (mettre PLATFORM_VERSION à jour)"
+fi
+[ -x "$BUILD_TOOLS/aapt2" ] && [ -f "$PLATFORM_JAR" ] || { echo "build-tools ou plateforme Android introuvables"; exit 1; }
 echo "NDK : $NDK"
 echo "Outils : $BUILD_TOOLS"
 echo "Plateforme : $PLATFORM_JAR"
@@ -68,6 +85,7 @@ fi
 LIBRETRO="$SCUMMVM/backends/platform/libretro"
 cp "$ROOT/core/Android.mk" "$ROOT/core/Application.mk" "$LIBRETRO/jni/"
 cp "$ROOT/core/lite_engines.list" "$LIBRETRO/lite_engines.list"
+cp "$ROOT/core/lolvr_abi.h" "$SCUMMVM/engines/kyra/engine/lolvr_abi.h" # (1.5.5) the structures shared with the app
 
 # ---------------------------------------------------------------------------
 step "2/6 Chargeur OpenXR pour Android"
@@ -135,8 +153,16 @@ cp "$LIBRETRO_H" "$PREBUILT/include/"
 # avant la longue compilation de ScummVM.
 CLANG="$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/clang++ | head -1)"
 # (1.5.4) La liste vient de android/jni/Android.mk (avant : recopiée ici, et des fichiers y manquaient).
-APP_SOURCES="$(grep -o 'app/src/[a-z_0-9]*\.cpp' "$ROOT/android/jni/Android.mk" | sed 's|app/src/||' | sort -u)"
+APP_SOURCES="$(grep -oE 'app/src/[A-Za-z0-9_/.-]+\.(cpp|cc|c)' "$ROOT/android/jni/Android.mk" | sed 's|app/src/||' | sort -u)"
 [ -n "$APP_SOURCES" ] || { echo "aucune source trouvée dans android/jni/Android.mk"; exit 1; }
+# (1.5.5) Every source file of app/src (subfolders too) must be in Android.mk, and every one listed
+# must exist: a file forgotten there is not built, and the error only shows at link time, or not at all.
+ON_DISK="$(cd "$ROOT/app/src" && find . -type f \( -name '*.cpp' -o -name '*.cc' -o -name '*.c' \) | sed 's|^\./||' | sort -u)"
+if [ "$ON_DISK" != "$APP_SOURCES" ]; then
+	echo "ERREUR : android/jni/Android.mk ne liste pas exactement les sources de app/src :"
+	diff <(echo "$APP_SOURCES") <(echo "$ON_DISK") | grep '^[<>]' | sed 's/^</  dans Android.mk seulement :/; s/^>/  absent d'\''Android.mk :/'
+	exit 1
+fi
 for src in $APP_SOURCES; do
 	"$CLANG" --target=aarch64-linux-android29 -std=c++17 -fsyntax-only -Wall -Wextra -Wno-missing-field-initializers \
 		-I"$PREBUILT/include" -I"$NDK/sources/android/native_app_glue" "$ROOT/app/src/$src"
