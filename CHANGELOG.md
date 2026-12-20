@@ -3,6 +3,13 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.5.2] — Tidying (nothing changes in the headset)
+
+- The two largest source files are split by theme: `ui.cpp` into `ui.cpp`, `ui_compose.cpp`,
+  `ui_pages.cpp`, `ui_frame.cpp` (and `ui_impl.h`); `dungeon_data.cpp` into `dungeon_textures.cpp` and
+  `dungeon_mesh.cpp` (and `dungeon_internal.h`). The test bench gives the same pictures, byte for byte.
+- No more compiler warnings in the app's code.
+
 ## [1.5.1] — The crash in front of Lyle
 
 - Found with a memory checker on the test bench: the picture of Lyle (and of Paulson, in the mines) on
