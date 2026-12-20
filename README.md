@@ -91,7 +91,7 @@ instant, with a very short fade, to stay comfortable.
 
 ## How it works (for the curious)
 
-The engine is patched (`patches/0003-niveau-pour-le-donjon-3d.patch`) to publish the current
+The engine is patched (`patches/0004-niveau-pour-le-donjon-3d.patch`) to publish the current
 level: the wall type of each side of the 32 x 32 blocks and the party's block and direction. When a
 level loads, the engine also draws each wall type the way it shows a wall right in front of the
 party (128 x 96 pixels, decorations and doors included); those pictures dress the 3D walls. The

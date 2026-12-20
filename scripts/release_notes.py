@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Release notes from CHANGELOG.md (used by the GitHub build, .github/workflows/build.yml).
+
+  release_notes.py notes X.Y.Z   prints the notes of version X.Y.Z (its "## [X.Y.Z]" section, then
+                                 the installation line and the legal notice)
+  release_notes.py sync REPO     rewrites the title and notes of each release of REPO whose text
+                                 differs from CHANGELOG.md (1.5.3: before, all of them were rewritten
+                                 at each build of main, about a hundred calls to GitHub)
+"""
+import json
+import subprocess
+import sys
+import tempfile
+
+INSTALL = ("Installation: download `lol-vr-3d.apk` below and install it with SideQuest, over the "
+           "previous version (saves are kept).")
+LEGAL = ("Unofficial, non-commercial fan project, not affiliated with or endorsed by Electronic Arts, "
+         "Westwood Studios or Virgin Interactive. No game files are included: you need your own legally "
+         "obtained copy of Lands of Lore (CD or GOG).")
+
+
+def section(version):
+    """The lines after the "## [version]" heading, up to the next "## " heading."""
+    out, found = [], False
+    with open("CHANGELOG.md", encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("## "):
+                if found:
+                    break
+                if "[" + version + "]" in line:
+                    found = True
+                    continue
+            if found:
+                out.append(line if line.endswith("\n") else line + "\n")
+    return "".join(out)
+
+
+def notes(version, fallback=True):
+    text = section(version)
+    if not text.strip():
+        if not fallback:
+            return None
+        text = "Version %s.\n" % version
+    return text + "\n" + INSTALL + "\n\n" + LEGAL + "\n"
+
+
+def sync(repo):
+    out = subprocess.run(["gh", "api", "--paginate", "repos/%s/releases?per_page=100" % repo],
+                         check=True, capture_output=True, text=True).stdout
+    # (--paginate puts the pages one after the other: one JSON array each)
+    releases, dec, pos = [], json.JSONDecoder(), 0
+    while pos < len(out):
+        while pos < len(out) and out[pos].isspace():
+            pos += 1
+        if pos >= len(out):
+            break
+        page, pos = dec.raw_decode(out, pos)
+        releases += page
+    changed = 0
+    for r in releases:
+        tag = r.get("tag_name", "")
+        if not tag.startswith("v"):
+            continue
+        v = tag[1:]
+        body = notes(v, fallback=False)
+        if body is None:
+            continue
+        title = "Lands of Lore VR 3D " + v
+        if (r.get("body") or "").strip() == body.strip() and r.get("name") == title:
+            continue
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as f:
+            f.write(body)
+        subprocess.run(["gh", "release", "edit", tag, "--repo", repo, "--title", title, "--notes-file", f.name],
+                       check=True, stdout=subprocess.DEVNULL)
+        changed += 1
+        print("notes updated:", tag)
+    print("%d release(s) checked, %d updated" % (len(releases), changed))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "notes":
+        sys.stdout.write(notes(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "sync":
+        sync(sys.argv[2])
+    else:
+        sys.exit(__doc__)

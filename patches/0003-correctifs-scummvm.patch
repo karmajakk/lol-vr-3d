@@ -1,0 +1,46 @@
+ScummVM fixes for Lands of Lore, independent of the VR mod (meant to be offered upstream):
+- loading a save: the compass direction is read signed (-1 came back as 65535 and the needle spun);
+- the save list: a save whose header cannot be read is left out instead of stopping the game.
+
+diff --git a/engines/kyra/gui/gui.cpp b/engines/kyra/gui/gui.cpp
+index 6f5d080..cdbbce8 100644
+--- a/engines/kyra/gui/gui.cpp
++++ b/engines/kyra/gui/gui.cpp
+@@ -98,6 +98,20 @@ void GUI::updateSaveSlotsList(Common::String targetName, bool force) {
+ 	}
+ 
+ 	updateSaveFileList(targetName, true);
++	// A save whose header cannot be read (a broken file) is left out of the list, instead of stopping the
++	// game (and the game would stop again when loading it).
++	if (_vm->game() == GI_LOL) {
++		Common::Array<int> readable;
++		for (uint i = 0; i < _saveSlots.size(); i++) {
++			KyraEngine_v1::SaveHeader h;
++			Common::SeekableReadStream *s = _vm->openSaveForReading(_vm->getSavegameFilename(targetName, _saveSlots[i]).c_str(), h, targetName == _vm->_targetName);
++			if (s) {
++				delete s;
++				readable.push_back(_saveSlots[i]);
++			}
++		}
++		_saveSlots = readable;
++	}
+ 	int numSaves = _savegameListSize = _saveSlots.size();
+ 	bool allowEmptySlots = (_vm->game() == GI_EOB1 || _vm->game() == GI_EOB2);
+ 
+diff --git a/engines/kyra/gui/saveload_lol.cpp b/engines/kyra/gui/saveload_lol.cpp
+index 1b6ce33..a6eed4b 100644
+--- a/engines/kyra/gui/saveload_lol.cpp
++++ b/engines/kyra/gui/saveload_lol.cpp
+@@ -118,7 +118,11 @@ Common::Error LoLEngine::loadGameState(int slot) {
+ 	_compassBroken = in.readByte();
+ 	_drainMagic = in.readByte();
+ 	_currentDirection = in.readUint16();
+-	_compassDirection = in.readUint16();
++	// Signed, as it is saved: -1 (no compass yet) came back as 65535, and the needle then spun round and
++	// round once the compass was found, until the value had come down below 256.
++	_compassDirection = (int16)in.readUint16();
++	if (_compassDirection < -1 || _compassDirection > 255)
++		_compassDirection = -1;
+ 	_selectedCharacter = in.readSByte();
+ 
+ 	if (header.originalSave)

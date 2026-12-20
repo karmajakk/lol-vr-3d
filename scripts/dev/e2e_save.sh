@@ -3,13 +3,21 @@
 # instead of a minute or more. The save is made on first use: new game in English, Michael as
 # the champion, saved in the throne room right away (slot 0, named "test").
 # Usage: e2e_save.sh <out folder> "<actions>"      (E2E_NEW_SAVE=1 remakes the save)
+#        E2E_SAVE=<a saved game, e.g. lol.004 from the headset> e2e_save.sh <out> "<actions>"
+#        (1.5.3: starts from that game instead: it is copied into slot 0, the test save is not made)
 # Do not save into slot 0 in your actions, or the next runs start from there.
 source "$(dirname "$0")/common.sh"
 OUT="$1"; ACTIONS="$2"
 need_sysdir
 SAVE="$DEV/saves/lol.000"
-if [ ! -f "$SAVE" ] || [ "${E2E_NEW_SAVE:-0}" = 1 ]; then
-	rm -f "$SAVE"
+if [ -n "${E2E_SAVE:-}" ]; then
+	[ -f "$E2E_SAVE" ] || { echo "no such save: $E2E_SAVE"; exit 1; }
+	mkdir -p "$DEV/saves"
+	rm -f "$DEV"/saves/lol.*
+	cp "$E2E_SAVE" "$SAVE"
+	touch "$DEV/saves/autre-partie" # (the next run without E2E_SAVE remakes the test save)
+elif [ ! -f "$SAVE" ] || [ "${E2E_NEW_SAVE:-0}" = 1 ] || [ -f "$DEV/saves/autre-partie" ]; then
+	rm -f "$SAVE" "$DEV/saves/autre-partie"
 	echo "making the test save..."
 	NEW="wait 8; key esc; wait 3; key esc; wait 3; click 0.5 0.74; wait 6; key esc; wait 4"     # main menu, new game
 	NEW="$NEW; click 0.53 0.71; wait 3; click 0.34 0.94; wait 4"                                 # Michael, yes

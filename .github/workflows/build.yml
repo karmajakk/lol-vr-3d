@@ -47,6 +47,17 @@ jobs:
             echo "PUBLIER=non" >> "$GITHUB_ENV"
           fi
 
+      - name: Check the interface (scene_test uitest, no game needed)
+        run: |
+          # (1.5.3) The bench's interface checks at every build: a failure stops here, before any
+          # release. Mesa draws without a screen (EGL surfaceless).
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri > /dev/null
+          LOLVR_DEV="$PWD/build/dev" scripts/dev/build_tests.sh
+          mkdir -p build/dev/uitest
+          build/dev/bin/scene_test build/dev/uitest uitest | tee build/dev/uitest.log | tail -5
+          grep -q "TOUT EST BON" build/dev/uitest.log
+
       - name: Build the APK
         run: |
           export LOLVR_VERSION_CODE="${GITHUB_RUN_NUMBER}"
@@ -64,34 +75,13 @@ jobs:
       - name: Publish the version
         if: env.PUBLIER == 'oui'
         run: |
-          # Notes = the "## [X.Y.Z]" section of CHANGELOG.md
-          awk -v v="[$VERSION]" '
-            /^## / { if (found) exit; if (index($0, v)) { found = 1; next } }
-            found { print }
-          ' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then
-            echo "Version ${VERSION}." > notes.md
-          fi
-          echo "" >> notes.md
-          echo "Installation: download \`lol-vr-3d.apk\` below and install it with SideQuest, over the previous version (saves are kept)." >> notes.md
-          echo "" >> notes.md
-          echo "Unofficial, non-commercial fan project, not affiliated with or endorsed by Electronic Arts, Westwood Studios or Virgin Interactive. No game files are included: you need your own legally obtained copy of Lands of Lore (CD or GOG)." >> notes.md
+          # Notes = the "## [X.Y.Z]" section of CHANGELOG.md (scripts/release_notes.py)
+          python3 scripts/release_notes.py notes "$VERSION" > notes.md
           gh release create "v${VERSION}" build/lol-vr-3d.apk --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Lands of Lore VR 3D ${VERSION}" --notes-file notes.md --latest
 
       - name: Sync the notes of every release with CHANGELOG.md
         if: github.ref == 'refs/heads/main'
         run: |
-          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' | grep '^v'); do
-            V="${tag#v}"
-            awk -v v="[$V]" '
-              /^## / { if (found) exit; if (index($0, v)) { found = 1; next } }
-              found { print }
-            ' CHANGELOG.md > sync.md
-            [ -s sync.md ] || continue
-            echo "" >> sync.md
-            echo "Installation: download \`lol-vr-3d.apk\` below and install it with SideQuest, over the previous version (saves are kept)." >> sync.md
-            echo "" >> sync.md
-            echo "Unofficial, non-commercial fan project, not affiliated with or endorsed by Electronic Arts, Westwood Studios or Virgin Interactive. No game files are included: you need your own legally obtained copy of Lands of Lore (CD or GOG)." >> sync.md
-            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "Lands of Lore VR 3D ${V}" --notes-file sync.md > /dev/null
-          done
+          # (only the releases whose title or notes differ: scripts/release_notes.py)
+          python3 scripts/release_notes.py sync "$GITHUB_REPOSITORY"

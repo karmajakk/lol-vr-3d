@@ -100,14 +100,4 @@ void coreLog(int level, const char *msg) {
 	__android_log_print(prio, "lolvr-core", "%s", msg);
 }
 
-// Interface : pointeur, panneaux, poignées, clavier. pointer = faux quand l'application n'a pas la main.
-// Angle ramené entre -pi et pi.
-float wrapAngle(float a) {
-	while (a > 3.14159265f)
-		a -= 6.2831853f;
-	while (a < -3.14159265f)
-		a += 6.2831853f;
-	return a;
-}
-
 } // namespace lolvrapp

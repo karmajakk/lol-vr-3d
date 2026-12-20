@@ -97,7 +97,7 @@ joystick droit est instantané, avec un très court fondu, pour rester confortab
 
 ## Comment ça marche (pour les curieux)
 
-Le moteur est modifié (`patches/0003-niveau-pour-le-donjon-3d.patch`) pour publier le niveau en
+Le moteur est modifié (`patches/0004-niveau-pour-le-donjon-3d.patch`) pour publier le niveau en
 cours : le type de mur de chaque côté des 32 x 32 cases, la case et la direction du groupe. Quand un
 niveau se charge, le moteur dessine aussi chaque type de mur comme il montre un mur juste devant le
 groupe (128 x 96 pixels, décorations et portes comprises) ; ces images habillent les murs en 3D. Le

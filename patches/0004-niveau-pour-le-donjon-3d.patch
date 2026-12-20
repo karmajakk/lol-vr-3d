@@ -3194,31 +3194,6 @@ index a2dd10a..e3158b7 100644
  	_system->getPaletteManager()->setPalette(ci, dstColorIndex, 1);
  }
  
-diff --git a/engines/kyra/gui/gui.cpp b/engines/kyra/gui/gui.cpp
-index 6f5d080..a90b025 100644
---- a/engines/kyra/gui/gui.cpp
-+++ b/engines/kyra/gui/gui.cpp
-@@ -98,6 +98,20 @@ void GUI::updateSaveSlotsList(Common::String targetName, bool force) {
- 	}
- 
- 	updateSaveFileList(targetName, true);
-+	// lol-vr-3d (0.97): a save whose header cannot be read (a broken file) is left out of the list, instead of
-+	// stopping the game (and the game would stop again when loading it)
-+	if (_vm->game() == GI_LOL) {
-+		Common::Array<int> readable;
-+		for (uint i = 0; i < _saveSlots.size(); i++) {
-+			KyraEngine_v1::SaveHeader h;
-+			Common::SeekableReadStream *s = _vm->openSaveForReading(_vm->getSavegameFilename(targetName, _saveSlots[i]).c_str(), h, targetName == _vm->_targetName);
-+			if (s) {
-+				delete s;
-+				readable.push_back(_saveSlots[i]);
-+			}
-+		}
-+		_saveSlots = readable;
-+	}
- 	int numSaves = _savegameListSize = _saveSlots.size();
- 	bool allowEmptySlots = (_vm->game() == GI_EOB1 || _vm->game() == GI_EOB2);
- 
 diff --git a/engines/kyra/gui/gui_lol.cpp b/engines/kyra/gui/gui_lol.cpp
 index b2732d2..08c84a0 100644
 --- a/engines/kyra/gui/gui_lol.cpp
@@ -3425,23 +3400,10 @@ index c2821be..3085bf4 100644
  
  class TextDisplayer;
 diff --git a/engines/kyra/gui/saveload_lol.cpp b/engines/kyra/gui/saveload_lol.cpp
-index 1b6ce33..19baf2a 100644
+index a6eed4b..54b5b8e 100644
 --- a/engines/kyra/gui/saveload_lol.cpp
 +++ b/engines/kyra/gui/saveload_lol.cpp
-@@ -118,7 +118,11 @@ Common::Error LoLEngine::loadGameState(int slot) {
- 	_compassBroken = in.readByte();
- 	_drainMagic = in.readByte();
- 	_currentDirection = in.readUint16();
--	_compassDirection = in.readUint16();
-+	// lol-vr-3d: signed, as it is saved: -1 (no compass yet) came back as 65535, and the needle then spun
-+	// round and round once the compass was found, until the value had come down below 256
-+	_compassDirection = (int16)in.readUint16();
-+	if (_compassDirection < -1 || _compassDirection > 255)
-+		_compassDirection = -1;
- 	_selectedCharacter = in.readSByte();
- 
- 	if (header.originalSave)
-@@ -508,9 +512,42 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
+@@ -512,9 +512,42 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
  	}
  
  	delete out;

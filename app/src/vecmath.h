@@ -83,12 +83,14 @@ inline Mat4 translation(Vec3 t) {
 	return r;
 }
 
-inline Mat4 scaling(Vec3 s) {
-	Mat4 r = identity();
-	r.m[0] = s.x;
-	r.m[5] = s.y;
-	r.m[10] = s.z;
-	return r;
+// Un angle ramené entre -pi et pi.
+inline float wrapAngle(float a) {
+	const float pi = 3.14159265f;
+	while (a > pi)
+		a -= 2.0f * pi;
+	while (a < -pi)
+		a += 2.0f * pi;
+	return a;
 }
 
 inline Mat4 rotation(Quat q) {

@@ -430,6 +430,7 @@ public:
 
 private:
 	void updateFrame(const UiFrameInput &in, UiFrameOutput &out, SceneState &scene);
+	struct Frame; // (1.5.3) une image, en étapes (ui_frame.cpp)
 
 public:
 

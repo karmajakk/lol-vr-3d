@@ -1,40 +1,8 @@
 // lol-vr-3d — xr_platform.cpp (voir app.h)
 #include "app.h"
+#include "gl_program.h"
 
 namespace lolvrapp {
-
-GLuint compileShader(GLenum type, const char *src) {
-	GLuint s = glCreateShader(type);
-	glShaderSource(s, 1, &src, nullptr);
-	glCompileShader(s);
-	GLint ok = 0;
-	glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-	if (!ok) {
-		char log[1024] = {0};
-		glGetShaderInfoLog(s, sizeof(log) - 1, nullptr, log);
-		LOGE("erreur de shader : %s", log);
-	}
-	return s;
-}
-
-GLuint linkProgram(const char *vs, const char *fs) {
-	GLuint p = glCreateProgram();
-	GLuint v = compileShader(GL_VERTEX_SHADER, vs);
-	GLuint f = compileShader(GL_FRAGMENT_SHADER, fs);
-	glAttachShader(p, v);
-	glAttachShader(p, f);
-	glLinkProgram(p);
-	GLint ok = 0;
-	glGetProgramiv(p, GL_LINK_STATUS, &ok);
-	if (!ok) {
-		char log[1024] = {0};
-		glGetProgramInfoLog(p, sizeof(log) - 1, nullptr, log);
-		LOGE("erreur de liaison : %s", log);
-	}
-	glDeleteShader(v);
-	glDeleteShader(f);
-	return p;
-}
 
 // Copie l'image du jeu vers le calque quad, avec un agrandissement net (« sharp bilinear »).
 const char *kBlitVs = R"(#version 300 es
@@ -400,7 +368,7 @@ void bindEyeTarget(App &app, int eye, GLuint texture) {
 
 bool initGl(App &app) {
 	glGenFramebuffers(1, &app.fbo);
-	app.blitProgram = linkProgram(kBlitVs, kBlitFs);
+	app.blitProgram = lolvr::glslLink(kBlitVs, kBlitFs, [](const char *what, const char *log) { LOGE("erreur de %s : %s", what, log); });
 	app.blitTexSize = glGetUniformLocation(app.blitProgram, "uTexSize");
 	app.blitOutSize = glGetUniformLocation(app.blitProgram, "uOutSize");
 	app.blitRect = glGetUniformLocation(app.blitProgram, "uRect");

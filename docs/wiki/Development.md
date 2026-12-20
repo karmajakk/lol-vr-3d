@@ -9,7 +9,7 @@
 - `app/src/ui.cpp` (the interface's public side), `ui_compose.cpp` (windows rebuilt from the game's picture and their cut-outs), `ui_pages.cpp` (windows the app draws: VR controls, help, keyboard, gear, checklist, notes), `ui_frame.cpp` (each frame: placing the windows, aiming, clicks, what the scene draws), `ui_impl.h` (what they share).
 - `app/src/dungeon.cpp`, `dungeon_textures.cpp`, `dungeon_mesh.cpp`: the immersive mode's 3D dungeon (textures from the engine's own drawings; the mesh, solid blocks and aiming in the dungeon; sprites).
 - `app/test/`: test benches that run on a PC without a headset.
-- `core/` and `patches/`: ScummVM settings and patches (libretro core limited to Lands of Lore). The first patch adds the absolute VR pointer; the second tells the app the game area, the screen in use (character sheet, menus) and events (hits, sounds); the third publishes the level, the engine's drawings of walls, doors, monsters and items, the light for the 3D dungeon, and adds "VR controls" to the game menu.
+- `core/` and `patches/`: ScummVM settings and patches (libretro core limited to Lands of Lore). The first patch adds the absolute VR pointer; the second tells the app the game area, the screen in use (character sheet, menus) and events (hits, sounds); the third holds two fixes for ScummVM itself (the compass of a loaded save, a broken save in the list), kept apart to be offered upstream; the fourth publishes the level, the engine's drawings of walls, doors, monsters and items, the light for the 3D dungeon, and adds "VR controls" to the game menu.
 - `scripts/build.sh`: builds the APK.
 - `keystore/debug.keystore`: a public test signing key, only used so updates install over the previous version.
 

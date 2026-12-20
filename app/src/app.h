@@ -93,6 +93,7 @@ using lolvr::Scene;
 using lolvr::SceneState;
 using lolvr::Vec3;
 using lolvr::clampf;
+using lolvr::wrapAngle;
 using lolvr::quatYaw;
 
 namespace lolvrapp {
@@ -645,7 +646,6 @@ void makeDirs(const std::string &path);
 void extractAssetDir(AAssetManager *mgr, const char *assetDir, const std::string &destDir);
 bool findGameDir(const std::string &dir, int depth, std::string &found);
 void coreLog(int level, const char *msg);
-float wrapAngle(float a);
 
 // audio_out.cpp
 aaudio_data_callback_result_t audioCallback(AAudioStream *, void *, void *audioData, int32_t numFrames);
@@ -653,8 +653,6 @@ AAudioStream *startAudio(int sampleRate);
 void stopAudio(AAudioStream *&stream);
 
 // xr_platform.cpp
-GLuint compileShader(GLenum type, const char *src);
-GLuint linkProgram(const char *vs, const char *fs);
 bool initEgl(Egl &egl);
 bool createSwapchain(App &app, int32_t width, int32_t height, Swapchain &out);
 bool createAction(App &app, XrAction &action, const char *name, const char *label, XrActionType type, bool perHand);

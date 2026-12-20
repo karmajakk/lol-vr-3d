@@ -1,5 +1,6 @@
 // lol-vr-3d — rendu du donjon en 3D. Voir dungeon.h.
 #include "dungeon.h"
+#include "gl_program.h"
 
 #include <GLES3/gl3.h>
 #include <math.h>
@@ -86,20 +87,6 @@ void main() {
 }
 )";
 
-GLuint compileShader(GLenum type, const std::string &src) {
-	GLuint s = glCreateShader(type);
-	const char *p = src.c_str();
-	glShaderSource(s, 1, &p, nullptr);
-	glCompileShader(s);
-	GLint ok = 0;
-	glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-	if (!ok) {
-		char log[2048] = {0};
-		glGetShaderInfoLog(s, sizeof(log) - 1, nullptr, log);
-		DUNGEON_LOG("erreur de shader (donjon) : %s", log);
-	}
-	return s;
-}
 
 } // namespace
 
@@ -133,20 +120,10 @@ bool Dungeon::init(bool srgbTarget) {
 	std::string head = "#version 300 es\n";
 	if (!srgbTarget)
 		head += "#define MANUAL_SRGB 1\n";
-	d->program = glCreateProgram();
-	GLuint v = compileShader(GL_VERTEX_SHADER, head + kVs);
-	GLuint f = compileShader(GL_FRAGMENT_SHADER, head + kFs);
-	glAttachShader(d->program, v);
-	glAttachShader(d->program, f);
-	glLinkProgram(d->program);
-	glDeleteShader(v);
-	glDeleteShader(f);
-	GLint ok = 0;
-	glGetProgramiv(d->program, GL_LINK_STATUS, &ok);
-	if (!ok) {
-		DUNGEON_LOG("erreur de liaison (donjon)");
+	bool linked = false;
+	d->program = glslLink(head + kVs, head + kFs, [](const char *what, const char *log) { DUNGEON_LOG("erreur de %s (donjon) : %s", what, log); }, &linked);
+	if (!linked)
 		return false;
-	}
 	d->uViewProj = glGetUniformLocation(d->program, "uViewProj");
 	d->uModel = glGetUniformLocation(d->program, "uModel");
 	d->uEye = glGetUniformLocation(d->program, "uEye");

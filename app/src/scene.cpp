@@ -2,6 +2,7 @@
 
 #include "scene.h"
 #include "dungeon.h"
+#include "gl_program.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -474,41 +475,11 @@ void main() {
 }
 )";
 
-GLuint compile(GLenum type, const std::string &src) {
-	GLuint s = glCreateShader(type);
-	const char *p = src.c_str();
-	glShaderSource(s, 1, &p, nullptr);
-	glCompileShader(s);
-	GLint ok = 0;
-	glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-	if (!ok) {
-		char log[2048] = {0};
-		glGetShaderInfoLog(s, sizeof(log) - 1, nullptr, log);
-		SCENE_LOG("erreur de shader : %s", log);
-	}
-	return s;
-}
-
 GLuint link(const char *vs, const char *fs, bool manualSrgb) {
 	std::string head = "#version 300 es\n";
 	if (manualSrgb)
 		head += "#define MANUAL_SRGB 1\n";
-	GLuint p = glCreateProgram();
-	GLuint v = compile(GL_VERTEX_SHADER, head + vs);
-	GLuint f = compile(GL_FRAGMENT_SHADER, head + fs);
-	glAttachShader(p, v);
-	glAttachShader(p, f);
-	glLinkProgram(p);
-	GLint ok = 0;
-	glGetProgramiv(p, GL_LINK_STATUS, &ok);
-	if (!ok) {
-		char log[2048] = {0};
-		glGetProgramInfoLog(p, sizeof(log) - 1, nullptr, log);
-		SCENE_LOG("erreur de liaison : %s", log);
-	}
-	glDeleteShader(v);
-	glDeleteShader(f);
-	return p;
+	return glslLink(head + vs, head + fs, [](const char *what, const char *log) { SCENE_LOG("erreur de %s : %s", what, log); });
 }
 
 struct GlMesh {

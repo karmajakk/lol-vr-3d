@@ -116,15 +116,6 @@ inline bool rayQuad(Vec3 origin, Vec3 dir, const Quad &q, float &t, float &x, fl
 	return true;
 }
 
-inline float wrapAngle(float a) {
-	const float pi = 3.14159265f;
-	while (a > pi)
-		a -= 2.0f * pi;
-	while (a < -pi)
-		a += 2.0f * pi;
-	return a;
-}
-
 inline Vec3 directionFor(float yaw, float pitch) {
 	return {-sinf(yaw) * cosf(pitch), sinf(pitch), -cosf(yaw) * cosf(pitch)};
 }

@@ -99,7 +99,7 @@ dem rechten Stick geschieht sofort, mit einer sehr kurzen Abblendung, damit es a
 
 ## Wie es funktioniert (für Neugierige)
 
-Die Engine ist angepasst (`patches/0003-niveau-pour-le-donjon-3d.patch`), um das aktuelle Level zu
+Die Engine ist angepasst (`patches/0004-niveau-pour-le-donjon-3d.patch`), um das aktuelle Level zu
 veröffentlichen: den Wandtyp jeder Seite der 32 x 32 Felder sowie Feld und Richtung der Gruppe.
 Wenn ein Level lädt, zeichnet die Engine außerdem jeden Wandtyp so, wie sie eine Wand direkt vor der
 Gruppe zeigt (128 x 96 Pixel, Verzierungen und Türen inklusive); diese Bilder kleiden die 3D-Wände.
