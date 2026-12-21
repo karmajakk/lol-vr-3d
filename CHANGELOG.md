@@ -3,6 +3,13 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.7.1] — Stairs down like a tunnel
+
+- The stairs going down (White Tower, mines) look like a tunnel going down, the option chosen on
+  three renders: steep steps (about 35°, ten of them), a ceiling sloping from the entrance, no low
+  lintel any more; 1.8 m under the ceiling at the far end (80 cm before, "made for goblins"). In
+  the mines, the black opening is that tall too.
+
 ## [1.7.0] — Install from GAME.DAT
 
 - GOG version: copy `GAME.DAT` (the CD image) as it is into the game folder, nothing else. On the

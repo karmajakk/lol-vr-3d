@@ -8,7 +8,9 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(gamedat1|Installation|1.7.0 : sur une copie de test, déplacer le dossier DATA hors de « lol » (le garder !), copier GAME.DAT seul dans « lol », lancer|« GAME.DAT trouvé », puis l'avancement de l'extraction ; le jeu démarre seul à la fin ; GAME.DAT a disparu, un dossier DATA est revenu. Les sauvegardes sont intactes.
+static const char *const kChecklist = R"(tunnel1|Tour blanche|1.7.1 : approcher l'escalier qui descend, puis descendre|Comme un tunnel qui descend : des marches raides, un plafond en pente dès l'entrée, plus de linteau bas ; on ne se cogne pas la tête.
+tunnel2|Mines|1.7.1 : approcher un escalier qui descend dans les mines (niveau 14), puis descendre|Le même tunnel : des marches plus marquées, une ouverture noire bien plus haute qu'avant.
+gamedat1|Installation|1.7.0 : sur une copie de test, déplacer le dossier DATA hors de « lol » (le garder !), copier GAME.DAT seul dans « lol », lancer|« GAME.DAT trouvé », puis l'avancement de l'extraction ; le jeu démarre seul à la fin ; GAME.DAT a disparu, un dossier DATA est revenu. Les sauvegardes sont intactes.
 gamedat2|Installation|1.7.0 : relancer l'application après l'extraction|Le jeu démarre tout de suite, sans nouvelle extraction.
 gamedat3|Installation|1.7.0 (facultatif) : retirer le casque du câble au milieu d'une copie de GAME.DAT, puis lancer|Message « GAME.DAT est incomplet », avec le dossier où le recopier ; pas de jeu à moitié installé.
 annuler1|Sauvegardes|1.6.2 : sauvegarde rapide, avancer de quelques cases, tenir la disquette 2 s, puis cliquer la flèche à côté d'elle|Le chargement ramène à la sauvegarde ; la flèche, 15 s, ramène où on était ; recliquée (dans ses 15 s), elle refait le chargement. Le jeu ne s'arrête pas pendant ces 15 s.
@@ -27,7 +29,6 @@ disquette2|Sauvegardes|1.6 : une sauvegarde rapide, puis Charger une partie|Le m
 onglet1|Inventaire|1.4 : l'onglet de gauche de l'inventaire et le parchemin|Un espace entre les deux.
 mur1|Manoir de Roland|1.5 : sortir du manoir de Roland vers la forêt|Plus de mur de briques traversé avant la forêt : le paysage dès la sortie.
 tuiles1|Manoir de Roland|1.5 : regarder le sol du manoir|Des dalles d'un ton pâle et égal, alignées ; plus de cône répété.
-tour3|Tour blanche|1.5 : regarder dans le trou de l'escalier qui descend|Les marches, et un plafond en pente qui plonge dans le noir ; ni aplat noir ni barre.
 poignet4|Menus au poignet|1.5 : menu VR > Confort > Fenêtres du poignet ; régler, puis rouvrir le menu et la carte|Les réglages changent la place du menu et de la carte, et restent après un redémarrage. Penchés de 15° dans l'autre sens (anti-horaire).
 bord1|Menus au poignet|1.5 : ouvrir la liste de contrôle, le menu VR et le menu du jeu|Aucune bande noire autour des fenêtres VR.
 defaite1|Général|1.5 : mode immersif, perdre un combat (la défaite)|Les cases des personnages restent découpées, sans pierre autour.
