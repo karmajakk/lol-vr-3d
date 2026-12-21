@@ -600,11 +600,31 @@ static const char *const kFloppy[16] = {
 	"................",
 };
 
+// (1.6.2) Annuler le chargement : une flèche qui revient en arrière, claire comme l'engrenage
+static const char *const kUndo[16] = {
+	"................",
+	"................",
+	".....A..........",
+	"....AA..........",
+	"...AAAAAAAAAA...",
+	"..AAAAAAAAAAAA..",
+	"...AAAAAAAAAAAA.",
+	"....AA......AAA.",
+	".....A.......AA.",
+	".............AA.",
+	".............AA.",
+	"............AAA.",
+	"....AAAAAAAAAA..",
+	"....AAAAAAAAA...",
+	"................",
+	"................",
+};
+
 void Ui::Impl::renderGear() {
 	// Deux boutons de terre cuite, sans cadre : l'engrenage (le menu du jeu) et la disquette (une
 	// sauvegarde rapide).
 	const int N = kGearSize, S = 3, ox = (N - 16 * S) / 2 + 1, oy = (N - 16 * S) / 2;
-	for (int which = 0; which < 2; which++) {
+	for (int which = 0; which < 3; which++) {
 		Canvas cv{N, N, std::vector<uint8_t>((size_t)N * N * 4)};
 		if (btnBg.size() == (size_t)20 * 20 * 3) {
 			// (1.2) Le fond du bouton ZZZ du jeu, ses pixels agrandis : la même texture que lui.
@@ -624,17 +644,23 @@ void Ui::Impl::renderGear() {
 		for (int pass = 0; pass < 2; pass++)
 			for (int y = 0; y < n; y++)
 				for (int x = 0; x < n; x++) {
-					const char c = which == 0 ? gearCell(x, y) : kFloppy[y][x];
+					const char c = which == 0 ? gearCell(x, y) : which == 2 ? kUndo[y][x] : kFloppy[y][x];
 					if (c == '.' || (which == 0 && !pass && c == 'D'))
 						continue;
 					Rgb col = kDark; // ombre
 					if (pass && which == 0)
 						col = gearColor(c);
+					else if (pass && c == 'A')
+						col = Rgb{222, 224, 228};
 					else if (pass)
 						col = c == 'L' ? Rgb{184, 176, 216} : c == 'W' ? Rgb{150, 142, 190} : c == 'S' ? Rgb{168, 168, 184} : c == 'D' ? Rgb{48, 48, 64} : Rgb{56, 60, 104};
 					const int px = gx + x * sc - (pass ? 0 : 2), py = gy + y * sc + (pass ? 0 : 2);
 					cv.rect(px, py, px + sc, py + sc, col);
 				}
+		if (which == 2) {
+			upload(undoTex, cv.px, N, N, "annuler le chargement");
+			continue;
+		}
 		upload(which == 0 ? gearTex : floppyTex, cv.px, N, N, which == 0 ? "engrenage" : "disquette");
 		{ // (1.1 : la disquette aussi, grisée pendant le menu du jeu)
 			// (inactif : tramé d'un damier noir, comme le jeu le fait de son bouton ZZZ quand on ne peut
@@ -759,6 +785,7 @@ void Ui::Impl::renderMenu() {
 		} else {
 			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 6 ? creditsTitle(L) :
 			                             i == 11 ? tr(L, "Comfort", "Confort", "Komfort") :
+			                             i == 12 ? tr(L, "Undo last load", "Annuler le dernier chargement", "Letztes Laden rückgängig") :
 			                             i == 8 ? "Liste de contrôle" : i == 9 ? "Signaler un bug" : tr(L, "Close", "Fermer", "Schließen"));
 			cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(l, 12, kMenuW - 12, ty, 2, kGold);

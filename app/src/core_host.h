@@ -48,6 +48,8 @@ struct GameState {
 	bool atlasOther = false;  // l'atlas du jeu montre un autre niveau que celui du groupe
 	bool charSheet = false;   // la fiche d'un personnage est ouverte (elle couvre la vue et la colonne de droite)
 	int characters = 0;       // nombre de personnages du groupe (0 = inconnu)
+	bool undoAvailable = false; // (1.6.2) le dernier chargement peut être annulé
+	int undoSerial = 0;         // (1.6.2) un de plus à chaque chargement qui peut s'annuler
 	bool menuOpen = false;    // un menu du jeu est affiché
 	bool nameEntry = false;   // le joueur écrit le nom d'une sauvegarde
 	int vrMenuSerial = 0;     // change à chaque clic sur « Réglages VR » dans le menu du jeu
@@ -195,6 +197,7 @@ public:
 	void quickSave(int slot); // une sauvegarde à cet emplacement, même dans une boutique
 	void quickSaveNew();      // (0.97) une sauvegarde rapide : cinq places tour à tour (980-984), nommée de la date, de l'heure et du niveau
 	void quickLoad();         // (0.97) la sauvegarde rapide la plus récente qui se charge
+	void undoLoad();          // (1.6.2) annuler le dernier chargement (la partie d'avant ; un second, celle d'après)
 	void vrSettingsClosed();  // (0.90) les réglages VR fermés : le menu du jeu cesse d'attendre
 	void testBlood();         // (banc d'essai, 0.99) du sang sur la case devant, de la bave bleue sur celle du groupe
 	void setSelectedCharacter(int c); // (1.6) le personnage des boutons A et B : le jeu l'encadre (-1 : aucun)

@@ -8,7 +8,9 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(tuiles2|Tour blanche|1.6.1 : regarder le sol d'un couloir de la tour, au loin et de près|Des dalles d'un ton pâle égal, comme dans le jeu, avec leurs joints ; plus de dalles sombres au fond de chaque case.
+static const char *const kChecklist = R"(annuler1|Sauvegardes|1.6.2 : sauvegarde rapide, avancer de quelques cases, tenir la disquette 2 s, puis cliquer la flèche à côté d'elle|Le chargement ramène à la sauvegarde ; la flèche, 15 s, ramène où on était ; recliquée (dans ses 15 s), elle refait le chargement. Le jeu ne s'arrête pas pendant ces 15 s.
+annuler2|Sauvegardes|1.6.2 : charger une partie par le menu du jeu, attendre 15 s, puis ouvrir le menu VR|La flèche du poignet a disparu ; « Annuler le dernier chargement » est en haut du menu VR et ramène où on était. Après une sauvegarde, la ligne n'est plus là.
+tuiles2|Tour blanche|1.6.1 : regarder le sol d'un couloir de la tour, au loin et de près|Des dalles d'un ton pâle égal, comme dans le jeu, avec leurs joints ; plus de dalles sombres au fond de chaque case.
 sang3|Général|1.6.1 : tuer un monstre et regarder son sang au sol|Un rouge brun plus clair, comme dans le jeu d'origine : bien visible, pas noirâtre.
 quitter2|Général|1.6.1 : menu du jeu > Quitter le jeu > Oui|Le casque passe au noir puis l'application se ferme ; plus de cadre doré un instant.
 cadre3|Interface|1.6 : choisir un personnage (A et B), aussi avec un seul personnage|Le cadre bleu pâle du jeu d'origine autour de son portrait ; plus de cadre jaune.

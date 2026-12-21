@@ -3,6 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.6.2] — Undo the last load
+
+- Loading a game (the floppy held 2 s, or the game's menu) first keeps the game as it was, in a hidden
+  slot. For 15 seconds an arrow next to the floppy undoes the load (the game does not pause); "Undo
+  last load" is at the top of the VR menu until the next save. Undoing again goes back to the load.
+- Nothing is kept when the whole party has fallen. The save format, the quick saves, their names and
+  the floppy's gesture do not change; the hidden slots (991, 992) are not in the game's lists.
+
 ## [1.6.1] — White Tower floor, blood, quitting
 
 - The White Tower floor: the tiles have one even pale tone, as in the game (with their joints); the

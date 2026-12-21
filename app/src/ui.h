@@ -123,7 +123,7 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 	return w;
 }
 
-enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad };
+enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad };
 
 // Les réglages de confort (sous-menu « Confort » des réglages VR). Tous désactivés par défaut, sauf la
 // pause au retrait du casque.
@@ -232,6 +232,8 @@ struct UiFrameInput {
 	bool wristValid = false;
 	bool quickSaveOk = false; // la disquette sert (une partie en cours, pas de menu du jeu ouvert)
 	bool quickSaveShown = false; // (1.1) la disquette se montre, grisée si !quickSaveOk (le menu du jeu ouvert)
+	bool undoButton = false;     // (1.6.2) le bouton « annuler le chargement », à côté de la disquette (15 s après un chargement)
+	bool undoMenu = false;       // (1.6.2) la ligne « Annuler le dernier chargement » du menu VR
 	bool gearOk = true;       // l'engrenage ouvre le menu du jeu (pas dans une scène, une boutique : grisé)
 	Vec3 wristPos = {0, 0, 0};
 	Quat wristRot = {0, 0, 0, 1};

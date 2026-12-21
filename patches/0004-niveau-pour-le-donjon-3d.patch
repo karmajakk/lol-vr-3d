@@ -222,7 +222,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..a5b92eb 100644
+index c4f86a3..b89be5c 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -383,19 +383,32 @@ index c4f86a3..a5b92eb 100644
  
  	loadTalkFile(0);
  
-@@ -951,6 +1055,11 @@ void LoLEngine::runLoop() {
+@@ -951,12 +1055,24 @@ void LoLEngine::runLoop() {
  	_flagsTable[73] |= 0x08;
  
  	while (!shouldQuit()) {
 +		g_lolvrQuickFade = false; // lol-vr-3d (0.98): out of the scene, the fades are fades again
 +		if (_lolvrQuickLoadWanted) { // lol-vr-3d (0.97): the floppy held 2 s
 +			_lolvrQuickLoadWanted = false;
-+			lolvrQuickLoad();
++			lolvrUndoKeep(); // (1.6.2) the game as it was, first: the load can be undone
++			lolvrUndoLoaded(lolvrQuickLoad());
++		}
++		if (_lolvrUndoWanted) { // lol-vr-3d (1.6.2): undo the last load
++			_lolvrUndoWanted = false;
++			lolvrUndoLoad();
 +		}
  		if (_gameToLoad != -1) {
++			lolvrUndoKeep(); // lol-vr-3d (1.6.2): a load from the game's menu, too
  			// FIXME: Instead of throwing away the error returned by
  			// loadGameState, we should use it / augment it.
-@@ -964,10 +1073,89 @@ void LoLEngine::runLoop() {
+ 			if (loadGameState(_gameToLoad).getCode() != Common::kNoError)
+ 				error("Couldn't load game slot %d", _gameToLoad);
+ 			_gameToLoad = -1;
++			lolvrUndoLoaded(true);
+ 		}
+ 
+ 		if (_nextScriptFunc) {
+@@ -964,10 +1080,90 @@ void LoLEngine::runLoop() {
  			_nextScriptFunc = 0;
  		}
  
@@ -420,7 +433,9 @@ index c4f86a3..a5b92eb 100644
  		// lol-vr: the dungeon loop is running (reserved[0] ticks, reserved[1] = control mode)
  		g_lolvrState.reserved[0]++;
  		g_lolvrState.reserved[1] = _currentControlMode | (_weaponsDisabled ? 0x100 : 0); // 0x100: character sheet
- 		g_lolvrState.reserved[3] = countActiveCharacters(); // lol-vr: where the portraits (and their buttons) are
+-		g_lolvrState.reserved[3] = countActiveCharacters(); // lol-vr: where the portraits (and their buttons) are
++		// lol-vr: where the portraits (and their buttons) are (bits 0-7; bits 8-16: the undo of a load, 1.6.2)
++		g_lolvrState.reserved[3] = (g_lolvrState.reserved[3] & ~0xFF) | countActiveCharacters();
 +		// lol-vr-3d: draw every wall type of a newly loaded level, for the 3D dungeon
 +		if (g_lolvrLevel.gfxSerial && g_lolvrLevel.wallCaptureSerial != g_lolvrLevel.gfxSerial)
 +			lolvrCaptureWalls();
@@ -485,7 +500,7 @@ index c4f86a3..a5b92eb 100644
  
  		_timer->update();
  
-@@ -1049,6 +1237,18 @@ void LoLEngine::readSettings() {
+@@ -1049,6 +1245,18 @@ void LoLEngine::readSettings() {
  }
  
  void LoLEngine::update() {
@@ -504,7 +519,7 @@ index c4f86a3..a5b92eb 100644
  	updateSequenceBackgroundAnimations();
  
  	if (_updateCharNum != -1 && _system->getMillis() > _updatePortraitNext)
-@@ -1321,7 +1521,7 @@ void LoLEngine::updatePortraitSpeechAnim() {
+@@ -1321,7 +1529,7 @@ void LoLEngine::updatePortraitSpeechAnim() {
  		}
  	} else if (_portraitSpeechAnimMode == 2) {
  		if (textEnabled()) {
@@ -513,7 +528,7 @@ index c4f86a3..a5b92eb 100644
  			y = 134;
  		} else {
  			x = _activeCharsXpos[_updateCharNum] + 10;
-@@ -1621,9 +1821,11 @@ void LoLEngine::setupScreenDims() {
+@@ -1621,9 +1829,11 @@ void LoLEngine::setupScreenDims() {
  		_screen->modifyScreenDim(4, 11, 124, 28, 9);
  		_screen->modifyScreenDim(5, 85, 123, 233, 18);
  	}
@@ -525,7 +540,7 @@ index c4f86a3..a5b92eb 100644
  	resetPortraitsAndDisableSysTimer();
  	gui_prepareForSequence(112, 0, 176, 120, controlMode);
  
-@@ -1633,6 +1835,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
+@@ -1633,6 +1843,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
  	_txt->expandField();
  	setupScreenDims();
  	gui_disableControls(controlMode);
@@ -534,7 +549,7 @@ index c4f86a3..a5b92eb 100644
  }
  
  void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
-@@ -1648,7 +1852,58 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
+@@ -1648,7 +1860,58 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
  	_screen->setCurPage(cp);
  }
  
@@ -593,7 +608,7 @@ index c4f86a3..a5b92eb 100644
  	setSequenceButtons(x, y, w, h, buttonFlags);
  
  	_seqWindowX1 = x;
-@@ -1690,6 +1945,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
+@@ -1690,6 +1953,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
  }
  
  void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
@@ -610,7 +625,7 @@ index c4f86a3..a5b92eb 100644
  	gui_enableControls();
  	_txt->setupField(false);
  	_updateFlags &= 0xFFDF;
-@@ -1711,29 +1976,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
+@@ -1711,29 +1984,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
  
  	_needSceneRestore = 0;
  	enableSysTimer(2);
@@ -653,7 +668,7 @@ index c4f86a3..a5b92eb 100644
  		_currentControlMode = controlMode;
  		calcCharPortraitXpos();
  
-@@ -1758,11 +2028,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
+@@ -1758,11 +2036,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
  
  	_currentControlMode = controlMode;
  	_dialogueField = true;
@@ -672,7 +687,7 @@ index c4f86a3..a5b92eb 100644
  
  	stopPortraitSpeechAnim();
  	_currentControlMode = controlMode;
-@@ -1780,9 +2057,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
+@@ -1780,9 +2065,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
  	}
  
  	_dialogueField = false;
@@ -685,7 +700,7 @@ index c4f86a3..a5b92eb 100644
  	_needSceneRestore = 1;
  	if (!textEnabled() || (!(_currentControlMode & 2)))
  		timerUpdatePortraitAnimations(1);
-@@ -1922,6 +2202,21 @@ void LoLEngine::loadTalkFile(int index) {
+@@ -1922,6 +2210,21 @@ void LoLEngine::loadTalkFile(int index) {
  	_res->loadPakFile(Common::Path(Common::String::format("%02d.TLK", index)));
  }
  
@@ -707,7 +722,7 @@ index c4f86a3..a5b92eb 100644
  int LoLEngine::characterSays(int track, int charId, bool redraw) {
  	if (charId == 1) {
  		charId = _selectedCharacter;
-@@ -2011,15 +2306,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
+@@ -2011,15 +2314,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
  
  		} else if (mode == 2) {
  			_txt->clearDim(4);
@@ -726,7 +741,7 @@ index c4f86a3..a5b92eb 100644
  
  	return 1;
  }
-@@ -2123,8 +2419,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2123,8 +2427,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  
  	if (charNum < 0) {
  		_activeSpell.charNum = (charNum * -1) - 1;
@@ -742,7 +757,7 @@ index c4f86a3..a5b92eb 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2437,1183 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2445,1249 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1416,21 +1431,81 @@ index c4f86a3..a5b92eb 100644
 +// A short line in the message bar (0 saved, 1 save failed, 2 loaded, 3 nothing to load). (The game's font:
 +// DOS code page 850, \x82 is é.)
 +void LoLEngine::lolvrQuickMessage(int kind, const char *name) {
-+	static const char *const msg[3][4] = {
-+		{"Quick save done.", "Quick save failed.", "Quick save loaded.", "No quick save to load."},
-+		{"Sauvegarde rapide faite.", "Sauvegarde rapide impossible.", "Sauvegarde rapide charg\x82" "e.", "Aucune sauvegarde rapide."},
-+		{"Schnellspeichern erledigt.", "Schnellspeichern fehlgeschlagen.", "Schnellspeicherstand geladen.", "Kein Schnellspeicherstand."}};
++	static const char *const msg[3][6] = {
++		{"Quick save done.", "Quick save failed.", "Quick save loaded.", "No quick save to load.", "Load undone.", "Nothing to undo."},
++		{"Sauvegarde rapide faite.", "Sauvegarde rapide impossible.", "Sauvegarde rapide charg\x82" "e.", "Aucune sauvegarde rapide.",
++		 "Chargement annul\x82.", "Rien \x85 annuler."},
++		{"Schnellspeichern erledigt.", "Schnellspeichern fehlgeschlagen.", "Schnellspeicherstand geladen.", "Kein Schnellspeicherstand.",
++		 "Laden r\x81" "ckg\x84ngig gemacht.", "Nichts r\x81" "ckg\x84ngig zu machen."}};
 +	const int l = _lang == 1 ? 1 : _lang == 2 ? 2 : 0;
 +	// (1.6) The floppy of the quick saves first; a save done shows its name rather than "done"
 +	Common::String s;
 +	if (g_lolvrFloppyChar > 0)
 +		s = Common::String::format("%c ", (char)g_lolvrFloppyChar);
-+	s += kind == 0 && name && *name ? name : msg[l][kind & 3];
-+	_txt->printMessage(kind == 1 || kind == 3 ? 6 : 0, "%s", s.c_str());
++	s += kind == 0 && name && *name ? name : msg[l][kind >= 0 && kind < 6 ? kind : 3];
++	_txt->printMessage(kind == 1 || kind == 3 || kind == 5 ? 6 : 0, "%s", s.c_str());
++}
++
++// lol-vr-3d (1.6.2) Undo the last load (as RetroArch's "Undo Load State"). Before a load, the game as it was
++// goes into the hidden slot 992; once the load is done, it becomes 991, the one an undo loads. The undo
++// itself keeps the game it leaves the same way: undoing it again goes back. Slots 990 and up are not in
++// the game's lists; the save format, the quick saves and their names do not change. reserved[3] bit 16:
++// an undo is possible (until the next save, or the next start of the game); bits 8-15: one more at each
++// load (the headset shows its undo button for a few seconds).
++static const int kLolvrUndoSlot = 991, kLolvrUndoNext = 992;
++
++bool LoLEngine::lolvrPartyAlive() const {
++	for (int i = 0; i < 4; i++)
++		if ((_characters[i].flags & 1) && _characters[i].hitPointsCur > 0)
++			return true;
++	return false;
++}
++
++void LoLEngine::lolvrUndoKeep() {
++	const Common::String next = getSavegameFilename(kLolvrUndoNext);
++	_saveFileMan->removeSavefile(next);
++	// (a party fallen has nothing to get back: no undo then)
++	if (lolvrPartyAlive() && saveGameStateIntern(kLolvrUndoNext, "VR - undo", nullptr).getCode() != Common::kNoError)
++		_saveFileMan->removeSavefile(next);
++}
++
++void LoLEngine::lolvrUndoLoaded(bool loaded) {
++	const Common::String undo = getSavegameFilename(kLolvrUndoSlot), next = getSavegameFilename(kLolvrUndoNext);
++	if (!loaded) { // (nothing was loaded: the undo there was stays as it was)
++		_saveFileMan->removeSavefile(next);
++		return;
++	}
++	Common::InSaveFile *in = _saveFileMan->openForLoading(next);
++	const bool kept = in != nullptr;
++	delete in;
++	_saveFileMan->removeSavefile(undo);
++	if (kept && _saveFileMan->renameSavefile(next, undo)) {
++		const int serial = ((g_lolvrState.reserved[3] >> 8) + 1) & 0xFF;
++		g_lolvrState.reserved[3] = (g_lolvrState.reserved[3] & 0xFF) | (serial << 8) | 0x10000;
++	} else {
++		_saveFileMan->removeSavefile(next);
++		g_lolvrState.reserved[3] &= ~0x10000;
++	}
++}
++
++void LoLEngine::lolvrUndoLoad() {
++	if (!(g_lolvrState.reserved[3] & 0x10000)) {
++		lolvrQuickMessage(5);
++		return;
++	}
++	lolvrUndoKeep();
++	if (loadGameState(kLolvrUndoSlot).getCode() == Common::kNoError) {
++		lolvrUndoLoaded(true);
++		lolvrQuickMessage(4);
++	} else {
++		lolvrUndoLoaded(false);
++		g_lolvrState.reserved[3] &= ~0x10000;
++		lolvrQuickMessage(5);
++	}
 +}
 +
 +// The newest quick save that loads; if it does not (a broken file), the one before it, and so on.
-+void LoLEngine::lolvrQuickLoad() {
++bool LoLEngine::lolvrQuickLoad() {
 +	uint32 seq[5];
 +	lolvrQuickIndex(seq);
 +	for (int n = 0; n < 5; n++) {
@@ -1442,12 +1517,13 @@ index c4f86a3..a5b92eb 100644
 +			break;
 +		if (loadGameState(980 + k).getCode() == Common::kNoError) {
 +			lolvrQuickMessage(2);
-+			return;
++			return true;
 +		}
 +		seq[k] = 0;
 +		lolvrQuickIndexWrite(seq);
 +	}
 +	lolvrQuickMessage(3);
++	return false;
 +}
 +
 +void LoLEngine::lolvrSaveService() {
@@ -1532,6 +1608,11 @@ index c4f86a3..a5b92eb 100644
 +	if (op == 9) {
 +		// (0.97) A quick load (the floppy held 2 s): done by the main loop, between two turns.
 +		_lolvrQuickLoadWanted = true;
++		return;
++	}
++	if (op == 24) {
++		// (1.6.2) Undo the last load (the wrist's undo button, or the VR menu): the main loop too.
++		_lolvrUndoWanted = true;
 +		return;
 +	}
 +	if (op == 3) {
@@ -1926,7 +2007,7 @@ index c4f86a3..a5b92eb 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4677,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4751,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -1937,7 +2018,7 @@ index c4f86a3..a5b92eb 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +4996,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +5070,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -1946,7 +2027,7 @@ index c4f86a3..a5b92eb 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +5067,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +5141,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -1961,7 +2042,7 @@ index c4f86a3..a5b92eb 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +5469,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +5543,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -1972,7 +2053,7 @@ index c4f86a3..a5b92eb 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +5501,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +5575,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -1980,7 +2061,7 @@ index c4f86a3..a5b92eb 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +5620,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5694,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -1988,7 +2069,7 @@ index c4f86a3..a5b92eb 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5663,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5737,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -2007,7 +2088,7 @@ index c4f86a3..a5b92eb 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4211,6 +5708,9 @@ void LoLEngine::displayAutomap() {
+@@ -4211,6 +5782,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -2017,7 +2098,7 @@ index c4f86a3..a5b92eb 100644
  
  	if (_flags.use16ColorMode)
  		_screen->clearPage(2);
-@@ -4223,7 +5723,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5797,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -2027,7 +2108,7 @@ index c4f86a3..a5b92eb 100644
  
  void LoLEngine::updateAutoMap(uint16 block) {
 diff --git a/engines/kyra/engine/lol.h b/engines/kyra/engine/lol.h
-index a9028a2..f8f2311 100644
+index a9028a2..2f69ebd 100644
 --- a/engines/kyra/engine/lol.h
 +++ b/engines/kyra/engine/lol.h
 @@ -32,24 +32,16 @@
@@ -2076,7 +2157,7 @@ index a9028a2..f8f2311 100644
  class Screen_LoL;
  class WSAMovie_v2;
  struct Button;
-@@ -335,6 +333,70 @@ private:
+@@ -335,6 +333,76 @@ private:
  
  	// main loop
  	void runLoop();
@@ -2133,7 +2214,13 @@ index a9028a2..f8f2311 100644
 +	void lolvrQuickIndex(uint32 *seq);
 +	void lolvrQuickIndexWrite(const uint32 *seq);
 +	void lolvrQuickMessage(int kind, const char *name = nullptr);
-+	void lolvrQuickLoad();
++	bool lolvrQuickLoad();
++	// lol-vr-3d (1.6.2): undo the last load
++	bool _lolvrUndoWanted = false;
++	bool lolvrPartyAlive() const;
++	void lolvrUndoKeep();
++	void lolvrUndoLoaded(bool loaded);
++	void lolvrUndoLoad();
 +	bool _lolvrQuickLoadWanted = false;
 +	bool lolvrFaceMonsters();         // lol-vr-3d: monsters near the party turn to face it
 +	// lol-vr-3d: the scene window shows a picture; 2 = a place or a sequence (cinema mode in the
@@ -2147,7 +2234,7 @@ index a9028a2..f8f2311 100644
  	void update() override;
  
  	// mouse
-@@ -1332,6 +1394,7 @@ private:
+@@ -1332,6 +1400,7 @@ private:
  	// save
  	Common::Error loadGameState(int slot) override;
  	Common::Error saveGameStateIntern(int slot, const char *saveName, const Graphics::Surface *thumbnail) override;
@@ -3476,14 +3563,20 @@ index c2821be..3085bf4 100644
  
  class TextDisplayer;
 diff --git a/engines/kyra/gui/saveload_lol.cpp b/engines/kyra/gui/saveload_lol.cpp
-index a6eed4b..54b5b8e 100644
+index a6eed4b..6d0557c 100644
 --- a/engines/kyra/gui/saveload_lol.cpp
 +++ b/engines/kyra/gui/saveload_lol.cpp
-@@ -512,9 +512,42 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
+@@ -512,9 +512,48 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
  	}
  
  	delete out;
-+	lolvrNamedSaveCopy(slot, saveName);
++	// lol-vr-3d (1.6.2): the undo of a load (991, 992) is no save of the player's: no named copy; any other
++	// save of the game (not the one of a bug report, 998) ends the undo of the last load
++	if (slot != 991 && slot != 992) {
++		lolvrNamedSaveCopy(slot, saveName);
++		if (slot != 998)
++			g_lolvrState.reserved[3] &= ~0x10000;
++	}
  	return Common::kNoError;
  }
  

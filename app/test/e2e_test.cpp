@@ -685,6 +685,17 @@ int main(int argc, char **argv) {
 			host.quickLoad();
 			pump(1.5);
 			printf("  chargement rapide demandé\n");
+		} else if (op == "annule") {
+			// annule : (1.6.2) annuler le dernier chargement ; puis l'état de l'annulation (possible, n°)
+			host.undoLoad();
+			pump(1.5);
+			GameState g;
+			host.gameState(g);
+			printf("  annulation demandée : encore possible %d, n° %d\n", (int)g.undoAvailable, g.undoSerial);
+		} else if (op == "annulable") {
+			GameState g;
+			host.gameState(g);
+			printf("  annulable : %d, n° %d, persos %d\n", (int)g.undoAvailable, g.undoSerial, g.characters);
 		} else if (op == "sauverapide") {
 			// sauverapide N : la sauvegarde du casque (boutiques) à l'emplacement N ; on attend sa confirmation
 			int slot = 990;

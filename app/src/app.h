@@ -444,6 +444,9 @@ struct App {
 	int pendingFrom = -1;          // la direction du groupe avant ce demi-tour vers un mur de côté
 	int returnFace = -1;
 	double quickSaveAsked = -1;    // une sauvegarde rapide demandée (boutique) : sa confirmation
+	bool undoAvailable = false;    // (1.6.2) le dernier chargement peut s'annuler (jusqu'à la prochaine sauvegarde)
+	int undoSerialSeen = -1;       // (1.6.2) le dernier chargement vu ; et son heure (le bouton du poignet, 15 s)
+	double undoShownAt = -1e9;
 	double floppyPulseAt = 0;      // (0.97) la disquette tenue : la prochaine vibration, qui monte
 	int quickSaveSeen = -1;
 	int quickSavePulses = 0;

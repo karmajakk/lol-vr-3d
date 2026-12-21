@@ -134,6 +134,13 @@ void updateGameEvents(App &app, double now) {
 		app.atlasPageSentAt = 0.0;
 	app.atlasLive = app.dungeonMode && gs.automapOpen && (app.atlasLive || app.atlasBrowse != 0);
 	app.gameMenuOpen = gs.menuOpen;
+	// (1.6.2) Un chargement qui peut s'annuler : le bouton du poignet, 15 s à partir de maintenant
+	app.undoAvailable = gs.undoAvailable;
+	if (gs.undoSerial != app.undoSerialSeen) {
+		if (app.undoSerialSeen >= 0 && gs.undoAvailable)
+			app.undoShownAt = nowSeconds();
+		app.undoSerialSeen = gs.undoSerial;
+	}
 	// (1.6.1) Le jeu se ferme : plus rien d'affiché jusqu'à la fermeture (on voyait un instant le cadre doré
 	// de l'écran, le donjon déjà quitté)
 	if (gs.quitting)

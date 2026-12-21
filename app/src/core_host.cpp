@@ -617,6 +617,7 @@ void CoreHost::testViper() { retro_lolvr_inventory(21, 0); }
 void CoreHost::setSelectedCharacter(int c) { retro_lolvr_inventory(23, c); }
 void CoreHost::testBlood() { retro_lolvr_inventory(22, 0); }
 void CoreHost::quickLoad() { retro_lolvr_inventory(9, 0); }
+void CoreHost::undoLoad() { retro_lolvr_inventory(24, 0); }
 void CoreHost::quickSaveNew() {
 	// (la date et l'heure locales, pour son nom : l'horloge du cœur n'est pas celle du casque)
 	const time_t now = time(nullptr);
@@ -760,7 +761,9 @@ bool CoreHost::gameState(GameState &out) const {
 	out.loopSerial = (uint32_t)s->reserved[0];
 	out.controlMode = s->reserved[1] & 0xFF;
 	out.charSheet = (s->reserved[1] & 0x100) != 0;
-	out.characters = s->reserved[3];
+	out.characters = s->reserved[3] & 0xFF;
+	out.undoAvailable = (s->reserved[3] & 0x10000) != 0;
+	out.undoSerial = (s->reserved[3] >> 8) & 0xFF;
 	out.automapOpen = (s->reserved[2] & 1) != 0;
 	out.noteShown = (s->reserved[2] & 0x10) != 0;
 	out.sleeping = (s->reserved[2] & 0x20) != 0;

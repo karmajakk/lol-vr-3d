@@ -55,8 +55,8 @@ struct Ui::Frame {
 	float blockThin = 0.0f;
 	Quad btnQ[kBtnCount];
 	bool btnVis[kBtnCount] = {false, false, false, false};
-	bool gearVisible = false, floppyVisible = false;
-	Quad gearQ, menuQ, floppyQ;
+	bool gearVisible = false, floppyVisible = false, undoVisible = false;
+	Quad gearQ, menuQ, floppyQ, undoQ;
 	bool palmVisible = false;
 	Quad palmQ;
 	Quad stripQ;
@@ -145,6 +145,10 @@ float Ui::Frame::targetMargin(int target) {
 void Ui::Frame::prepare() {
 	out = UiFrameOutput();
 	// Mode développeur : la liste, la note et l'état du rapport, tels que l'application les tient.
+	if (in.undoMenu != d->undoRow) { // (1.6.2) la ligne « Annuler le dernier chargement » du menu VR
+		d->undoRow = in.undoMenu;
+		d->menuDirty = true;
+	}
 	if (in.devMode != d->devMode) {
 		d->devMode = in.devMode;
 		d->menuDirty = true;
@@ -656,6 +660,11 @@ void Ui::Frame::place() {
 			floppyVisible = true;
 			slot(gHandPos, gHandRot, gSide, floppyQ, 0.024f, 2.0f);
 		}
+		// (1.6.2) Annuler le dernier chargement : juste après la disquette, vers le coude, 15 s
+		if (in.undoButton) {
+			undoVisible = true;
+			slot(gHandPos, gHandRot, gSide, undoQ, 0.024f, 3.0f);
+		}
 	}
 	d->gearShown = gearVisible;
 	// (le ZZZ n'est là que si le jeu montre son bouton de repos : pas dans l'introduction)
@@ -910,11 +919,11 @@ void Ui::Frame::aim() {
 			}
 		}
 		// L'engrenage et le menu du poignet
-		for (int w = 0; w < 5; w++) {
-			if (w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : w == 3 ? !palmVisible : !floppyVisible)
+		for (int w = 0; w < 6; w++) {
+			if (w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : w == 3 ? !palmVisible : w == 4 ? !floppyVisible : !undoVisible)
 				continue;
 			float t, x, y;
-			if (rayQuad(in.tip, in.dir, w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : w == 3 ? palmQ : floppyQ, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
+			if (rayQuad(in.tip, in.dir, w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : w == 3 ? palmQ : w == 4 ? floppyQ : undoQ, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
 				bestT = t; hitKind = kHitWrist; hitIndex = w; hx = x; hy = y;
 			}
 		}
@@ -1316,13 +1325,19 @@ void Ui::Frame::click() {
 			out.hitPixel = 0.0f;
 		}
 	} else if (hitKind == kHitWrist) {
-		const Quad &q = hitIndex == 0 ? gearQ : hitIndex == 1 ? menuQ : hitIndex == 2 ? noticeQ : hitIndex == 3 ? palmQ : floppyQ;
+		const Quad &q = hitIndex == 0 ? gearQ : hitIndex == 1 ? menuQ : hitIndex == 2 ? noticeQ : hitIndex == 3 ? palmQ : hitIndex == 4 ? floppyQ : undoQ;
 		out.hitValid = true;
 		out.hit = q.c + q.r * (hx * q.hw) + q.u * (hy * q.hh) + cross(q.r, q.u) * 0.001f;
 		out.hitRight = q.r;
 		out.hitUp = q.u;
 		out.hitRadius = 0.010f * bestT;
-		if (hitIndex == 4) {
+		if (hitIndex == 5) {
+			// (1.6.2) Annuler le dernier chargement : un clic
+			if (in.triggerPressed) {
+				out.action = kUiActionUndoLoad;
+				out.clicked = true;
+			}
+		} else if (hitIndex == 4) {
 			// La disquette (0.97) : un clic, une sauvegarde rapide (au relâchement) ; tenue 2 s, le
 			// chargement de la plus récente (voir plus bas).
 			if (in.triggerPressed) {
@@ -1435,6 +1450,9 @@ void Ui::Frame::click() {
 						out.action = kUiActionComfortChanged;
 					}
 					d->menuDirty = true;
+				} else if (row == 12) {
+					out.action = kUiActionUndoLoad; // (1.6.2) annuler le dernier chargement
+					d->menuOpen = false;
 				} else if (row == 1) {
 					out.action = kUiActionToggleDungeon; // le mode VR suivant
 				} else if (row == 2) {
@@ -1921,10 +1939,10 @@ void Ui::Frame::draw() {
 		p.texW = Impl::kStripW;
 		p.texH = Impl::kStripCell;
 	}
-	for (int w = 0; w < 4; w++) {
-		if ((w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : !floppyVisible) || np >= SceneState::kMaxPanels - 3)
+	for (int w = 0; w < 5; w++) {
+		if ((w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : w == 3 ? !floppyVisible : !undoVisible) || np >= SceneState::kMaxPanels - 3)
 			continue;
-		const Quad &q = w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : floppyQ;
+		const Quad &q = w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : w == 3 ? floppyQ : undoQ;
 		SceneState::Panel &p = scene.panels[np++];
 		p = SceneState::Panel();
 		p.visible = true;
@@ -1934,9 +1952,9 @@ void Ui::Frame::draw() {
 		p.halfW = q.hw;
 		p.halfH = q.hh;
 		p.border = 0.0f; // (1.5 : aucune fenêtre VR avec une bande noire — menus, liste de contrôle, avis —, comme le menu du jeu)
-		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : in.quickSaveOk ? d->floppyTex : d->floppyOffTex;
-		p.texW = w == 0 || w == 3 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
-		p.texH = w == 0 || w == 3 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
+		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : w == 4 ? d->undoTex : in.quickSaveOk ? d->floppyTex : d->floppyOffTex;
+		p.texW = w == 0 || w >= 3 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
+		p.texH = w == 0 || w >= 3 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
 		if (w == 1 && d->menuHot >= 1) {
 			p.hot[0] = 0.0f;
 			p.hot[1] = (float)(d->menuHot * kMenuRowH) / (float)d->menuH();

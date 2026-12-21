@@ -388,6 +388,7 @@ struct Ui::Impl {
 	GLuint gearOffTex = 0; // l'engrenage inactif (tramé) : le menu du jeu ne s'ouvre pas là
 	GLuint floppyOffTex = 0; // (1.1) la disquette inactive (tramée) : le menu du jeu ouvert
 	GLuint helpTex = 0, gearTex = 0, floppyTex = 0, menuTex = 0, hintTex = 0, chooserTex = 0, noticeTex = 0;
+	GLuint undoTex = 0; // (1.6.2) le bouton « annuler le chargement » du poignet
 	// Les boutons hors des fenêtres (déplier l'inventaire, trier, détacher) : une petite image de
 	// leurs icônes (22 x 22 chacune : vers le bas, vers le haut, le tri, la chaîne ; dessous, survolées).
 	GLuint buttonTex = 0;
@@ -644,7 +645,10 @@ struct Ui::Impl {
 	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
 	// (1.5) La page « Poignet » (menuPage 2) : le titre, huit réglages (les menus, puis la carte), « Retour » ; le
 	// confort y mène (une ligne de plus).
-	int menuRows() const { return menuPage == 1 ? 11 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); } // (0.90 : sans le relief des monstres)
+	// (1.6.2) undoRow : la ligne « Annuler le dernier chargement », juste sous le titre, quand il y a un chargement à annuler
+	bool undoRow = false;
+	int menuRowsBase() const { return menuPage == 1 ? 11 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); }
+	int menuRows() const { return menuRowsBase() + (menuPage == 0 && undoRow ? 1 : 0); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
 	double calibratedAt = -10.0, menuTime = 0.0; // (« Hauteur calibrée » un instant sur son bouton)
@@ -680,12 +684,18 @@ struct Ui::Impl {
 	// développeur : 8 la liste de contrôle, 9 signaler un bug, juste avant « Fermer ». La page du confort : 21 la vignette, 22 les
 	// pas, 23 les vibrations, 24 la luminosité, 25 calibrer la hauteur, 26 la pause au retrait du casque, 27 le son 3D,
 	// 28 le relief des monstres, 29 retour.
+	// (1.6.2 : 12, annuler le dernier chargement, sous le titre)
 	int menuItem(int row) const {
+		if (menuPage == 0 && undoRow && row >= 1)
+			return row == 1 ? 12 : menuItemBase(row - 1);
+		return menuItemBase(row);
+	}
+	int menuItemBase(int row) const {
 		if (menuPage == 1)
 			return row == 9 ? 30 : row == 10 ? 29 : 20 + row; // (0.90 : le relief des monstres retiré ; 0.96 : 28, la main — droitier ou gaucher ; 1.5 : 30, la page « Poignet »)
 		if (menuPage == 2)
 			return row == 9 ? 39 : 30 + row; // (1.5 : 31 à 34 les menus — gauche-droite, haut-bas, avant-arrière, rotation —, 35 à 38 la carte, 39 retour)
-		const int rows = menuRows();
+		const int rows = menuRowsBase();
 		if (devMode && row == rows - 3)
 			return 8;
 		if (devMode && row == rows - 2)

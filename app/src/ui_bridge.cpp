@@ -248,6 +248,10 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	// La disquette : une partie en cours (le donjon, une boutique, une fiche), aucun menu du jeu ouvert.
 	in.quickSaveOk = app.gameStarted && !app.gameMenuOpen && (app.inDungeon || app.charSheet || app.level.sceneBusy);
 	in.quickSaveShown = in.quickSaveOk || (app.gameStarted && app.gameMenuOpen); // (1.1 : grisée pendant le menu)
+	// (1.6.2) Annuler le dernier chargement : 15 s au poignet après le chargement (le jeu ne s'arrête pas),
+	// et dans le menu VR tant qu'il n'y a pas eu de nouvelle sauvegarde
+	in.undoMenu = app.gameStarted && app.undoAvailable;
+	in.undoButton = in.undoMenu && in.quickSaveOk && now - app.undoShownAt < 15.0;
 	// (1.4) Le menu VR au poignet aussi large que le menu du jeu (1.6 : 416 pixels de large, le double
 	// des 208 du menu du jeu, à la même taille de texte) : un coin de l'un
 	// agrandit l'autre.
@@ -511,6 +515,17 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		CoreHost::get().quickSaveNew();
 		app.quickSaveAsked = now;
 		pulse(app, app.leftHanded ? kRight : kLeft, 0.3f, 0.03f);
+		break;
+	case lolvr::kUiActionUndoLoad:
+		// (1.6.2) Annuler le dernier chargement : comme le chargement rapide, entre deux tours, dans le donjon
+		if (app.gameStarted && app.undoAvailable && app.inDungeon && !app.level.sceneBusy && !app.gameMenuOpen) {
+			CoreHost::get().undoLoad();
+			app.undoShownAt = -1e9; // (le bouton s'efface ; un nouvel échange le remontre 15 s)
+			pulse(app, kLeft, 0.9f, 0.12f);
+			pulse(app, kRight, 0.9f, 0.12f);
+		} else {
+			pulse(app, app.leftHanded ? kRight : kLeft, 0.2f, 0.03f);
+		}
 		break;
 	case lolvr::kUiActionQuickLoad:
 		// (0.97) La disquette tenue 2 s : la sauvegarde rapide la plus récente (sans confirmation). Dans le
