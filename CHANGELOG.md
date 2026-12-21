@@ -3,6 +3,26 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.8.1] — Nothing lost
+
+From a full audit of the repository.
+
+- Quick save: a save asked while the game was busy with another request (turning, choosing a spell or a
+  character) could be lost without a word. Requests now wait in line; a save is never dropped.
+- Settings are written to a temporary file, then renamed: a headset switched off during the write no
+  longer leaves an empty file. At most once a second, in the background, and always when leaving.
+- Sound: plugging or unplugging earphones no longer leaves the game silent until the next start.
+- Loading a damaged save from the game's menu no longer offers to undo a load that did not happen.
+- Controls page: in immersive mode, the left stick click says what it does (next spell). The closed page
+  is no longer redrawn at each scene.
+- "Map" button with the classic map: opens and closes the game's map (it did nothing).
+- Left-handed: the gear and the ZZZ buzz in the hand that uses them.
+- Forests that wrap around: at the north and south edges of the map, the wall drawn in front of the party
+  can be aimed at (it was drawn, but the pointer went through).
+- A step into a false wall in the dark no longer leaves the view one square behind.
+- Wiki (three languages): installation from `GAME.DAT`, quick save, undo, ZZZ, characters.
+- CI: only `VERSION` on `main` publishes. Bench: `file_test` (in CI), e2e op `rafale`.
+
 ## [1.8.0] — The controls page
 
 - The controls page is sorted by what one wants to do — move, act and fight, save and rest, menus and

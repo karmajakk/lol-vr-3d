@@ -20,7 +20,7 @@ Copie **tout le contenu du CD du jeu** (les fichiers `.PAK`, dont `GENERAL.PAK`)
 
 Utilise le gestionnaire de fichiers de SideQuest, ou l'Explorateur Windows une fois le casque branché et l'accès aux fichiers autorisé.
 
-**Version GOG** : les fichiers `.PAK` sont rangés dans `GAME.DAT`, une image de CD. Ouvre `GAME.DAT` avec [7-Zip](https://www.7-zip.org) et copie le contenu de son dossier `DATA` (y compris le sous-dossier `ENG`).
+**Version GOG (le plus simple)** : copie `GAME.DAT` (l'image du CD, environ 293 Mo) tel quel dans ce dossier, rien d'autre. Au premier lancement, l'application en extrait le jeu (l'avancement s'affiche), vérifie chaque fichier, puis efface `GAME.DAT` pour libérer la place. Une image de ton propre CD (`.iso` ou `.bin`) marche de la même façon, mais elle est gardée. Il faut environ 350 Mo libres dans le casque.
 
 Le jeu démarre tout seul dès que les fichiers sont en place.
 

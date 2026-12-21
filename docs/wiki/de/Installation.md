@@ -20,7 +20,7 @@ Kopiere **den ganzen Inhalt der Spiel-CD** (die `.PAK`-Dateien, auch `GENERAL.PA
 
 Nutze den Dateimanager von SideQuest oder den Windows-Explorer, sobald das Headset verbunden und der Dateizugriff erlaubt ist.
 
-**GOG-Version**: Die `.PAK`-Dateien stecken in `GAME.DAT`, einem CD-Abbild. Öffne `GAME.DAT` mit [7-Zip](https://www.7-zip.org) und kopiere den Inhalt seines Ordners `DATA` (mit dem Unterordner `ENG`).
+**GOG-Version (am einfachsten)**: Kopiere `GAME.DAT` (das Abbild der CD, etwa 293 MB) so wie sie ist in diesen Ordner, sonst nichts. Beim ersten Start entpackt die App das Spiel daraus (der Fortschritt wird angezeigt), prüft jede Datei und löscht dann `GAME.DAT`, um Platz zu schaffen. Ein Abbild deiner eigenen CD (`.iso` oder `.bin`) geht genauso, bleibt aber erhalten. Im Headset müssen etwa 350 MB frei sein.
 
 Das Spiel startet von selbst, sobald die Dateien da sind.
 

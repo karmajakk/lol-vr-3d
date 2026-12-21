@@ -146,7 +146,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.synthV = 189.0f / 200.0f;
 		app.synthClickUntil = now + 0.16;
 		app.clickPulse = 1.0f;
-		pulse(app, kRight, 0.30f, 0.02f);
+		pulse(app, hand, 0.30f, 0.02f); // (1.8.1 : la main qui clique ; avant, toujours la droite)
 	}
 	if (ui.gameClick && ui.pointerValid) {
 		// Un appui bref sur une fenêtre (la gâchette maintenue la déplace) : le clic, au relâcher.
@@ -488,7 +488,13 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	setKey(app.kEnter, (aDown && !combat) || fnDown[lolvr::kFnEnter], RETROK_RETURN);
 	setKey(app.kEsc, (bDown && !combat) || fnDown[lolvr::kFnEscape], RETROK_ESCAPE);
 	// La carte (bouton « Carte » ou « Fenêtre de l'atlas ») : la fenêtre de l'atlas, pas la page plein écran.
-	if (fnPressed[lolvr::kFnMap] || fnPressed[lolvr::kFnAtlas]) {
+	// (1.8.1 : carte classique, c'est la carte du jeu qui s'ouvre ou se ferme ; avant, le bouton ne faisait rien)
+	if ((fnPressed[lolvr::kFnMap] || fnPressed[lolvr::kFnAtlas]) && app.mapClassic) {
+		if (app.automapOpen)
+			typeKey(app, RETROK_ESCAPE, 0, now);
+		else if (app.inDungeon && app.atlasMap.available && !app.level.sceneBusy)
+			typeKey(app, RETROK_m, 0, now);
+	} else if (fnPressed[lolvr::kFnMap] || fnPressed[lolvr::kFnAtlas]) {
 		if (app.atlasMap.available)
 			app.atlasOn = !app.atlasOn;
 		else

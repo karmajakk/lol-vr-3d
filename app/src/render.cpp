@@ -547,8 +547,12 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 			releaseTypedKeys(app, now, true);
 		}
 		app.clickPulse *= expf(-dt * 7.0f);
-		if (app.settingsDirty)
+		// (1.8.1 : au plus une fois par seconde — une fenêtre qu'on déplace les change à chaque image — ; le
+		// reste à la fermeture, ou dès que le casque ne montre plus l'application : main_xr.cpp)
+		if (app.settingsDirty && now - app.settingsSavedAt > 1.0) {
+			app.settingsSavedAt = now;
 			saveSettings(app);
+		}
 
 		uploadFrame(app);
 		uploadPreview(app);

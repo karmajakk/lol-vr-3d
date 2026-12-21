@@ -10,6 +10,7 @@
 //   - le cœur ScummVM tourne dans son propre fil (voir core_host.cpp).
 
 #include "app.h"
+#include "atomic_file.h"
 #include "crashlog.h"
 
 using namespace lolvrapp;
@@ -96,6 +97,9 @@ void android_main(android_app *androidApp) {
 		lastTime = now;
 		if (app.sessionRunning)
 			renderFrame(app, dt, savedEnvironment);
+		// (1.8.1) Le casque ne montre plus l'application (bouton Meta, casque posé) : Android peut la fermer
+		if (app.settingsDirty && !(app.sessionRunning && sessionActive(app)))
+			saveSettings(app);
 	}
 
 	// Fermeture : on arrête le son et le jeu, puis on quitte le processus pour repartir
@@ -107,6 +111,9 @@ void android_main(android_app *androidApp) {
 	if (app.instance != XR_NULL_HANDLE)
 		xrDestroyInstance(app.instance);
 	androidApp->activity->vm->DetachCurrentThread();
+	if (app.settingsDirty)
+		saveSettings(app);
+	lolvr::atomicWriteFlush(); // (1.8.1) les réglages en attente
 	LOGI("fin de l'application");
 	_exit(0);
 }

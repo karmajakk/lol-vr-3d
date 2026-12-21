@@ -21,6 +21,8 @@ echo "built $BIN/scene_test"
 g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/ambience_test.cpp app/src/ambience.cpp app/src/proctex.cpp -o "$BIN/ambience_test"
 # (1.7.0) l'extraction de l'image du CD (GAME.DAT), sans le jeu
 g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/iso_test.cpp app/src/iso_extract.cpp -o "$BIN/iso_test"
+# (1.8.1) l'écriture d'un coup des réglages
+g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/file_test.cpp app/src/atomic_file.cpp -lpthread -o "$BIN/file_test"
 g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/tex_dump.cpp app/src/proctex.cpp -o "$BIN/tex_dump"
 g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Iapp/src $GL_INCLUDES \
 	app/test/dungeon_test.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp app/src/dungeon.cpp \

@@ -2,7 +2,7 @@ name: Build the APK
 
 # Every push is built to check that it works.
 # A version is published when the VERSION file of the main branch holds a number
-# whose "vX.Y.Z" release doesn't exist yet (or when a "vX.Y.Z" tag is pushed).
+# whose "vX.Y.Z" release doesn't exist yet. (1.8.1) That is the only way: a pushed tag publishes nothing.
 # The APK is attached and the notes come from CHANGELOG.md.
 #
 # (1.5.5) Actions pinned by their full commit (a tag can be moved), on a fixed runner image.
@@ -14,7 +14,6 @@ name: Build the APK
 on:
   push:
     branches: ['**']
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -22,8 +21,8 @@ permissions:
 
 concurrency:
   group: apk-${{ github.ref }}
-  # (a build of main or of a tag is never cancelled halfway: it may be publishing)
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+  # (a build of main is never cancelled halfway: it may be publishing)
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   apk:
@@ -41,9 +40,7 @@ jobs:
       - name: Work out the version
         id: version
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            V="${GITHUB_REF_NAME#v}"; C=yes
-          elif [[ "${GITHUB_REF}" == refs/heads/main ]]; then
+          if [[ "${GITHUB_REF}" == refs/heads/main ]]; then
             V="$(tr -d '[:space:]' < VERSION)"; C=yes
           else
             V="dev-${GITHUB_RUN_NUMBER}"; C=no
@@ -66,6 +63,8 @@ jobs:
           build/dev/bin/ambience_test
           # (1.7.0) the extraction of the CD image (GAME.DAT), on small images made by the test itself
           build/dev/bin/iso_test
+          # (1.8.1) the settings written in one go
+          build/dev/bin/file_test
 
       - name: Build the APK
         run: |
@@ -103,7 +102,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write
-    # (one publication at a time, never cancelled: a tag and main with the same VERSION wait for each other)
+    # (one publication at a time, never cancelled)
     concurrency:
       group: publish
       cancel-in-progress: false

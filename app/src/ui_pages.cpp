@@ -390,14 +390,17 @@ static const char *slotName(int lang, int s) {
 	}
 }
 
-static const char *fnName(int lang, int f) {
+// (1.8.1 : immersive : en immersif, le bouton « Vue » passe au sort suivant — il n'y a qu'une vue — ; la page
+// des contrôles et l'éditeur disaient « Vue » partout)
+static const char *fnName(int lang, int f, bool immersive) {
 	switch (f) {
 	case kFnAttack: return tr(lang, "Attack (menus: Enter)", "Attaquer (menus : Entrée)", "Angriff (Menüs: Eingabe)");
 	case kFnMagic: return tr(lang, "Magic (menus: Escape)", "Magie (menus : Échap)", "Magie (Menüs: Esc)");
 	case kFnRightClick: return tr(lang, "Right click (drink, use)", "Clic droit (boire, utiliser)", "Rechtsklick (trinken, benutzen)");
 	case kFnMap: return tr(lang, "Map", "Carte", "Karte");
 	case kFnRecenter: return tr(lang, "Recenter", "Recentrer", "Zentrieren");
-	case kFnView: return tr(lang, "View; hold: screen size", "Vue ; maintenu : taille écran", "Ansicht; halten: Bildgröße");
+	case kFnView: if (immersive) return tr(lang, "Next spell; hold: screen size", "Sort suivant ; maintenu : taille écran", "Nächster Zauber; halten: Bildgröße");
+		return tr(lang, "View; hold: screen size", "Vue ; maintenu : taille écran", "Ansicht; halten: Bildgröße");
 	case kFnEnter: return tr(lang, "Enter", "Entrée", "Eingabe");
 	case kFnEscape: return tr(lang, "Escape (skip)", "Échap (passer)", "Esc (überspringen)");
 	case kFnAtlas: return tr(lang, "Atlas window", "Fenêtre de l'atlas", "Atlas-Fenster");
@@ -430,7 +433,7 @@ void Ui::Impl::renderHelp() {
 		for (int f : fns)
 			for (int sl = 0; sl < kSlotCount; sl++)
 				if (draft[sl] == f)
-					add(g, kNoIcon, slotName(L, sl), fnName(L, f));
+					add(g, kNoIcon, slotName(L, sl), fnName(L, f, dungeonMode));
 	};
 	// (gaucher : l'engrenage et ses voisins sont au poignet droit)
 	const char *wrist = leftHanded ? tr(L, "Right wrist", "Poignet droit", "Rechtes Handgelenk") : tr(L, "Left wrist", "Poignet gauche", "Linkes Handgelenk");
@@ -438,7 +441,10 @@ void Ui::Impl::renderHelp() {
 	add(0, kNoIcon, tr(L, "Right stick (sideways)", "Joystick droit (côtés)", "Rechter Stick (seitlich)"), tr(L, "turn", "tourner", "drehen"));
 	slots(0, {kFnRecenter});
 	add(1, kNoIcon, tr(L, "Aim + trigger", "Viser + gâchette", "Zielen + Abzug"), tr(L, "left click (take, open)", "clic gauche (prendre, ouvrir)", "Linksklick (nehmen, öffnen)"));
-	slots(1, {kFnAttack, kFnMagic, kFnNextSpell, kFnNextChar, kFnRightClick});
+	slots(1, {kFnAttack, kFnMagic, kFnNextSpell});
+	if (dungeonMode)
+		slots(1, {kFnView});
+	slots(1, {kFnNextChar, kFnRightClick});
 	add(2, kIcoFloppy, wrist, tr(L, "quick save; held 2 s: quick load", "sauvegarde rapide ; tenue 2 s : la recharger", "Schnellspeichern; 2 s halten: laden"));
 	add(2, kIcoUndo, wrist, tr(L, "undo the load (for 15 s after it)", "annuler le chargement (15 s après)", "Laden rückgängig (15 s danach)"));
 	add(2, kIcoZzz, wrist, tr(L, "rest", "se reposer", "rasten"));
@@ -448,7 +454,9 @@ void Ui::Impl::renderHelp() {
 		add(3, kNoIcon, tr(L, "Brass bar + hold trigger", "Barrette + gâchette tenue", "Messingleiste + Abzug halten"), tr(L, "move a window", "déplacer une fenêtre", "Fenster verschieben"));
 		add(3, kNoIcon, tr(L, "Corner + hold trigger", "Coin + gâchette tenue", "Ecke + Abzug halten"), tr(L, "resize", "agrandir, réduire", "Größe ändern"));
 	}
-	slots(3, {kFnView, kFnMap, kFnAtlas, kFnKeyboard, kFnEnter, kFnEscape, kFnNone});
+	if (!dungeonMode)
+		slots(3, {kFnView});
+	slots(3, {kFnMap, kFnAtlas, kFnKeyboard, kFnEnter, kFnEscape, kFnNone});
 	const char *groups[4] = {tr(L, "Move", "Se déplacer", "Bewegen"), tr(L, "Act and fight", "Agir et combattre", "Handeln und kämpfen"),
 	                         tr(L, "Save and rest", "Sauvegarder et se reposer", "Speichern und rasten"), tr(L, "Menus and windows", "Menus et fenêtres", "Menüs und Fenster")};
 	Canvas cv{kHelpW, kHelpH, std::vector<uint8_t>((size_t)kHelpW * kHelpH * 4)};
@@ -536,7 +544,7 @@ void Ui::Impl::renderEditor() {
 	// Les boutons
 	for (int sl = 0; sl < kSlotCount; sl++) {
 		const int y0 = kEditRowY0 + sl * kEditRowH, by0 = y0 + 3, by1 = y0 + kEditRowH - 3, ty = (by0 + by1 - th) / 2;
-		const std::string n = latin1(slotName(L, sl)), v = latin1(fnName(L, draft[sl]));
+		const std::string n = latin1(slotName(L, sl)), v = latin1(fnName(L, draft[sl], dungeonMode));
 		cv.gtext(n, 22, ty, Canvas::fit(n, kEditValX0 - 34, 2), kGold);
 		cv.bevel(kEditValX0, by0, kEditValX1, by1, 2, true);
 		cv.gtext("<", kEditValX0 + 14, ty, 2, kLight);

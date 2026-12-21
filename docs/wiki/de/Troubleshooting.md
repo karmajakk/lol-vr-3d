@@ -3,7 +3,7 @@
 [English](../Troubleshooting.md) · [Français](../fr/Troubleshooting.md) · **Deutsch**
 
 **Der Bildschirm sagt, dass die Spieldateien fehlen.**
-Beim ersten Start normal. Kopiere den Inhalt der CD nach `Android/data/com.karmajakk.lolvr3d/files/lol` (siehe [Installation](Installation.md)). Bei der GOG-Version öffne zuerst `GAME.DAT` mit 7-Zip.
+Beim ersten Start normal. Kopiere den Inhalt der CD nach `Android/data/com.karmajakk.lolvr3d/files/lol` (siehe [Installation](Installation.md)). Bei der GOG-Version genügt es, `GAME.DAT` so wie sie ist zu kopieren: Die App entpackt das Spiel daraus.
 
 **Die App ist in der falschen Sprache.**
 Sie folgt dem Spiel: Diskette an deinem linken Handgelenk, „Game controls“, dann „Language is“.

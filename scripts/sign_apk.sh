@@ -11,7 +11,13 @@ IN="$1"; OUT="$2"
 	exit 1
 }
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-BUILD_TOOLS="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -1)"
+# (1.8.1) The same pinned build tools as scripts/build.sh; else the most recent stable ones (never a beta).
+WANTED="$(grep -oE '^BUILD_TOOLS_VERSION="[^"]+"' "$(dirname "$0")/build.sh" | cut -d'"' -f2)"
+BUILD_TOOLS="$SDK/build-tools/$WANTED"
+if [ -z "$WANTED" ] || [ ! -x "$BUILD_TOOLS/apksigner" ]; then
+	BUILD_TOOLS="$SDK/build-tools/$(ls "$SDK/build-tools" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
+	echo "AVERTISSEMENT : build-tools ${WANTED:-?} absents, on signe avec $BUILD_TOOLS"
+fi
 KS="$(mktemp)"
 trap 'rm -f "$KS"' EXIT
 printf '%s' "$LOLVR_KEYSTORE_B64" | base64 -d > "$KS"

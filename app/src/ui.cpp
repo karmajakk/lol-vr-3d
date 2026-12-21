@@ -211,6 +211,7 @@ void Ui::setAtlasOption(bool on) {
 
 void Ui::setDungeonOption(int mode) {
 	if (mode != d->dungeonMode) {
+		d->helpDirty = d->editDirty = true; // (1.8.1 : le bouton « Vue » n'y fait pas la même chose)
 		const int oldK = d->dungeonMode ? 1 : 0, newK = mode ? 1 : 0;
 		bool restored = false;
 		if (placed && oldK != newK) {

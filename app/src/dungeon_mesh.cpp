@@ -897,8 +897,10 @@ bool pickDungeon(const uint8_t *walls, int block, int direction, const DungeonTe
 	float cx, cz;
 	blockCenter(block, cx, cz);
 	Vec3 center{cx, 0.0f, cz};
-	int ahead = block + dz[d] * 32 + dx[d];
-	const uint8_t faceType = ahead >= 0 && ahead < 1024 ? walls[ahead * 4 + ((d + 2) & 3)] : 0;
+	// (1.8.1 : le plan boucle, comme dans le maillage ; avant, au bord nord ou sud d'une forêt, le mur dessiné
+	// n'était pas visé)
+	const int ahead = (block + dz[d] * 32 + dx[d]) & 1023;
+	const uint8_t faceType = walls[ahead * 4 + ((d + 2) & 3)];
 	bool faceWall = faceType != 0 && !tex.hidden[faceType] && tex.kind[faceType] == kWallFace;
 	// Le mur (ou le cadre de porte) se tient à cette profondeur dans la case devant : 1 = sur sa face.
 	const float fr = faceWall ? tex.faceDepth[faceType] : 1.0f;
@@ -907,9 +909,7 @@ bool pickDungeon(const uint8_t *walls, int block, int direction, const DungeonTe
 	// 1. Les murs autour de la case où se tient le groupe : la face devant (le passage bloqué) comme
 	// les côtés (buissons, nids, trous dans les arbres) qu'on ne voit qu'en tournant la tête vers eux.
 	for (int k = 0; k < 4; k++) {
-		int nb = block + dz[k] * 32 + dx[k];
-		if (nb < 0 || nb >= 1024)
-			continue;
+		const int nb = (block + dz[k] * 32 + dx[k]) & 1023;
 		uint8_t backT = walls[nb * 4 + ((k + 2) & 3)];
 		if (!backT || tex.hidden[backT])
 			continue;
@@ -1031,9 +1031,7 @@ bool pickDungeon(const uint8_t *walls, int block, int direction, const DungeonTe
 			finalR = r;
 		} else if (tex.kind[backT] == kWallObject) {
 			// Un objet au milieu de la case voisine (buisson, nid...) : deux images croisées.
-			float ncx, ncz;
-			blockCenter(nb, ncx, ncz);
-			Vec3 ocenter{ncx, 0.0f, ncz};
+			const Vec3 ocenter = center + f * S; // (1.8.1 : à côté, même quand le plan boucle)
 			const Vec3 planes[2] = {Vec3{0.0f, 0.0f, 1.0f}, Vec3{1.0f, 0.0f, 0.0f}};
 			for (int pi = 0; pi < 2; pi++) {
 				Vec3 pf = planes[pi], pr{-pf.z, 0.0f, pf.x};

@@ -15,15 +15,16 @@
 | Map | No button (since 0.81): open it from the game's interface |
 | Menu button (left controller) | ScummVM menu: save, load, quit |
 | **Gear, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, comfort, controller mapping |
-| **Floppy, next to the gear** | Quick save: a new save each time, named with the date and time (three short buzzes when done) |
-| **ZZZ, side of the right wrist** | Always there: look at the side of your wrist (thumb side) and click it with the left hand to rest |
+| **Floppy, next to the gear** | A click: quick save (three saves in turn, the oldest replaced, named with the date and time; three short buzzes when done). Held 2 s: loads the newest one |
+| **Arrow, next to the floppy** | For 15 seconds after a load: undoes it (also "Undo last load" in the VR controls, until the next save) |
+| **ZZZ, next to the gear** | Rest |
 | Right stick click | Recenter the screen, the room and the windows in front of you; in immersive mode it also puts your eyes at the party's height, seated or standing. With the spell levels open (classic and mixed reality): next level |
 | Short left stick click (L3) | Immersive mode: next spell of the spellbook; with the spell levels open, next level. Classic and mixed reality: next view (big screen → windows → 486 PC) |
 | Left stick click held + right stick | Up/down: screen size; left/right: distance |
 
 ## Gear and floppy on the wrist, VR controls
 
-Two buttons sit on the side of your left wrist, as on a watch: a brass gear and, next to it toward the elbow, a floppy disk. At first launch, a note under your gaze and a light buzz in the left controller point you to the gear, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the gear again to close it. The floppy (shown while a game is going on) makes a quick save: a new save each time, in the first free place, named with the date and time ("Quick 12/31 21:05"); load it from the game's Load menu as any other.
+Two buttons sit on the side of your left wrist, as on a watch: a brass gear and, next to it toward the elbow, a floppy disk. At first launch, a note under your gaze and a light buzz in the left controller point you to the gear, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the gear again to close it. The floppy (shown while a game is going on) makes a quick save: three of them in turn, the oldest replaced, named with the date and time ("Quick 12/31 21:05"), with a small floppy before their name in the game's Load menu; held 2 seconds, it loads the newest one. For 15 seconds after a load, an arrow next to it undoes the load. Left-handed mode puts all of these on the right wrist.
 
 Taking the headset off opens the game menu, so the game waits for you (in a shop, a scene or the intro, where that menu does not open, the game freezes until you put the headset back on). This can be switched off in Comfort.
 
@@ -40,7 +41,7 @@ At the bottom of that menu, left of "Resume game", **VR controls** opens the hea
   - **Pause when removed**: Yes or No (see above).
   - **Monster relief**: Yes or No (immersive mode). Monsters and characters bulge toward you (thicker in the middle, thin at the edges) instead of being flat pictures; worked out from the game's picture, the outline unchanged. An experiment.
   - **3D sound**: Yes or No (immersive mode). The sound effects the game plays from a square of the dungeon (monsters, doors, levers...) come from that square, around you (binaural rendering), and sound muffled behind a solid wall. Their loudness stays the game's; music, voices and the party's own sounds are not moved.
-- **Controller mapping**: a panel summing up every button for the profile in use. **Customize** opens the button editor:
+- **Controller mapping**: a panel summing up the controls by what you want to do (move, act and fight, save and rest, menus and windows) for the profile in use. **Customize** opens the button editor:
   - **Profile** `<` `>`: choose a profile (it is used at once). **Classic**, the default, is always there and cannot be changed or deleted.
   - A, B, X, Y, the grips (Classic: change character) and the two stick clicks: click an action to switch to the next one (the left arrow goes back): attack, magic, right click, map, recenter, view, Enter, Escape, atlas window, next character, keyboard, next spell or nothing. The buttons work that way right away.
   - **Save** (your own profiles), **Save as new** (type a name on the keyboard, Enter saves), **Delete**, **Back**. Changes not saved are dropped when the panel closes.
@@ -56,7 +57,7 @@ The keyboard opens by itself when the game asks for a save description, and clos
 
 ## Button combat
 
-In the dungeon, one character is "selected": they are framed in yellow in the party column. **A** makes them attack, **B** opens the levels of the spell chosen in the spellbook, level 1 framed; the **left stick click** (immersive mode; right stick click in the other modes) frames the next level the character can cast (1, 2, 3, 4, back to 1), and **B** again casts it. Clicking a level with the trigger works too. Flick the right stick down or up to pick the next or previous character (in the order of the party window). In menus, cutscenes, the map and a character sheet, A and B go back to Enter and Escape; the Escape key is also on the keyboard.
+In the dungeon, one character is "selected": they have the game's pale blue frame in the party column. **A** makes them attack, **B** opens the levels of the spell chosen in the spellbook, level 1 framed; the **left stick click** (immersive mode; right stick click in the other modes) frames the next level the character can cast (1, 2, 3, 4, back to 1), and **B** again casts it. Clicking a level with the trigger works too. The grips pick the previous (left) or next (right) character. In menus, cutscenes, the map and a character sheet, A and B go back to Enter and Escape; the Escape key is also on the keyboard.
 
 To **drink a potion** or use an item: aim at it in the inventory and press **Y** (a right click, like in the original game).
 

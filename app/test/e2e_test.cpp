@@ -724,6 +724,18 @@ int main(int argc, char **argv) {
 			GameState g;
 			host.gameState(g);
 			printf("  annulation demandée : encore possible %d, n° %d\n", (int)g.undoAvailable, g.undoSerial);
+		} else if (op == "rafale") {
+			// rafale : (1.8.1) une sauvegarde rapide, et tout de suite d'autres demandes : elle se fait quand même
+			GameState g0, g1;
+			host.gameState(g0);
+			host.quickSaveNew();
+			host.nextSpell();
+			host.inventorySort();
+			pump(1.5);
+			host.gameState(g1);
+			const bool ok = g1.quickSaveSerial != g0.quickSaveSerial;
+			printf("  rafale : sauvegarde %s\n", ok ? "FAITE" : "PERDUE");
+			failures += ok ? 0 : 1;
 		} else if (op == "annulable") {
 			GameState g;
 			host.gameState(g);
@@ -836,6 +848,10 @@ int main(int argc, char **argv) {
 			}
 			ui.setLanguage(l);
 			ui.setLeftHanded(left != 0);
+			int immersive = 0; // (1.8.1 : un cinquième nombre, le mode immersif)
+			if (!(cs >> immersive))
+				immersive = 0;
+			ui.setDungeonOption(immersive);
 			host.fetchFrame(f);
 			UiFrameInput in;
 			in.split = win != 0;

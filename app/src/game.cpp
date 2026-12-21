@@ -134,6 +134,16 @@ void updateGame(App &app) {
 		app.audioRate = host.sampleRate();
 		app.audio = startAudio(app.audioRate);
 	}
+	// (1.8.1) Des écouteurs branchés ou débranchés coupaient le son jusqu'au prochain lancement
+	if (nowSeconds() >= app.audioCheckAt) {
+		app.audioCheckAt = nowSeconds() + 1.0;
+		if (audioLost(app.audio)) {
+			LOGI("la sortie du son a changé : on la rouvre");
+			stopAudio(app.audio);
+			app.audio = startAudio(app.audioRate);
+			app.audioCheckAt = nowSeconds() + (app.audio ? 1.0 : 5.0);
+		}
+	}
 	// (1.5.4) Les fichiers trouvés mais le jeu ne se charge pas (fichiers abîmés ou incomplets) : un
 	// message, au lieu de fermer l'application sans rien dire.
 	if (host.finished() && host.loadFailed()) {

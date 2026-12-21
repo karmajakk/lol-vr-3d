@@ -593,6 +593,8 @@ struct App {
 	bool zoomDown = false, zoomUsed = false;
 	double zoomSince = 0;
 	bool settingsDirty = false;
+	double settingsSavedAt = -10.0; // (1.8.1) leur dernière écriture
+	double audioCheckAt = 0.0;      // (1.8.1) la sortie du son, vérifiée chaque seconde (game.cpp)
 	// L'atlas : sa fenêtre (réglage « Atlas » du menu VR), et la carte montrée (refaite quand la carte,
 	// les murs ou la place du groupe changent).
 	bool atlasOn = false; // la fenêtre de l'atlas est ouverte (l'icône de l'atlas, un bouton, ou « Fermer »)
@@ -660,6 +662,7 @@ void coreLog(int level, const char *msg);
 // audio_out.cpp
 aaudio_data_callback_result_t audioCallback(AAudioStream *, void *, void *audioData, int32_t numFrames);
 AAudioStream *startAudio(int sampleRate);
+bool audioLost(AAudioStream *stream);
 void stopAudio(AAudioStream *&stream);
 
 // xr_platform.cpp

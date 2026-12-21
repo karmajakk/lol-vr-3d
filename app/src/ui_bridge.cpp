@@ -653,7 +653,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 			app.synthV = 189.0f / 200.0f;
 			app.synthClickUntil = now + 0.16;
 		}
-		pulse(app, kLeft, 0.3f, 0.03f);
+		pulse(app, app.leftHanded ? kRight : kLeft, 0.3f, 0.03f); // (1.8.1 : la main de l'engrenage)
 		break;
 	case lolvr::kUiActionToggleKeyboard:
 		app.keyboardOpen = !app.keyboardOpen;

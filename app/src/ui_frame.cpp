@@ -204,7 +204,8 @@ void Ui::Frame::prepare() {
 		d->helpWindows = !d->helpWindows;
 		d->helpDirty = true;
 	}
-	if (d->helpDirty || !d->helpTex)
+	// (1.8.1 : seulement ouverte ; fermée, elle se redessinait au début et à la fin de chaque scène)
+	if (in.helpOpen && (d->helpDirty || !d->helpTex))
 		d->renderHelp();
 	if (d->helpMode == 1 && (d->editDirty || !d->editTex))
 		d->renderEditor();

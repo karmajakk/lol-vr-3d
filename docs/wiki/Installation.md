@@ -20,7 +20,7 @@ Copy **the whole content of the game CD** (the `.PAK` files, including `GENERAL.
 
 Use SideQuest's file manager, or Windows Explorer once the headset is connected and file access is allowed.
 
-**GOG version**: the `.PAK` files are packed inside `GAME.DAT`, a CD image. Open `GAME.DAT` with [7-Zip](https://www.7-zip.org) and copy the content of its `DATA` folder (including the `ENG` subfolder).
+**GOG version (simplest)**: copy `GAME.DAT` (the image of the CD, about 293 MB) as it is into this folder, nothing else. On the first start the app extracts the game from it (a progress shows), checks every file, then deletes `GAME.DAT` to free the room. An image of your own CD (`.iso` or `.bin`) works the same way, but is kept. The headset needs about 350 MB free.
 
 The game starts by itself as soon as the files are in place.
 

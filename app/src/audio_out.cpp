@@ -41,6 +41,12 @@ AAudioStream *startAudio(int sampleRate) {
 	return stream;
 }
 
+// (1.8.1) Le son n'a plus de sortie : jamais ouverte, ou coupée par le casque (des écouteurs branchés ou
+// débranchés). Android arrête alors le flux pour de bon : il faut en ouvrir un autre.
+bool audioLost(AAudioStream *stream) {
+	return !stream || AAudioStream_getState(stream) == AAUDIO_STREAM_STATE_DISCONNECTED;
+}
+
 void stopAudio(AAudioStream *&stream) {
 	if (!stream)
 		return;

@@ -678,8 +678,10 @@ void updateDungeon(App &app, float dt) {
 	// Les portails des mines, eux, font tourner le groupe sur place, allumé, avant de l'emmener.)
 	if (app.exitStep && (l.block != app.exitStepBlock || gfxChanged || app.shownLevel != l.level ||
 	                     (app.exitStepPortal && !portal) ||
-	                     (portal && l.light >= 64 && app.clock - app.exitStepAt > 2.5)))
-		app.exitStep = false; // (un portail qui n'emmène nulle part : la vue revient)
+	                     ((l.light >= 64 || !app.exitStepPortal) && app.clock - app.exitStepAt > 2.5)))
+		// (un portail qui n'emmène nulle part : la vue revient ; 1.8.1 : un faux mur traversé dans le noir aussi,
+		// sinon la vue restait une case en arrière jusqu'au pas suivant)
+		app.exitStep = false;
 	// De la porte d'un lieu (le bloc de l'image) à l'intérieur (l'auberge, la marina) : le groupe fait un
 	// pas hors du bloc de l'image et le jeu y joue sa scène. La vue reste devant l'image du lieu, comme
 	// avant ; autrement on voit, derrière la scène, le mur de forêt de la case où le groupe est entré.

@@ -1,5 +1,6 @@
 // lol-vr-3d — settings.cpp (voir app.h)
 #include "app.h"
+#include "atomic_file.h"
 
 namespace lolvrapp {
 
@@ -215,7 +216,11 @@ void loadSettings(App &app, int &environment) {
 
 void saveSettings(App &app) {
 	app.settingsDirty = false;
-	FILE *f = fopen(app.settingsPath.c_str(), "w");
+	// (1.8.1) Écrits en mémoire, puis d'un coup sur le disque, dans un fil à part (atomic_file.h) : une
+	// coupure pendant l'écriture ne vide plus le fichier (profils de boutons, place des fenêtres)
+	char *text = nullptr;
+	size_t size = 0;
+	FILE *f = open_memstream(&text, &size);
 	if (!f)
 		return;
 	fprintf(f, "disposition 2\n");
@@ -269,7 +274,9 @@ void saveSettings(App &app) {
 			const lolvr::UiPlacement &pl = app.ui.cinePlacement[i];
 			fprintf(f, "panneau_cinema %s %.4f %.4f %.4f %.5f\n", lolvr::Ui::panelKey(i), pl.a, pl.b, pl.c, pl.scale);
 		}
-	fclose(f);
+	if (fclose(f) == 0 && size > 0)
+		lolvr::atomicWriteLater(app.settingsPath, std::string(text, size));
+	free(text);
 }
 
 } // namespace lolvrapp
