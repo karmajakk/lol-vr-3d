@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.6.1] — White Tower floor, blood, quitting
+
+- The White Tower floor: the tiles have one even pale tone, as in the game (with their joints); the
+  far part of each square was darker.
+- Blood on the floor: a lighter red-brown, as in the original game, instead of a dark, almost pure red.
+- Quitting the game from its menu: the headset goes dark until the app closes, no more golden frame
+  for an instant.
+- Bug reports: the log also tells how entering a place went (the place the game shows, the place's
+  window, the automatic step), for the inn's entrance.
+
 ## [1.6.0] — Interface and menus
 
 - The selected character (A and B) is shown with the game's own pale blue frame around the portrait,

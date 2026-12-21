@@ -772,6 +772,7 @@ bool CoreHost::gameState(GameState &out) const {
 	out.vrMenuSerial = (s->reserved[2] >> 8) & 0xFF;
 	out.vrWait = (s->reserved[2] & 0x100000) != 0;
 	out.deathMenu = (s->reserved[2] & 0x200000) != 0;
+	out.quitting = (s->reserved[2] & 0x400000) != 0;
 	out.quickSaveSerial = (s->reserved[2] >> 24) & 15;
 	out.bumpSerial = (int)(((uint32_t)s->reserved[2] >> 28) & 15);
 	out.hurtFrom = retro_lolvr_hurt_source();

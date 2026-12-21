@@ -130,10 +130,13 @@ void devFrame(App &app, double now) {
 	char line[512];
 	snprintf(line, sizeof(line),
 	         "niv %d case %d dir %d | scene %d%d%d texte %u rect %u anim %d | lum %d porte %d note %d atlas %d menu %d fiche %d seq %d | "
-	         "cinema %.1f force %d lieu %d apercu %d sortie %d tenue %d lumiere %.1f",
+	         "cinema %.1f force %d lieu %d apercu %d sortie %d tenue %d lumiere %.1f | vue-lieu %d montre %d face %d entre %d clic %d",
 	         l.level, l.block, l.direction & 3, l.sceneBusy, l.scenePicture, l.sceneCinema, (unsigned)l.textRect, (unsigned)l.sceneRect, l.animBusy,
 	         (int)l.light, app.doorAnim, app.noteShown, app.automapOpen, app.gameMenuOpen, app.charSheet, app.cutscene,
-	         app.cinema, app.forceCinema, app.atHold, app.previewOn, app.exitStep, app.doorHold, app.lightLevel);
+	         app.cinema, app.forceCinema, app.atHold, app.previewOn, app.exitStep, app.doorHold, app.lightLevel,
+	         // (1.6.1) l'entrée dans un lieu : le lieu que la vue du jeu montre, reconnu ou non, la fenêtre du
+	         // lieu en face, le pas automatique attendu, un clic à rejouer
+	         l.viewPlace, app.holdPlaceShown ? 1 : 0, app.facePlace ? 1 : 0, app.placeAutoEnter ? 1 : 0, app.placeClickPending ? 1 : 0);
 	app.devJournal.add(now, line);
 	{
 		char ctx[600];

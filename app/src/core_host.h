@@ -53,6 +53,7 @@ struct GameState {
 	int vrMenuSerial = 0;     // change à chaque clic sur « Réglages VR » dans le menu du jeu
 	bool vrWait = false;      // (0.90) le menu du jeu attend la fermeture des réglages VR (jeu en pause, musique)
 	bool deathMenu = false;   // (0.96) le menu du jeu montré est la boîte de la défaite
+	bool quitting = false;    // (1.6.1) « Quitter » confirmé : le jeu se ferme
 	int quickSaveSerial = 0;  // change à chaque sauvegarde faite depuis le casque (boutiques)
 	int bumpSerial = 0;       // change quand le groupe marche contre un mur (le jeu refuse le pas)
 	int hurtFrom = -1;        // le monstre qui a blessé : sa place fine (x | y << 13 ; case * 256 + fin), -1 aucun

@@ -502,7 +502,7 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 	XrCompositionLayerProjectionView projViews[2] = {{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
 	std::vector<const XrCompositionLayerBaseHeader *> layers;
 
-	if (frameState.shouldRender) {
+	if (frameState.shouldRender && !app.gameQuitting) {
 		const XrTime time = frameState.predictedDisplayTime;
 		const double now = nowSeconds();
 		const bool focused = app.sessionState == XR_SESSION_STATE_FOCUSED;

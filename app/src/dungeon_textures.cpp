@@ -441,9 +441,11 @@ void tintBloodSprite(uint8_t *out) {
 		const int l = (o[0] * 3 + o[1] * 6 + o[2]) / 10;
 		// (1.5 : à mi-chemin entre la 1.0 — à demi transparente et sombre, elle ne se voyait pas — et la 1.1,
 		// opaque et rouge vif, trop marquée)
-		o[0] = (uint8_t)(95 + l * 75 / 255);
-		o[1] = (uint8_t)(5 + l * 15 / 255);
-		o[2] = (uint8_t)(5 + l * 12 / 255);
+		// (1.6.1 : plus clair, d'un rouge brun comme dans le jeu d'origine — relevé sur sa capture : environ
+		// 110, 51, 47 sur des dalles de 115, 109, 132 — ; avant, rouge presque pur, plus foncé)
+		o[0] = (uint8_t)(100 + l * 60 / 255);
+		o[1] = (uint8_t)(32 + l * 35 / 255);
+		o[2] = (uint8_t)(30 + l * 30 / 255);
 		o[3] = 192;
 	}
 }
@@ -1198,6 +1200,51 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				int sx = (int)(88.0f + (((float)i + 0.5f) / kDunTexSize - 0.5f) * w);
 				sx = sx < 0 ? 0 : sx >= kBgW ? kBgW - 1 : sx;
 				floor[j * kDunTexSize + i] = bg[sy * kBgW + sx];
+			}
+		}
+		// (1.6.1) La Tour blanche aussi : chaque ligne ramenée à la teinte et à la clarté des plus proches. Le
+		// jeu assombrit le sol avec la distance : redressé, le fond de la case était plus sombre que son bord,
+		// des dalles inégales d'une case à l'autre ; dans le jeu, elles sont toutes d'un ton pâle égal.
+		if (g.floorWholeBlock) {
+			const int N = kDunTexSize;
+			float ref[3] = {0, 0, 0};
+			for (int j = N - N / 8; j < N; j++)
+				for (int i = 0; i < N; i++) {
+					const Rgba &c = floor[j * N + i];
+					ref[0] += c.r;
+					ref[1] += c.g;
+					ref[2] += c.b;
+				}
+			for (float &r : ref)
+				r /= (float)((N / 8) * N);
+			// (la clarté des lignes lissée — une droite ajustée sur toute la case — : seul l'assombrissement de la
+			// distance est retiré ; les joints entre les dalles, des lignes plus sombres, restent)
+			double sj = 0, sjj = 0, sl = 0, sjl = 0;
+			for (int j = 0; j < N; j++) {
+				float acc = 0.0f;
+				for (int i = 0; i < N; i++) {
+					const Rgba &c = floor[j * N + i];
+					acc += 0.3f * c.r + 0.59f * c.g + 0.11f * c.b;
+				}
+				sj += j;
+				sjj += (double)j * j;
+				sl += acc / N;
+				sjl += (double)j * acc / N;
+			}
+			const double den = N * sjj - sj * sj;
+			const double slope = den != 0.0 ? (N * sjl - sj * sl) / den : 0.0, icpt = (sl - slope * sj) / N;
+			const float refL = 0.3f * ref[0] + 0.59f * ref[1] + 0.11f * ref[2];
+			for (int j = 0; j < N; j++) {
+				const float rowL = (float)(icpt + slope * j);
+				for (int i = 0; i < N; i++) {
+					Rgba &c = floor[j * N + i];
+					const float l = 0.3f * c.r + 0.59f * c.g + 0.11f * c.b;
+					// (la teinte des lignes proches, à la clarté de ce pixel ramenée à celle du bord proche)
+					const float k = rowL > 1.0f && refL > 1.0f ? std::min(1.8f, l / rowL) : 1.0f;
+					c.r = (uint8_t)std::min(255.0f, ref[0] * k);
+					c.g = (uint8_t)std::min(255.0f, ref[1] * k);
+					c.b = (uint8_t)std::min(255.0f, ref[2] * k);
+				}
 			}
 		}
 		// (1.5) Le manoir de Roland : des dalles irrégulières, pâles près du joueur, assombries au loin. Le sol

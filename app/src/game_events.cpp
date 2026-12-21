@@ -134,6 +134,10 @@ void updateGameEvents(App &app, double now) {
 		app.atlasPageSentAt = 0.0;
 	app.atlasLive = app.dungeonMode && gs.automapOpen && (app.atlasLive || app.atlasBrowse != 0);
 	app.gameMenuOpen = gs.menuOpen;
+	// (1.6.1) Le jeu se ferme : plus rien d'affiché jusqu'à la fermeture (on voyait un instant le cadre doré
+	// de l'écran, le donjon déjà quitté)
+	if (gs.quitting)
+		app.gameQuitting = true;
 	// La langue de l'application suit celle du jeu (son menu des options).
 	if (gs.gameLang >= 0) {
 		const int lang = gs.gameLang == 1 ? lolvr::kLangFrench : gs.gameLang == 2 ? lolvr::kLangGerman : lolvr::kLangEnglish;

@@ -8,7 +8,10 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(cadre3|Interface|1.6 : choisir un personnage (A et B), aussi avec un seul personnage|Le cadre bleu pâle du jeu d'origine autour de son portrait ; plus de cadre jaune.
+static const char *const kChecklist = R"(tuiles2|Tour blanche|1.6.1 : regarder le sol d'un couloir de la tour, au loin et de près|Des dalles d'un ton pâle égal, comme dans le jeu, avec leurs joints ; plus de dalles sombres au fond de chaque case.
+sang3|Général|1.6.1 : tuer un monstre et regarder son sang au sol|Un rouge brun plus clair, comme dans le jeu d'origine : bien visible, pas noirâtre.
+quitter2|Général|1.6.1 : menu du jeu > Quitter le jeu > Oui|Le casque passe au noir puis l'application se ferme ; plus de cadre doré un instant.
+cadre3|Interface|1.6 : choisir un personnage (A et B), aussi avec un seul personnage|Le cadre bleu pâle du jeu d'origine autour de son portrait ; plus de cadre jaune.
 menu16|Menus au poignet|1.6 : ouvrir le menu de l'engrenage, puis le menu VR|Le menu VR de la même largeur que celui du jeu, boutons et texte de même taille ; plus haut seulement s'il a plus de lignes.
 icones16|Interface|1.6 : mode immersif regroupé, carte classique|La boussole, l'atlas, la lanterne et la bourse sur le bras, plus dans l'interface ; l'atlas du bras ouvre la carte du jeu.
 scotia1|Interface|1.6 : mode classique, la scène de Scotia|La bourse entière dans la barre, et pas de cadre en trop pendant la scène.
@@ -20,7 +23,6 @@ onglet1|Inventaire|1.4 : l'onglet de gauche de l'inventaire et le parchemin|Un e
 mur1|Manoir de Roland|1.5 : sortir du manoir de Roland vers la forêt|Plus de mur de briques traversé avant la forêt : le paysage dès la sortie.
 tuiles1|Manoir de Roland|1.5 : regarder le sol du manoir|Des dalles d'un ton pâle et égal, alignées ; plus de cône répété.
 tour3|Tour blanche|1.5 : regarder dans le trou de l'escalier qui descend|Les marches, et un plafond en pente qui plonge dans le noir ; ni aplat noir ni barre.
-sang2|Général|1.5 : tuer un monstre et regarder son sang au sol|Un rouge entre celui de la 1.0 et celui de la 1.4 : ni trop sombre ni trop vif.
 poignet4|Menus au poignet|1.5 : menu VR > Confort > Fenêtres du poignet ; régler, puis rouvrir le menu et la carte|Les réglages changent la place du menu et de la carte, et restent après un redémarrage. Penchés de 15° dans l'autre sens (anti-horaire).
 bord1|Menus au poignet|1.5 : ouvrir la liste de contrôle, le menu VR et le menu du jeu|Aucune bande noire autour des fenêtres VR.
 defaite1|Général|1.5 : mode immersif, perdre un combat (la défaite)|Les cases des personnages restent découpées, sans pierre autour.

@@ -392,7 +392,7 @@ int main(int argc, char **argv) {
 				}
 				char line[300];
 				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d atlas %d%d note %d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy, (int)gs.automapOpen, (int)gs.atlasOther, (int)gs.noteShown);
-				snprintf(line + strlen(line), sizeof line - strlen(line), " vue %d persos %d", lum, gs.characters);
+				snprintf(line + strlen(line), sizeof line - strlen(line), " vue %d persos %d lieu %d", lum, gs.characters, w.viewPlace);
 				// (un compagnon blessé : par quel monstre, d'où — sa case)
 				if (gs.hurtSerial != lastHurt) {
 					lastHurt = gs.hurtSerial;
@@ -490,6 +490,12 @@ int main(int argc, char **argv) {
 			}
 			for (int j = 0; j < 100; j++)
 				sample();
+		} else if (op == "presse" || op == "lache") {
+			// presse K / lache K : la touche enfoncée ou relâchée, sans attendre (pour suivre avec etat
+			// ce que le jeu fait pendant le pas lui-même)
+			std::string k;
+			cs >> k;
+			host.key(keyCode(k), op == "presse");
 		} else if (op == "key") {
 			std::string k;
 			cs >> k;
@@ -886,6 +892,13 @@ int main(int argc, char **argv) {
 				builtPlaces = lvl.placeSerial;
 				builtWalls = 0xFFFFFFFFu; // le maillage aussi (les couches des images de lieux)
 				decodeDungeonTextures(g, tex);
+				// (1.6.1) les escaliers qui descendent : leurs cases et le côté de l'ouverture (pour dungeonat)
+				for (int bb = 0; bb < 1024; bb++)
+					for (int ff = 0; ff < 4; ff++) {
+						const uint8_t t = lvl.walls[bb * 4 + ff];
+						if (t && tex.stairsHole[t][2] >= 1.0f)
+							printf("  escalier qui descend : case %d, face %d (type %d)\n", bb, ff, t);
+					}
 				for (size_t i = 0; i < lvl.placeTypes.size() && (i + 1) * 176 * 120 * 3 <= lvl.placeRgb.size(); i++) {
 					applyPlacePicture(tex, lvl.placeTypes[i], &lvl.placeRgb[i * 176 * 120 * 3], i < lvl.placeFlat.size() && lvl.placeFlat[i]);
 					printf("  image de lieu pour le type %d\n", lvl.placeTypes[i]);
