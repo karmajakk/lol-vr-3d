@@ -414,72 +414,94 @@ static std::string profileLabel(int lang, const std::string &name) {
 }
 
 
+// (1.8) La page des contrôles, rangée par intention (se déplacer, combattre, sauvegarder, les fenêtres) et
+// non plus par bouton : on y cherche « comment je sauvegarde ». Chaque bouton va dans le groupe de ce qu'il
+// fait dans le profil actif ; les boutons du poignet y ont leur vraie icône (les mêmes pixels, wristButton).
 void Ui::Impl::renderHelp() {
 	const int L = language;
-	auto line = [](const char *a, const char *b) { return std::string(a) + " .. " + b; };
-	std::vector<std::string> lines = {
-		std::string("#") + tr(L, "CONTROLLER MAPPING", "LES MANETTES ET LES BOUTONS", "STEUERUNG UND TASTEN"),
-		"",
-		std::string("#") + tr(L, "Always", "Toujours", "Immer"),
-		line(tr(L, "Aim + trigger", "Viser + gâchette", "Zielen + Abzug"), tr(L, "left click", "clic gauche", "Linksklick")),
-		line(tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "walk where you look", "marcher là où l'on regarde", "dorthin gehen, wohin du schaust")),
-		line(tr(L, "Right stick (sideways)", "Joystick droit (côtés)", "Rechter Stick (seitlich)"), tr(L, "turn", "tourner", "drehen")),
-		line(tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "save, load, quit", "sauver, charger, quitter", "speichern, laden, beenden")),
-		// (0.96 : gaucher, les poignets échangés)
-		line(leftHanded ? tr(L, "Right wrist (gear)", "Poignet droit (engrenage)", "Rechtes Handgelenk (Zahnrad)") : tr(L, "Left wrist (gear)", "Poignet gauche (engrenage)", "Linkes Handgelenk (Zahnrad)"), tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen")),
-		line(leftHanded ? tr(L, "Right wrist (floppy)", "Poignet droit (disquette)", "Rechtes Handgelenk (Diskette)") : tr(L, "Left wrist (floppy)", "Poignet gauche (disquette)", "Linkes Handgelenk (Diskette)"), tr(L, "quick save; held 2 s: quick load", "sauvegarde rapide ; tenue 2 s : la recharger", "Schnellspeichern; 2 s halten: laden")),
-		line(leftHanded ? tr(L, "Right wrist (ZZZ)", "Poignet droit (ZZZ)", "Rechtes Handgelenk (ZZZ)") : tr(L, "Left wrist (ZZZ)", "Poignet gauche (ZZZ)", "Linkes Handgelenk (ZZZ)"), tr(L, "rest", "se reposer", "rasten")), // (0.98 : avec l'engrenage)
-		line(tr(L, "Brass bar + hold trigger", "Barrette + gâchette tenue", "Messingleiste + Abzug halten"), tr(L, "move a window", "déplacer une fenêtre", "Fenster verschieben")),
-		line(tr(L, "Corner + hold trigger", "Coin + gâchette tenue", "Ecke + Abzug halten"), tr(L, "resize", "agrandir, réduire", "Größe ändern")),
-		"",
-		std::string("#") + tr(L, "Buttons", "Boutons", "Tasten") + " : " + "\x01",
+	enum { kNoIcon = -1, kIcoGear = 0, kIcoFloppy, kIcoUndo, kIcoZzz };
+	struct Row {
+		int group, icon;
+		std::string left, right;
 	};
-	for (int sl = 0; sl < kSlotCount; sl++)
-		lines.push_back(line(slotName(L, sl), fnName(L, draft[sl])));
+	std::vector<Row> rows;
+	auto add = [&](int g, int icon, const char *l, const char *r) { rows.push_back({g, icon, latin1(l), latin1(r)}); };
+	auto slots = [&](int g, std::initializer_list<int> fns) {
+		for (int f : fns)
+			for (int sl = 0; sl < kSlotCount; sl++)
+				if (draft[sl] == f)
+					add(g, kNoIcon, slotName(L, sl), fnName(L, f));
+	};
+	// (gaucher : l'engrenage et ses voisins sont au poignet droit)
+	const char *wrist = leftHanded ? tr(L, "Right wrist", "Poignet droit", "Rechtes Handgelenk") : tr(L, "Left wrist", "Poignet gauche", "Linkes Handgelenk");
+	add(0, kNoIcon, tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "walk where you look", "marcher là où l'on regarde", "dorthin gehen, wohin du schaust"));
+	add(0, kNoIcon, tr(L, "Right stick (sideways)", "Joystick droit (côtés)", "Rechter Stick (seitlich)"), tr(L, "turn", "tourner", "drehen"));
+	slots(0, {kFnRecenter});
+	add(1, kNoIcon, tr(L, "Aim + trigger", "Viser + gâchette", "Zielen + Abzug"), tr(L, "left click (take, open)", "clic gauche (prendre, ouvrir)", "Linksklick (nehmen, öffnen)"));
+	slots(1, {kFnAttack, kFnMagic, kFnNextSpell, kFnNextChar, kFnRightClick});
+	add(2, kIcoFloppy, wrist, tr(L, "quick save; held 2 s: quick load", "sauvegarde rapide ; tenue 2 s : la recharger", "Schnellspeichern; 2 s halten: laden"));
+	add(2, kIcoUndo, wrist, tr(L, "undo the load (for 15 s after it)", "annuler le chargement (15 s après)", "Laden rückgängig (15 s danach)"));
+	add(2, kIcoZzz, wrist, tr(L, "rest", "se reposer", "rasten"));
+	add(2, kNoIcon, tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "save, load, quit", "sauver, charger, quitter", "speichern, laden, beenden"));
+	add(3, kIcoGear, wrist, tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen"));
+	if (helpWindows) { // (seulement s'il y a des fenêtres à déplacer à l'écran)
+		add(3, kNoIcon, tr(L, "Brass bar + hold trigger", "Barrette + gâchette tenue", "Messingleiste + Abzug halten"), tr(L, "move a window", "déplacer une fenêtre", "Fenster verschieben"));
+		add(3, kNoIcon, tr(L, "Corner + hold trigger", "Coin + gâchette tenue", "Ecke + Abzug halten"), tr(L, "resize", "agrandir, réduire", "Größe ändern"));
+	}
+	slots(3, {kFnView, kFnMap, kFnAtlas, kFnKeyboard, kFnEnter, kFnEscape, kFnNone});
+	const char *groups[4] = {tr(L, "Move", "Se déplacer", "Bewegen"), tr(L, "Act and fight", "Agir et combattre", "Handeln und kämpfen"),
+	                         tr(L, "Save and rest", "Sauvegarder et se reposer", "Speichern und rasten"), tr(L, "Menus and windows", "Menus et fenêtres", "Menüs und Fenster")};
 	Canvas cv{kHelpW, kHelpH, std::vector<uint8_t>((size_t)kHelpW * kHelpH * 4)};
 	cv.window();
-	// « bouton .. action » : deux colonnes, l'écriture du jeu n'ayant pas des lettres de même
-	// largeur pour aligner les points.
-	auto split = [](const std::string &s, std::string &l, std::string &r) {
-		size_t p = s.find(" ..");
-		if (p == std::string::npos)
-			return false;
-		l = s.substr(0, p);
-		r = s.substr(p + 4);
-		return true;
-	};
-	const int x0 = 22, xMax = kHelpW - 12;
-	int col = x0, y = 20;
-	for (size_t i = 0; i < lines.size(); i++) {
-		const bool title = !lines[i].empty() && lines[i][0] == '#';
-		std::string text = latin1((title ? lines[i].substr(1) : lines[i]).c_str()), l, r;
-		const size_t mark = text.find('\x01');
-		if (mark != std::string::npos)
-			text = text.substr(0, mark) + profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "");
-		if (text.empty()) {
-			y += 6;
-			continue;
-		}
-		if (title) {
-			cv.gtext(text, 14, y, 2, kWhite);
-			cv.rect(10, y + 18, kHelpW - 10, y + 19, kDark);
-			cv.rect(10, y + 19, kHelpW - 10, y + 20, kLight);
-			y += 23;
-			col = x0;
-			for (size_t j = i + 1; j < lines.size() && (lines[j].empty() || lines[j][0] != '#'); j++) {
-				std::string t = latin1(lines[j].c_str()), a, b;
-				if (split(t, a, b) && x0 + Canvas::textW(a, 2) + 24 > col)
-					col = x0 + Canvas::textW(a, 2) + 24;
+	// Le titre, et à droite le profil de boutons actif
+	const std::string title = latin1(tr(L, "CONTROLS", "LES CONTRÔLES", "STEUERUNG"));
+	const std::string prof = latin1(tr(L, "Buttons", "Boutons", "Tasten")) + " : " + profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "");
+	cv.gtext(title, 14, 13, 2, kWhite);
+	{
+		const int sc = Canvas::fit(prof, kHelpW - 60 - Canvas::textW(title, 2), 2);
+		cv.gtext(prof, kHelpW - 14 - Canvas::textW(prof, sc), 13, sc, kPale);
+	}
+	// La hauteur des lignes : ce qui reste, au plus 18 pixels (24 avec une icône)
+	const int top = 34, bottom = kHelpBtnY0 - 6, headH = 21, ico = 22, icoExtra = 6, x0 = 22, xMax = kHelpW - 12;
+	int icons = 0;
+	for (const Row &r : rows)
+		icons += r.icon != kNoIcon ? 1 : 0;
+	const int pitch = std::min(18, (bottom - top - 4 * headH - icons * icoExtra) / (int)rows.size());
+	const int gap = std::max(0, std::min(6, (bottom - top - 4 * headH - icons * icoExtra - pitch * (int)rows.size()) / 3)); // (entre les groupes)
+	int col = x0; // (la colonne des actions, la même pour toute la page)
+	for (const Row &r : rows)
+		col = std::max(col, x0 + (r.icon != kNoIcon ? ico + 8 : 0) + Canvas::textW(r.left, 2) + 20);
+	int y = top;
+	for (int g = 0; g < 4; g++) {
+		cv.gtext(latin1(groups[g]), 14, y, 2, kWhite);
+		cv.rect(10, y + 16, kHelpW - 10, y + 17, kDark);
+		cv.rect(10, y + 17, kHelpW - 10, y + 18, kLight);
+		y += headH;
+		for (const Row &r : rows) {
+			if (r.group != g)
+				continue;
+			const int h = pitch + (r.icon != kNoIcon ? icoExtra : 0), ty = y + (h - Canvas::textH(2)) / 2;
+			int x = x0;
+			if (r.icon != kNoIcon) {
+				int sw = kGearSize, sh = kGearSize;
+				std::vector<uint8_t> px;
+				if (r.icon == kIcoZzz) {
+					px = zzzPx; // (relevé dans le jeu ; pas encore vu : son nom)
+					sw = sh = 20;
+				} else {
+					px = wristButton(r.icon == kIcoGear ? 0 : r.icon == kIcoFloppy ? 1 : 2).px;
+				}
+				if (px.size() == (size_t)sw * sh * 4)
+					cv.icon(px, sw, sh, x, y + (h - ico) / 2, ico);
+				else
+					cv.gtext("Z", x + 6, ty, 2, kGold);
+				x += ico + 8;
 			}
-		} else if (split(text, l, r)) {
-			cv.gtext(l, x0, y, 2, kGold);
-			const int sc = Canvas::fit(r, xMax - col, 2);
-			cv.gtext(r, col, y, sc, kPale);
-			y += 18;
-		} else {
-			cv.gtext(text, x0, y, Canvas::fit(text, xMax - x0, 2), kGold);
-			y += 18;
+			cv.gtext(r.left, x, ty, 2, kGold);
+			cv.gtext(r.right, col, ty, Canvas::fit(r.right, xMax - col, 2), kPale);
+			y += h;
 		}
+		y += gap;
 	}
 	// En bas : modifier les boutons, fermer.
 	const char *labels[2] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Close", "Fermer", "Schließen")};
@@ -620,11 +642,11 @@ static const char *const kUndo[16] = {
 	"................",
 };
 
-void Ui::Impl::renderGear() {
-	// Deux boutons de terre cuite, sans cadre : l'engrenage (le menu du jeu) et la disquette (une
-	// sauvegarde rapide).
+// L'image d'un bouton du poignet : 0 l'engrenage, 1 la disquette, 2 annuler le chargement. (1.8 : à part, la
+// page des contrôles montre les mêmes.)
+Canvas Ui::Impl::wristButton(int which) const {
 	const int N = kGearSize, S = 3, ox = (N - 16 * S) / 2 + 1, oy = (N - 16 * S) / 2;
-	for (int which = 0; which < 3; which++) {
+	{
 		Canvas cv{N, N, std::vector<uint8_t>((size_t)N * N * 4)};
 		if (btnBg.size() == (size_t)20 * 20 * 3) {
 			// (1.2) Le fond du bouton ZZZ du jeu, ses pixels agrandis : la même texture que lui.
@@ -657,6 +679,16 @@ void Ui::Impl::renderGear() {
 					const int px = gx + x * sc - (pass ? 0 : 2), py = gy + y * sc + (pass ? 0 : 2);
 					cv.rect(px, py, px + sc, py + sc, col);
 				}
+		return cv;
+	}
+}
+
+void Ui::Impl::renderGear() {
+	// Deux boutons de terre cuite, sans cadre : l'engrenage (le menu du jeu) et la disquette (une
+	// sauvegarde rapide) ; et (1.6.2) la flèche qui annule un chargement.
+	const int N = kGearSize;
+	for (int which = 0; which < 3; which++) {
+		const Canvas cv = wristButton(which);
 		if (which == 2) {
 			upload(undoTex, cv.px, N, N, "annuler le chargement");
 			continue;

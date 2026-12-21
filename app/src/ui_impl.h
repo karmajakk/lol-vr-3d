@@ -260,6 +260,19 @@ struct Canvas {
 	}
 	void gcenter(const std::string &s, int x0, int x1, int y, int scale, Rgb col) { gtext(s, x0 + (x1 - x0 - textW(s, scale)) / 2, y, scale, col); }
 	// La plus grande échelle (jusqu'à maxScale) où le texte tient dans maxW.
+	// (1.8) Une image RVBA réduite à n x n (la moyenne des pixels couverts), posée en x, y
+	void icon(const std::vector<uint8_t> &src, int sw, int sh, int x, int y, int n) {
+		for (int j = 0; j < n; j++)
+			for (int i = 0; i < n; i++) {
+				const int X0 = i * sw / n, X1 = std::max(X0 + 1, (i + 1) * sw / n), Y0 = j * sh / n, Y1 = std::max(Y0 + 1, (j + 1) * sh / n);
+				int c[3] = {0, 0, 0}, k = 0;
+				for (int v = Y0; v < Y1; v++)
+					for (int u = X0; u < X1; u++, k++)
+						for (int q = 0; q < 3; q++)
+							c[q] += src[((size_t)v * sw + u) * 4 + q];
+				rect(x + i, y + j, x + i + 1, y + j + 1, Rgb{(uint8_t)(c[0] / k), (uint8_t)(c[1] / k), (uint8_t)(c[2] / k)});
+			}
+	}
 	static int fit(const std::string &s, int maxW, int maxScale) {
 		int sc = maxScale;
 		while (sc > 1 && textW(s, sc) > maxW)
@@ -479,6 +492,7 @@ struct Ui::Impl {
 			memcpy(&px[(size_t)i * 4], &rgb[(size_t)i * 3], 3);
 		if (px != zzzPx) {
 			zzzPx = px;
+			helpDirty = true; // (1.8 : la page des contrôles montre ce bouton)
 			upload(zzzTex, zzzPx, W, H, "zzz");
 			// (1.2) Le fond du bouton, sans le ZZZ : celui de l'engrenage et de la disquette (le même grain de
 			// terre cuite, côte à côte). Chaque pixel du ZZZ (jaune, ou son contour sombre) prend celui du fond
@@ -594,6 +608,8 @@ struct Ui::Impl {
 	void renderEditor();
 	void renderChooser();
 	void renderGear();
+	Canvas wristButton(int which) const;
+	bool helpWindows = true; // (1.8) la page des contrôles parle des fenêtres : il y en a à l'écran
 	void renderMenu();
 	void upload(GLuint &tex, const std::vector<uint8_t> &px, int w, int h, const char *name = "fenetre");
 	// Menu du poignet : ouvert, il reste où il est apparu.

@@ -8,7 +8,8 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(entrer172|Lieux|1.7.2 : entrer dans l'auberge, la hutte de Buck, le manoir de Roland et la marina, en avançant puis en cliquant sur l'image|La fenêtre du lieu apparaît devant le mur ; un seul pas, ou un seul clic n'importe où sur l'image, et on entre. Plus de clic de trop.
+static const char *const kChecklist = R"(controles18|Interface|1.8 : ouvrir la page des contrôles (menu VR), puis changer un bouton avec Modifier et revenir|Quatre groupes (se déplacer, combattre, sauvegarder, menus) ; disquette, flèche, ZZZ et engrenage avec la même icône qu'au poignet ; le bouton changé passe dans le groupe de sa nouvelle action. Lisible sans se pencher.
+entrer172|Lieux|1.7.2 : entrer dans l'auberge, la hutte de Buck, le manoir de Roland et la marina, en avançant puis en cliquant sur l'image|La fenêtre du lieu apparaît devant le mur ; un seul pas, ou un seul clic n'importe où sur l'image, et on entre. Plus de clic de trop.
 gamedat4|Installation|1.7.2 : installer à partir de GAME.DAT (garder une copie sur le PC)|L'avancement va jusqu'à 100 % (écriture puis relecture), le jeu démarre, GAME.DAT est effacé. Une image .iso ou .bin, elle, reste dans le dossier.
 tunnel1|Tour blanche|1.7.1 : approcher l'escalier qui descend, puis descendre|Comme un tunnel qui descend : des marches raides, un plafond en pente dès l'entrée, plus de linteau bas ; on ne se cogne pas la tête.
 tunnel2|Mines|1.7.1 : approcher un escalier qui descend dans les mines (niveau 14), puis descendre|Le même tunnel : des marches plus marquées, une ouverture noire bien plus haute qu'avant.

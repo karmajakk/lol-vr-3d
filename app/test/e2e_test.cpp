@@ -821,6 +821,37 @@ int main(int argc, char **argv) {
 				const std::string src = dir + "/inventaire.ppm", dst = dir + "/" + name + ".ppm";
 				rename(src.c_str(), dst.c_str());
 			}
+		} else if (op == "aide") {
+			// aide NOM LANGUE(0-2) GAUCHER(0-1) FENETRES(0-1) : (1.8) la page des contrôles, avec l'écriture du jeu
+			// et le vrai bouton ZZZ de son image
+			std::string name;
+			int l = 0, left = 0, win = 1;
+			cs >> name >> l >> left >> win;
+			static Ui ui;
+			static bool ready = false;
+			if (!ready) {
+				ready = true;
+				ui.initGl(false);
+				ui.loadGameFont(argv[3]);
+			}
+			ui.setLanguage(l);
+			ui.setLeftHanded(left != 0);
+			host.fetchFrame(f);
+			UiFrameInput in;
+			in.split = win != 0;
+			in.helpOpen = true;
+			in.gameRgba = f.rgba.data();
+			in.gameW = f.width;
+			in.gameH = f.height;
+			in.screenPos = in.basePos;
+			ui.resetLayout(in);
+			UiFrameOutput o;
+			SceneState ss;
+			setenv("LOLVR_UI_DUMP", out.c_str(), 1);
+			for (int k = 0; k < 3; k++)
+				ui.update(in, o, ss);
+			unsetenv("LOLVR_UI_DUMP");
+			rename((out + "/aide.ppm").c_str(), (out + "/" + name + ".ppm").c_str());
 		} else if (op == "choisi") { // (1.6) le personnage des boutons A et B : choisi N (-1 : aucun)
 			int c = -1;
 			cs >> c;

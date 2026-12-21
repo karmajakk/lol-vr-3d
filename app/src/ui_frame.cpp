@@ -198,12 +198,19 @@ void Ui::Frame::prepare() {
 			d->editDirty = true;
 		}
 	}
+	// (1.8) Les lignes des fenêtres (barrette, coin) seulement s'il y a des fenêtres : pas avec tout le jeu sur
+	// un écran, ni avec la barre classique
+	if ((in.split && !d->classicBar()) != d->helpWindows) {
+		d->helpWindows = !d->helpWindows;
+		d->helpDirty = true;
+	}
 	if (d->helpDirty || !d->helpTex)
 		d->renderHelp();
 	if (d->helpMode == 1 && (d->editDirty || !d->editTex))
 		d->renderEditor();
 	if (!d->gearTex || d->btnBgDirty) {
 		d->btnBgDirty = false;
+		d->helpDirty = true; // (1.8 : ses icônes)
 		d->renderGear();
 	}
 	if (in.keyboardOpen != d->menuKeyboard) {

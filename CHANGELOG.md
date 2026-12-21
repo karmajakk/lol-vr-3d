@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.8.0] — The controls page
+
+- The controls page is sorted by what one wants to do — move, act and fight, save and rest, menus and
+  windows — instead of by button. Each button goes in the group of its action in the active profile,
+  whose name is at the top; left-handed mode names the right wrist.
+- The floppy, the undo arrow, the ZZZ and the gear have the same picture as on the wrist (one source).
+- The undo of a load is listed. Moving and resizing windows are listed only when there are windows.
+- No change to the button profiles, the gestures or the saves.
+
 ## [1.7.2] — Entering places, safer GAME.DAT
 
 - Entering a place (the inn, Buck's hut, the marina, Roland's manor): one step, or one click anywhere
