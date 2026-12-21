@@ -8,7 +8,8 @@
 //   4. elle extrait le dossier des données (toutes les langues) dans un dossier caché (.extraction-cd :
 //      la recherche du jeu ne regarde pas les dossiers cachés, une extraction coupée ne démarre jamais un
 //      jeu à moitié copié), puis le renomme DATA d'un coup ;
-//   5. elle efface l'image (293 Mo de libérés), et le jeu démarre comme d'habitude.
+//   5. elle efface GAME.DAT (293 Mo de libérés ; 1.7.2 : après avoir relu chaque fichier, et jamais
+//      l'image .iso ou .bin du joueur), et le jeu démarre comme d'habitude.
 // Les fichiers déjà en place (GENERAL.PAK trouvé) passent avant : l'extraction ne se refait jamais.
 #include "app.h"
 #include "iso_extract.h"
@@ -43,31 +44,6 @@ struct CdJob {
 std::shared_ptr<CdJob> g_job;
 
 const char *const kTempDir = ".extraction-cd";
-
-// L'image du CD dans le dossier du jeu : GAME.DAT, ou un fichier .iso ou .bin de plus de 100 Mo
-bool findImage(const std::string &root, std::string &path, struct stat &st) {
-	DIR *d = opendir(root.c_str());
-	if (!d)
-		return false;
-	bool ok = false;
-	while (dirent *e = readdir(d)) {
-		const char *n = e->d_name;
-		if (n[0] == '.')
-			continue;
-		const size_t len = strlen(n);
-		const bool named = !strcasecmp(n, "GAME.DAT") || (len > 4 && (!strcasecmp(n + len - 4, ".iso") || !strcasecmp(n + len - 4, ".bin")));
-		if (!named)
-			continue;
-		const std::string full = root + "/" + n;
-		if (stat(full.c_str(), &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 100ll * 1024 * 1024) {
-			path = full;
-			ok = true;
-			break;
-		}
-	}
-	closedir(d);
-	return ok;
-}
 
 std::string shortPath(const App &app) {
 	std::string s = app.gameRoot;
@@ -161,7 +137,9 @@ bool updateCdImage(App &app, double now) {
 	}
 	std::string path;
 	struct stat st;
-	if (!findImage(app.gameRoot, path, st)) {
+	bool gameDat = false;
+	path = lolvr::isoPickImage(app.gameRoot, 100ull * 1024 * 1024, gameDat);
+	if (path.empty() || stat(path.c_str(), &st) != 0) {
 		g_job.reset();
 		return false;
 	}
@@ -211,7 +189,7 @@ bool updateCdImage(App &app, double now) {
 	     (unsigned long long)(img->dataBytes / 1048576));
 	job->state = kCdRunning;
 	const std::string root = app.gameRoot;
-	std::thread([job, img, root]() {
+	std::thread([job, img, root, gameDat]() {
 		const std::string tmp = root + "/" + kTempDir;
 		lolvr::removeTree(tmp); // (une extraction coupée, la fois d'avant)
 		std::string detail;
@@ -226,6 +204,8 @@ bool updateCdImage(App &app, double now) {
 				detail = "renommage impossible";
 				r = lolvr::kIsoWriteError;
 				lolvr::removeTree(tmp);
+			} else if (lolvr::syncDir(root); !gameDat) {
+				LOGI("image du CD extraite ; gardée (l'image du joueur) : %s", job->image.c_str());
 			} else if (unlink(job->image.c_str()) != 0) {
 				LOGI("image du CD extraite, mais pas effacée : %s", job->image.c_str());
 			}

@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.7.2] — Entering places, safer GAME.DAT
+
+- Entering a place (the inn, Buck's hut, the marina, Roland's manor): one step, or one click anywhere
+  on its picture, goes in. The automatic step added in 1.4.0 was cancelled every time: the game raises
+  its scene flag at the very moment it shows the place.
+- `GAME.DAT`: each extracted file is flushed to the storage, read back and compared with the image
+  before `GAME.DAT` is deleted. An image of one's own CD (`.iso`, `.bin`) is no longer deleted.
+- Another large `.bin` or `.iso` in the folder no longer hides `GAME.DAT` or the right image.
+- Bench: e2e op `entre` (steps in as the app does; 15 of 15 at the inn, the marina and Buck's hut),
+  `iso_test` covers the choice of the image.
+
 ## [1.7.1] — Stairs down like a tunnel
 
 - The stairs going down (White Tower, mines) look like a tunnel going down, the option chosen on

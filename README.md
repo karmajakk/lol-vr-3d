@@ -75,7 +75,7 @@ Version details: [CHANGELOG.md](CHANGELOG.md).
    **GOG version (simplest):** copy `GAME.DAT` (the image of the CD, about 293 MB) as it is into
    this folder, nothing else. On the first start the app extracts the game from it (a minute or
    two, a progress shows), then deletes `GAME.DAT` to free the room. An image of your own CD
-   (`.iso` or `.bin`) works the same way. The headset needs about 350 MB free for it.
+   (`.iso` or `.bin`) works the same way, but is kept. The headset needs about 350 MB free for it.
 5. The game starts by itself as soon as the files are in place.
 
 Saves are kept in `Android/data/com.karmajakk.lolvr3d/files/sauvegardes`. You can copy your lol-vr

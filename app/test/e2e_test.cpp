@@ -490,6 +490,38 @@ int main(int argc, char **argv) {
 			}
 			for (int j = 0; j < 100; j++)
 				sample();
+		} else if (op == "entre") {
+			// entre MS : (1.7.2) un pas vers un lieu, puis comme l'application : dès que la vue du jeu montre
+			// l'image du lieu, et MS plus tard, le pas (70 ms) qui y entre ; dit ce qui s'est passé.
+			int wait = 0;
+			cs >> wait;
+			LevelSnapshot w;
+			host.levelSnapshot(w);
+			const int from = w.block;
+			host.key(keyCode("up"), true);
+			pump(0.07);
+			host.key(keyCode("up"), false);
+			int t = 0;
+			for (; t < 400; t++) {
+				host.levelSnapshot(w);
+				if (w.viewPlace >= 0)
+					break;
+				pump(0.01);
+			}
+			const int at = w.block, busy = w.sceneBusy;
+			pump(wait / 1000.0);
+			host.key(keyCode("up"), true);
+			pump(0.07);
+			host.key(keyCode("up"), false);
+			int e = 0;
+			for (; e < 250; e++) {
+				host.levelSnapshot(w);
+				if ((int)w.block != at || w.viewPlace < 0)
+					break;
+				pump(0.01);
+			}
+			printf("  entre (+%d ms) : case %d, lieu montré après %d ms en %d (scène %d), %s, case %d\n", wait, from, t * 10 + 70, at, busy,
+			       e < 250 ? "ENTRÉ" : "PAS ENTRÉ", (int)w.block);
 		} else if (op == "presse" || op == "lache") {
 			// presse K / lache K : la touche enfoncée ou relâchée, sans attendre (pour suivre avec etat
 			// ce que le jeu fait pendant le pas lui-même)

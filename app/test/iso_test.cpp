@@ -216,6 +216,27 @@ int main(int argc, char **argv) {
 		unlink(img.c_str());
 	}
 
+	printf("Quelle image choisir (1.7.2)\n");
+	{
+		const std::string dir = "/tmp/iso_test_" + std::to_string(getpid()) + "_choix";
+		mkdir(dir.c_str(), 0700);
+		auto put = [&](const char *n, const std::vector<uint8_t> &b) {
+			FILE *f = fopen((dir + "/" + n).c_str(), "wb");
+			fwrite(b.data(), 1, b.size(), f);
+			fclose(f);
+		};
+		bool dat = true;
+		check(isoPickImage(dir, 1000, dat).empty() && !dat, "aucune image : rien");
+		put("a.bin", std::vector<uint8_t>(60000, 7));
+		check(isoPickImage(dir, 1000, dat) == dir + "/a.bin" && !dat, "un seul .bin, même mauvais : lui (pour son message)");
+		put("b.iso", build("GENERAL.PAK", false).bytes);
+		check(isoPickImage(dir, 1000, dat) == dir + "/b.iso" && !dat, "un mauvais .bin ne cache pas la bonne image ; pas à effacer");
+		put("game.dat", build("GENERAL.PAK", false).bytes);
+		check(isoPickImage(dir, 1000, dat) == dir + "/game.dat" && dat, "GAME.DAT d'abord, et c'est lui qu'on efface");
+		check(isoPickImage(dir, 1000000, dat).empty(), "trop petits : rien");
+		removeTree(dir);
+	}
+
 	if (argc >= 3) {
 		printf("Vraie image : %s\n", argv[1]);
 		IsoImage im;

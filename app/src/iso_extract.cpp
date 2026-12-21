@@ -14,6 +14,8 @@
 
 namespace lolvr {
 
+void syncDir(const std::string &dir);
+
 namespace {
 
 // Bornes : un CD fait au plus 900 Mo ; Lands of Lore, 209 fichiers.
@@ -156,7 +158,70 @@ bool mkdirs(const std::string &path) {
 	}
 }
 
+// Les noms des fichiers et des sous-dossiers, sur le disque aussi
+void syncDirs(const std::string &dir) {
+	if (DIR *d = opendir(dir.c_str())) {
+		while (dirent *e = readdir(d)) {
+			const std::string full = dir + "/" + e->d_name;
+			struct stat st;
+			if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..") && lstat(full.c_str(), &st) == 0 && S_ISDIR(st.st_mode))
+				syncDirs(full);
+		}
+		closedir(d);
+	}
+	syncDir(dir);
+}
+
 } // namespace
+
+void syncDir(const std::string &dir) {
+	const int fd = open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+	if (fd >= 0) {
+		fsync(fd);
+		close(fd);
+	}
+}
+
+// (1.7.2) GAME.DAT d'abord ; sinon la première image .iso ou .bin qui s'ouvre et contient le jeu ; sinon la
+// première par ordre de nom (pour dire ce qui ne va pas) : un autre gros fichier .bin ne bloque plus rien.
+std::string isoPickImage(const std::string &dir, uint64_t minBytes, bool &isGameDat) {
+	isGameDat = false;
+	std::vector<std::string> others;
+	std::string gameDat;
+	if (DIR *d = opendir(dir.c_str())) {
+		while (dirent *e = readdir(d)) {
+			const std::string n = e->d_name;
+			if (n[0] == '.')
+				continue;
+			const bool dat = upperEq(n, "GAME.DAT");
+			const std::string ext = n.size() > 4 ? n.substr(n.size() - 4) : std::string();
+			if (!dat && !upperEq(ext, ".ISO") && !upperEq(ext, ".BIN"))
+				continue;
+			struct stat st;
+			const std::string full = dir + "/" + n;
+			if (stat(full.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || (uint64_t)st.st_size < minBytes)
+				continue;
+			if (dat)
+				gameDat = full;
+			else
+				others.push_back(full);
+		}
+		closedir(d);
+	}
+	if (!gameDat.empty()) {
+		isGameDat = true;
+		return gameDat;
+	}
+	std::sort(others.begin(), others.end());
+	if (others.size() > 1)
+		for (const std::string &o : others) {
+			IsoImage im;
+			std::string why;
+			if (isoOpen(o, im, why) == kIsoOk)
+				return o;
+		}
+	return others.empty() ? std::string() : others[0];
+}
 
 IsoResult isoOpen(const std::string &imagePath, IsoImage &img, std::string &detail) {
 	img = IsoImage();
@@ -269,8 +334,8 @@ IsoResult isoExtract(const IsoImage &img, const std::string &destDir, std::atomi
 		detail = "dossier de destination impossible à créer";
 		return kIsoWriteError;
 	}
-	std::vector<uint8_t> buf(1024 * 1024);
-	uint64_t done = 0;
+	std::vector<uint8_t> buf(1024 * 1024), back(1024 * 1024);
+	uint64_t done = 0; // (écrits, puis relus : deux fois le total)
 	IsoResult res = kIsoOk;
 	for (const IsoFile &f : img.files) {
 		const std::string out = destDir + "/" + f.path;
@@ -280,7 +345,7 @@ IsoResult isoExtract(const IsoImage &img, const std::string &destDir, std::atomi
 			res = kIsoWriteError;
 			break;
 		}
-		const int fd = open(out.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+		const int fd = open(out.c_str(), O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
 		if (fd < 0) {
 			detail = errno == ENOSPC ? "plus de place" : "fichier impossible à créer";
 			res = errno == ENOSPC ? kIsoNoSpace : kIsoWriteError;
@@ -313,7 +378,41 @@ IsoResult isoExtract(const IsoImage &img, const std::string &destDir, std::atomi
 			pos += (uint32_t)n;
 			done += n;
 			if (progress && img.dataBytes)
-				progress->store((float)((double)done / (double)img.dataBytes));
+				progress->store((float)((double)done / (2.0 * (double)img.dataBytes)));
+		}
+		// (1.7.2) Vraiment sur le disque (fsync), puis relu et comparé à l'image : l'image est effacée ensuite,
+		// une coupure ou un disque fautif ne doit pas laisser un jeu abîmé sans elle.
+		if (res == kIsoOk && fsync(fd) != 0) {
+			detail = errno == ENOSPC ? "plus de place" : "écriture impossible";
+			res = errno == ENOSPC ? kIsoNoSpace : kIsoWriteError;
+		}
+		if (res == kIsoOk) {
+			posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED); // (relu du disque, pas de la mémoire)
+			for (uint32_t p = 0; p < f.size && res == kIsoOk;) {
+				if (cancel && cancel->load()) {
+					res = kIsoCancelled;
+					break;
+				}
+				const size_t n = std::min<size_t>(buf.size(), f.size - p);
+				size_t got = 0;
+				while (got < n) {
+					const ssize_t r = pread(fd, back.data() + got, n - got, (off_t)(p + got));
+					if (r < 0 && errno == EINTR)
+						continue;
+					if (r <= 0)
+						break;
+					got += (size_t)r;
+				}
+				if (got != n || !rd.read(f.sector, p, buf.data(), n) || memcmp(buf.data(), back.data(), n) != 0) {
+					detail = "fichier relu différent";
+					res = kIsoWriteError;
+					break;
+				}
+				p += (uint32_t)n;
+				done += n;
+				if (progress && img.dataBytes)
+					progress->store((float)((double)done / (2.0 * (double)img.dataBytes)));
+			}
 		}
 		if (close(fd) != 0 && res == kIsoOk) {
 			detail = "écriture impossible";
@@ -322,6 +421,8 @@ IsoResult isoExtract(const IsoImage &img, const std::string &destDir, std::atomi
 		if (res != kIsoOk)
 			break;
 	}
+	if (res == kIsoOk)
+		syncDirs(destDir);
 	if (res != kIsoOk)
 		removeTree(destDir);
 	else if (progress)

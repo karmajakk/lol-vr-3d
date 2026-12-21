@@ -219,7 +219,8 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	if (app.placeClickPending) {
 		if (now > app.placeClickUntil) {
 			app.placeClickPending = false;
-		} else if (app.atHold && app.holdPlaceShown && (app.level.sceneBusy || app.placeClickAtHold) && now >= app.synthClickUntil) {
+		} else if (!app.placeAutoEnter && app.atHold && app.holdPlaceShown && (app.level.sceneBusy || app.placeClickAtHold) && now >= app.synthClickUntil) {
+			// (1.7.2 : pas pendant le pas automatique ci-dessous : il entre, où que l'on ait cliqué)
 			app.synthU = app.placeClickU;
 			app.synthV = app.placeClickV;
 			app.synthClickUntil = now + 0.16;
@@ -227,8 +228,11 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		}
 	}
 	// (1.4) Sur la case d'un lieu, en y marchant : dès que le jeu montre le lieu, le pas qui y entre.
+	// (1.7.2) Le jeu lève son drapeau de scène en même temps qu'il montre le lieu : ce drapeau n'annule plus le
+	// pas quand la vue montre bien l'image du lieu. Avant, il était annulé à chaque fois, dans tous les lieux,
+	// et il fallait un clic de plus. (Banc : e2e_test, « entre » : on entre à l'auberge, la marina, chez Buck.)
 	if (app.placeAutoEnter) {
-		if (now > app.placeAutoEnterUntil || !app.atHold || app.level.sceneBusy) {
+		if (now > app.placeAutoEnterUntil || !app.atHold || (app.level.sceneBusy && !app.holdPlaceShown)) {
 			app.placeAutoEnter = false;
 		} else if (app.holdPlaceShown && app.alignTurn == 0 && now >= app.synthClickUntil) {
 			typeKey(app, RETROK_UP, 0, now);

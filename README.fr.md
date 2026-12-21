@@ -81,7 +81,7 @@ Détail des versions : [CHANGELOG.md](CHANGELOG.md) (en anglais).
    **Version GOG (le plus simple) :** copie `GAME.DAT` (l'image du CD, environ 293 Mo) tel quel dans
    ce dossier, rien d'autre. Au premier lancement, l'application en extrait le jeu (une minute ou
    deux, l'avancement s'affiche), puis efface `GAME.DAT` pour libérer la place. Une image de ton
-   propre CD (`.iso` ou `.bin`) marche de la même façon. Il faut environ 350 Mo libres dans le casque.
+   propre CD (`.iso` ou `.bin`) marche de la même façon, mais elle est gardée. Il faut environ 350 Mo libres dans le casque.
 5. Le jeu démarre tout seul dès que les fichiers sont en place.
 
 Les sauvegardes sont dans `Android/data/com.karmajakk.lolvr3d/files/sauvegardes`. Tu peux y copier

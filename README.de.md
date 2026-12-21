@@ -82,7 +82,7 @@ Versionsdetails: [CHANGELOG.md](CHANGELOG.md) (auf Englisch).
    **GOG-Version (am einfachsten):** Kopiere `GAME.DAT` (das Abbild der CD, etwa 293 MB) so wie sie
    ist in diesen Ordner, sonst nichts. Beim ersten Start entpackt die App das Spiel daraus (ein bis
    zwei Minuten, der Fortschritt wird angezeigt) und löscht dann `GAME.DAT`, um Platz zu schaffen.
-   Ein Abbild deiner eigenen CD (`.iso` oder `.bin`) geht genauso. Im Headset müssen etwa 350 MB
+   Ein Abbild deiner eigenen CD (`.iso` oder `.bin`) geht genauso, bleibt aber erhalten. Im Headset müssen etwa 350 MB
    frei sein.
 5. Das Spiel startet von selbst, sobald die Dateien da sind.
 

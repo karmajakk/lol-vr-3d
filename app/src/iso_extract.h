@@ -1,8 +1,8 @@
 // lol-vr-3d — iso_extract.h
 // (1.7.0) Le jeu à partir de l'image de son CD : le joueur copie GAME.DAT (GOG) — ou l'image .iso / .bin
 // de son propre CD — tel quel dans le dossier du jeu ; au premier lancement, l'application en extrait le
-// dossier des données (celui qui contient GENERAL.PAK, avec ses sous-dossiers de langue), puis efface
-// l'image.
+// dossier des données (celui qui contient GENERAL.PAK, avec ses sous-dossiers de langue), relit chaque
+// fichier, puis efface GAME.DAT (1.7.2 : pas l'image .iso ou .bin du joueur).
 //
 // L'image est lue comme un CD de données ordinaire (ISO 9660, le seul descripteur principal : les noms
 // courts en majuscules, sans extension Joliet ni Rock Ridge), en secteurs de 2048 octets, ou bruts de
@@ -53,6 +53,14 @@ IsoResult isoOpen(const std::string &imagePath, IsoImage &out, std::string &deta
 // cancel : mis à vrai, l'extraction s'arrête (kIsoCancelled). En cas d'échec, destDir est effacé.
 IsoResult isoExtract(const IsoImage &img, const std::string &destDir, std::atomic<float> *progress,
                      const std::atomic<bool> *cancel, std::string &detail);
+
+// (1.7.2) L'image à utiliser dans ce dossier (chemin complet, ou vide) : GAME.DAT d'abord, sinon un .iso ou un
+// .bin d'au moins minBytes, de préférence un qui contient le jeu. isGameDat : c'est GAME.DAT, que
+// l'application efface après l'extraction ; l'image de son propre CD (.iso, .bin) reste au joueur.
+std::string isoPickImage(const std::string &dir, uint64_t minBytes, bool &isGameDat);
+
+// (1.7.2) Les noms d'un dossier écrits sur le disque (après un renommage)
+void syncDir(const std::string &dir);
 
 // Efface un dossier et tout ce qu'il contient (sans suivre les liens). Vrai si plus rien n'existe.
 bool removeTree(const std::string &dir);
