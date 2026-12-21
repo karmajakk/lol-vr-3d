@@ -98,7 +98,9 @@ if [ ! -f "$OPENXR/loader.aar" ]; then
 	mkdir -p "$OPENXR"
 	MAVEN="https://repo1.maven.org/maven2/org/khronos/openxr/openxr_loader_for_android"
 	echo "Version du chargeur OpenXR : $OPENXR_VERSION"
-	curl -fsSL "$MAVEN/$OPENXR_VERSION/openxr_loader_for_android-$OPENXR_VERSION.aar" -o "$OPENXR/loader.aar.part"
+	# (1.5.5) Maven Central refuse parfois un instant (HTTP 429, trop de requêtes) : on réessaie trois
+	# fois, 15 s d'écart (curl réessaie de lui-même sur 429 et les erreurs 5xx passagères).
+	curl -fsSL --retry 3 --retry-delay 15 "$MAVEN/$OPENXR_VERSION/openxr_loader_for_android-$OPENXR_VERSION.aar" -o "$OPENXR/loader.aar.part"
 	GOT="$(sha256sum "$OPENXR/loader.aar.part" | cut -d' ' -f1)"
 	[ "$GOT" = "$OPENXR_SHA256" ] || { echo "Chargeur OpenXR : empreinte $GOT, attendue $OPENXR_SHA256"; exit 1; }
 	mv "$OPENXR/loader.aar.part" "$OPENXR/loader.aar"
