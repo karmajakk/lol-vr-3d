@@ -608,6 +608,7 @@ struct App {
 	bool coreStarted = false;
 	bool loadFailShown = false; // (1.5.4) le message « le jeu n'a pas pu se charger » est à l'écran
 	double nextScan = 0;
+	bool cdMessageShown = false; // (1.7.0) un message de l'image du CD à l'écran (à remplacer s'il n'y a plus d'image)
 	Frame frame;
 	bool frameDirty = false;
 	AAudioStream *audio = nullptr;
@@ -652,6 +653,8 @@ double nowSeconds();
 void makeDirs(const std::string &path);
 void extractAssetDir(AAssetManager *mgr, const char *assetDir, const std::string &destDir);
 bool findGameDir(const std::string &dir, int depth, std::string &found);
+// (1.7.0) game_cd.cpp : l'image du CD dans le dossier du jeu ; vrai si elle occupe l'écran
+bool updateCdImage(App &app, double now);
 void coreLog(int level, const char *msg);
 
 // audio_out.cpp

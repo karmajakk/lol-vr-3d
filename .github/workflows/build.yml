@@ -64,6 +64,8 @@ jobs:
           grep -q "TOUT EST BON" build/dev/uitest.log
           # (1.5.4) the ambience test needs neither the game nor a screen
           build/dev/bin/ambience_test
+          # (1.7.0) the extraction of the CD image (GAME.DAT), on small images made by the test itself
+          build/dev/bin/iso_test
 
       - name: Build the APK
         run: |

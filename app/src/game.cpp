@@ -13,9 +13,9 @@ void showMissingFilesMessage(App &app) {
 		body = "Les fichiers du jeu sont introuvables.\n"
 		       "\n"
 		       "1. Branchez le casque à votre ordinateur.\n"
-		       "2. Copiez tout le contenu du CD de Lands of Lore\n"
-		       "   (les fichiers .PAK, dont GENERAL.PAK) dans ce\n"
-		       "   dossier du casque :\n"
+		       "2. Copiez GAME.DAT (version GOG) tel quel, ou tout\n"
+		       "   le contenu du CD (les fichiers .PAK, dont\n"
+		       "   GENERAL.PAK), dans ce dossier du casque :\n"
 		       "\n"
 		       "   " + shortPath + "\n"
 		       "\n"
@@ -25,9 +25,9 @@ void showMissingFilesMessage(App &app) {
 		body = "Die Spieldateien wurden nicht gefunden.\n"
 		       "\n"
 		       "1. Verbinde das Headset mit deinem Computer.\n"
-		       "2. Kopiere den ganzen Inhalt der Lands-of-Lore-CD\n"
-		       "   (die .PAK-Dateien, auch GENERAL.PAK) in diesen\n"
-		       "   Ordner des Headsets:\n"
+		       "2. Kopiere GAME.DAT (GOG-Version) so wie sie ist,\n"
+		       "   oder den ganzen Inhalt der CD (die .PAK-Dateien,\n"
+		       "   auch GENERAL.PAK) in diesen Ordner des Headsets:\n"
 		       "\n"
 		       "   " + shortPath + "\n"
 		       "\n"
@@ -37,9 +37,10 @@ void showMissingFilesMessage(App &app) {
 		body = "The game files were not found.\n"
 		       "\n"
 		       "1. Connect the headset to your computer.\n"
-		       "2. Copy the whole content of the Lands of Lore CD\n"
-		       "   (the .PAK files, including GENERAL.PAK) into\n"
-		       "   this folder of the headset:\n"
+		       "2. Copy GAME.DAT (GOG version) as it is, or the\n"
+		       "   whole content of the CD (the .PAK files,\n"
+		       "   including GENERAL.PAK) into this folder of the\n"
+		       "   headset:\n"
 		       "\n"
 		       "   " + shortPath + "\n"
 		       "\n"
@@ -113,7 +114,11 @@ void updateGame(App &app) {
 			app.frameDirty = true;
 			if (host.start(cfg))
 				app.coreStarted = true;
-		} else if (app.frame.serial == 0) {
+		} else if (updateCdImage(app, now)) {
+			// (1.7.0) l'image du CD (GAME.DAT) : attente de la copie, extraction, ou son erreur
+			app.cdMessageShown = true;
+		} else if (app.frame.serial == 0 || app.cdMessageShown) {
+			app.cdMessageShown = false;
 			showMissingFilesMessage(app);
 		}
 		return;

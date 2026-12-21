@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds the Linux test benches into $LOLVR_DEV/bin:
 #   scene_test     the app's 3D scene and interface (no game needed): run "scene_test <out> uitest"
+#   iso_test       (1.7.0) the CD image (GAME.DAT) extraction, on images it makes (no game); with an image and
+#                  a folder as arguments, also a real one compared file by file
 #   ambience_test  the room's sound, worked out offline (no game, no screen): checks its levels
 #   tex_dump       each generated texture into a PPM picture
 #   dungeon_test   the 3D dungeon built straight from the game's files: dungeon_test <DATA> <out> [level]
@@ -17,6 +19,8 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wno-missing-field-initializers $GL_INCLUDES \
 echo "built $BIN/scene_test"
 # (1.5.4) the other benches, so that none can rot unseen
 g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/ambience_test.cpp app/src/ambience.cpp app/src/proctex.cpp -o "$BIN/ambience_test"
+# (1.7.0) l'extraction de l'image du CD (GAME.DAT), sans le jeu
+g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/iso_test.cpp app/src/iso_extract.cpp -o "$BIN/iso_test"
 g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/tex_dump.cpp app/src/proctex.cpp -o "$BIN/tex_dump"
 g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Iapp/src $GL_INCLUDES \
 	app/test/dungeon_test.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp app/src/dungeon.cpp \

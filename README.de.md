@@ -79,8 +79,11 @@ Versionsdetails: [CHANGELOG.md](CHANGELOG.md) (auf Englisch).
    `Android/data/com.karmajakk.lolvr3d/files/lol`
 
    Das ist ein anderer Ordner als der von lol-vr: Kopiere dieselben Dateien ein zweites Mal.
-   **GOG-Version:** Öffne `GAME.DAT` mit [7-Zip](https://www.7-zip.org) und kopiere den Inhalt
-   seines Ordners `DATA`.
+   **GOG-Version (am einfachsten):** Kopiere `GAME.DAT` (das Abbild der CD, etwa 293 MB) so wie sie
+   ist in diesen Ordner, sonst nichts. Beim ersten Start entpackt die App das Spiel daraus (ein bis
+   zwei Minuten, der Fortschritt wird angezeigt) und löscht dann `GAME.DAT`, um Platz zu schaffen.
+   Ein Abbild deiner eigenen CD (`.iso` oder `.bin`) geht genauso. Im Headset müssen etwa 350 MB
+   frei sein.
 5. Das Spiel startet von selbst, sobald die Dateien da sind.
 
 Die Spielstände liegen in `Android/data/com.karmajakk.lolvr3d/files/sauvegardes`. Du kannst deine

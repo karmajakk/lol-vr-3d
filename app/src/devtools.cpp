@@ -8,7 +8,10 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(annuler1|Sauvegardes|1.6.2 : sauvegarde rapide, avancer de quelques cases, tenir la disquette 2 s, puis cliquer la flèche à côté d'elle|Le chargement ramène à la sauvegarde ; la flèche, 15 s, ramène où on était ; recliquée (dans ses 15 s), elle refait le chargement. Le jeu ne s'arrête pas pendant ces 15 s.
+static const char *const kChecklist = R"(gamedat1|Installation|1.7.0 : sur une copie de test, déplacer le dossier DATA hors de « lol » (le garder !), copier GAME.DAT seul dans « lol », lancer|« GAME.DAT trouvé », puis l'avancement de l'extraction ; le jeu démarre seul à la fin ; GAME.DAT a disparu, un dossier DATA est revenu. Les sauvegardes sont intactes.
+gamedat2|Installation|1.7.0 : relancer l'application après l'extraction|Le jeu démarre tout de suite, sans nouvelle extraction.
+gamedat3|Installation|1.7.0 (facultatif) : retirer le casque du câble au milieu d'une copie de GAME.DAT, puis lancer|Message « GAME.DAT est incomplet », avec le dossier où le recopier ; pas de jeu à moitié installé.
+annuler1|Sauvegardes|1.6.2 : sauvegarde rapide, avancer de quelques cases, tenir la disquette 2 s, puis cliquer la flèche à côté d'elle|Le chargement ramène à la sauvegarde ; la flèche, 15 s, ramène où on était ; recliquée (dans ses 15 s), elle refait le chargement. Le jeu ne s'arrête pas pendant ces 15 s.
 annuler2|Sauvegardes|1.6.2 : charger une partie par le menu du jeu, attendre 15 s, puis ouvrir le menu VR|La flèche du poignet a disparu ; « Annuler le dernier chargement » est en haut du menu VR et ramène où on était. Après une sauvegarde, la ligne n'est plus là.
 tuiles2|Tour blanche|1.6.1 : regarder le sol d'un couloir de la tour, au loin et de près|Des dalles d'un ton pâle égal, comme dans le jeu, avec leurs joints ; plus de dalles sombres au fond de chaque case.
 sang3|Général|1.6.1 : tuer un monstre et regarder son sang au sol|Un rouge brun plus clair, comme dans le jeu d'origine : bien visible, pas noirâtre.

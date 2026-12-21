@@ -3,6 +3,19 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.7.0] — Install from GAME.DAT
+
+- GOG version: copy `GAME.DAT` (the CD image) as it is into the game folder, nothing else. On the
+  first start the app checks it (complete, really the Lands of Lore CD, enough room in the headset),
+  extracts the game's data folder (all languages) with a progress, then deletes `GAME.DAT`. An image
+  of one's own CD (`.iso`, or `.bin` in raw sectors) works the same way.
+- The extraction goes to a hidden folder renamed only at the end: a cut extraction never starts a
+  half-copied game. Game files already in place come first: nothing is extracted twice.
+- Clear messages, in the app's language: the copy still running, an incomplete image, not the right
+  CD, not enough room (needed and free MB).
+- Bench: `iso_test` (in CI), on images it builds itself; with the real `GAME.DAT`, its 199 files
+  come out identical to the CD's, byte for byte.
+
 ## [1.6.2] — Undo the last load
 
 - Loading a game (the floppy held 2 s, or the game's menu) first keeps the game as it was, in a hidden
