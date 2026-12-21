@@ -41,7 +41,7 @@ struct Source {
 // Clavier : grille de 11 colonnes sur 6 rangées.
 const int kCellW = 46, kCellH = 40, kCols = 11, kRows = 6;
 // Menu du poignet : engrenage et petit menu
-const int kGearSize = 64, kHintW = 440, kHintH = 84, kMenuW = 360, kMenuRowH = 44, kMenuMaxRows = 7, kMenuFootH = 38;
+const int kGearSize = 64, kHintW = 440, kHintH = 84, kMenuMaxRows = 7; // (kMenuW, kMenuRowH, kMenuFootH : ui.h)
 // Panneau d'aide
 const int kHelpW = 640, kHelpH = 520, kChooserH = 624; // (le choix du premier lancement : un peu plus haut, pour les crédits)
 const int kInfoH = 0; // (plus de lignes d'information sous les touches)
@@ -407,6 +407,7 @@ struct Ui::Impl {
 	}
 	GLuint stripTex = 0;
 	std::vector<uint8_t> stripPx;
+	std::vector<uint8_t> columnPx; // (1.6) la colonne du jeu, la dernière fois vue (32 x 122, RGB)
 	bool stripRead = false;
 	float cursorU = 0.5f, cursorV = 0.5f; // (où le curseur du jeu a été mis la dernière fois)
 	void readStrip(const UiFrameInput &in) {
@@ -421,6 +422,12 @@ struct Ui::Impl {
 		// l'image de la scène). La bande garde ses dernières icônes.
 		if (in.sceneOverColumn)
 			return;
+		// (1.6) La colonne telle quelle (x 288-320, y 0-122), pour la barre du mode classique pendant une
+		// scène sur toute la largeur : sinon l'image de la scène la recouvrait, la bourse coupée (Scotia).
+		columnPx.resize((size_t)32 * 122 * 3);
+		for (int y = 0; y < 122; y++)
+			for (int x = 0; x < 32; x++)
+				memcpy(&columnPx[((size_t)y * 32 + x) * 3], at(288 + x, y), 3);
 		std::vector<uint8_t> px((size_t)kStripW * kStripCell * 4, 255);
 		for (int k = 0; k < kIconCount; k++) {
 			int h = 0;

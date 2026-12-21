@@ -233,7 +233,9 @@ void Ui::Frame::prepare() {
 	const bool armsOn = d->dungeonMode || (d->vrMode == 2 && d->classicView == 1);
 	// (1.5) Aussi en mode classique, l'interface séparée du jeu : la colonne (boussole, atlas, lanterne, bourse)
 	// sur le bras, comme en immersif.
-	wristIcons = (d->dungeonMode ? armsOn : true) && placed && in.split && !d->classicBar() && !d->mapClassic && !in.compassBlank && d->stripRead;
+	// (1.6) Aussi avec la carte classique : l'atlas du bras ouvre alors la carte du jeu (son clic, comme
+	// dans la colonne) ; avant, la colonne restait dans l'interface.
+	wristIcons = (d->dungeonMode ? armsOn : true) && placed && in.split && !d->classicBar() && !in.compassBlank && d->stripRead;
 	// La colonne de la boussole, détachée du livre de sorts
 	visible[kPanelColumn] = placed && in.split && !d->classicBar() && !wristIcons;
 	// (0.98) La fiche d'un personnage couvre la colonne dans le jeu : sa fenêtre à part, éteinte, faisait une
@@ -670,7 +672,7 @@ void Ui::Frame::place() {
 		stripQ.hh = 0.024f * 1.2f;
 	}
 	d->palmShown = palmVisible;
-	const float kMenuScale = 0.0009f;
+	const float kMenuScale = 0.00078f; // (1.6 : 0,0009 quand il faisait 360 pixels : la même taille devant soi)
 	// Ouvert depuis le menu du jeu : devant le joueur, un peu sous le regard, tourné vers lui.
 	if (menuWrist)
 		d->menuAhead = false; // (0.96 : au poignet)
@@ -1295,7 +1297,7 @@ void Ui::Frame::click() {
 		out.hitRight = q.r;
 		out.hitUp = q.u;
 		out.hitRadius = 0.010f * bestT;
-		if (hitIndex == Impl::kIconAtlas && in.map && in.map->available) {
+		if (hitIndex == Impl::kIconAtlas && !d->mapClassic && in.map && in.map->available) {
 			if (in.triggerPressed) {
 				out.action = kUiActionToggleAtlas;
 				out.clicked = true;

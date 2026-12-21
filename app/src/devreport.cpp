@@ -9,14 +9,26 @@ void devStartReport(App &app, double now) {
 	app.devPending = true;
 	app.devCaptureWanted = true;
 	app.devAskedAt = now;
+	app.devAskedWall = time(nullptr);
 	app.devSaveSerial = app.quickSaveSeen;
 	app.devPendingItem = app.devItemSel;
 	app.devPendingNote = app.devNote;
 	app.devPendingName = app.devName;
 	app.devView.clear();
 	app.devStatus = "Enregistrement…";
-	if (app.gameStarted)
+	if (app.gameStarted) {
+		// (1.6) L'ancienne sauvegarde du rapport d'abord effacée : un fichier recopié d'une sauvegarde du
+		// dossier (SideQuest, après une réinstallation) n'était peut-être pas remplacé par le jeu.
+		if (DIR *dir = opendir(app.saveDir.c_str())) {
+			while (dirent *e = readdir(dir)) {
+				const size_t len = strlen(e->d_name);
+				if (len > 4 && !strcmp(e->d_name + len - 4, ".998"))
+					unlink((app.saveDir + "/" + e->d_name).c_str());
+			}
+			closedir(dir);
+		}
 		CoreHost::get().quickSave(998);
+	}
 }
 
 void devFinishReport(App &app, double now) {
@@ -62,8 +74,14 @@ void devFinishReport(App &app, double now) {
 			while (dirent *e = readdir(dir)) {
 				const size_t len = strlen(e->d_name);
 				if (len > 4 && !strcmp(e->d_name + len - 4, ".998")) {
+					// (1.6) Seulement si le jeu vient de l'écrire : en décembre 2026, cinq rapports faits à cinq
+					// endroits joignaient la même vieille sauvegarde (le fichier n'avait pas été remplacé).
+					struct stat st;
+					const std::string path = app.saveDir + "/" + e->d_name;
+					if (stat(path.c_str(), &st) != 0 || st.st_mtime + 2 < app.devAskedWall)
+						continue;
 					std::vector<uint8_t> data;
-					if (lolvr::devReadFile(app.saveDir + "/" + e->d_name, data)) {
+					if (lolvr::devReadFile(path, data)) {
 						zip.add(e->d_name, data);
 						saved = true;
 					}
@@ -73,7 +91,7 @@ void devFinishReport(App &app, double now) {
 		}
 	}
 	if (!saved)
-		note += "\n(sauvegarde : le jeu n'a pas pu sauvegarder à ce moment)\n";
+		note += "\n(sauvegarde : le jeu n'a pas pu sauvegarder à ce moment, ou le fichier n'a pas été remplacé)\n";
 	// (1.1) Le dernier plantage, s'il y en a eu un depuis le rapport d'avant : joint, puis mis de côté.
 	{
 		std::vector<uint8_t> crash;

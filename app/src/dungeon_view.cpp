@@ -555,6 +555,10 @@ void updateDungeon(App &app, float dt) {
 					if (l.placeTypes[i] == (int)ft && (i + 1) * 176 * 120 * 3 <= l.placeRgb.size())
 						facePic = (int)i;
 		}
+		// (1.6) Le menu du jeu ouvert (l'engrenage) : pas de fenêtre du lieu ; c'est le menu que l'écran
+		// montre (au poignet, on voyait l'image de l'auberge dans un cadre noir au lieu du menu)
+		if (app.gameMenuOpen)
+			facePic = -1;
 		if (facePic >= 0) {
 			if (!app.facePlace || !app.previewOn || app.previewPic != facePic) {
 				app.placeSnapAt = nowSeconds(); // (l'écran d'un coup, déjà allumé)
@@ -567,7 +571,7 @@ void updateDungeon(App &app, float dt) {
 		}
 		app.facePlace = facePic >= 0;
 		// (jusqu'à ce que le jeu montre la sienne, ou qu'il passe à autre chose)
-		if (app.previewOn && !app.facePlace && (!hold || pic != app.previewPic || l.scenePicture || (l.sceneBusy && app.holdPlaceShown) ||
+		if (app.previewOn && !app.facePlace && (app.gameMenuOpen || !hold || pic != app.previewPic || l.scenePicture || (l.sceneBusy && app.holdPlaceShown) ||
 		                      gfxChanged || app.shownLevel != l.level || app.clock - app.previewSince > 3.0))
 			app.previewOn = false;
 		if (l.sceneBusy || l.scenePicture || app.cutscene)

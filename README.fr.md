@@ -94,7 +94,7 @@ tourner, A pour attaquer, B pour la magie. La carte n'a pas de bouton : ouvre-la
 du jeu. Regarde ta main gauche et clique sur
 l'engrenage pour le menu du jeu ; on y trouve « Réglages VR », les réglages du casque (mode VR,
 la vue en Classique et en Réalité mixte, confort, manettes et boutons). La disquette, à côté, fait
-une sauvegarde rapide (une nouvelle à chaque fois, nommée de la date et de l'heure). « Confort »
+une sauvegarde rapide (une nouvelle à chaque fois, nommée de la date et de l'heure, une petite disquette devant son nom). « Confort »
 règle la vignette pendant les mouvements, les pas (glissés, en fondu, instantanés), les vibrations,
 la luminosité, ta hauteur et le son 3D (les bruitages du donjon autour de toi) ; enlever le casque ouvre le menu du jeu (le jeu en pause). L'application parle la langue choisie dans les options du jeu (anglais,
 français ou allemand). Le clavier apparaît tout seul pour nommer une sauvegarde.

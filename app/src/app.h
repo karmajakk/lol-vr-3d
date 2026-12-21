@@ -429,6 +429,7 @@ struct App {
 	// Combat aux boutons : dans le donjon, A attaque et B ouvre la magie du personnage choisi.
 	bool inDungeon = false;
 	int characters = 0, selectedChar = 0;
+	int selCharSent = -2; // (1.6) le dernier personnage signalé au jeu pour son encadré
 	bool attackDown = false, magicDown = false, charFlick = false;
 	// Le menu des niveaux de sort : le niveau en surbrillance (0 = niveau 1), R3 le change, B le lance.
 	int spellLevel = 0, spellMenuChar = -1;
@@ -463,6 +464,7 @@ struct App {
 	// Un rapport en cours : la sauvegarde 998 demandée, la vue de l'œil gauche à lire au rendu.
 	bool devPending = false, devCaptureWanted = false;
 	double devAskedAt = 0;
+	time_t devAskedWall = 0; // (1.6) l'heure du rapport demandé : la sauvegarde jointe doit être plus récente
 	int devSaveSerial = -1, devPendingItem = -1;
 	std::string devPendingNote, devPendingName;
 	std::vector<uint8_t> devView;

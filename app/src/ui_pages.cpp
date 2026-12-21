@@ -681,7 +681,7 @@ void Ui::Impl::renderMenu() {
 		static const char *const yesNo[3][2] = {{"No", "Yes"}, {"Non", "Oui"}, {"Nein", "Ja"}};
 		const UiComfort &c = comfort;
 		for (int r = 1; r < kMenuRows; r++) {
-			const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
+			const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 3, by1 = y0 + kMenuRowH - 3, ty = (by0 + by1 - th) / 2;
 			if (i == 21)
 				setting(latin1(tr(L, "Vignette", "Vignette", "Vignette")), latin1(vigs[lg][c.vignette < 0 || c.vignette > 2 ? 0 : c.vignette]), ty, by0, by1);
 			else if (i == 22)
@@ -715,7 +715,7 @@ void Ui::Impl::renderMenu() {
 		// (1.5) Les fenêtres du poignet réglées à la main : moins à gauche du bouton, plus à droite.
 		cv.gcenter(latin1(tr(L, "Wrist windows", "Fenêtres du poignet", "Handgelenk-Fenster")), 0, kMenuW, (kMenuRowH - th) / 2 + 2, 2, kWhite);
 		for (int r = 1; r < kMenuRows; r++) {
-			const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
+			const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 3, by1 = y0 + kMenuRowH - 3, ty = (by0 + by1 - th) / 2;
 			if (i >= 31 && i <= 38) {
 				const int k = i >= 35 ? 1 : 0, a = (i - 31) % 4;
 				static const char *const axes[3][4] = {{"left-right", "up-down", "near-far", "turn"}, {"gauche-droite", "haut-bas", "avant-arrière", "rotation"}, {"links-rechts", "oben-unten", "vor-zurück", "Drehung"}};
@@ -739,7 +739,7 @@ void Ui::Impl::renderMenu() {
 	} else {
 	cv.gcenter(latin1(tr(L, "VR controls", "Réglages VR", "VR-Optionen")), 0, kMenuW, (kMenuRowH - th) / 2 + 2, 2, kWhite);
 	for (int r = 1; r < kMenuRows; r++) {
-		const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 5, by1 = y0 + kMenuRowH - 5, ty = (by0 + by1 - th) / 2;
+		const int i = menuItem(r), y0 = r * kMenuRowH, by0 = y0 + 3, by1 = y0 + kMenuRowH - 3, ty = (by0 + by1 - th) / 2;
 		if (i == 10) {
 			// (0.94 : la minicarte flottante, ou au-dessus d'un poignet)
 			// (0.96 : le poignet de l'engrenage, selon la main)
@@ -770,9 +770,13 @@ void Ui::Impl::renderMenu() {
 		cv.rect(12, kMenuH - kMenuFootH + 2, kMenuW - 12, kMenuH - kMenuFootH + 3, kDark);
 		cv.rect(12, kMenuH - kMenuFootH + 3, kMenuW - 12, kMenuH - kMenuFootH + 4, kLight);
 		const std::string t = latin1(tr(L, "Runs on ScummVM - thanks to its team", "Fonctionne avec ScummVM - merci à son équipe", "Läuft mit ScummVM - danke an sein Team"));
-		cv.gcenter(t, 0, kMenuW, kMenuH - kMenuFootH + 9, 1, kPale);
+		cv.gcenter(t, 0, kMenuW, kMenuH - kMenuFootH + 6, 1, kPale);
 		const std::string u = latin1(tr(L, "Unofficial fan project, not affiliated with EA, Westwood or Virgin", "Projet de fan non officiel, non affilié à EA, Westwood ou Virgin", "Inoffizielles Fanprojekt, nicht mit EA, Westwood oder Virgin verbunden"));
-		cv.gcenter(u, 0, kMenuW, kMenuH - kMenuFootH + 22, 1, kPale);
+		// (1.6) Sur deux lignes, coupé à la virgule : sur une seule, la mention dépassait des deux côtés
+		const size_t comma = u.find(", ");
+		cv.gcenter(comma == std::string::npos ? u : u.substr(0, comma + 1), 0, kMenuW, kMenuH - kMenuFootH + 19, 1, kPale);
+		if (comma != std::string::npos)
+			cv.gcenter(u.substr(comma + 2), 0, kMenuW, kMenuH - kMenuFootH + 32, 1, kPale);
 	}
 	upload(menuTex, cv.px, kMenuW, kMenuH, "menu");
 	menuDirty = false;
@@ -877,14 +881,17 @@ void Ui::Impl::devClick(float x, float y, UiFrameOutput &out) {
 			out.devToggle = i; // (l'application coche, enregistre, et renvoie la liste)
 		return;
 	}
+	// (1.6) Un clic dans le nom ou la note rouvre aussi le clavier, s'il a été fermé
 	if (y >= 142 && y <= 180) {
 		devFocus = 1;
 		noticeDirty = true;
+		out.action = kUiActionOpenKeyboard;
 		return;
 	}
 	if (y >= 210 && y <= 420) {
 		devFocus = 0;
 		noticeDirty = true;
+		out.action = kUiActionOpenKeyboard;
 		return;
 	}
 	if (y >= 72 && y <= 112) {

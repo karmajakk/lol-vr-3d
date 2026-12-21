@@ -990,6 +990,16 @@ int main(int argc, char **argv) {
 				ui.setMapClassic(true);
 				ui.update(pi, o, tmp);
 			}
+			// (1.6) La bande des icônes lue entre-temps (l'image du jeu des essais du poignet) : avec la carte
+			// classique aussi, les icônes de la colonne passent sur le bras. Le compte de référence, refait.
+			{
+				UiFrameInput base = in;
+				base.gearHint = false;
+				ui.update(base, o, tmp);
+				shown = 0;
+				for (int i = 0; i < SceneState::kMaxPanels; i++) shown += tmp.panels[i].visible ? 1 : 0;
+				check(!tmp.panels[kPanelColumn].visible, "carte classique (1.6) : les icônes de la colonne sur le bras, plus dans l'interface");
+			}
 			// La main posée (tenue comme au repos, assis) : regardée, pas de disquette
 			{
 				UiFrameInput rest = in;
@@ -1067,7 +1077,7 @@ int main(int argc, char **argv) {
 			ui.update(in, o, tmp);
 			int shown4 = 0, menu = -1;
 			for (int i = 0; i < SceneState::kMaxPanels; i++)
-				if (tmp.panels[i].visible) { shown4++; if (tmp.panels[i].texW == 360) menu = i; }
+				if (tmp.panels[i].visible) { shown4++; if (tmp.panels[i].texW == kMenuW) menu = i; }
 			SceneState::Panel m = tmp.panels[menu >= 0 ? menu : 0];
 			const Vec3 wb = wristCuffPoint(in.wristPos, in.wristRot);
 			check(menu >= 0 && shown4 >= shown + 1 && m.center.y > wb.y + 0.02f && length(m.center - wb) < 0.5f, "réglages VR (0.96) : la fenêtre s'ouvre au-dessus du poignet gauche");
@@ -1093,8 +1103,8 @@ int main(int argc, char **argv) {
 				ui.update(in, o, tmp);
 			}
 			int rows = 10; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, confort, manettes, crédits, fermer
-			check(fabsf(m.halfH / m.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : mode immersif, dix lignes (l'interface, le cinéma, la carte, le confort)");
-			auto row = [&](int r) { return m.center + m.up * ((1.0f - 2.0f * (r + 0.5f) * 44.0f / (44.0f * rows + 38.0f)) * m.halfH); };
+			check(fabsf(m.halfH / m.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : mode immersif, dix lignes (l'interface, le cinéma, la carte, le confort)");
+			auto row = [&](int r) { return m.center + m.up * ((1.0f - 2.0f * (r + 0.5f) * (float)kMenuRowH / ((float)kMenuRowH * rows + (float)kMenuFootH)) * m.halfH); };
 			in.tip = in.headPos + Vec3{0.15f, -0.15f, 0.0f};
 			float clickX = 180.0f; // (où viser dans la ligne, en pixels de la fenêtre : le milieu)
 			auto click = [&](int r) {
@@ -1119,8 +1129,8 @@ int main(int argc, char **argv) {
 				UiFrameOutput cf = click(6);
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
-					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
-				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (11.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, onze lignes : 1.5, le poignet)");
+					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
+				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (11.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, onze lignes : 1.5, le poignet)");
 				m = pm;
 				rows = 11;
 				UiComfort c0 = ui.comfort();
@@ -1145,7 +1155,7 @@ int main(int argc, char **argv) {
 				click(9);
 				const SceneState::Panel pc = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
-					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) m = tmp.panels[i];
+					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) m = tmp.panels[i];
 				rows = 10;
 				clickX = 330.0f;
 				const UiFrameOutput adj = click(1);
@@ -1157,8 +1167,8 @@ int main(int argc, char **argv) {
 				rows = 11;
 				UiFrameOutput back = click(10); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
-					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
-				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "confort : retour aux réglages VR");
+					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
+				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
 				m = pm;
 				rows = 10;
 			}
@@ -1168,9 +1178,9 @@ int main(int argc, char **argv) {
 			ui.openMenu();
 			ui.update(in, o, tmp);
 			for (int i = 0; i < SceneState::kMaxPanels; i++)
-				if (tmp.panels[i].visible && tmp.panels[i].texW == 360) m = tmp.panels[i];
+				if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) m = tmp.panels[i];
 			rows = 7;
-			check(fabsf(m.halfH / m.halfW - (7.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR : vue classique, sept lignes");
+			check(fabsf(m.halfH / m.halfW - (7.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : vue classique, sept lignes");
 			check(click(2).action == kUiActionCycleView, "réglages VR : deuxième ligne, la vue (classique, réalité mixte)");
 			ui.openMenu();
 			ui.update(in, o, tmp);
@@ -1178,8 +1188,8 @@ int main(int argc, char **argv) {
 				click(3);
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
-					if (tmp.panels[i].visible && tmp.panels[i].texW == 360) pm = tmp.panels[i];
-				check(fabsf(pm.halfH / pm.halfW - (11.0f * 44.0f + 38.0f) / 360.0f) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
+					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
+				check(fabsf(pm.halfH / pm.halfW - (11.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
 				ui.openMenu(); // (rouvert : la page des réglages)
 				ui.update(in, o, tmp);
 			}

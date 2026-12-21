@@ -166,11 +166,16 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.devNote = app.devNote;
 	in.devName = app.devName;
 	in.devStatus = app.devStatus;
+	// (1.6) Le personnage des boutons A et B : c'est le jeu qui l'encadre, de son bleu pâle d'origine
+	// (couleur 212), dans son image ; plus d'encadré jaune dessiné par le casque.
+	{
+		const int sel = app.characters > 0 ? app.selectedChar : -1;
+		if (sel != app.selCharSent) {
+			CoreHost::get().setSelectedCharacter(sel);
+			app.selCharSent = sel;
+		}
+	}
 	if (app.inDungeon && app.characters > 0) {
-		in.partyMark[0] = (float)portraitX(app.characters, app.selectedChar);
-		in.partyMark[1] = 143.0f;
-		in.partyMark[2] = 66.0f;
-		in.partyMark[3] = 34.0f;
 		if (app.level.magicMenu >= 0 && app.level.magicMenu < app.characters) {
 			// Le niveau en surbrillance, dans la colonne des niveaux à droite du portrait
 			in.magicMark[0] = (float)portraitX(app.characters, app.level.magicMenu) + 44.0f;
@@ -243,14 +248,15 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	// La disquette : une partie en cours (le donjon, une boutique, une fiche), aucun menu du jeu ouvert.
 	in.quickSaveOk = app.gameStarted && !app.gameMenuOpen && (app.inDungeon || app.charSheet || app.level.sceneBusy);
 	in.quickSaveShown = in.quickSaveOk || (app.gameStarted && app.gameMenuOpen); // (1.1 : grisée pendant le menu)
-	// (1.4) Le menu VR au poignet aussi large que le menu du jeu (360 pixels de large) : un coin de l'un
+	// (1.4) Le menu VR au poignet aussi large que le menu du jeu (1.6 : 416 pixels de large, le double
+	// des 208 du menu du jeu, à la même taille de texte) : un coin de l'un
 	// agrandit l'autre.
 	{
 		static float lastW = -1.0f, lastScale = -1.0f;
 		if (app.wristGameMenuW != lastW)
-			app.ui.setWristMenuScale(app.wristGameMenuW / 360.0f);
+			app.ui.setWristMenuScale(app.wristGameMenuW / 416.0f);
 		else if (app.ui.wristMenuScale() != lastScale)
-			app.wristGameMenuW = clampf(app.ui.wristMenuScale() * 360.0f, 0.12f, 1.0f);
+			app.wristGameMenuW = clampf(app.ui.wristMenuScale() * 416.0f, 0.12f, 1.0f);
 		lastW = app.wristGameMenuW;
 		lastScale = app.ui.wristMenuScale();
 	}

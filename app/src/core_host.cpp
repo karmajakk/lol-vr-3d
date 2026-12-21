@@ -614,6 +614,7 @@ void CoreHost::inventorySort() { retro_lolvr_inventory(2, 0); }
 void CoreHost::quickSave(int slot) { retro_lolvr_inventory(6, slot); }
 void CoreHost::vrSettingsClosed() { retro_lolvr_inventory(20, 0); }
 void CoreHost::testViper() { retro_lolvr_inventory(21, 0); }
+void CoreHost::setSelectedCharacter(int c) { retro_lolvr_inventory(23, c); }
 void CoreHost::testBlood() { retro_lolvr_inventory(22, 0); }
 void CoreHost::quickLoad() { retro_lolvr_inventory(9, 0); }
 void CoreHost::quickSaveNew() {

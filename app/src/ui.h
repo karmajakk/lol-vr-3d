@@ -137,6 +137,9 @@ struct UiComfort {
 	bool spriteRelief = false; // le relief des monstres et des personnages (mode immersif)
 };
 const int kBrightnessSteps = 5;
+// La texture du menu VR (réglages, confort...) : (1.6 : 360 et 44 avant) aux proportions du menu du jeu,
+// 208 pixels de large et des boutons de 15, à l'échelle 2 de sa police (aussi vérifié par scene_test).
+const int kMenuW = 416, kMenuRowH = 34, kMenuFootH = 50; // (le pied : trois lignes, les remerciements et la mention)
 
 // Les boutons qu'on peut changer dans un profil de manettes, et ce que chacun peut faire. La gâchette,
 // les joysticks (marcher, tourner), le bouton menu et la disquette restent fixes.

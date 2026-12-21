@@ -772,6 +772,10 @@ int main(int argc, char **argv) {
 				const std::string src = dir + "/inventaire.ppm", dst = dir + "/" + name + ".ppm";
 				rename(src.c_str(), dst.c_str());
 			}
+		} else if (op == "choisi") { // (1.6) le personnage des boutons A et B : choisi N (-1 : aucun)
+			int c = -1;
+			cs >> c;
+			host.setSelectedCharacter(c);
 		} else if (op == "lang") {
 			int l = 0;
 			cs >> l;

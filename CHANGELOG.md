@@ -3,6 +3,23 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.6.0] — Interface and menus
+
+- The selected character (A and B) is shown with the game's own pale blue frame around the portrait,
+  drawn by the game (also with a single character), instead of the bright yellow frame.
+- The VR menu has the proportions of the game's menu: the same width, buttons and text of the same
+  size; it is only taller when it has more lines. The thanks and the fan-project notice at its foot
+  are on three lines and no longer run past its edges.
+- Immersive mode, grouped interface, with the classic map: the compass, atlas, lantern and purse are on
+  the arm, as with the floating map; the atlas of the arm opens the game's map.
+- Classic mode: the purse is no longer cut during a scene drawn over the whole width (Scotia).
+- The gear of the wrist, while a place's picture is shown (the inn), shows the game menu only, no
+  longer the picture of the scene.
+- Report a bug: clicking the name or the note opens the keyboard again if it was closed. The report
+  takes a save made at that moment: an old one left in the folder is removed first and never sent.
+- Quick saves: a small floppy before their name in the load list, and the message shows the floppy
+  with the name of the save instead of "Quick save done".
+
 ## [1.5.5] — Hardening, second audit (nothing changes in the headset)
 
 - The structures the engine and the app share are defined in one file only (`core/lolvr_abi.h`),

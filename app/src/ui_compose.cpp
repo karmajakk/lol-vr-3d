@@ -170,6 +170,13 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 					const bool liveLine = which == kCompParty && !classicBar() && pc.sy == 121 && pc.sh == 22 && !in.sceneOverLine; // (0.98 : pas sous l'image d'une scène)
 					// (un menu du jeu par-dessus : tout vient de l'image d'avant)
 					const uint8_t *from = !in.gameModal && !in.mapOver && (((which == kCompSpells || which == kCompColumn) && pc.sy + pc.sh <= 122 && !in.spellsCovered) || liveLine) ? in.gameRgba : game;
+					// (1.6) La colonne dans la barre classique, sous une scène sur toute la largeur : celle d'avant.
+					if (which == kCompParty && classicBar() && pc.sx == 288 && in.sceneOverColumn && columnPx.size() == (size_t)32 * 122 * 3 &&
+					    gx >= 288 && gx < 320 && gy >= 0 && gy < 122) {
+						const uint8_t *q = &columnPx[((size_t)gy * 32 + (gx - 288)) * 3];
+						p[0] = q[0]; p[1] = q[1]; p[2] = q[2];
+						continue;
+					}
 					const uint8_t *src = from + ((size_t)sy * in.gameW + sx) * 4;
 					p[0] = src[0]; p[1] = src[1]; p[2] = src[2];
 				}
