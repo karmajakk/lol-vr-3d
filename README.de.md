@@ -2,7 +2,8 @@
 
 [English](README.md) · [Français](README.fr.md) · **Deutsch**
 
-*Lands of Lore: The Throne of Chaos* (Westwood, 1993) auf der Meta Quest 3, eigenständig, ohne PC.
+Eine **inoffizielle Fan-Mod**, um *Lands of Lore: The Throne of Chaos* (Westwood, 1993) in VR auf der
+Meta Quest 3 zu spielen, eigenständig, ohne PC.
 Das Originalspiel läuft in [ScummVM](https://www.scummvm.org) und entscheidet alles (Kämpfe,
 Gegenstände, Zauber, Spielstände). Zwei Arten zu spielen, jederzeit umschaltbar unter
 „VR-Optionen“ im Spielmenü (das Zahnrad an deinem linken Handgelenk):
@@ -127,14 +128,17 @@ enthält. Zum Testen auf einem Linux-PC ohne Headset siehe [scripts/dev](scripts
 
 ## Haftungsausschluss
 
-Lands of Lore VR ist eine kostenlose, quelloffene, nicht kommerzielle Fan-Modifikation. Dieses
-Projekt ist nicht mit Electronic Arts (EA), Westwood Studios oder Virgin Interactive verbunden und
-wird von ihnen weder autorisiert, gepflegt, gesponsert noch unterstützt. Alle Marken und
-Urheberrechte gehören ihren jeweiligen Inhabern.
+Inoffizielles Fanprojekt eines Hobbyentwicklers, kostenlos und ohne jede Monetarisierung. Es ist
+weder mit Electronic Arts, Westwood Studios, Virgin Interactive oder GOG verbunden noch von ihnen
+unterstützt. Es sind keine Originaldateien des Spiels enthalten und es werden keine weitergegeben:
+Du musst eine legale Kopie von *Lands of Lore: The Throne of Chaos* besitzen. Lands of Lore und die
+zugehörigen Marken gehören ihren jeweiligen Inhabern.
 
-Dieses Repository und seine Veröffentlichungen enthalten keine urheberrechtlich geschützten
-Spieldateien. Um diese Mod zu nutzen, brauchst du deine eigene, legal erworbene Kopie von
-*Lands of Lore: The Throne of Chaos* (zum Beispiel die Version von GOG.com).
+Noch keine Kopie? Das Spiel gibt es [bei GOG](https://www.gog.com/en/game/lands_of_lore_1_2),
+zusammen mit dem Nachfolger.
+
+Code und Dokumentation entstehen mit Hilfe einer KI (Claude, von Anthropic); der Projektleiter
+entscheidet, leitet und testet im Headset.
 
 ## Lizenz
 

@@ -18,5 +18,8 @@ Source code: this repository, ScummVM at the tag given in `scripts/build.sh` wit
 in `patches/`, and OpenAL Soft at the tag given in `scripts/build.sh` (unmodified; it can be rebuilt
 and replaced in the APK).
 
+The APK also carries `kyra.dat` and `fonts.dat`, data files that ScummVM itself distributes with its engine;
+`kyra.dat` holds small tables and texts that the engine needs for the games it supports.
+
 No game files are included: *Lands of Lore: The Throne of Chaos* is © its respective owners and
 must be supplied by the player.

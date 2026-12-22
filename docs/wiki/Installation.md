@@ -4,6 +4,8 @@
 
 Nothing to compile.
 
+> Unofficial fan project, made by a hobbyist, free and not monetized in any way. It is not affiliated with or endorsed by Electronic Arts, Westwood Studios, Virgin Interactive or GOG. No original game files are included or redistributed: you need to own a legal copy of *Lands of Lore: The Throne of Chaos*. Lands of Lore and related trademarks belong to their respective owners.
+
 ## 1. Install the app
 
 1. Download `lol-vr-3d.apk` from the [latest release](https://github.com/karmajakk/lol-vr-3d/releases/latest).
@@ -19,6 +21,8 @@ Copy **the whole content of the game CD** (the `.PAK` files, including `GENERAL.
 `Android/data/com.karmajakk.lolvr3d/files/lol`
 
 Use SideQuest's file manager, or Windows Explorer once the headset is connected and file access is allowed.
+
+No copy yet? The game is sold [on GOG](https://www.gog.com/en/game/lands_of_lore_1_2), together with its sequel.
 
 **GOG version (simplest)**: copy `GAME.DAT` (the image of the CD, about 293 MB) as it is into this folder, nothing else. On the first start the app extracts the game from it (a progress shows), checks every file, then deletes `GAME.DAT` to free the room. An image of your own CD (`.iso` or `.bin`) works the same way, but is kept. The headset needs about 350 MB free.
 

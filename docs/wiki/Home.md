@@ -2,7 +2,7 @@
 
 **English** · [Français](fr/Home.md) · [Deutsch](de/Home.md)
 
-*Lands of Lore: The Throne of Chaos* (Westwood, 1993) in virtual reality on **Meta Quest 3**, standalone, no PC needed.
+An **unofficial fan mod** to play *Lands of Lore: The Throne of Chaos* (Westwood, 1993) in virtual reality on **Meta Quest 3**, standalone, no PC needed.
 The original game runs on [ScummVM](https://www.scummvm.org); the app adds two ways to play:
 
 - **Immersive mode**: you walk inside the dungeon, rebuilt in 3D around you from your own game files. The game screen comes up only when needed (shops, conversations, the map, menus).
@@ -30,4 +30,8 @@ At first launch, a window asks which one you want; you can switch at any time fr
 
 The game can be played from start to finish; the project goes on with fixes from headset testing (1.x versions), checked on a PC test bench before each release. The classic view was first developed on its own in the `lol-vr` project (versions 0.1.0 to 0.12.0, history kept here; its changelog is in [docs/lol-vr-CHANGELOG.md](../lol-vr-CHANGELOG.md)).
 
-*Unofficial, non-commercial fan project, not affiliated with or endorsed by Electronic Arts, Westwood Studios or Virgin Interactive. No game files are included: you need your own legally obtained copy (CD or GOG).*
+## Notice
+
+Unofficial fan project, made by a hobbyist, free and not monetized in any way. It is not affiliated with or endorsed by Electronic Arts, Westwood Studios, Virgin Interactive or GOG. No original game files are included or redistributed: you need to own a legal copy of *Lands of Lore: The Throne of Chaos*. Lands of Lore and related trademarks belong to their respective owners.
+
+The code and the documentation are written with the help of an AI (Claude, by Anthropic); the maintainer decides, directs and tests in the headset.

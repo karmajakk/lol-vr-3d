@@ -31,4 +31,4 @@ Numbering (semantic versioning): the first digit changes for a major milestone, 
 
 ## License
 
-GPL version 3 or later, like ScummVM (see `COPYING`). *Lands of Lore* is a trademark of its respective owners; this project is not affiliated with Westwood, Electronic Arts or the ScummVM team.
+GPL version 3 or later, like ScummVM (see `COPYING`). Unofficial project, see the [notice](Home.md#notice); it is not affiliated with the ScummVM team either.

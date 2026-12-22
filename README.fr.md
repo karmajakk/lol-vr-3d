@@ -2,7 +2,8 @@
 
 [English](README.md) · **Français** · [Deutsch](README.de.md)
 
-*Lands of Lore: The Throne of Chaos* (Westwood, 1993) sur Meta Quest 3, en autonome, sans PC.
+Un **mod de fan non officiel** pour jouer à *Lands of Lore: The Throne of Chaos* (Westwood, 1993) en VR
+sur Meta Quest 3, en autonome, sans PC.
 Le jeu original tourne sur [ScummVM](https://www.scummvm.org) et décide de tout (combats,
 objets, sorts, sauvegardes). Deux façons de jouer, à changer quand on veut dans « Réglages VR », dans
 le menu du jeu (l'engrenage sur ton poignet gauche) :
@@ -124,14 +125,17 @@ tester sur un PC Linux sans le casque, voir [scripts/dev](scripts/dev/README.md)
 
 ## Avertissement
 
-Lands of Lore VR est une modification de fan gratuite, libre et non commerciale. Ce projet n'est
-ni affilié à, ni autorisé, maintenu, parrainé ou approuvé par Electronic Arts (EA), Westwood
-Studios ou Virgin Interactive. Toutes les marques et tous les droits d'auteur appartiennent à leurs
-propriétaires respectifs.
+Projet de fan non officiel, fait par un amateur, gratuit et sans aucune monétisation. Il n'est ni
+affilié à Electronic Arts, Westwood Studios, Virgin Interactive ou GOG, ni approuvé par eux. Aucun
+fichier du jeu original n'est inclus ni redistribué : il faut posséder une copie légale de *Lands of
+Lore: The Throne of Chaos*. Lands of Lore et les marques associées appartiennent à leurs ayants
+droit.
 
-Aucun fichier du jeu protégé par le droit d'auteur n'est inclus dans ce dépôt ni dans ses versions
-publiées. Pour utiliser ce mod, tu dois fournir ta propre copie, obtenue légalement, de
-*Lands of Lore: The Throne of Chaos* (par exemple la version vendue sur GOG.com).
+Pas encore de copie ? Le jeu se vend [sur GOG](https://www.gog.com/en/game/lands_of_lore_1_2), avec
+sa suite.
+
+Le code et la documentation sont écrits avec l'aide d'une IA (Claude, d'Anthropic) ; le mainteneur
+décide, dirige et essaie dans le casque.
 
 ## Licence
 

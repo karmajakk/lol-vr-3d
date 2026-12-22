@@ -31,4 +31,4 @@ Nummerierung (semantische Versionierung): Die erste Ziffer ändert sich für ein
 
 ## Lizenz
 
-GPL Version 3 oder später, wie ScummVM (siehe `COPYING`). *Lands of Lore* ist eine Marke ihrer jeweiligen Eigentümer; dieses Projekt steht in keiner Verbindung zu Westwood, Electronic Arts oder dem ScummVM-Team.
+GPL Version 3 oder später, wie ScummVM (siehe `COPYING`). Inoffizielles Projekt, siehe [Hinweis](Home.md#hinweis); es steht auch in keiner Verbindung zum ScummVM-Team.

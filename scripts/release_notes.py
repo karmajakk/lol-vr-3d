@@ -20,9 +20,11 @@ INSTALL_NEW_KEY = ("Installation: download `lol-vr-3d.apk` below and install it 
                    "or earlier:** first copy the folder `Android/data/com.karmajakk.lolvr3d/files` to your PC (saves, "
                    "settings, game files), uninstall the app, install this APK, launch it once and copy the folder back "
                    "(see the README). From one 1.5.4+ version to the next, it installs over the previous one as before.")
-LEGAL = ("Unofficial, non-commercial fan project, not affiliated with or endorsed by Electronic Arts, "
-         "Westwood Studios or Virgin Interactive. No game files are included: you need your own legally "
-         "obtained copy of Lands of Lore (CD or GOG).")
+LEGAL = ("Unofficial fan project, made by a hobbyist, free and not monetized in any way. It is not affiliated with "
+         "or endorsed by Electronic Arts, Westwood Studios, Virgin Interactive or GOG. No original game files are "
+         "included or redistributed: you need to own a legal copy of *Lands of Lore: The Throne of Chaos* "
+         "([sold on GOG](https://www.gog.com/en/game/lands_of_lore_1_2)). Lands of Lore and related trademarks "
+         "belong to their respective owners.")
 
 
 def section(version):

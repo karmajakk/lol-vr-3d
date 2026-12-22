@@ -7,10 +7,12 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 | Version | Contenu |
 |---|---|
-| 1.9.3 Interface | Version du mod au menu principal ; plus de cadre doré autour de l'inventaire (immersif), ses équerres font le tour des onglets ; clavier sans sa rangée du haut (« Reset layout » retiré), vibration à chaque touche ; inventaire orienté vers les yeux quand on le lâche ; équerres de la carte plus faciles ; menu VR à la taille du menu du jeu ; image du jeu qui paraît dans la fenêtre du menu au poignet ; flèche du « curseur flottant » masquée |
-| 1.9.4 Monde | Voix du titre à l'arrivée au menu principal ; marches qui descendent : option B (5 marches, bords clairs, même pente) ; lieux (Buck, marina, auberge) : seul un clic sur la porte entre, le pas en avant entre aussi ; transitions du début sans image qui traîne ; porte du trône sans décalage |
-| 1.10.0 | Les textes du jeu dans la vue, en bas ; deux places retenues (scène, exploration) ; rien quand il n'y a pas de texte |
-| 1.11.0 | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
+| 1.9.3 Corrections (avant l'annonce) | Transitions du début sans image qui traîne ; porte du trône sans décalage ; image du jeu qui paraît dans la fenêtre du menu au poignet ; lieux (Buck, marina, auberge) : seul un clic sur la porte entre, le pas en avant entre aussi |
+| **Gel** | Aucune nouvelle fonction jusqu'à l'annonce publique (décidé le 21 décembre 2026) |
+| Après l'annonce : interface | Version du mod au menu principal ; plus de cadre doré autour de l'inventaire (immersif), ses équerres font le tour des onglets ; clavier sans sa rangée du haut (« Reset layout » retiré), vibration à chaque touche ; inventaire orienté vers les yeux quand on le lâche ; équerres de la carte plus faciles ; menu VR à la taille du menu du jeu ; flèche du « curseur flottant » masquée |
+| Après l'annonce : monde | Voix du titre à l'arrivée au menu principal ; marches qui descendent : option B (5 marches, bords clairs, même pente) |
+| Après l'annonce : textes | Les textes du jeu dans la vue, en bas ; deux places retenues (scène, exploration) ; rien quand il n'y a pas de texte |
+| Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
 | Plus tard | Le dessin de la manette, style laiton, dans la page des contrôles |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
 
@@ -34,6 +36,9 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 **Autres**
 
+- Avis de projet de fan (22 décembre 2026) : un seul texte par langue, le même dans les README, le wiki et les
+  releases. On écrit « aucun fichier du jeu », pas « aucun code ni image » (`kyra.dat` de ScummVM contient de petites
+  tables tirées des jeux). C'est de la clarté, pas une protection juridique. On ne contacte pas Electronic Arts.
 - Leviers de côté : on ne change rien, une astuce dit de se placer face à eux (1.9.2). Bezel Cup : on garde le mystère.
 - « Aux armes ! » est la seule note qui arrête le jeu (1.9.2).
 - « Rejouer la première fois » (réglages VR) : pour essayer le tutoriel sans réinstaller ; à retirer du menu avec les

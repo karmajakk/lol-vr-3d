@@ -2,13 +2,13 @@
 
 [English](../Home.md) · [Français](../fr/Home.md) · **Deutsch**
 
-*Lands of Lore: The Throne of Chaos* (Westwood, 1993) in Virtual Reality auf der **Meta Quest 3**, eigenständig, ohne PC.
+Eine **inoffizielle Fan-Mod**, um *Lands of Lore: The Throne of Chaos* (Westwood, 1993) in Virtual Reality auf der **Meta Quest 3** zu spielen, eigenständig, ohne PC.
 Das Originalspiel läuft in [ScummVM](https://www.scummvm.org); die App bringt zwei Arten zu spielen:
 
 - **Immersiver Modus**: Du gehst durch den Dungeon, in 3D um dich herum nachgebaut aus deinen eigenen Spieldateien. Der Spielbildschirm erscheint nur bei Bedarf (Läden, Gespräche, Karte, Menüs).
 - **Klassische Ansicht**: das Originalspiel auf einem großen Bildschirm, in einer mittelalterlichen Bibliothek, in deinem eigenen Zimmer (Mixed Reality) oder auf einem alten 486er-PC, mit einer verschiebbaren Oberfläche.
 
-Beim ersten Start fragt ein Fenster, welche du möchtest; du kannst jederzeit unter „VR-Optionen“ im Spielmenü wechseln (die Diskette an deinem linken Handgelenk).
+Beim ersten Start fragt ein Fenster, welche du möchtest; du kannst jederzeit unter „VR-Optionen“ im Spielmenü wechseln (das Zahnrad an deinem linken Handgelenk).
 
 **Die Spieldateien sind nicht enthalten**: Du brauchst deine eigene Kopie des Spiels (CD- oder GOG-Version).
 
@@ -30,4 +30,8 @@ Beim ersten Start fragt ein Fenster, welche du möchtest; du kannst jederzeit un
 
 Das Spiel lässt sich von Anfang bis Ende spielen; das Projekt geht mit Korrekturen aus den Tests im Headset weiter (Versionen 1.x), die vor jeder Version auf einem PC-Prüfstand kontrolliert werden. Die klassische Ansicht wurde zuerst eigenständig im Projekt `lol-vr` entwickelt (Versionen 0.1.0 bis 0.12.0, Geschichte hier erhalten; sein Änderungsprotokoll liegt in [docs/lol-vr-CHANGELOG.md](../../lol-vr-CHANGELOG.md)).
 
-*Inoffizielles, nicht kommerzielles Fanprojekt, nicht mit Electronic Arts, Westwood Studios oder Virgin Interactive verbunden oder von ihnen unterstützt. Keine Spieldateien enthalten: du brauchst deine eigene, legal erworbene Kopie (CD oder GOG).*
+## Hinweis
+
+Inoffizielles Fanprojekt eines Hobbyentwicklers, kostenlos und ohne jede Monetarisierung. Es ist weder mit Electronic Arts, Westwood Studios, Virgin Interactive oder GOG verbunden noch von ihnen unterstützt. Es sind keine Originaldateien des Spiels enthalten und es werden keine weitergegeben: Du musst eine legale Kopie von *Lands of Lore: The Throne of Chaos* besitzen. Lands of Lore und die zugehörigen Marken gehören ihren jeweiligen Inhabern.
+
+Code und Dokumentation entstehen mit Hilfe einer KI (Claude, von Anthropic); der Projektleiter entscheidet, leitet und testet im Headset.
