@@ -163,6 +163,8 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	bool toGame = ui.buttonsToGame && !ui.dragging;
 	if (ui.pokeHand >= 0)
 		pulse(app, ui.pokeHand, 0.35f, 0.02f); // une touche du clavier touchée du doigt
+	if (ui.tipClosed)
+		app.holdTrigger = true; // (1.9 : la note fermée ; la gâchette encore tenue ne clique pas ce qu'elle cachait)
 	if (ui.restClick) {
 		// Le repos (ZZZ) de la paume droite : un clic bref sur le bouton du jeu.
 		app.synthU = 44.0f / 320.0f;
@@ -309,6 +311,8 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		bool xRight = fnDown[lolvr::kFnRightClick] && ui.pointerValid && !ui.dragging && !(app.inDungeon && app.characters > 0 && app.level.magicMenu >= 0);
 		CoreHost::get().setMouseButtons(app.triggerDown[hand] && toGame && !ui.pressPending, xRight);
 		if (xRight && !app.keyboardButtonDown) {
+			if (app.level.itemInHand && app.level.handUsable)
+				app.tipGestures |= 1u << lolvr::kTipPotion;
 			app.clickPulse = 1.0f;
 			pulse(app, hand, 0.28f, 0.018f);
 		}
@@ -463,6 +467,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	if (combat) {
 		if (aDown && !app.attackDown) {
 			typeKey(app, (unsigned)RETROK_F1 + (unsigned)app.selectedChar, 0, now);
+			app.tipGestures |= 1u << lolvr::kTipAttack;
 			pulse(app, kRight, 0.35f, 0.03f);
 		}
 		const int menu = app.level.magicMenu;
@@ -474,6 +479,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		if (bDown && !app.magicDown) {
 			if (menu >= 0 && menu < app.characters) {
 				// 2e appui : lancer le niveau en surbrillance
+				app.tipGestures |= 1u << lolvr::kTipSpell;
 				app.synthU = ((float)portraitX(app.characters, menu) + 44.0f + 11.0f) / 320.0f;
 				app.synthV = (144.0f + 8.0f * (float)app.spellLevel + 4.0f) / 200.0f;
 			} else {
@@ -499,6 +505,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		const bool gripsChar = app.ui.buttonMap()[lolvr::kSlotGrip] == lolvr::kFnNextChar;
 		const bool prev = gripsChar && gripPressed[kLeft], next = (gripsChar && gripPressed[kRight]) || fnPressed[lolvr::kFnNextChar];
 		if (prev != next) {
+			app.tipGestures |= 1u << lolvr::kTipGrips;
 			app.selectedChar = (app.selectedChar + (next ? 1 : app.characters - 1)) % app.characters;
 			pulse(app, prev ? kLeft : kRight, 0.30f, 0.02f);
 		}

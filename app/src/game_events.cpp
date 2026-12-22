@@ -297,6 +297,8 @@ void updateGameEvents(App &app, double now) {
 		// réparti entre les deux ; de dos : deux coups rapprochés (gauche puis droite) et un éclair rouge
 		// discret au bord de la vue. Sans monstre (poison, piège) : les deux mains, comme avant.
 		app.hurtSerial = gs.hurtSerial;
+		if (gs.hurtFrom >= 0)
+			app.foughtAt = now; // (1.9, les astuces du combat)
 		const float a = clampf(0.55f + (float)gs.hurtDamage / 60.0f, 0.55f, 1.0f);
 		float theta = 0.0f;
 		const bool directed = gs.hurtFrom >= 0 && hurtAngle(app, gs.hurtFrom, theta);
@@ -330,6 +332,7 @@ void updateGameEvents(App &app, double now) {
 	if (gs.hitSerial != app.hitSerial) {
 		// Le groupe touche un monstre : coup sec dans la main qui a frappé.
 		app.hitSerial = gs.hitSerial;
+		app.foughtAt = now;
 		pulse(app, hand, 0.75f, 0.07f);
 		pulse(app, other, 0.25f, 0.05f);
 	}

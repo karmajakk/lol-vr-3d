@@ -115,6 +115,56 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 	return true;
 }
 
+// (1.9) Les astuces : ce qui se passe et ce qui est à l'écran à cet instant (la règle elle-même : tips.cpp).
+static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
+	const uint8_t *map = app.ui.buttonMap();
+	auto has = [&](int fn) {
+		for (int i = 0; i < lolvr::kSlotCount; i++)
+			if (map[i] == fn)
+				return true;
+		return false;
+	};
+	lolvr::TipInputs t;
+	t.now = now;
+	t.calm = app.gearKnown && app.gameStarted && app.inDungeon && !app.level.sceneBusy && app.level.textRect == 0 && !app.cutscene &&
+	         !app.gameMenuOpen && !app.charSheet && !app.automapOpen && !app.chooserOpen && !app.ui.settingsOpen() && !app.helpOpen &&
+	         !app.keyboardOpen && !app.devReportOpen && !app.sleeping && app.cinema <= 0.0f && !app.cinemaWanted;
+	t.foughtNow = now - app.foughtAt < 0.1;
+	t.characters = app.characters;
+	t.selected = app.selectedChar;
+	t.sleeping = app.sleeping;
+	t.attackButton = has(lolvr::kFnAttack);
+	t.charButton = has(lolvr::kFnNextChar);
+	t.magicButton = has(lolvr::kFnMagic);
+	t.useButton = has(lolvr::kFnRightClick);
+	t.zzzShown = out.zzzShown;
+	t.floppyShown = app.gameStarted && app.inDungeon && !app.gameMenuOpen;
+	t.atlasIconShown = out.atlasIconShown || !app.split; // (grand écran, PC 486 : l'icône du jeu)
+	t.windowsShown = out.windowsShown;
+	t.invRow = out.invRow;
+	t.mapOpen = app.automapOpen || (app.atlasOn && !app.mapClassic);
+	uint32_t g = app.tipGestures; // (attaquer, changer de personnage, lancer, utiliser : input.cpp)
+	app.tipGestures = 0;
+	if (out.restClick)
+		g |= 1u << lolvr::kTipRest;
+	if (out.action == lolvr::kUiActionQuickSave || out.action == lolvr::kUiActionQuickLoad)
+		g |= 1u << lolvr::kTipFloppy;
+	if (out.invTabUsed)
+		g |= 1u << lolvr::kTipInventory;
+	if (t.mapOpen || out.action == lolvr::kUiActionToggleAtlas)
+		g |= 1u << lolvr::kTipAtlas;
+	if (out.dragging || out.screenResizing)
+		g |= 1u << lolvr::kTipWindows;
+	t.gestures = g;
+	t.closed = out.tipClosed;
+	app.tips.update(t, app.level);
+	app.tipsAt = now;
+	if (app.tips.appeared())
+		pulse(app, app.activeHand, 0.25f, 0.05f); // (une petite vibration : une note vient de paraître)
+	if (app.tips.takeChanged())
+		app.settingsDirty = true;
+}
+
 void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool triggerPressed, XrVector2f rightStick, lolvr::UiFrameOutput &out) {
 	devFrame(app, now);
 	lolvr::UiFrameInput in;
@@ -304,6 +354,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	for (int i = 0; i < in.characters && i < 4; i++)
 		in.portraitX[i] = portraitX(in.characters, i);
 	in.gearHint = !app.gearKnown && !app.chooserOpen;
+	in.tipId = app.gearKnown && now - app.tipsAt < 0.5 ? app.tips.shown() : -1;
+	in.spellsMany = app.level.spellCount > 1;
 	in.chooserOpen = app.chooserOpen;
 	in.screenHidden = !app.screenShown && app.cinema <= 0.0f;
 	in.curveRadius = app.cinema > 0.0f ? cinemaRadius(app) : 0.0f;
@@ -554,6 +606,12 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 			typeKey(app, RETROK_m, 0, now);
 		}
 		break;
+	case lolvr::kUiActionTipsAgain:
+		// (1.9) « Revoir les astuces » : toutes, et le rappel de L3 (vues classique et réalité mixte)
+		app.tips.reset();
+		app.viewNotices = 0;
+		app.settingsDirty = true;
+		break;
 	case lolvr::kUiActionCloseHelp:
 		app.helpOpen = false;
 		break;
@@ -663,6 +721,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	default:
 		break;
 	}
+	updateTips(app, out, now);
 	if (out.gearMenuOpened && !app.gearKnown) {
 		app.gearKnown = true;
 		app.settingsDirty = true;

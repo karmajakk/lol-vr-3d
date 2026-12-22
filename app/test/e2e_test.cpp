@@ -879,6 +879,52 @@ int main(int argc, char **argv) {
 				ui.update(in, o, ss);
 			}
 			rename((out + "/aide.ppm").c_str(), (out + "/" + name + ".ppm").c_str());
+		} else if (op == "astuce") {
+			// (1.9) astuce NOM LANGUE GAUCHER IMMERSIF NUMERO : la note d'une astuce, avec l'écriture du jeu
+			std::string name;
+			int l = 0, left = 0, imm = 1, t = 0;
+			cs >> name >> l >> left >> imm >> t;
+			static Ui ui;
+			static bool ready = false;
+			if (!ready) {
+				ready = true;
+				ui.initGl(false);
+				ui.loadGameFont(argv[3]);
+			}
+			ui.setLanguage(l);
+			ui.setLeftHanded(left != 0);
+			ui.setDungeonOption(imm);
+			host.fetchFrame(f);
+			UiFrameInput in;
+			in.split = true;
+			in.tipId = t;
+			in.spellsMany = true;
+			in.gameRgba = f.rgba.data();
+			in.gameW = f.width;
+			in.gameH = f.height;
+			ui.resetLayout(in);
+			UiFrameOutput o;
+			SceneState ss;
+			ui.update(in, o, ss); // (relève les icônes dans l'image du jeu)
+			in.tipId = t == 0 ? 1 : 0;
+			ui.update(in, o, ss);
+			in.tipId = t;
+			setenv("LOLVR_UI_DUMP", out.c_str(), 1);
+			ui.update(in, o, ss);
+			unsetenv("LOLVR_UI_DUMP");
+			rename((out + "/astuce.ppm").c_str(), (out + "/" + name + ".ppm").c_str());
+		} else if (op == "etatgroupe") {
+			// (1.9) ce que le moteur dit du groupe, pour les astuces
+			LevelSnapshot ls;
+			pump(0.1);
+			host.levelSnapshot(ls);
+			printf("  groupe :");
+			for (int i = 0; i < 4; i++)
+				printf(" vie %d/%d magie %d/%d ;", ls.charHp[i], ls.charHpMax[i], ls.charMp[i], ls.charMpMax[i]);
+			int used = 0;
+			for (uint8_t u : ls.invUsed)
+				used += u;
+			printf(" en main %d (s'utilise : %d), %d cases occupées\n", ls.itemInHand, (int)ls.handUsable, used);
 		} else if (op == "choisi") { // (1.6) le personnage des boutons A et B : choisi N (-1 : aucun)
 			int c = -1;
 			cs >> c;

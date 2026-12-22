@@ -174,6 +174,11 @@ struct LevelSnapshot {
 	std::vector<uint8_t> doorPixels, doorAlpha; // la porte seule (elle se tient au milieu de sa case)
 	uint8_t doorRaise[256] = {0};               // porte qui s'ouvre ou se ferme : de combien de lignes elle est levée
 	uint8_t screenPalette[768] = {0};
+	// (1.9) L'état du groupe, pour les astuces : vie et magie de chacun (0 : place vide), l'objet en main
+	// s'utilise sur un personnage (une potion…), les cases d'inventaire occupées.
+	int charHp[4] = {0}, charHpMax[4] = {0}, charMp[4] = {0}, charMpMax[4] = {0};
+	bool handUsable = false;
+	uint8_t invUsed[48] = {0};
 	uint32_t spriteSerial = 0;
 	std::vector<LevelSprite> sprites;
 	std::vector<uint8_t> spritePixels, spriteAlpha; // sprites.size() x kSpriteW x kSpriteH

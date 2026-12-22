@@ -1,6 +1,7 @@
 // lol-vr — interface détachée : chaque image — la pose des fenêtres, la visée du doigt, les clics, ce que la scène dessine.
 
 #include "ui_impl.h"
+#include "tips.h"
 
 namespace lolvr {
 
@@ -37,7 +38,7 @@ struct Ui::Frame {
 	    : ui(u), d(u.d), in(i), out(o), scene(s), placement(u.placement), placed(u.placed), cineCustom(u.cineCustom) {}
 
 	static constexpr int kHandleScreen = kUiPanelCount, kHandleCount = kUiPanelCount + 1;
-	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon, kHitStem };
+	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon, kHitStem, kHitTip };
 	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnCount }; // les boutons de l'inventaire et du livre de sorts
 
 	// 0. préparation
@@ -62,6 +63,8 @@ struct Ui::Frame {
 	Quad stripQ;
 	bool stripVisible = false;
 	Quad noticeQ;
+	Quad tipQ;             // (1.9) l'invitation de l'engrenage, ou une astuce
+	bool tipVisible = false, tipHot = false;
 	Quad screenQuad;
 	Quad stemQ[2];
 	bool stemOn[2] = {false, false};
@@ -82,6 +85,7 @@ struct Ui::Frame {
 	void prepare();  // 0. les fenêtres de l'application redessinées, ce qui est visible, les bras
 	void dragHeld(); // 1. poignée tenue : l'objet suit le rayon du doigt
 	void place();    // 2. pose des panneaux et de leurs poignées
+	void placeTip(); // (la note d'une astuce)
 	void aim();      // 3. que vise le doigt ?
 	void click();    // 3 bis. ce que font la gâchette, le doigt sur le clavier, les boutons
 	void draw();     // 4. ce que la scène doit dessiner
@@ -181,6 +185,10 @@ void Ui::Frame::prepare() {
 	// L'aide fermée : retour à l'aide, nom abandonné, changements non enregistrés oubliés.
 	if (d->helpWasOpen && !in.helpOpen) {
 		d->helpMode = 0;
+		if (d->tipsReset) { // (« Astuces remises » redevient « Revoir les astuces »)
+			d->tipsReset = false;
+			d->helpDirty = true;
+		}
 		if (d->naming) {
 			d->naming = false;
 			out.action = kUiActionCloseKeyboard;
@@ -243,6 +251,8 @@ void Ui::Frame::prepare() {
 		d->renderNotice();
 	if (in.gearHint && (d->hintDirty || !d->hintTex))
 		d->renderHint();
+	if (in.tipId >= 0 && !in.gearHint)
+		d->renderTip(in.tipId, in.spellsMany, wristIcons);
 	if (in.chooserOpen && (d->chooserDirty || !d->chooserTex))
 		d->renderChooser();
 	d->pressFlash -= in.dt;
@@ -677,11 +687,12 @@ void Ui::Frame::place() {
 	if (placed && gearButtonsValid) {
 		gearVisible = true;
 		// Tant que le joueur ne l'a jamais ouverte, la montre bat doucement pour se faire remarquer.
+		const float beat = 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)); // (1.9 : aussi le bouton dont parle l'astuce)
 		slot(gHandPos, gHandRot, gSide, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f, 1.0f);
 		// La disquette : une sauvegarde rapide (là où elle sert).
 		if (in.quickSaveOk || in.quickSaveShown) {
 			floppyVisible = true;
-			slot(gHandPos, gHandRot, gSide, floppyQ, 0.024f, 2.0f);
+			slot(gHandPos, gHandRot, gSide, floppyQ, in.tipId == kTipFloppy ? beat : 0.024f, 2.0f);
 		}
 		// (1.6.2) Annuler le dernier chargement : juste après la disquette, vers le coude, 15 s
 		if (in.undoButton) {
@@ -694,7 +705,7 @@ void Ui::Frame::place() {
 	const bool zzzLive = d->readZzz(in);
 	if (placed && gearButtonsValid && d->zzzTex && (zzzLive || in.textBoxActive || in.gameModal)) {
 		palmVisible = true;
-		slot(gHandPos, gHandRot, gSide, palmQ, 0.024f, 0.0f);
+		slot(gHandPos, gHandRot, gSide, palmQ, in.tipId == kTipRest ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f, 0.0f);
 	}
 	// La bande : quatre cases de 4,8 cm, de la main vers le coude (lue de gauche à droite, le bras devant soi).
 	stripVisible = placed && (gearLeft ? in.palmValid : in.wristValid) && wristIcons && d->stripTex;
@@ -704,6 +715,11 @@ void Ui::Frame::place() {
 		stripQ.hh = 0.024f * 1.2f;
 	}
 	d->palmShown = palmVisible;
+	// (1.9) Ce qu'une astuce peut montrer du doigt en ce moment (la main hors de vue un instant ne compte pas)
+	out.zzzShown = placed && d->zzzTex && zzzLive;
+	out.atlasIconShown = placed && (wristIcons || visible[kPanelColumn]);
+	out.windowsShown = placed && in.split && !d->classicBar() && !in.cinemaOn;
+	out.invRow = visible[kPanelInventory] && in.invRgb && !d->invExpanded ? d->invRow : -1;
 	const float kMenuScale = 0.00078f; // (1.6 : 0,0009 quand il faisait 360 pixels : la même taille devant soi)
 	// Ouvert depuis le menu du jeu : devant le joueur, un peu sous le regard, tourné vers lui.
 	if (menuWrist)
@@ -891,7 +907,41 @@ void Ui::Frame::place() {
 
 }
 
+// (1.9) L'invitation du premier lancement et les astuces, au même endroit : un peu sous le regard, à portée de
+// lecture ; la note suit la tête sans à-coups, et s'efface quand on regarde sa montre (le bouton lui-même prend
+// le relais).
+void Ui::Frame::placeTip() {
+	const bool gearLooked = gearVisible && dot(normalize(gearQ.c - in.headPos), in.headDir) > 0.90f;
+	const bool watchTip = in.gearHint || in.tipId == kTipFloppy || in.tipId == kTipRest;
+	tipVisible = placed && !d->menuOpen && !(gearLooked && watchTip) && (in.gearHint ? d->hintTex != 0 : in.tipId >= 0 && d->tipTex);
+	if (!in.gearHint && in.tipId < 0)
+		d->hintPlaced = false; // (la prochaine paraît droit devant)
+	if (!tipVisible)
+		return;
+	Vec3 flat = {in.headDir.x, 0.0f, in.headDir.z};
+	float fl = length(flat);
+	flat = fl > 1e-3f ? flat * (1.0f / fl) : Vec3{0, 0, -1};
+	Vec3 target = in.headPos + flat * 0.80f + Vec3{0, -0.36f, 0};
+	if (!d->hintPlaced) {
+		d->hintPos = target;
+		d->hintPlaced = true;
+	}
+	d->hintPos = d->hintPos + (target - d->hintPos) * clampf(in.dt * 2.0f, 0.0f, 1.0f);
+	Vec3 n = in.headPos - d->hintPos;
+	float nl = length(n);
+	n = nl > 1e-3f ? n * (1.0f / nl) : Vec3{0, 0, 1};
+	Vec3 r = cross({0, 1, 0}, n);
+	float rl = length(r);
+	r = rl > 1e-4f ? r * (1.0f / rl) : Vec3{1, 0, 0};
+	tipQ.c = d->hintPos;
+	tipQ.r = r;
+	tipQ.u = cross(n, r);
+	tipQ.hw = 0.21f;
+	tipQ.hh = 0.21f * (float)(in.gearHint ? kHintH : d->tipH) / (float)kHintW;
+}
+
 void Ui::Frame::aim() {
+	placeTip();
 	// --- 3. Que vise le doigt ? ---
 	// Repli : quand le doigt passe juste à côté d'une fenêtre, on prend la plus proche.
 	int nearKind = kHitNone, nearIndex = -1;
@@ -939,6 +989,12 @@ void Ui::Frame::aim() {
 					nearExcess = e; nearKind = kHitPanel; nearIndex = i; nearT = t;
 					nearX = clampf(x, -1.0f, 1.0f); nearY = clampf(y, -1.0f, 1.0f);
 				}
+			}
+		}
+		if (tipVisible && !in.gearHint) { // (1.9) une astuce : visée, un clic la ferme
+			float t, x, y;
+			if (rayQuad(in.tip, in.dir, tipQ, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
+				bestT = t; hitKind = kHitTip; hitIndex = 0; hx = x; hy = y;
 			}
 		}
 		// L'engrenage et le menu du poignet
@@ -1289,6 +1345,18 @@ void Ui::Frame::click() {
 			out.grabbed = true;
 			out.dragging = true;
 		}
+	} else if (hitKind == kHitTip) {
+		const Quad &q = tipQ;
+		out.hitValid = true;
+		out.hit = q.c + q.r * (hx * q.hw) + q.u * (hy * q.hh) + cross(q.r, q.u) * 0.001f;
+		out.hitRight = q.r;
+		out.hitUp = q.u;
+		out.hitRadius = 0.010f * bestT;
+		tipHot = true;
+		if (in.triggerPressed) {
+			out.clicked = true;
+			out.tipClosed = true;
+		}
 	} else if (hitKind == kHitButton) {
 		const Quad &q = btnQ[hitIndex];
 		out.hitValid = true;
@@ -1299,6 +1367,7 @@ void Ui::Frame::click() {
 		hotButton = hitIndex;
 		if (in.triggerPressed) {
 			out.clicked = true;
+			out.invTabUsed = true;
 			if (hitIndex == kBtnExpand) {
 				Composite &cc = d->comp[kCompInv];
 				const int oldH = cc.h;
@@ -1537,7 +1606,7 @@ void Ui::Frame::click() {
 		} else if (hitIndex == kPanelHelp && d->helpMode == 0) {
 			// L'aide : Modifier (la fenêtre des boutons), Fermer.
 			const int px = (int)(u * (float)kHelpW), py = (int)(v * (float)kHelpH);
-			for (int k = 0; k < 2; k++)
+			for (int k = 0; k < 3; k++)
 				if (px >= kHelpBtnX[k][0] && px < kHelpBtnX[k][1] && py >= kHelpBtnY0 && py < kHelpBtnY1)
 					d->helpHot = k;
 			if (in.triggerPressed && d->helpHot >= 0) {
@@ -1545,6 +1614,9 @@ void Ui::Frame::click() {
 				if (d->helpHot == 0) {
 					d->helpMode = 1;
 					d->editDirty = true;
+				} else if (d->helpHot == 1) { // (1.9)
+					out.action = kUiActionTipsAgain;
+					d->tipsReset = d->helpDirty = true;
 				} else {
 					out.action = kUiActionCloseHelp;
 				}
@@ -1875,38 +1947,24 @@ void Ui::Frame::draw() {
 			}
 		}
 	}
-	// Invitation du premier lancement : un peu sous le regard, à portée de lecture, elle suit la tête
-	// sans à-coups. Elle s'efface quand on regarde sa main (l'engrenage prend le relais).
-	// (l'invitation s'efface dès qu'on regarde la montre)
-	const bool gearLooked = gearVisible && dot(normalize(gearQ.c - in.headPos), in.headDir) > 0.90f;
-	if (in.gearHint && placed && !d->menuOpen && !gearLooked && d->hintTex && np < SceneState::kMaxPanels - 3) {
-		Vec3 flat = {in.headDir.x, 0.0f, in.headDir.z};
-		float fl = length(flat);
-		flat = fl > 1e-3f ? flat * (1.0f / fl) : Vec3{0, 0, -1};
-		Vec3 target = in.headPos + flat * 0.80f + Vec3{0, -0.36f, 0};
-		if (!d->hintPlaced) {
-			d->hintPos = target;
-			d->hintPlaced = true;
-		}
-		d->hintPos = d->hintPos + (target - d->hintPos) * clampf(in.dt * 2.0f, 0.0f, 1.0f);
-		Vec3 n = in.headPos - d->hintPos;
-		float nl = length(n);
-		n = nl > 1e-3f ? n * (1.0f / nl) : Vec3{0, 0, 1};
-		Vec3 r = cross({0, 1, 0}, n);
-		float rl = length(r);
-		r = rl > 1e-4f ? r * (1.0f / rl) : Vec3{1, 0, 0};
+	// L'invitation du premier lancement, ou une astuce (posées par placeTip)
+	if (tipVisible && np < SceneState::kMaxPanels - 3) {
 		SceneState::Panel &p = scene.panels[np++];
 		p = SceneState::Panel();
 		p.visible = true;
-		p.center = d->hintPos;
-		p.right = r;
-		p.up = cross(n, r);
-		p.halfW = 0.21f;
-		p.halfH = 0.21f * (float)kHintH / (float)kHintW;
+		p.center = tipQ.c;
+		p.right = tipQ.r;
+		p.up = tipQ.u;
+		p.halfW = tipQ.hw;
+		p.halfH = tipQ.hh;
 		p.border = 0.003f;
-		p.texture = d->hintTex;
+		p.texture = in.gearHint ? d->hintTex : d->tipTex;
 		p.texW = kHintW;
-		p.texH = kHintH;
+		p.texH = in.gearHint ? kHintH : d->tipH;
+		if (tipHot) { // (visée : un clic la ferme)
+			p.hotOutline = true;
+			p.hot[2] = p.hot[3] = 1.0f;
+		}
 	}
 	if (in.invRgb && in.invSerial != d->tabPatchSerial) {
 		d->tabPatchSerial = in.invSerial;

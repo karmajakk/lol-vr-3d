@@ -58,6 +58,7 @@
 #endif
 
 #include "spatial.h"
+#include "tips.h"
 #include "ambience.h"
 #include "core_host.h"
 #include "devtools.h"
@@ -475,6 +476,10 @@ struct App {
 	int devViewW = 0, devViewH = 0;
 	// Le clavier ouvert tout seul pour écrire le nom d'une sauvegarde : il se referme à la fin.
 	bool nameEntry = false, keyboardAuto = false;
+	lolvr::Tips tips;            // (1.9) les astuces en jeu : laquelle montrer, lesquelles sont vues
+	uint32_t tipGestures = 0;    // les gestes faits à cette image (1 << TipId)
+	double foughtAt = -1e9;      // le dernier coup d'un monstre, ou contre un monstre
+	double tipsAt = 0.0;         // la dernière mise à jour des astuces
 	bool gearKnown = false;      // le joueur a déjà ouvert le menu du poignet (plus d'invitation)
 	double gearNudgeAt = 0;      // prochaine petite vibration de la main gauche pour l'invitation
 	bool fireOn = false;

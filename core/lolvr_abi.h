@@ -178,6 +178,12 @@ struct LolvrLevelData {
 	// lol-vr-3d (1.1): what a click on each wall type does (_specialWallTypes, 256: 0 nothing, a lever,
 	// a niche, a button...): the headset turns to a side wall only for one that answers a click.
 	const uint8_t *specialWallTypes;
+	// lol-vr-3d (1.9): the party's state, for the headset's tips: each character's life and magic (0 when
+	// the place is empty), whether the item held can be used on a character (a potion...: a right click on
+	// a portrait), and which of the 48 inventory slots hold something.
+	int16_t charHp[4], charHpMax[4], charMp[4], charMpMax[4];
+	int32_t handUsable;
+	uint8_t invUsed[48];
 };
 
 #endif // LOLVR_ABI_H

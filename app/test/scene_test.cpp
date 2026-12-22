@@ -15,6 +15,8 @@
 #include "../src/room.h"
 #include "../src/scene.h"
 #include "../src/ui.h"
+#include "../src/core_host.h"
+#include "../src/tips.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
@@ -886,8 +888,9 @@ int main(int argc, char **argv) {
 				in.heldButtons = 0;
 				ui.update(in, o, tmp);
 			}
+			check(clickAt(helpAt(320, 486)).action == kUiActionTipsAgain, "aide : Revoir les astuces");
 			// Modifier : la fenêtre des boutons
-			clickAt(helpAt(200, 486));
+			clickAt(helpAt(110, 486));
 			ui.update(in, o, tmp);
 			check(tmp.panels[4].texture != help.texture, "aide : Modifier ouvre la fenêtre des boutons");
 			{ // (1.5.4) le profil « Classique », tel que le disent les README et le wiki (Commandes)
@@ -913,8 +916,127 @@ int main(int argc, char **argv) {
 			clickAt(helpAt(394, 458)); // Supprimer
 			check(ui.profilesText() == "profilactif \n" && ui.buttonMap()[kSlotY] == before, "boutons : Supprimer, retour à Classique");
 			clickAt(helpAt(550, 458)); // Retour
-			check(clickAt(helpAt(430, 486)).action == kUiActionCloseHelp, "aide : Fermer");
+			check(clickAt(helpAt(530, 486)).action == kUiActionCloseHelp, "aide : Fermer");
 			in.helpOpen = false;
+			{ // (1.9) La note d'une astuce : affichée, visée elle prend le clic et se ferme ; rien ne va au jeu
+				ui.update(in, o, tmp);
+				auto tipPanel = [&]() -> const SceneState::Panel * {
+					for (const SceneState::Panel &p : tmp.panels)
+						if (p.visible && p.texW == 440)
+							return &p;
+					return nullptr;
+				};
+				check(!tipPanel(), "astuces : aucune note sans astuce");
+				bool all = true, takes = true;
+				for (int t = 0; t < kTipCount; t++) {
+					in.tipId = t;
+					in.aimValid = false;
+					ui.update(in, o, tmp);
+					const SceneState::Panel *p = tipPanel();
+					all = all && p && p->texture;
+					if (!p)
+						continue;
+					in.aimValid = true;
+					UiFrameOutput c = clickAt(p->center);
+					takes = takes && c.tipClosed && !c.buttonsToGame && !c.pointerValid && !c.pressPending;
+				}
+				check(all, "astuces : chaque note s'affiche");
+				check(takes, "astuces : visée, la gâchette la ferme, et rien d'autre");
+				in.tipId = -1;
+				ui.update(in, o, tmp);
+				check(!tipPanel(), "astuces : la note finie disparaît");
+			}
+			{ // (1.9) La règle des astuces (tips.h), sans dessin
+				LevelSnapshot lv;
+				lv.block = 16 * 32 + 16;
+				lv.spellCount = 1;
+				for (int i = 0; i < 2; i++) {
+					lv.charHp[i] = lv.charHpMax[i] = 30;
+					lv.charMp[i] = lv.charMpMax[i] = 20;
+				}
+				TipInputs ti;
+				ti.calm = ti.attackButton = ti.charButton = ti.magicButton = ti.useButton = ti.zzzShown = ti.floppyShown = true;
+				ti.characters = 1;
+				Tips tips;
+				auto run = [&](double sec) { // (72 images par seconde) ; la première garde les gestes et la fermeture
+					for (int k = 0, n = (int)(sec * 72.0); k < n; k++) {
+						ti.now += 1.0 / 72.0;
+						tips.update(ti, lv);
+						ti.gestures = 0;
+						ti.closed = ti.foughtNow = false;
+					}
+				};
+				run(3.0);
+				check(tips.shown() == -1, "astuces : pas de note dès l'arrivée");
+				run(2.0);
+				check(tips.shown() == kTipFloppy, "astuces : dans le donjon, la disquette");
+				run(600.0);
+				check(tips.shown() == kTipFloppy, "astuces : dix minutes après, elle est toujours là");
+				ti.calm = false;
+				run(0.1);
+				check(tips.shown() == -1, "astuces : une scène commence, la note se cache");
+				ti.calm = true;
+				run(2.0);
+				check(tips.shown() == kTipFloppy, "astuces : la scène finie, elle revient");
+				ti.foughtNow = true;
+				run(0.1);
+				check(tips.shown() == -1, "astuces : un combat, la disquette attend");
+				run(4.5);
+				check(tips.shown() == kTipAttack, "astuces : au combat, le bouton d'attaque");
+				ti.foughtNow = true;
+				ti.gestures = 1u << kTipAttack;
+				run(0.2);
+				check(tips.shown() == -1 && (tips.seenMask() & (1u << kTipAttack)), "astuces : l'attaque faite, la note part");
+				run(4.0);
+				check(tips.shown() == -1, "astuces : un répit entre deux notes");
+				ti.foughtNow = true;
+				run(2.0);
+				check(tips.shown() == kTipSpell, "astuces : seul, pas un mot des poignées ; les sorts ensuite");
+				ti.gestures = 1u << kTipSpell;
+				run(0.1);
+				check(tips.shown() == kTipSpell, "astuces : le geste fait tout de suite, elle reste le temps d'être lue");
+				run(2.5);
+				check(tips.shown() == -1, "astuces : puis elle part");
+				run(12.0);
+				check(tips.shown() == kTipFloppy, "astuces : le combat fini, la disquette revient");
+				ti.closed = true;
+				run(0.1);
+				check(tips.shown() == -1 && (tips.seenMask() & (1u << kTipFloppy)), "astuces : fermée de la gâchette, elle ne revient plus");
+				lv.charHp[0] = 14;
+				lv.sprites.resize(1);
+				lv.sprites[0].x = 18 << 8;
+				lv.sprites[0].y = 16 << 8;
+				run(30.0);
+				check(tips.shown() == -1, "astuces : fatigué mais un monstre est proche : rien sur le repos");
+				lv.sprites.clear();
+				run(1.0);
+				check(tips.shown() == kTipRest, "astuces : le monstre parti, le repos");
+				ti.zzzShown = false;
+				run(2.0);
+				check(tips.shown() == -1, "astuces : le ZZZ absent de l'écran, pas un mot dessus");
+				lv.charHp[0] = 30;
+				ti.invRow = 1;
+				for (int i = 8; i < 15; i++)
+					lv.invUsed[i] = 1;
+				run(3.0);
+				check(tips.shown() == -1, "astuces : la rangée pas tout à fait pleine : rien");
+				lv.invUsed[15] = 1;
+				run(3.0);
+				check(tips.shown() == kTipInventory, "astuces : la rangée visible pleine : l'inventaire");
+				Tips again; // (l'application relancée : les vues le restent)
+				again.setSeenMask(tips.seenMask() | (1u << kTipInventory));
+				for (int k = 0; k < 720; k++) {
+					ti.now += 1.0 / 72.0;
+					again.update(ti, lv);
+				}
+				check(again.shown() == -1, "astuces : vues, elles ne reviennent pas au lancement suivant");
+				again.reset();
+				for (int k = 0; k < 720; k++) {
+					ti.now += 1.0 / 72.0;
+					again.update(ti, lv);
+				}
+				check(again.shown() == kTipFloppy && again.takeChanged(), "astuces : « Revoir les astuces » les remet");
+			}
 			// Premier lancement : la fenêtre du choix de la vue, deux boutons.
 			in.chooserOpen = true;
 			ui.update(in, o, tmp);

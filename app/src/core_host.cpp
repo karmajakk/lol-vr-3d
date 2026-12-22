@@ -394,6 +394,14 @@ void copyLevel() {
 	l.animBusy = s->animBusy != 0;
 	l.lamp = s->lamp;
 	l.menuRect = s->menuRect;
+	for (int i = 0; i < 4; i++) { // (1.9, pour les astuces)
+		l.charHp[i] = s->charHp[i];
+		l.charHpMax[i] = s->charHpMax[i];
+		l.charMp[i] = s->charMp[i];
+		l.charMpMax[i] = s->charMpMax[i];
+	}
+	l.handUsable = s->handUsable != 0;
+	memcpy(l.invUsed, s->invUsed, sizeof(l.invUsed));
 	if (s->invRgb && l.invSerial != s->invSerial) {
 		l.invSerial = s->invSerial;
 		l.invRgb.assign(s->invRgb, s->invRgb + 176 * 132 * 3);
@@ -811,6 +819,12 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	out.animBusy = l.animBusy;
 	out.lamp = l.lamp;
 	out.menuRect = l.menuRect;
+	memcpy(out.charHp, l.charHp, sizeof(out.charHp));
+	memcpy(out.charHpMax, l.charHpMax, sizeof(out.charHpMax));
+	memcpy(out.charMp, l.charMp, sizeof(out.charMp));
+	memcpy(out.charMpMax, l.charMpMax, sizeof(out.charMpMax));
+	out.handUsable = l.handUsable;
+	memcpy(out.invUsed, l.invUsed, sizeof(out.invUsed));
 	if (out.invSerial != l.invSerial) {
 		out.invSerial = l.invSerial;
 		out.invRgb = l.invRgb;

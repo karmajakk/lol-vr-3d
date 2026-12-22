@@ -123,7 +123,7 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 	return w;
 }
 
-enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad };
+enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionTipsAgain };
 
 // Les réglages de confort (sous-menu « Confort » des réglages VR). Tous désactivés par défaut, sauf la
 // pause au retrait du casque.
@@ -271,6 +271,10 @@ struct UiFrameInput {
 	// Premier lancement : un petit mot invite à regarder l'engrenage du poignet, qui bat doucement,
 	// tant que le menu n'a jamais été ouvert.
 	bool gearHint = false;
+	// (1.9) L'astuce à montrer au même endroit (TipId, tips.h ; -1 : aucune), et les cases d'inventaire
+	// occupées (48), pour savoir quelle rangée est pleine.
+	int tipId = -1;
+	bool spellsMany = false; // le livre a plus d'un sort (l'astuce des sorts parle alors du suivant)
 	// Le grand écran est caché (donjon 3D : il n'apparaît que lorsqu'on en a besoin).
 	bool screenHidden = false;
 	// Mode cinéma : l'écran est courbe (un cylindre de ce rayon autour du joueur ; 0 = plat) et ne se
@@ -334,6 +338,11 @@ struct UiFrameOutput {
 	bool partyBlockLiveLine = false;             // sa ligne de messages est celle du moment
 	float floppyHold = 0.0f;     // (0.97) la disquette tenue : de 0 à 1, vers le chargement rapide (2 s)
 	bool restClick = false;      // le repos (ZZZ) du dessus de la main droite cliqué : un clic sur le bouton du jeu
+	// (1.9) Pour les astuces : ce qui est à l'écran en ce moment, et ce que le joueur vient de faire
+	bool tipClosed = false;      // la note visée, fermée de la gâchette
+	bool zzzShown = false, atlasIconShown = false, windowsShown = false;
+	int invRow = -1;             // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)
+	bool invTabUsed = false;     // un onglet de l'inventaire cliqué
 	bool gearMenuOpened = false; // le joueur a ouvert le menu du poignet (l'invitation peut disparaître)
 	bool clicked = false;
 	bool keyTick = false;  // (0.91) la touche visée du clavier vient de changer

@@ -8,7 +8,10 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(allume183|Interface|1.8.3 : ouvrir la page des contrôles et appuyer sur chaque bouton, les poignées, les joysticks et le bouton menu|La ligne du bouton s'allume tant qu'on appuie. Rien ne se passe dans le jeu (pas d'attaque, pas de menu), sauf Recentrer et les joysticks. Après Fermer, tout marche comme avant.
+static const char *const kChecklist = R"(astuces19|Astuces|1.9 : page des contrôles, « Revoir les astuces », Fermer, puis jouer|Une petite note sous le regard, une à la fois : la disquette, puis en combat le bouton d'attaque, les poignées, les sorts. Elle part quand le geste est fait. Lisible, et pas dans le chemin.
+astucesferme19|Astuces|1.9 : viser une note et appuyer sur la gâchette|Elle se ferme et ne revient plus ; rien d'autre n'est cliqué derrière.
+astucesscene19|Astuces|1.9 : une note affichée, entrer dans une boutique ou ouvrir un menu|La note se cache, et revient après.
+allume183|Interface|1.8.3 : ouvrir la page des contrôles et appuyer sur chaque bouton, les poignées, les joysticks et le bouton menu|La ligne du bouton s'allume tant qu'on appuie. Rien ne se passe dans le jeu (pas d'attaque, pas de menu), sauf Recentrer et les joysticks. Après Fermer, tout marche comme avant.
 lyle182|Tour blanche|1.8.2 : se tourner vers Lyle dans sa cellule (sauvegarde d'avant sa scène)|On a le temps de le voir enchaîné, environ deux secondes, puis son gros plan ; la conversation se passe normalement.
 rafale181|Sauvegardes|1.8.1 : sauvegarder avec la disquette en plein combat ou en tournant, plusieurs fois|Trois petites vibrations à chaque fois ; la partie est dans la liste Charger. Aucune sauvegarde ne se perd.
 son181|Son|1.8.1 : brancher puis débrancher des écouteurs pendant le jeu|Le son revient en une ou deux secondes, sans relancer l'application.

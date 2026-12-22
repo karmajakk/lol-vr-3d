@@ -1,6 +1,7 @@
 // lol-vr — interface détachée : les fenêtres dessinées par l'application (clavier, boutons, menu VR, aide, profils de manettes, engrenage, liste de contrôle, notes).
 
 #include "ui_impl.h"
+#include "tips.h"
 
 namespace lolvr {
 
@@ -516,10 +517,13 @@ void Ui::Impl::renderHelp() {
 		y += gap;
 	}
 	// En bas : modifier les boutons, fermer.
-	const char *labels[2] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Close", "Fermer", "Schließen")};
-	for (int k = 0; k < 2; k++) {
+	const char *labels[3] = {tr(L, "Customize", "Modifier", "Anpassen"),
+	                         tipsReset ? tr(L, "Tips are back", "Astuces remises", "Tipps sind zurück") : tr(L, "See the tips again", "Revoir les astuces", "Tipps neu zeigen"),
+	                         tr(L, "Close", "Fermer", "Schließen")};
+	for (int k = 0; k < 3; k++) {
 		cv.bevel(kHelpBtnX[k][0], kHelpBtnY0, kHelpBtnX[k][1], kHelpBtnY1, 2, true);
-		cv.gcenter(latin1(labels[k]), kHelpBtnX[k][0], kHelpBtnX[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(2)) / 2, 2, kGold);
+		const int sc = Canvas::fit(latin1(labels[k]), kHelpBtnX[k][1] - kHelpBtnX[k][0] - 8, 2);
+		cv.gcenter(latin1(labels[k]), kHelpBtnX[k][0], kHelpBtnX[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(sc)) / 2, sc, kGold);
 	}
 	upload(helpTex, cv.px, kHelpW, kHelpH, "aide");
 	helpDirty = false;
@@ -1031,6 +1035,154 @@ void Ui::Impl::renderNotice() {
 	cv.gcenter("OK", kNoticeW / 2 - 50, kNoticeW / 2 + 50, nh - 36, 2, kGold);
 	upload(noticeTex, cv.px, kNoticeW, nh, "rappel");
 	noticeDirty = false;
+}
+
+// (1.9) Le texte d'une astuce, dans la langue du jeu : le bouton nommé est celui du profil actif, le poignet
+// celui du joueur. Une phrase pour le moment, une pour le geste.
+static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool immersive, bool many, bool onArm) {
+	auto slotOf = [&](int fn) {
+		for (int s = 0; s < kSlotCount; s++)
+			if (map[s] == fn)
+				return s;
+		return -1;
+	};
+	auto name = [&](int s) -> std::string {
+		switch (s) {
+		case kSlotA: return "A";
+		case kSlotB: return "B";
+		case kSlotX: return "X";
+		case kSlotY: return "Y";
+		case kSlotGrip: return tr(L, "a grip", "une poignée", "einen Griff");
+		case kSlotL3: return tr(L, "the left stick click", "le clic du joystick gauche", "den linken Stick-Klick");
+		default: return tr(L, "the right stick click", "le clic du joystick droit", "den rechten Stick-Klick");
+		}
+	};
+	const std::string wrist = left ? tr(L, "right wrist", "poignet droit", "rechten Handgelenk") : tr(L, "left wrist", "poignet gauche", "linken Handgelenk");
+	const std::string arm = left ? tr(L, "left arm", "bras gauche", "linken Arm") : tr(L, "right arm", "bras droit", "rechten Arm");
+	switch (tip) {
+	case kTipAttack: {
+		const std::string b = name(slotOf(kFnAttack));
+		return tr(L, "To arms! Press ", "Aux armes ! Appuie sur ", "Zu den Waffen! Drücke ") + b +
+		       tr(L, ": the framed character strikes.", " : le personnage encadré frappe.", ": die eingerahmte Figur schlägt zu.");
+	}
+	case kTipGrips: {
+		const int s = slotOf(kFnNextChar);
+		if (s == kSlotGrip)
+			return tr(L, "You are not alone: the left and right grips choose who fights.", "Tu n'es pas seul : les poignées gauche et droite choisissent qui se bat.",
+			          "Du bist nicht allein: Der linke und der rechte Griff wählen, wer kämpft.");
+		return tr(L, "You are not alone: press ", "Tu n'es pas seul : appuie sur ", "Du bist nicht allein: Drücke ") + name(s) +
+		       tr(L, " to choose who fights.", " pour choisir qui se bat.", ", um zu wählen, wer kämpft.");
+	}
+	case kTipSpell: {
+		const std::string b = name(slotOf(kFnMagic));
+		std::string t = tr(L, "Magic helps too: ", "La magie aide aussi : ", "Auch Magie hilft: ") + b +
+		                tr(L, " opens the spell's levels, ", " ouvre les niveaux du sort, ", " öffnet die Zauberstufen, ") + b +
+		                tr(L, " again casts it.", " encore le lance.", " noch einmal wirkt ihn.");
+		int s = slotOf(kFnNextSpell);
+		if (s < 0 && immersive)
+			s = slotOf(kFnView);
+		if (many && s >= 0)
+			t += std::string(" ") + (s <= kSlotY ? name(s) + tr(L, ": next spell.", " : sort suivant.", ": nächster Zauber.") :
+			                                       tr(L, "Next spell: ", "Sort suivant : ", "Nächster Zauber: ") + name(s) + ".");
+		return t;
+	}
+	case kTipPotion: {
+		const std::string b = name(slotOf(kFnRightClick));
+		return tr(L, "This can be used: aim at a character and press ", "Cela s'utilise : vise un personnage et appuie sur ", "Das lässt sich benutzen: Ziele auf eine Figur und drücke ") + b + ".";
+	}
+	case kTipRest:
+		return tr(L, "Your party is weary. The ZZZ on your ", "Ton groupe est fatigué. Le ZZZ de ton ", "Deine Gruppe ist müde. Das ZZZ an deinem ") + wrist +
+		       tr(L, " lets it rest.", " le fait se reposer.", " lässt sie rasten.");
+	case kTipFloppy:
+		return tr(L, "The floppy on your ", "La disquette de ton ", "Die Diskette an deinem ") + wrist +
+		       tr(L, " saves your game in one click. Held 2 seconds, it loads it back.", " sauvegarde ta partie d'un clic. Tenue 2 secondes, elle la recharge.",
+		          " speichert mit einem Klick. 2 Sekunden gehalten, lädt sie den Stand.");
+	case kTipInventory:
+		return tr(L, "This row of your bag is full. The tab on its left opens the whole bag, the arrows change rows.",
+		          "Cette rangée de ton sac est pleine. L'onglet à sa gauche ouvre tout le sac, les flèches changent de rangée.",
+		          "Diese Reihe deiner Tasche ist voll. Der Reiter links öffnet die ganze Tasche, die Pfeile wechseln die Reihe.");
+	case kTipAtlas:
+		if (onArm)
+			return tr(L, "You carry the magic atlas! Aim at it on your ", "Tu portes l'atlas magique ! Vise-le sur ton ", "Du trägst den magischen Atlas! Ziele auf ihn an deinem ") + arm +
+			       tr(L, " and click: it opens the map.", " et clique : il ouvre la carte.", " und klicke: Er öffnet die Karte.");
+		return tr(L, "You carry the magic atlas! Click on it, under the compass: it opens the map.", "Tu portes l'atlas magique ! Clique dessus, sous la boussole : il ouvre la carte.",
+		          "Du trägst den magischen Atlas! Klicke ihn unter dem Kompass an: Er öffnet die Karte.");
+	case kTipWindows:
+		return tr(L, "Put your windows where you like: hold the trigger on a brass bar to move one, on a corner to resize it.",
+		          "Place tes fenêtres à ton goût : gâchette tenue sur une barrette de laiton pour en déplacer une, sur un coin pour l'agrandir.",
+		          "Ordne deine Fenster an: Abzug halten auf einer Messingleiste verschiebt eines, auf einer Ecke ändert er die Größe.");
+	default: return "";
+	}
+}
+
+void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
+	const int L = language;
+	const std::string text = tipText(L, tip, draft, leftHanded, dungeonMode, many, onArm);
+	const std::string key = std::to_string(tip) + (leftHanded ? "g" : "d") + (zzzPx.empty() ? "" : "z") + (btnBg.empty() ? "" : "b") + text;
+	if (tipTex && key == tipKey)
+		return;
+	tipKey = key;
+	const int x0 = 84, ico = 56;
+	const std::vector<std::string> lines = Canvas::wrap(latin1(text.c_str()), kHintW - x0 - 14, 2);
+	const int lineH = Canvas::textH(2) + 4;
+	tipH = std::min(kTipMaxH, std::max(kHintH, 14 + (int)lines.size() * lineH + 22));
+	Canvas cv{kHintW, tipH, std::vector<uint8_t>((size_t)kHintW * tipH * 4)};
+	cv.window();
+	int y = 12;
+	for (size_t i = 0; i < lines.size(); i++, y += lineH)
+		cv.gtext(lines[i], x0, y, 2, kWhite);
+	const std::string foot = latin1(tr(L, "Aim here + trigger: close", "Vise ici + gâchette : fermer", "Hierher zielen + Abzug: schließen"));
+	cv.gtext(foot, kHintW - 12 - Canvas::textW(foot, 1), tipH - 8 - Canvas::textH(1), 1, kPale);
+	// L'image, à gauche : le bouton de la manette, ou la vraie icône du poignet
+	const int iy = (tipH - ico) / 2, ix = 14;
+	auto letter = [&](const std::string &s) {
+		// une touche ronde, de laiton
+		for (int v = 0; v < ico; v++)
+			for (int u = 0; u < ico; u++) {
+				const float a = (float)u - ico * 0.5f + 0.5f, b = (float)v - ico * 0.5f + 0.5f, r = sqrtf(a * a + b * b);
+				if (r < ico * 0.5f)
+					cv.rect(ix + u, iy + v, ix + u + 1, iy + v + 1, r > ico * 0.5f - 3.0f ? kDark : r > ico * 0.5f - 7.0f ? kGold : kFace);
+			}
+		const int sc = Canvas::fit(s, ico - 18, 4);
+		cv.gcenter(s, ix, ix + ico, iy + (ico - Canvas::textH(sc)) / 2, sc, kWhite);
+	};
+	auto slotIcon = [&](int fn) {
+		static const char *const names[kSlotCount] = {"A", "B", "X", "Y", "< >", "L3", "R3"};
+		for (int s = 0; s < kSlotCount; s++)
+			if (draft[s] == fn) {
+				letter(names[s]);
+				return;
+			}
+	};
+	if (tip == kTipAttack)
+		slotIcon(kFnAttack);
+	else if (tip == kTipGrips)
+		slotIcon(kFnNextChar);
+	else if (tip == kTipSpell)
+		slotIcon(kFnMagic);
+	else if (tip == kTipPotion)
+		slotIcon(kFnRightClick);
+	else if (tip == kTipFloppy)
+		cv.icon(wristButton(1).px, kGearSize, kGearSize, ix, iy, ico);
+	else if (tip == kTipRest && zzzPx.size() == 20 * 20 * 4)
+		cv.icon(zzzPx, 20, 20, ix, iy, ico);
+	else if (tip == kTipAtlas && stripPx.size() == (size_t)kStripW * kStripCell * 4) {
+		std::vector<uint8_t> cell((size_t)kStripCell * kStripCell * 4);
+		for (int v = 0; v < kStripCell; v++)
+			memcpy(&cell[(size_t)v * kStripCell * 4], &stripPx[((size_t)v * kStripW + kIconAtlas * kStripCell) * 4], (size_t)kStripCell * 4);
+		cv.icon(cell, kStripCell, kStripCell, ix, iy, ico);
+	} else if (tip == kTipInventory) { // quatre cases pleines, et l'onglet
+		cv.rect(ix, iy + 14, ix + 8, iy + 42, kGold);
+		for (int k = 0; k < 4; k++) {
+			const int cx = ix + 10 + (k & 1) * 23, cy = iy + 6 + (k >> 1) * 23;
+			cv.bevel(cx, cy, cx + 22, cy + 22, 2, false);
+			cv.rect(cx + 7, cy + 7, cx + 15, cy + 15, kGold);
+		}
+	} else { // une fenêtre, sa barrette de laiton
+		cv.bevel(ix + 4, iy + 4, ix + ico - 4, iy + 40, 3, true, kDark);
+		cv.rect(ix + 14, iy + 45, ix + ico - 14, iy + 50, kGold);
+	}
+	upload(tipTex, cv.px, kHintW, tipH, "astuce");
 }
 
 void Ui::Impl::renderHint() {

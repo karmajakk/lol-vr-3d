@@ -41,7 +41,7 @@ struct Source {
 // Clavier : grille de 11 colonnes sur 6 rangées.
 const int kCellW = 46, kCellH = 40, kCols = 11, kRows = 6;
 // Menu du poignet : engrenage et petit menu
-const int kGearSize = 64, kHintW = 440, kHintH = 84, kMenuMaxRows = 7; // (kMenuW, kMenuRowH, kMenuFootH : ui.h)
+const int kGearSize = 64, kHintW = 440, kHintH = 84, kTipMaxH = 160, kMenuMaxRows = 7; // (kMenuW, kMenuRowH, kMenuFootH : ui.h)
 // Panneau d'aide
 const int kHelpW = 640, kHelpH = 520, kChooserH = 624; // (le choix du premier lancement : un peu plus haut, pour les crédits)
 const int kInfoH = 0; // (plus de lignes d'information sous les touches)
@@ -340,7 +340,7 @@ inline std::string latin1(const char *utf8) {
 
 // Boutons du bas de l'aide, et de la fenêtre de modification (pixels de leur image).
 const int kHelpBtnY0 = 466, kHelpBtnY1 = 506;
-const int kHelpBtnX[2][2] = {{110, 310}, {330, 530}};
+const int kHelpBtnX[3][2] = {{12, 210}, {221, 419}, {430, 628}}; // Modifier, Revoir les astuces, Fermer
 const int kEditProfY0 = 50, kEditProfY1 = 88, kEditRowY0 = 100, kEditRowH = 40, kEditValX0 = 300, kEditValX1 = 618;
 const int kEditArrowX[2][2] = {{232, 272}, {578, 618}};
 const int kEditBtnY0 = 438, kEditBtnY1 = 478;
@@ -581,6 +581,12 @@ struct Ui::Impl {
 	bool menuKeyboard = false; // état montré dans le menu
 	int dungeonMode = 1;
 	void renderHint();
+	// (1.9) Les astuces : la note, redessinée quand ce qu'elle dit change (le bouton, la langue, la main)
+	GLuint tipTex = 0;
+	int tipH = 84;
+	std::string tipKey;
+	bool tipsReset = false; // « Revoir les astuces » cliqué (le bouton le dit, jusqu'à la fermeture de la page)
+	void renderTip(int tip, bool many, bool onArm);
 	// Invitation du premier lancement : elle suit doucement le regard.
 	bool hintPlaced = false;
 	Vec3 hintPos = {0, 0, 0};

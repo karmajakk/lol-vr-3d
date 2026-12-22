@@ -3,6 +3,20 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.9.0] — Tips along the way
+
+- Nine short notes, each at the moment it helps: attack and change character in the first fight, cast a
+  spell, use the potion in hand, rest when the party is weary, quick save, a full row of the bag, the
+  magic atlas, move and resize the windows. Same place as the first launch's gear note.
+- One note at a time. It leaves when the thing is done, or when closed (aim at it + trigger), never after a
+  delay, and comes only once per installation. None during a scene, a dialogue or a menu, and never about
+  something that is not on screen in the current mode.
+- They name the button of the active profile and the right wrist for a left-handed player, in the game's
+  language. The wrist button a note talks about beats gently.
+- Controls page: "See the tips again" brings them all back.
+- Engine: the party's life and magic, the item in hand and the full inventory slots reach the app.
+  Saves, button profiles and gestures are unchanged.
+
 ## [1.8.3] — Which button is this?
 
 - Controls page: press a button, a grip, a stick or the trigger and its line lights up, in the active

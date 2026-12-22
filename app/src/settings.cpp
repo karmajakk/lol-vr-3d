@@ -90,6 +90,9 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "engrenage")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.gearKnown = iv != 0;
+		} else if (!strcmp(name, "astuces")) { // (1.9) les astuces déjà vues, un bit par TipId
+			if (sscanf(rest, "%d", &iv) == 1 && iv >= 0)
+				app.tips.setSeenMask((uint32_t)iv);
 		} else if (!strcmp(name, "colonne_collee")) {
 			if (sscanf(rest, "%d", &iv) == 1 && panelsCurrent)
 				colGrouped = iv != 0;
@@ -257,6 +260,7 @@ void saveSettings(App &app) {
 	fprintf(f, "colonne_collee %d\n", app.ui.columnGrouped() ? 1 : 0);
 	fprintf(f, "langue %d\n", app.language);
 	fprintf(f, "engrenage %d\n", app.gearKnown ? 1 : 0);
+	fprintf(f, "astuces %u\n", app.tips.seenMask());
 	fprintf(f, "donjon3d %d\n", app.dungeonMode);
 	fprintf(f, "choixvue %d\n", app.viewChosen ? 1 : 0);
 	fprintf(f, "rappelvue %d\n", app.viewNotices);

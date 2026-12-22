@@ -222,7 +222,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..8e7e566 100644
+index c4f86a3..20894d6 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -809,7 +809,7 @@ index c4f86a3..8e7e566 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2497,1253 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2497,1264 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1335,6 +1335,17 @@ index c4f86a3..8e7e566 100644
 +		g_lolvrLevel.lamp = 8;
 +	else
 +		g_lolvrLevel.lamp = (3 - ((MIN<int>(_lampOilStatus, 100) - 1) / 25)) << 1;
++	// (1.9) The party's state, for the headset's tips
++	for (int i = 0; i < 4; i++) {
++		const bool there = _characters && (_characters[i].flags & 1);
++		g_lolvrLevel.charHp[i] = there ? _characters[i].hitPointsCur : 0;
++		g_lolvrLevel.charHpMax[i] = there ? _characters[i].hitPointsMax : 0;
++		g_lolvrLevel.charMp[i] = there ? _characters[i].magicPointsCur : 0;
++		g_lolvrLevel.charMpMax[i] = there ? _characters[i].magicPointsMax : 0;
++	}
++	g_lolvrLevel.handUsable = _itemInHand && _itemsInPlay && _itemProperties && (_itemProperties[_itemsInPlay[_itemInHand].itemPropertyIndex].flags & 1);
++	for (int i = 0; i < 48; i++)
++		g_lolvrLevel.invUsed[i] = _inventory[i] != 0;
 +}
 +
 +void LoLEngine::lolvrSetupFacePlaces() {
@@ -2063,7 +2074,7 @@ index c4f86a3..8e7e566 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4807,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4818,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -2074,7 +2085,7 @@ index c4f86a3..8e7e566 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +5126,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +5137,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -2083,7 +2094,7 @@ index c4f86a3..8e7e566 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +5197,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +5208,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -2098,7 +2109,7 @@ index c4f86a3..8e7e566 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +5599,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +5610,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -2109,7 +2120,7 @@ index c4f86a3..8e7e566 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +5631,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +5642,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -2117,7 +2128,7 @@ index c4f86a3..8e7e566 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +5750,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5761,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -2125,7 +2136,7 @@ index c4f86a3..8e7e566 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5793,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5804,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -2144,7 +2155,7 @@ index c4f86a3..8e7e566 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4211,6 +5838,9 @@ void LoLEngine::displayAutomap() {
+@@ -4211,6 +5849,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -2154,7 +2165,7 @@ index c4f86a3..8e7e566 100644
  
  	if (_flags.use16ColorMode)
  		_screen->clearPage(2);
-@@ -4223,7 +5853,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5864,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);

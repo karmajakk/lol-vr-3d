@@ -1,13 +1,12 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.8.3, 21 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.9.0, 21 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
 
 | Version | Contenu |
 |---|---|
-| 1.9.0 | Les astuces en jeu (voir les décisions) |
 | Plus tard | Le dessin de la manette, style laiton, dans la page des contrôles |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
 
@@ -24,6 +23,10 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 - Déclencheurs : entrée dans le donjon (disquette), premier combat (A, poignées), premier sort (B, X), première
   potion (Y), groupe fatigué (ZZZ), atlas, inventaire plein, fenêtres (barrette, coin), vue classique ou mixte (L3).
 - Rien ne change dans les sauvegardes, les profils de boutons ni les gestes.
+- Précisé en les faisant (à confirmer en jouant) : « Revoir les astuces » est un bouton de la page des contrôles ;
+  L3 garde son rappel d'avant, que ce bouton remet aussi ; « inventaire plein » = la rangée visible est pleine (dans
+  l'interface en fenêtres) ; un combat commence au premier coup donné ou reçu, pour ne jamais dire d'attaquer un ami ;
+  la potion = tout objet en main qui s'utilise. La règle est dans `app/src/tips.cpp`.
 
 **Autres**
 
