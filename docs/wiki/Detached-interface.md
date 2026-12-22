@@ -19,7 +19,7 @@ The **inventory** is a quick bar of 8 slots (3D dungeon); the button on its righ
 
 A **character sheet** is shown in full on the screen, which widens to the right while it's open. The windows stay where they are; the atlas column goes dark, because the sheet uses that part of the image.
 
-The **Reset layout** button of the keyboard arranges the windows around the screen, wherever it is. To move or resize a window, see [Controls](Controls.md).
+A window you move turns toward your eyes. To move or resize a window, see [Controls](Controls.md).
 
 ## Grouped or separate windows
 

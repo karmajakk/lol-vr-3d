@@ -75,7 +75,7 @@ Ziele auf eine Ecke des Bildschirms oder eines Fensters, knapp außerhalb (auf d
 
 ## Tastatur
 
-Die virtuelle Tastatur öffnet sich von selbst, um einen Spielstand zu benennen. Ihre obere Reihe enthält Fenster (losgelöste Oberfläche oder ganzes Bild; eingedrückt, ihr Name in Blau, wenn aktiv), Ordnen und Schließen.
+Die virtuelle Tastatur öffnet sich von selbst, um einen Spielstand zu benennen. Eingabe behält den Namen, Esc bricht ab; danach schließt sich die Tastatur.
 
 Tippe mit den Fingern: Berühre eine Taste mit der Spitze des Zeigefingers, wie auf einer echten Tastatur (eine kurze Vibration bestätigt es), und zieh den Finger vor der nächsten etwas zurück. Zielen und den Abzug drücken geht auch.
 

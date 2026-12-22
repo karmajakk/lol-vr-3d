@@ -108,6 +108,9 @@ void updateGame(App &app) {
 			cfg.systemDir = app.systemDir;
 			cfg.saveDir = app.saveDir;
 			cfg.gameDir = app.gameDir;
+			int v[3] = {0, 0, 0};
+			if (sscanf(LOLVR_VERSION_NAME, "%d.%d.%d", &v[0], &v[1], &v[2]) == 3)
+				cfg.modVersion = v[0] * 10000 + v[1] * 100 + v[2];
 			cfg.language = app.language; // le jeu démarre dans la langue de l'application
 			cfg.log = coreLog;
 			lolvr::renderMessage(app.frame, "Lands of Lore VR", app.language == lolvr::kLangFrench ? "Démarrage du jeu…" : app.language == lolvr::kLangGerman ? "Das Spiel startet…" : "Starting the game…");

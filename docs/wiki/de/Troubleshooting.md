@@ -15,7 +15,7 @@ Schau auf deine linke Hand, klicke auf das Zahnrad, dann „VR-Optionen“ und �
 Prüfe, dass die Dateien in `Android/data/com.karmajakk.lolvr3d/files/decor` liegen, als PNG oder JPEG (nicht WebP oder HEIC). Siehe [Umgebungen und Bilder](Scenery-and-pictures.md).
 
 **Die Fenster oder der Bildschirm sind schlecht platziert.**
-Klicke den rechten Stick, um alles neu auszurichten, oder „Ordnen“ auf der Tastatur.
+Klicke den rechten Stick, um alles neu auszurichten.
 
 **Eine Spiegelung oder ein Streulicht auf dem Spielbild.**
 Melde es in den [Issues](https://github.com/karmajakk/lol-vr-3d/issues) und sag, wo auf dem Bildschirm.

@@ -8,7 +8,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | Version | Contenu |
 |---|---|
 | **Gel** | Aucune nouvelle fonction jusqu'à l'annonce publique (décidé le 21 décembre 2026) |
-| Après l'annonce : interface | Version du mod au menu principal ; plus de cadre doré autour de l'inventaire (immersif), ses équerres font le tour des onglets ; clavier sans sa rangée du haut (« Reset layout » retiré), vibration à chaque touche ; inventaire orienté vers les yeux quand on le lâche ; équerres de la carte plus faciles ; menu VR à la taille du menu du jeu ; flèche du « curseur flottant » masquée |
+| Après l'annonce : 1.10.0 Interface | **Prête sur la branche `interface-apres-annonce`, pas publiée** (22 décembre 2026) : à essayer dans le casque, puis fusionner et changer `VERSION`. Voir « Unreleased » dans le CHANGELOG de cette branche |
 | Après l'annonce : monde | Voix du titre à l'arrivée au menu principal ; marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : textes | Les textes du jeu dans la vue, en bas ; deux places retenues (scène, exploration) ; rien quand il n'y a pas de texte |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |

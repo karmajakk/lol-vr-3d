@@ -17,7 +17,7 @@ Bei Zwischensequenzen, Menüs, der Karte und Szenen über die ganze Breite kommt
 
 Ein **Figurenbogen** wird vollständig auf dem Bildschirm gezeigt, der sich nach rechts verbreitert, solange er offen ist. Die Fenster bleiben, wo sie sind; die Atlas-Spalte wird dunkel, weil der Bogen diesen Teil des Bildes nutzt.
 
-Der Knopf **Ordnen** der Tastatur stellt die Fenster um den Bildschirm, wo immer er ist. Zum Verschieben oder Vergrößern eines Fensters siehe [Steuerung](Controls.md).
+Ein Fenster, das du verschiebst, dreht sich zu deinen Augen. Zum Verschieben oder Vergrößern eines Fensters siehe [Steuerung](Controls.md).
 
 ## Gruppiert oder getrennte Fenster
 

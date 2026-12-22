@@ -15,7 +15,7 @@ Regarde ta main gauche, clique sur l'engrenage, puis « Réglages VR » et « Ma
 Vérifie que les fichiers sont dans `Android/data/com.karmajakk.lolvr3d/files/decor`, en PNG ou en JPEG (pas en WebP ni en HEIC). Voir [Décors et images](Scenery-and-pictures.md).
 
 **Les fenêtres ou l'écran sont mal placés.**
-Clique sur le joystick droit pour recentrer, ou « Tout ranger » sur le clavier.
+Clique sur le joystick droit pour recentrer.
 
 **Un reflet ou une lumière parasite sur l'image du jeu.**
 Signale-le dans les [Issues](https://github.com/karmajakk/lol-vr-3d/issues), en disant où sur l'écran.

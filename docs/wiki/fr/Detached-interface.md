@@ -17,7 +17,7 @@ Pendant les cinématiques, les menus, la carte et les scènes sur toute la large
 
 Une **fiche de personnage** est montrée en entier sur l'écran, qui s'élargit vers la droite tant qu'elle est ouverte. Les fenêtres restent où elles sont ; la colonne de l'atlas s'assombrit, car la fiche utilise cette partie de l'image.
 
-Le bouton **Tout ranger** du clavier dispose les fenêtres autour de l'écran, où qu'il soit. Pour déplacer ou redimensionner une fenêtre, voir [Commandes](Controls.md).
+Une fenêtre que tu déplaces se tourne vers tes yeux. Pour déplacer ou redimensionner une fenêtre, voir [Commandes](Controls.md).
 
 ## Regroupée ou fenêtres séparées
 

@@ -38,8 +38,8 @@ struct Source {
 	float x, y, w, h;
 };
 
-// Clavier : grille de 11 colonnes sur 6 rangées.
-const int kCellW = 46, kCellH = 40, kCols = 11, kRows = 6;
+// Clavier : grille de 11 colonnes sur 5 rangées (1.10 : plus de rangée du haut).
+const int kCellW = 46, kCellH = 40, kCols = 11, kRows = 5;
 // Menu du poignet : engrenage et petit menu
 const int kGearSize = 64, kHintW = 440, kHintH = 84, kTipMaxH = 160, kMenuMaxRows = 7; // (kMenuW, kMenuRowH, kMenuFootH : ui.h)
 // Panneau d'aide
@@ -692,6 +692,7 @@ struct Ui::Impl {
 	bool leftHanded = false;     // (0.96) gaucher : l'engrenage et les fenêtres du poignet à droite
 	bool floppyHold = false, floppyFired = false; // (0.97) la disquette tenue ; le chargement déjà lancé
 	float floppyHeldT = 0.0f;
+	Vec3 eyeAnchor = {0, 0, 0}; // (1.10) la place du joueur pour laquelle les « eye » des fenêtres valent
 	float wristMenuScale = 0.0005f; // (0.96) les menus au poignet : mètres par pixel (réglés par un coin)
 	// (le bras de l'engrenage, et l'autre — celui de la carte (1.0) —, la dernière fois vus)
 	Vec3 gearArmPos = {0, 0, 0}, mapArmPos = {0, 0, 0};

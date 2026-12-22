@@ -8,7 +8,14 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(fondu193|Scènes|1.9.3 : au menu principal, commencer une partie, choisir un personnage|Le menu puis l'écran des personnages s'éteignent jusqu'au noir, sans image rouge sombre qui reste.
+static const char *const kChecklist = R"(titre110|Menus|1.10 : le menu principal|La version du mod est écrite en bas à gauche.
+clavier110|Interface|1.10 : nommer une sauvegarde, au doigt puis à la gâchette|Le clavier commence par les chiffres. Chaque touche vibre. Entrée ou Échap le ferme.
+coins110|Interface|1.10 : viser les coins de l'inventaire, fermé puis ouvert|Les équerres font le tour des onglets. Plus de cadre doré autour de la rangée choisie.
+yeux110|Interface|1.10 : déplacer l'inventaire en bas, puis en haut, puis recentrer (R3)|Il reste tourné vers tes yeux où que tu le poses. Après R3, il regarde ta place.
+carte110|Interface|1.10 : agrandir la carte du poignet par un coin|Le coin se prend facilement, et la carte ne bouge pas pendant que tu l'agrandis.
+menu110|Menus|1.10 : engrenage, puis Réglages VR|Le menu VR est aussi large que le menu du jeu, et reste lisible.
+fleche110|Interface|1.10 : un objet en main, passer sur la ligne de messages|Plus de flèche de déplacement à la place de l'objet.
+fondu193|Scènes|1.9.3 : au menu principal, commencer une partie, choisir un personnage|Le menu puis l'écran des personnages s'éteignent jusqu'au noir, sans image rouge sombre qui reste.
 trone193|Portes|1.9.3 : ouvrir la porte de la salle du trône|La porte ne saute plus vers le haut quand elle s'ouvre.
 lieux193|Lieux|1.9.3 : auberge, marina, hutte de Buck : cliquer à côté de la porte, puis sur la porte, puis revenir et entrer d'un pas|À côté : on n'entre pas. Sur la porte : on entre. Un pas en avant : on entre.
 nom193|Menus|1.9.3 : engrenage, Save this game, choisir une place|La fenêtre du nom s'affiche tout de suite, sans morceau du donjon dedans.

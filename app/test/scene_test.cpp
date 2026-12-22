@@ -566,6 +566,21 @@ int main(int argc, char **argv) {
 				check(fabsf(inv0.halfH / inv0.halfW - 22.0f * 1.2f / 176.0f) < 0.01f, "inventaire fermé (1.3) : une seule rangée");
 				const int tl = findTab(inv0, false), tdown = findTab(inv0, true, true);
 				check(tl >= 0 && tdown >= 0, "inventaire fermé (1.3) : ouvrir à gauche, ▼ à droite");
+				// (1.10) Les coins du bloc : autour des onglets, fermé puis ouvert
+				auto corners = [&](const SceneState::Panel &iv, const char *what) {
+					const float px = 2.0f * iv.halfW / 176.0f;
+					bool out1 = true, onTab = false;
+					for (int s = -1; s <= 1; s += 2) {
+						aimAt(iv.center + iv.right * (s * (iv.halfW + 15.0f * px + 0.008f)) + iv.up * (iv.halfH + 0.008f));
+						ui.update(in, o, tmp);
+						out1 = out1 && o.hitValid && o.pointerLong && !o.pointerValid && !o.buttonsToGame;
+						aimAt(iv.center + iv.right * (s * (iv.halfW + 7.0f * px)) + iv.up * (iv.halfH - 5.0f * px));
+						ui.update(in, o, tmp);
+						onTab = onTab || o.pointerLong;
+					}
+					check(out1 && !onTab, what);
+				};
+				corners(inv0, "coins (1.10) : inventaire fermé, au bord extérieur des onglets, les onglets libres");
 				if (tl >= 0 && tdown >= 0) {
 					const SceneState::Panel down = tmp.panels[tdown], left = tmp.panels[tl];
 					click(down.center);
@@ -583,6 +598,8 @@ int main(int argc, char **argv) {
 					const SceneState::Panel inv1 = panel(1);
 					check(fabsf(inv1.halfH / inv1.halfW - 132.0f * 1.2f / 176.0f) < 0.01f && length(normalize(inv1.center - inv1.up * inv1.halfH - in.anchorPos) - normalize(inv0.center - inv0.up * inv0.halfH - in.anchorPos)) < 0.01f,
 					      "onglet de gauche : l'inventaire s'ouvre vers le haut (six rangées)");
+					corners(inv1, "coins (1.10) : inventaire ouvert, tout en haut, au bord extérieur des onglets");
+					panel(1);
 					const int ts = findTab(inv1, true);
 					if (ts >= 0) {
 						aimAt(tmp.panels[ts].center);
@@ -596,6 +613,32 @@ int main(int argc, char **argv) {
 						check(false, "ouvert : l'onglet de droite (le tri)");
 				}
 				ui.setInventoryExpanded(false);
+				{ // (1.10) Une fenêtre posée regarde les yeux, pas la place du recentrage
+					const UiFrameInput was = in;
+					in.headPos = in.anchorPos + Vec3{0.10f, 0.25f, 0.05f};
+					in.holdToMove = true;
+					const SceneState::Panel p0 = panel(1);
+					auto facing = [&](const SceneState::Panel &p, Vec3 eye) { return dot(normalize(cross(p.right, p.up)), normalize(eye - p.center)); };
+					aimAt(p0.center + p0.right * (p0.halfW * 0.3f));
+					ui.update(in, o, tmp);
+					in.triggerDown = in.triggerPressed = true;
+					ui.update(in, o, tmp);
+					in.triggerPressed = false;
+					for (int k = 0; k < 40; k++) {
+						in.time += 0.02;
+						ui.update(in, o, tmp);
+					}
+					in.triggerDown = false;
+					in.time += 0.02;
+					ui.update(in, o, tmp);
+					const SceneState::Panel p1 = panel(0);
+					check(facing(p1, in.headPos) > 0.9999f, "fenêtre posée (1.10) : tournée vers les yeux");
+					in.anchorPos = in.anchorPos + Vec3{0.0f, 0.1f, 0.0f};
+					const SceneState::Panel p2 = panel(0);
+					check(facing(p2, in.anchorPos) > 0.9999f, "recentré (1.10) : tournée de nouveau vers la place du joueur");
+					in = was;
+					ui.resetLayout(in);
+				}
 				in.invRgb = nullptr;
 			}
 			in.holdToMove = false;
@@ -790,7 +833,7 @@ int main(int argc, char **argv) {
 			ui.update(in, o, tmp);
 			SceneState::Panel kb = tmp.panels[4];
 			auto keyPos = [&](float col, float row) {
-				return kb.center + kb.right * ((col - 5.5f) / 5.5f * kb.halfW) + kb.up * ((1.0f - 2.0f * row * 40.0f / 240.0f) * kb.halfH);
+				return kb.center + kb.right * ((col - 5.5f) / 5.5f * kb.halfW) + kb.up * ((1.0f - 2.0f * row * 40.0f / 200.0f) * kb.halfH);
 			};
 			auto press = [&](float col, float row) {
 				aimAt(keyPos(col, row));
@@ -801,15 +844,15 @@ int main(int argc, char **argv) {
 				ui.update(in, o, tmp);
 				return first;
 			};
-			UiFrameOutput k = press(0.5f, 2.5f);
+			UiFrameOutput k = press(0.5f, 1.5f);
 			check(k.keyCount == 1 && k.keys[0] == 'q' && k.keyMods[0] == 0 && !k.buttonsToGame, "clavier : touche q");
-			press(0.5f, 4.5f);
-			k = press(0.5f, 3.5f);
+			press(0.5f, 3.5f);
+			k = press(0.5f, 2.5f);
 			check(k.keyCount == 1 && k.keys[0] == 'a' && k.keyMods[0] == kUiModShift, "clavier : Maj puis a = A");
-			k = press(9.5f, 5.5f);
+			k = press(9.5f, 4.5f);
 			check(k.keyCount == 1 && k.keys[0] == 13, "clavier : Entrée");
 			k = press(1.5f, 0.5f);
-			check(k.action == kUiActionToggleDetach, "clavier : bouton des panneaux");
+			check(k.keyCount == 1 && k.keys[0] == '2' && k.keyPressed, "clavier : les chiffres en haut, et la touche vibre");
 			// Du bout du doigt : traverser la surface tape la touche, une seule fois tant qu'on ne ressort pas
 			{
 				Vec3 n = cross(kb.right, kb.up);
@@ -817,18 +860,18 @@ int main(int argc, char **argv) {
 					n = n * -1.0f;
 				in.aimValid = false;
 				in.pokeValid[0] = true;
-				in.poke[0] = keyPos(0.5f, 2.5f) + n * 0.05f;
+				in.poke[0] = keyPos(0.5f, 1.5f) + n * 0.05f;
 				ui.update(in, o, tmp);
 				check(o.keyCount == 0 && o.pokeHand < 0, "clavier au doigt : à 5 cm, rien");
-				in.poke[0] = keyPos(0.5f, 2.5f) - n * 0.003f;
+				in.poke[0] = keyPos(0.5f, 1.5f) - n * 0.003f;
 				ui.update(in, o, tmp);
 				check(o.keyCount == 1 && o.keys[0] == 'q' && o.pokeHand == 0, "clavier au doigt : la touche q, et la main qui vibre");
-				in.poke[0] = keyPos(0.5f, 2.5f) - n * 0.01f;
+				in.poke[0] = keyPos(0.5f, 1.5f) - n * 0.01f;
 				ui.update(in, o, tmp);
 				check(o.keyCount == 0, "clavier au doigt : pas de répétition sans ressortir");
-				in.poke[0] = keyPos(0.5f, 2.5f) + n * 0.04f;
+				in.poke[0] = keyPos(0.5f, 1.5f) + n * 0.04f;
 				ui.update(in, o, tmp);
-				in.poke[0] = keyPos(0.5f, 2.5f) - n * 0.003f;
+				in.poke[0] = keyPos(0.5f, 1.5f) - n * 0.003f;
 				ui.update(in, o, tmp);
 				check(o.keyCount == 1 && o.keys[0] == 'q', "clavier au doigt : ressorti, la touche se retape");
 				in.pokeValid[0] = false;
@@ -907,8 +950,8 @@ int main(int argc, char **argv) {
 			check(sn.action == kUiActionOpenKeyboard, "boutons : Nouveau profil ouvre le clavier");
 			in.keyboardOpen = true;
 			ui.update(in, o, tmp);
-			press(0.5f, 2.5f); // q
-			UiFrameOutput enk = press(9.5f, 5.5f); // Entrée
+			press(0.5f, 1.5f); // q
+			UiFrameOutput enk = press(9.5f, 4.5f); // Entrée
 			check(enk.action == kUiActionCloseKeyboard && enk.keyCount == 0 && enk.layoutChanged, "boutons : le nom tapé, Entrée enregistre le profil");
 			in.keyboardOpen = false;
 			ui.update(in, o, tmp);

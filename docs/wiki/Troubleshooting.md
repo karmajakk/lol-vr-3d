@@ -15,7 +15,7 @@ Look at your left hand, click the gear, then "VR controls" and "Controller mappi
 Check that the files are in `Android/data/com.karmajakk.lolvr3d/files/decor`, in PNG or JPEG (not WebP or HEIC). See [Scenery and pictures](Scenery-and-pictures.md).
 
 **The windows or the screen are badly placed.**
-Click the right stick to recenter, or "Reset layout" on the keyboard.
+Click the right stick to recenter.
 
 **A reflection or stray light on the game image.**
 Report it in the [Issues](https://github.com/karmajakk/lol-vr-3d/issues), saying where on the screen.

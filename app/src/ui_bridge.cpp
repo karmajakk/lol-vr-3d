@@ -649,14 +649,6 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.imagesCheckedAt = 0; // refaire les lignes d'information dans la nouvelle langue
 		app.settingsDirty = true;
 		break;
-	case lolvr::kUiActionToggleDetach:
-		// Le bouton Panneaux du clavier : grand écran ou fenêtres (depuis le PC 486 : les fenêtres)
-		if (app.dungeonMode)
-			app.detached = !app.detached;
-		else
-			setClassic(app, vrModeOf(app), classicViewOf(app) == 1 ? 0 : 1, time);
-		app.settingsDirty = true;
-		break;
 	case lolvr::kUiActionToggleHud:
 		// Mode immersif : tout regroupé, des fenêtres séparées, puis la barre du bas du jeu.
 		app.hudMode = app.hudMode == 0 ? 2 : app.hudMode == 2 ? 1 : 0;
@@ -682,10 +674,6 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		break;
 	case lolvr::kUiActionCycleView:
 		setClassic(app, vrModeOf(app), (classicViewOf(app) + 1) % 3, time);
-		break;
-	case lolvr::kUiActionResetLayout:
-		app.ui.resetLayout(in);
-		app.settingsDirty = true;
 		break;
 	case lolvr::kUiActionCloseKeyboard:
 		app.keyboardOpen = false;
@@ -776,7 +764,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		pulse(app, hand, 0.45f, 0.03f);
 	if (out.released)
 		pulse(app, hand, 0.25f, 0.02f);
-	if (out.clicked)
+	if (out.clicked && !out.keyPressed) // (une touche du clavier : voir input.cpp)
 		pulse(app, hand, 0.35f, 0.02f);
 	else if (out.keyTick)
 		pulse(app, hand, 0.12f, 0.012f); // (0.91 : un tic, à peine, d'une touche du clavier à l'autre)

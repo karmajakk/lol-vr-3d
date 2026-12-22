@@ -32,18 +32,7 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 			const uint8_t *s = in.invRgb + ((size_t)(y + first * 22) * 176 + x) * 3;
 			put(x, y, s[0], s[1], s[2]);
 		}
-	// (1.3) Ouvert : la rangée choisie, celle qui reste quand on le referme, dans un fin cadre doré.
-	if (invExpanded) {
-		const int y0 = invRow * 22, y1 = y0 + 21;
-		for (int x = 0; x < 176; x++) {
-			put(x, y0, 230, 186, 90);
-			put(x, y1, 230, 186, 90);
-		}
-		for (int y = y0; y <= y1; y++) {
-			put(0, y, 230, 186, 90);
-			put(175, y, 230, 186, 90);
-		}
-	}
+	// (1.10 : plus de cadre doré autour de la rangée choisie, inventaire ouvert)
 	// (1.1 : plus de cadre jaune sur la case visée — le curseur et l'objet tenu suffisent)
 	upload(c.tex, c.px, c.texW, c.texH, "inventaire");
 }

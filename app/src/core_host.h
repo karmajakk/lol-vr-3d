@@ -14,6 +14,7 @@ struct HostConfig {
 	std::string systemDir; // contient scummvm/theme et scummvm/extra (kyra.dat)
 	std::string saveDir;   // sauvegardes
 	std::string gameDir;   // fichiers du jeu ; vide = lanceur ScummVM
+	int modVersion = 0;    // la version du mod, écrite sur l'écran titre (1.9.4 : 10904 ; 0 : rien)
 	int language = -1;     // langue du jeu au démarrage (0 anglais, 1 français, 2 allemand ; version CD)
 	void (*log)(int level, const char *msg) = nullptr;
 };

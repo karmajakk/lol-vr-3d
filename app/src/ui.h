@@ -28,6 +28,7 @@ enum UiPanelId {
 // le point d'ancrage (la place du joueur) ; scale en mètres par pixel.
 struct UiPlacement {
 	float a = 0.0f, b = 0.0f, c = 0.0f, scale = 0.002f;
+	Vec3 eye = {0, 0, 0}; // (1.10) les yeux quand on l'a posée, par rapport à la place du joueur : elle les regarde (non gardé)
 };
 
 // Vue du donjon seule : hauteur et décalage vers le haut, en fractions de la largeur de l'image entière.
@@ -123,7 +124,7 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 	return w;
 }
 
-enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionToggleDetach, kUiActionResetLayout, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionTipsAgain, kUiActionFirstTime };
+enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionTipsAgain, kUiActionFirstTime };
 
 // Les réglages de confort (sous-menu « Confort » des réglages VR). Tous désactivés par défaut, sauf la
 // pause au retrait du casque.
@@ -349,6 +350,7 @@ struct UiFrameOutput {
 	bool invTabUsed = false;     // un onglet de l'inventaire cliqué
 	bool gearMenuOpened = false; // le joueur a ouvert le menu du poignet (l'invitation peut disparaître)
 	bool clicked = false;
+	bool keyPressed = false; // (1.10) une touche du clavier vient d'être tapée (au doigt ou à la gâchette)
 	bool keyTick = false;  // (0.91) la touche visée du clavier vient de changer
 	int pokeHand = -1;         // une touche du clavier touchée du doigt (la main, pour vibrer)
 	bool gameClick = false;    // (gâchette maintenue pour déplacer) un appui bref : un clic au jeu, ici

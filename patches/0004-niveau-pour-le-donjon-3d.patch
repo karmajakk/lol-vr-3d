@@ -222,7 +222,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..da32bac 100644
+index c4f86a3..fd39690 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -242,7 +242,7 @@ index c4f86a3..da32bac 100644
  #include "common/system.h"
  #include "common/translation.h"
  
-@@ -45,10 +48,144 @@ LolvrGameState g_lolvrState = {1, 0, {0}, 0, 0, 0, 0, 0, 0, 0, {0}, {0}};
+@@ -45,10 +48,149 @@ LolvrGameState g_lolvrState = {1, 0, {0}, 0, 0, 0, 0, 0, 0, 0, {0}, {0}};
  __attribute__((visibility("default"))) const LolvrGameState *retro_lolvr_state(void) {
  	return &g_lolvrState;
  }
@@ -310,6 +310,7 @@ index c4f86a3..da32bac 100644
 +// op 3 selects the next spell of the scroll, op 4 switches the window off (the game's own strip again),
 +// op 5 picks up item `arg` lying on the party's block or the one ahead (aimed at in the headset).
 +int g_lolvrInvMode = 0;
++int g_lolvrModVersion = 0;
 +bool g_lolvrVrWait = false;
 +int g_lolvrSelChar = -1; // (1.6) the character of the headset's A and B buttons: the game frames it
 +int g_lolvrFloppyChar = -1;
@@ -368,6 +369,10 @@ index c4f86a3..da32bac 100644
 +		g_lolvrInvMode = op == 0 ? 1 : 0;
 +		return;
 +	}
++	if (op == 25) { // the mod's version (major * 10000 + minor * 100 + patch), for the title screen
++		g_lolvrModVersion = arg > 0 ? arg : 0;
++		return;
++	}
 +	if (op == 23) { // (1.6) the character of the A and B buttons (-1: none): framed at the next turn
 +		g_lolvrSelChar = arg >= -1 && arg < 4 ? arg : -1;
 +		return;
@@ -387,7 +392,7 @@ index c4f86a3..da32bac 100644
  const char *const LoLEngine::kMouseKeymapName = "lolmouse";
  const char *const LoLEngine::kKeyboardKeymapName = "lolkeyb";
  
-@@ -95,6 +232,10 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
+@@ -95,6 +237,10 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
  		warning("unsupported language, switching back to English");
  		break;
  	}
@@ -398,7 +403,7 @@ index c4f86a3..da32bac 100644
  
  	_chargenFrameTable = _flags.isTalkie ? _chargenFrameTableTalkie : _chargenFrameTableFloppy;
  	_chargenWSA = 0;
-@@ -367,6 +508,10 @@ LoLEngine::~LoLEngine() {
+@@ -367,6 +513,10 @@ LoLEngine::~LoLEngine() {
  
  	delete[] _defaultLegendData;
  	delete[] _mapCursorOverlay;
@@ -409,7 +414,7 @@ index c4f86a3..da32bac 100644
  	delete[] _mapOverlay;
  
  	for (Common::Array<const SpellProc *>::iterator i = _spellProcs.begin(); i != _spellProcs.end(); ++i)
-@@ -389,7 +534,10 @@ GUI *LoLEngine::gui() const {
+@@ -389,7 +539,10 @@ GUI *LoLEngine::gui() const {
  	return _gui;
  }
  
@@ -420,7 +425,7 @@ index c4f86a3..da32bac 100644
  	_screen = new Screen_LoL(this, _system);
  	assert(_screen);
  
-@@ -611,6 +759,9 @@ void LoLEngine::preInit() {
+@@ -611,6 +764,9 @@ void LoLEngine::preInit() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -430,7 +435,18 @@ index c4f86a3..da32bac 100644
  
  	loadTalkFile(0);
  
-@@ -951,12 +1102,29 @@ void LoLEngine::runLoop() {
+@@ -663,7 +819,9 @@ void LoLEngine::setMouseCursorToItemInHand() {
+ }
+ 
+ void LoLEngine::checkFloatingPointerRegions() {
+-	if (!_floatingCursorsEnabled)
++	// lol-vr-3d: no movement arrows as the pointer when the interface is in windows (they showed over the message
++	// line with an item in hand)
++	if (!_floatingCursorsEnabled || g_lolvrInvMode)
+ 		return;
+ 
+ 	int t = -1;
+@@ -951,12 +1109,29 @@ void LoLEngine::runLoop() {
  	_flagsTable[73] |= 0x08;
  
  	while (!shouldQuit()) {
@@ -460,7 +476,7 @@ index c4f86a3..da32bac 100644
  		}
  
  		if (_nextScriptFunc) {
-@@ -964,10 +1132,90 @@ void LoLEngine::runLoop() {
+@@ -964,10 +1139,90 @@ void LoLEngine::runLoop() {
  			_nextScriptFunc = 0;
  		}
  
@@ -552,7 +568,7 @@ index c4f86a3..da32bac 100644
  
  		_timer->update();
  
-@@ -1049,6 +1297,18 @@ void LoLEngine::readSettings() {
+@@ -1049,6 +1304,18 @@ void LoLEngine::readSettings() {
  }
  
  void LoLEngine::update() {
@@ -571,7 +587,7 @@ index c4f86a3..da32bac 100644
  	updateSequenceBackgroundAnimations();
  
  	if (_updateCharNum != -1 && _system->getMillis() > _updatePortraitNext)
-@@ -1321,7 +1581,7 @@ void LoLEngine::updatePortraitSpeechAnim() {
+@@ -1321,7 +1588,7 @@ void LoLEngine::updatePortraitSpeechAnim() {
  		}
  	} else if (_portraitSpeechAnimMode == 2) {
  		if (textEnabled()) {
@@ -580,7 +596,7 @@ index c4f86a3..da32bac 100644
  			y = 134;
  		} else {
  			x = _activeCharsXpos[_updateCharNum] + 10;
-@@ -1621,9 +1881,11 @@ void LoLEngine::setupScreenDims() {
+@@ -1621,9 +1888,11 @@ void LoLEngine::setupScreenDims() {
  		_screen->modifyScreenDim(4, 11, 124, 28, 9);
  		_screen->modifyScreenDim(5, 85, 123, 233, 18);
  	}
@@ -592,7 +608,7 @@ index c4f86a3..da32bac 100644
  	resetPortraitsAndDisableSysTimer();
  	gui_prepareForSequence(112, 0, 176, 120, controlMode);
  
-@@ -1633,6 +1895,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
+@@ -1633,6 +1902,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
  	_txt->expandField();
  	setupScreenDims();
  	gui_disableControls(controlMode);
@@ -601,7 +617,7 @@ index c4f86a3..da32bac 100644
  }
  
  void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
-@@ -1648,7 +1912,58 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
+@@ -1648,7 +1919,58 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
  	_screen->setCurPage(cp);
  }
  
@@ -660,7 +676,7 @@ index c4f86a3..da32bac 100644
  	setSequenceButtons(x, y, w, h, buttonFlags);
  
  	_seqWindowX1 = x;
-@@ -1690,6 +2005,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
+@@ -1690,6 +2012,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
  }
  
  void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
@@ -677,7 +693,7 @@ index c4f86a3..da32bac 100644
  	gui_enableControls();
  	_txt->setupField(false);
  	_updateFlags &= 0xFFDF;
-@@ -1711,29 +2036,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
+@@ -1711,29 +2043,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
  
  	_needSceneRestore = 0;
  	enableSysTimer(2);
@@ -720,7 +736,7 @@ index c4f86a3..da32bac 100644
  		_currentControlMode = controlMode;
  		calcCharPortraitXpos();
  
-@@ -1758,11 +2088,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
+@@ -1758,11 +2095,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
  
  	_currentControlMode = controlMode;
  	_dialogueField = true;
@@ -739,7 +755,7 @@ index c4f86a3..da32bac 100644
  
  	stopPortraitSpeechAnim();
  	_currentControlMode = controlMode;
-@@ -1780,9 +2117,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
+@@ -1780,9 +2124,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
  	}
  
  	_dialogueField = false;
@@ -752,7 +768,7 @@ index c4f86a3..da32bac 100644
  	_needSceneRestore = 1;
  	if (!textEnabled() || (!(_currentControlMode & 2)))
  		timerUpdatePortraitAnimations(1);
-@@ -1922,6 +2262,21 @@ void LoLEngine::loadTalkFile(int index) {
+@@ -1922,6 +2269,21 @@ void LoLEngine::loadTalkFile(int index) {
  	_res->loadPakFile(Common::Path(Common::String::format("%02d.TLK", index)));
  }
  
@@ -774,7 +790,7 @@ index c4f86a3..da32bac 100644
  int LoLEngine::characterSays(int track, int charId, bool redraw) {
  	if (charId == 1) {
  		charId = _selectedCharacter;
-@@ -2011,15 +2366,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
+@@ -2011,15 +2373,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
  
  		} else if (mode == 2) {
  			_txt->clearDim(4);
@@ -793,7 +809,7 @@ index c4f86a3..da32bac 100644
  
  	return 1;
  }
-@@ -2123,8 +2479,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2123,8 +2486,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  
  	if (charNum < 0) {
  		_activeSpell.charNum = (charNum * -1) - 1;
@@ -809,7 +825,7 @@ index c4f86a3..da32bac 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2497,1266 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2504,1266 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -2076,7 +2092,7 @@ index c4f86a3..da32bac 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4820,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4827,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -2087,7 +2103,7 @@ index c4f86a3..da32bac 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +5139,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +5146,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -2096,7 +2112,7 @@ index c4f86a3..da32bac 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +5210,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +5217,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -2111,7 +2127,7 @@ index c4f86a3..da32bac 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +5612,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +5619,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -2122,7 +2138,7 @@ index c4f86a3..da32bac 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +5644,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +5651,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -2130,7 +2146,7 @@ index c4f86a3..da32bac 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +5763,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5770,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -2138,7 +2154,7 @@ index c4f86a3..da32bac 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5806,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5813,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -2157,7 +2173,7 @@ index c4f86a3..da32bac 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4211,6 +5851,9 @@ void LoLEngine::displayAutomap() {
+@@ -4211,6 +5858,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -2167,7 +2183,7 @@ index c4f86a3..da32bac 100644
  
  	if (_flags.use16ColorMode)
  		_screen->clearPage(2);
-@@ -4223,7 +5866,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5873,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -3972,6 +3988,40 @@ index cf69184..5a68998 100644
  	_animator->reset(index, true);
  	return 1;
  }
+diff --git a/engines/kyra/sequence/sequences_lol.cpp b/engines/kyra/sequence/sequences_lol.cpp
+index 466b699..5db112c 100644
+--- a/engines/kyra/sequence/sequences_lol.cpp
++++ b/engines/kyra/sequence/sequences_lol.cpp
+@@ -28,6 +28,8 @@
+ 
+ #include "common/system.h"
+ 
++extern int g_lolvrModVersion; // lol-vr-3d (lol.cpp)
++
+ namespace Kyra {
+ 
+ #pragma mark - Intro
+@@ -74,6 +76,20 @@ int LoLEngine::processPrologue() {
+ 		// Original version: (260|193) "V CD1.02 D"
+ 		const int width = _screen->getTextWidth(versionString.c_str());
+ 		_screen->fprintString("%s", 320 - width, 193, 0x67, 0x00, 0x04, versionString.c_str());
++		if (g_lolvrModVersion) // lol-vr-3d: the mod's own version, in the other corner
++		{
++			// (in the lightest colour of the picture: the engine's own version, dark, can hardly be read)
++			const Palette &pal = _screen->getPalette(0);
++			int light = 0x67, best = -1;
++			for (int i = 1; i < pal.getNumColors(); i++) {
++				const int low = MIN(pal[i * 3], MIN(pal[i * 3 + 1], pal[i * 3 + 2]));
++				if (low > best) {
++					best = low;
++					light = i;
++				}
++			}
++			_screen->fprintString("VR %d.%d.%d", 2, 192, light, 0x00, 0x04, g_lolvrModVersion / 10000, g_lolvrModVersion / 100 % 100, g_lolvrModVersion % 100);
++		}
+ 		_screen->setFont(_flags.lang == Common::Language::ZH_TWN ? Screen::FID_CHINESE_FNT :
+ 				 (_flags.lang == Common::JA_JPN && _flags.use16ColorMode) ? Screen::FID_SJIS_TEXTMODE_FNT : Screen::FID_9_FNT);
+ 
 diff --git a/engines/kyra/sound/sound.cpp b/engines/kyra/sound/sound.cpp
 index 90706ed..12f6763 100644
 --- a/engines/kyra/sound/sound.cpp

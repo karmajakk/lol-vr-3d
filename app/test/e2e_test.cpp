@@ -88,6 +88,8 @@ int main(int argc, char **argv) {
 	cfg.gameDir = argv[3];
 	if (const char *l = getenv("LOLVR_LANG"))
 		cfg.language = atoi(l); // la langue choisie dans le casque
+	if (const char *v = getenv("LOLVR_VERSION"))
+		cfg.modVersion = atoi(v); // (10904 : 1.9.4, écrite sur l'écran titre)
 	cfg.log = logLine;
 	CoreHost &host = CoreHost::get();
 	if (!host.start(cfg))

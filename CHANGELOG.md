@@ -3,6 +3,18 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [Unreleased] — Interface
+
+- The mod's version shows on the title screen, bottom left (it helps when reporting a bug).
+- Keyboard: no top row any more (Panels, Reset layout, Close); it closes with what opened it. Every key typed
+  buzzes, with a finger or the trigger.
+- Inventory: no gold frame around the chosen row when open. The corner brackets go around its tabs, which hid
+  them, and around its six rows when it is open.
+- A window you move turns toward your eyes, wherever you put it. Recentering turns them back to your place.
+- Map on the wrist: its corners are easier to catch, and the map stays still while you resize it.
+- VR controls: the same width as the game's own menu (it was about 28% wider).
+- The arrows of the game's "floating cursor" option no longer show with the interface in windows.
+
 ## [1.9.3] — Fixes before the announcement
 
 - Start of a game: the main menu and the choice of the champion fade all the way to black. The screen stopped

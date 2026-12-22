@@ -549,6 +549,7 @@ void coreThread() {
 	// La langue choisie dans le casque, pour le jeu qui démarre
 	if (g.cfg.language >= 0)
 		retro_lolvr_set_lang(g.cfg.language);
+	retro_lolvr_inventory(25, g.cfg.modVersion);
 	if (g.cfg.gameDir.empty()) {
 		loaded = retro_load_game(nullptr);
 	} else {

@@ -51,7 +51,7 @@ struct Ui::Frame {
 	// 2. pose des fenêtres
 	Quad content[kUiPanelCount], handle[kUiPanelCount + 1];
 	float panelDist[kUiPanelCount];
-	Quad frameQ;
+	Quad frameQ, invTabsQ; // (invTabsQ : l'inventaire seul et ses onglets, pour ses coins)
 	bool frameVis = false;
 	float blockThin = 0.0f;
 	Quad btnQ[kBtnCount];
@@ -134,7 +134,7 @@ bool Ui::Frame::handleShown(int i) {
 }
 
 const Quad &Ui::Frame::targetQuad(int target) {
-	return target == Impl::kScreenTarget ? screenQuad : target == Impl::kWristMenuTarget ? menuQ : target == Impl::kWristNoticeTarget ? noticeQ : target == kPanelParty && frameVis ? frameQ : content[target];
+	return target == Impl::kScreenTarget ? screenQuad : target == Impl::kWristMenuTarget ? menuQ : target == Impl::kWristNoticeTarget ? noticeQ : target == kPanelParty && frameVis ? frameQ : target == kPanelInventory && btnVis[kBtnExpand] ? invTabsQ : content[target];
 }
 
 float Ui::Frame::targetMargin(int target) {
@@ -315,7 +315,7 @@ void Ui::Frame::prepare() {
 	const bool mapHandValid = armsOn && (gearLeft ? in.palmValid : in.wristValid);
 	if (!armsOn)
 		d->mapHave = false;
-	if (mapHandValid) {
+	if (mapHandValid && d->resize != kPanelAtlas) { // (1.10 : un coin tenu, la carte ne suit plus le bras — c'est souvent lui qui vise)
 		d->mapArmPos = gearLeft ? in.palmPos : in.wristPos;
 		d->mapArmRot = gearLeft ? in.palmRot : in.wristRot;
 		d->mapHave = true;
@@ -375,6 +375,10 @@ void Ui::Frame::dragHeld() {
 				pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)), -1.35f, 1.35f);
 				pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - 0.0f);
 				pl.scale = clampf(pl.scale * expf(in.stickX * 0.9f * in.dt), 0.0004f, 0.02f);
+				// (1.10) Tournée vers les yeux d'où ils sont maintenant : elle regardait la place du dernier
+				// recentrage, et il fallait la monter très haut pour la voir droite.
+				if (length(in.headPos - in.anchorPos) < 0.8f)
+					pl.eye = in.headPos - in.anchorPos;
 				// Le grand bloc (sorts, personnages, inventaire, colonne) bouge d'une pièce : on déplace les
 				// personnages d'autant, les autres se reposent autour d'eux.
 				if (d->grouped() && !d->classicBar() && d->drag != kPanelParty && Impl::isBlock(d->drag)) {
@@ -383,6 +387,7 @@ void Ui::Frame::dragHeld() {
 					pp.b = clampf(pp.b + (pl.b - before.b), -1.35f, 1.35f);
 					pp.c = clampf(pp.c * pl.c / before.c, 0.20f, 6.0f);
 					pp.scale = clampf(pp.scale * pl.scale / before.scale, 0.0004f, 0.02f);
+					pp.eye = pl.eye;
 				}
 			}
 		}
@@ -401,6 +406,12 @@ void Ui::Frame::dragHeld() {
 
 void Ui::Frame::place() {
 	// --- 2. Pose des panneaux et de leurs poignées ---
+	// (1.10) Recentré : les fenêtres regardent de nouveau la place du joueur.
+	if (length(in.anchorPos - d->eyeAnchor) > 0.02f) {
+		d->eyeAnchor = in.anchorPos;
+		for (int i = 0; i < kUiPanelCount; i++)
+			placement[i].eye = {0, 0, 0};
+	}
 	// Poignées : une par panneau, puis celle de l'écran.
 	// Mode cinéma : les fenêtres du jeu suivent l'écran courbe (même lacet) et passent sous son bord du
 	// bas si elles le chevauchent (toutes ensemble : leur disposition ne change pas).
@@ -465,6 +476,9 @@ void Ui::Frame::place() {
 		}
 		panelDist[i] = dist;
 		Vec3 n = v * (-1.0f / dist);
+		const Vec3 toEye = in.anchorPos + pl.eye - q.c;
+		if (length(toEye) > 0.15f)
+			n = normalize(toEye);
 		Vec3 r = cross({0, 1, 0}, n);
 		float rl = length(r);
 		q.r = rl > 1e-4f ? r * (1.0f / rl) : Vec3{1, 0, 0};
@@ -595,6 +609,11 @@ void Ui::Frame::place() {
 		frameQ.hw = pq.hw + (leftW + rightW) * 0.5f + blockThin;
 		frameQ.hh = stackH * 0.5f + blockThin;
 		frameQ.c = bottom + pq.r * ((rightW - leftW) * 0.5f) + pq.u * (stackH * 0.5f);
+		// (1.10) Les coins font aussi le tour des onglets de l'inventaire, qui les cachaient. (Ouvert, l'inventaire a ses
+		// propres coins du haut : voir aim.)
+		if (visible[kPanelInventory] && in.invRgb) {
+			frameQ.hw += fmaxf(0.0f, 15.0f * invScale - rightW * 0.5f);
+		}
 	}
 	if (frameVis)
 		frameQ.c = frameQ.c - cross(frameQ.r, frameQ.u) * 0.002f; // (derrière le bloc)
@@ -622,6 +641,8 @@ void Ui::Frame::place() {
 			btnVis[b] = true;
 		};
 		tab(kBtnExpand, -1.0f, 0.0f, cell);
+		invTabsQ = iq;
+		invTabsQ.hw += depth;
 		if (d->invExpanded) {
 			tab(kBtnSort, 1.0f, 2.0f * iq.hh - cell, cell);
 		} else {
@@ -775,7 +796,10 @@ void Ui::Frame::place() {
 	if (noticeWrist)
 		onWrist(noticeQ, (float)kNoticeW * d->wristMenuScale * 0.5f, (float)d->noticeH() * d->wristMenuScale * 0.5f);
 	if (menuWrist) {
-		onWrist(menuQ, (float)kMenuW * d->wristMenuScale * 0.5f, (float)d->menuH() * d->wristMenuScale * 0.5f);
+		// (1.10) Aussi large que le menu du jeu : l'écran du poignet montre 208 des 266,7 pixels de sa largeur
+		// (voir screen_layout.cpp : la vue, 0,54 de haut pour 120 pixels). Avant, 28 % plus large.
+		const float k = d->wristMenuScale * 208.0f * kSplitViewHeight / (120.0f * 1.2f);
+		onWrist(menuQ, (float)kMenuW * k * 0.5f, (float)d->menuH() * k * 0.5f);
 	} else if (d->menuOpen) {
 		menuQ.c = d->menuPos;
 		menuQ.r = d->menuRight;
@@ -1089,18 +1113,23 @@ void Ui::Frame::aim() {
 			for (int i = 0; i <= kUiPanelCount; i++) {
 				if (i < kUiPanelCount ? !visible[i] : (in.screenHidden || in.screenLocked))
 					continue;
-				if (frameVis && i != kPanelParty && Impl::isBlock(i))
+				const bool openInv = frameVis && d->invExpanded && visible[kPanelInventory] && in.invRgb;
+				if (frameVis && i != kPanelParty && Impl::isBlock(i) && !(openInv && i == kPanelInventory))
 					continue; // (les coins du bloc sont ceux de son cadre)
 				const Quad &q = i < kUiPanelCount ? targetQuad(i) : screenQuad;
 				float t, x, y;
 				if (!rayQuad(in.tip, in.dir, q, t, x, y) || (fabsf(x) <= 1.0f && fabsf(y) <= 1.0f))
 					continue; // à l'intérieur, les clics sont pour le jeu
+				if (openInv && ((i == kPanelInventory && y < 0.0f) || (i == kPanelParty && y > 0.0f)))
+					continue; // (1.10 : inventaire ouvert, le haut du bloc est le sien)
 				// (la zone de prise et l'équerre suivent la taille de la fenêtre)
 				const float small = fminf(q.hw, q.hh);
 				float m = targetMargin(i < kUiPanelCount ? i : Impl::kScreenTarget);
 				float px = fabsf(x) * q.hw - (q.hw + m), py = fabsf(y) * q.hh - (q.hh + m);
 				float e = sqrtf(px * px + py * py);
-				if (e < fminf(0.045f * t, 0.5f * small + 0.012f) && e < cornerBest) {
+				// (1.10 : la carte au poignet, tout près, avait moins de 1,5 cm à viser)
+				const float reach = i == kPanelAtlas && atlasWrist ? 0.035f : fminf(0.045f * t, 0.5f * small + 0.012f);
+				if (e < reach && e < cornerBest) {
 					cornerBest = e; cornerT = t;
 					cornerTarget = i < kUiPanelCount ? i : Impl::kScreenTarget;
 					cornerSx = x < 0.0f ? -1.0f : 1.0f;
@@ -1157,7 +1186,7 @@ void Ui::Frame::click() {
 		if (idx < 0 || idx >= (int)d->keys.size())
 			return;
 		const Key &key = d->keys[idx];
-		out.clicked = true;
+		out.clicked = out.keyPressed = true;
 		d->pressKey = idx;
 		d->pressFlash = 0.15f;
 		if (key.action == -1) {

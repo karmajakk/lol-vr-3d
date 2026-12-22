@@ -75,7 +75,7 @@ Vise un coin de l'écran ou d'une fenêtre, juste à l'extérieur (sur le cadre,
 
 ## Clavier
 
-Le clavier virtuel s'ouvre tout seul pour nommer une sauvegarde. Sa rangée du haut contient Panneaux (interface détachée ou image entière ; enfoncé, son nom en bleu, quand il est actif), Tout ranger et Fermer.
+Le clavier virtuel s'ouvre tout seul pour nommer une sauvegarde. Entrée garde le nom, Échap abandonne ; le clavier se ferme ensuite.
 
 Tape avec tes doigts : touche une touche du bout de l'index, comme sur un vrai clavier (une courte vibration le confirme), et recule un peu le doigt avant la suivante. Viser et appuyer sur la gâchette marche aussi.
 

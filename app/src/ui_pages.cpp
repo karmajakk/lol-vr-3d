@@ -8,30 +8,27 @@ namespace lolvr {
 
 void Ui::Impl::buildKeys() {
 	keys.clear();
-	keys.push_back({0, 0, 4, "", "", 0, kUiActionToggleDetach});
-	keys.push_back({4, 0, 4, "", "", 0, kUiActionResetLayout});
-	keys.push_back({8, 0, 3, "", "", 0, kUiActionCloseKeyboard});
 	const char *digits = "1234567890";
 	for (int i = 0; i < 10; i++)
-		keys.push_back({i, 1, 1, std::string(1, digits[i]), "", (unsigned)digits[i], kUiActionNone});
-	keys.push_back({10, 1, 1, "<-", "", 8, kUiActionNone});
+		keys.push_back({i, 0, 1, std::string(1, digits[i]), "", (unsigned)digits[i], kUiActionNone});
+	keys.push_back({10, 0, 1, "<-", "", 8, kUiActionNone});
 	const char *rows[3] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
 	for (int i = 0; i < 10; i++)
-		keys.push_back({i, 2, 1, std::string(1, rows[0][i]), std::string(1, (char)(rows[0][i] - 32)), (unsigned)rows[0][i], kUiActionNone});
-	keys.push_back({10, 2, 1, "-", "", '-', kUiActionNone});
+		keys.push_back({i, 1, 1, std::string(1, rows[0][i]), std::string(1, (char)(rows[0][i] - 32)), (unsigned)rows[0][i], kUiActionNone});
+	keys.push_back({10, 1, 1, "-", "", '-', kUiActionNone});
 	for (int i = 0; i < 9; i++)
-		keys.push_back({i, 3, 1, std::string(1, rows[1][i]), std::string(1, (char)(rows[1][i] - 32)), (unsigned)rows[1][i], kUiActionNone});
-	keys.push_back({9, 3, 1, "'", "", '\'', kUiActionNone});
-	keys.push_back({10, 3, 1, "!", "", '!', kUiActionNone});
-	keys.push_back({0, 4, 1, "Maj", "MAJ", 0, -1});
+		keys.push_back({i, 2, 1, std::string(1, rows[1][i]), std::string(1, (char)(rows[1][i] - 32)), (unsigned)rows[1][i], kUiActionNone});
+	keys.push_back({9, 2, 1, "'", "", '\'', kUiActionNone});
+	keys.push_back({10, 2, 1, "!", "", '!', kUiActionNone});
+	keys.push_back({0, 3, 1, "Maj", "MAJ", 0, -1});
 	for (int i = 0; i < 7; i++)
-		keys.push_back({1 + i, 4, 1, std::string(1, rows[2][i]), std::string(1, (char)(rows[2][i] - 32)), (unsigned)rows[2][i], kUiActionNone});
-	keys.push_back({8, 4, 1, ",", "", ',', kUiActionNone});
-	keys.push_back({9, 4, 1, ".", "", '.', kUiActionNone});
-	keys.push_back({10, 4, 1, "?", "", '?', kUiActionNone});
-	keys.push_back({0, 5, 2, "\xC9" "chap", "", 27, kUiActionNone});
-	keys.push_back({2, 5, 6, "Espace", "", ' ', kUiActionNone});
-	keys.push_back({8, 5, 3, "Entr\xE9" "e", "", 13, kUiActionNone});
+		keys.push_back({1 + i, 3, 1, std::string(1, rows[2][i]), std::string(1, (char)(rows[2][i] - 32)), (unsigned)rows[2][i], kUiActionNone});
+	keys.push_back({8, 3, 1, ",", "", ',', kUiActionNone});
+	keys.push_back({9, 3, 1, ".", "", '.', kUiActionNone});
+	keys.push_back({10, 3, 1, "?", "", '?', kUiActionNone});
+	keys.push_back({0, 4, 2, "\xC9" "chap", "", 27, kUiActionNone});
+	keys.push_back({2, 4, 6, "Espace", "", ' ', kUiActionNone});
+	keys.push_back({8, 4, 3, "Entr\xE9" "e", "", 13, kUiActionNone});
 }
 
 void Ui::Impl::renderKeyboard() {
@@ -40,15 +37,7 @@ void Ui::Impl::renderKeyboard() {
 	const int lg = language;
 	// (en Latin-1, comme les touches)
 	for (Key &k : keys) {
-		if (k.action == kUiActionToggleFire)
-			k.label = tr(lg, "Fire", "Feu", "Feuer"); // allumé : la touche est enfoncée, son nom en bleu
-		else if (k.action == kUiActionToggleDetach)
-			k.label = tr(lg, "Panels", "Panneaux", "Fenster");
-		else if (k.action == kUiActionResetLayout)
-			k.label = tr(lg, "Reset layout", "Tout ranger", "Ordnen");
-		else if (k.action == kUiActionCloseKeyboard)
-			k.label = tr(lg, "Close", "Fermer", "Schlie\xDF" "en");
-		else if (k.action == -1) {
+		if (k.action == -1) {
 			k.label = tr(lg, "Shift", "Maj", "Umschalt");
 			k.shiftLabel = tr(lg, "SHIFT", "MAJ", "UMSCHALT");
 		} else if (k.key == 27)
@@ -61,11 +50,10 @@ void Ui::Impl::renderKeyboard() {
 	for (size_t i = 0; i < keys.size(); i++) {
 		const Key &k = keys[i];
 		int x0 = k.col * kCellW + 2, y0 = k.row * kCellH + 2, x1 = (k.col + k.span) * kCellW - 2, y1 = (k.row + 1) * kCellH - 2;
-		bool option = k.row == 0;
-		bool lit = (k.action == -1 && shift) || (k.action == kUiActionToggleFire && fireOn) || (k.action == kUiActionToggleDetach && detached);
-		// Une touche est un bouton du jeu ; une option active est enfoncée, son nom en bleu.
+		const bool lit = k.action == -1 && shift;
+		// Une touche est un bouton du jeu ; Maj active est enfoncée, en bleu.
 		cv.bevel(x0, y0, x1, y1, 2, !lit);
-		const Rgb col = lit ? kBlue : option ? kWhite : kGold;
+		const Rgb col = lit ? kBlue : kGold;
 		if (k.action == -1) {
 			// Majuscules : une flèche vers le haut (le mot ne tient pas sur la touche)
 			const int cx = (x0 + x1) / 2 + (lit ? 1 : 0), cy = (y0 + y1) / 2 + (lit ? 1 : 0);
