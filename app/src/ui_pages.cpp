@@ -388,7 +388,7 @@ static const char *fnName(int lang, int f, bool immersive) {
 	case kFnRightClick: return tr(lang, "Right click (drink, use)", "Clic droit (boire, utiliser)", "Rechtsklick (trinken, benutzen)");
 	case kFnMap: return tr(lang, "Map", "Carte", "Karte");
 	case kFnRecenter: return tr(lang, "Recenter", "Recentrer", "Zentrieren");
-	case kFnView: if (immersive) return tr(lang, "Next spell; hold: screen size", "Sort suivant ; maintenu : taille écran", "Nächster Zauber; halten: Bildgröße");
+	case kFnView: if (immersive) return tr(lang, "Map; hold: screen size", "Carte ; maintenu : taille écran", "Karte; halten: Bildgröße");
 		return tr(lang, "View; hold: screen size", "Vue ; maintenu : taille écran", "Ansicht; halten: Bildgröße");
 	case kFnEnter: return tr(lang, "Enter", "Entrée", "Eingabe");
 	case kFnEscape: return tr(lang, "Escape (skip)", "Échap (passer)", "Esc (überspringen)");
@@ -433,21 +433,17 @@ void Ui::Impl::renderHelp() {
 	slots(0, {kFnRecenter});
 	add(1, kNoIcon, tr(L, "Aim + trigger", "Viser + gâchette", "Zielen + Abzug"), tr(L, "left click (take, open)", "clic gauche (prendre, ouvrir)", "Linksklick (nehmen, öffnen)"), kHeldTrigger);
 	slots(1, {kFnAttack, kFnMagic, kFnNextSpell});
-	if (dungeonMode)
-		slots(1, {kFnView});
 	slots(1, {kFnNextChar, kFnRightClick});
 	add(2, kIcoFloppy, wrist, tr(L, "quick save; held 2 s: quick load", "sauvegarde rapide ; tenue 2 s : la recharger", "Schnellspeichern; 2 s halten: laden"));
 	add(2, kIcoUndo, wrist, tr(L, "undo the load (for 15 s after it)", "annuler le chargement (15 s après)", "Laden rückgängig (15 s danach)"));
 	add(2, kIcoZzz, wrist, tr(L, "rest", "se reposer", "rasten"));
-	add(2, kNoIcon, tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "save, load, quit", "sauver, charger, quitter", "speichern, laden, beenden"), kHeldMenu);
+	add(3, kNoIcon, tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "game menu", "menu du jeu", "Spielmenü"), kHeldMenu);
 	add(3, kIcoGear, wrist, tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen"));
 	if (helpWindows) { // (seulement s'il y a des fenêtres à déplacer à l'écran)
 		add(3, kNoIcon, tr(L, "Window + hold trigger", "Fenêtre + gâchette tenue", "Fenster + Abzug halten"), tr(L, "move a window", "déplacer une fenêtre", "Fenster verschieben"));
 		add(3, kNoIcon, tr(L, "Corner + hold trigger", "Coin + gâchette tenue", "Ecke + Abzug halten"), tr(L, "resize", "agrandir, réduire", "Größe ändern"));
 	}
-	if (!dungeonMode)
-		slots(3, {kFnView});
-	slots(3, {kFnMap, kFnAtlas, kFnKeyboard, kFnEnter, kFnEscape, kFnNone});
+	slots(3, {kFnView, kFnMap, kFnAtlas, kFnKeyboard, kFnEnter, kFnEscape, kFnNone});
 	const char *groups[4] = {tr(L, "Move", "Se déplacer", "Bewegen"), tr(L, "Act and fight", "Agir et combattre", "Handeln und kämpfen"),
 	                         tr(L, "Save and rest", "Sauvegarder et se reposer", "Speichern und rasten"), tr(L, "Menus and windows", "Menus et fenêtres", "Menüs und Fenster")};
 	Canvas cv{kHelpW, kHelpH, std::vector<uint8_t>((size_t)kHelpW * kHelpH * 4)};
@@ -1067,9 +1063,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 	case kTipSpell: {
 		// (1.9.2 : aussi comment choisir le niveau)
 		const std::string b = name(slotOf(kFnMagic));
-		int s = slotOf(kFnNextSpell);
-		if (s < 0 && immersive)
-			s = slotOf(kFnView);
+		const int s = slotOf(kFnNextSpell);
 		std::string t = tr(L, "Magic: ", "La magie : ", "Magie: ") + b + tr(L, " opens the spell's levels", " ouvre les niveaux du sort", " öffnet die Zauberstufen");
 		if (s >= 0)
 			t += ", " + name(s) + tr(L, " picks the level", " choisit le niveau", " wählt die Stufe");
@@ -1096,6 +1090,10 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		          "Cette rangée de ton sac est pleine. L'onglet à sa gauche ouvre tout le sac, les flèches changent de rangée.",
 		          "Diese Reihe deiner Tasche ist voll. Der Reiter links öffnet die ganze Tasche, die Pfeile wechseln die Reihe.");
 	case kTipAtlas:
+		if (onArm && immersive && slotOf(kFnView) >= 0) // (1.10 : le bouton qui l'ouvre aussi)
+			return tr(L, "The magic atlas! It is on your ", "L'atlas magique ! Il est sur ton ", "Der magische Atlas! Er ist an deinem ") + other +
+			       tr(L, ". Click it, or use ", ". Clique-le, ou utilise ", ". Klicke darauf oder nutze ") + name(slotOf(kFnView)) +
+			       tr(L, ", to open the map.", ", pour ouvrir la carte.", ", um die Karte zu öffnen.");
 		if (onArm)
 			return tr(L, "The magic atlas! It is on your ", "L'atlas magique ! Il est sur ton ", "Der magische Atlas! Er ist an deinem ") + other +
 			       tr(L, ". Aim at it and click: it opens the map.", ". Vise-le et clique : il ouvre la carte.", ". Ziele darauf und klicke: Er öffnet die Karte.");
@@ -1121,6 +1119,8 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		return tr(L, "Make yourself at ease: the gear, then VR controls, has the comfort options, the left hand and the buttons.",
 		          "Mets-toi à l'aise : l'engrenage, puis Réglages VR, offre les options de confort, la main gauche et les boutons.",
 		          "Mach es dir bequem: Zahnrad, dann VR-Optionen: Komfort, linke Hand und Tasten.");
+	case kTipMenuLater:
+		return tr(L, "The game menu comes back after this scene.", "Le menu du jeu revient après cette scène.", "Das Spielmenü ist nach dieser Szene wieder da.");
 	default: return "";
 	}
 }
@@ -1176,7 +1176,7 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 		cv.icon(wristButton(1).px, kGearSize, kGearSize, ix, iy, ico);
 	else if (tip == kTipRest && zzzPx.size() == 20 * 20 * 4)
 		cv.icon(zzzPx, 20, 20, ix, iy, ico);
-	else if (tip == kTipComfort)
+	else if (tip == kTipComfort || tip == kTipMenuLater)
 		cv.icon(wristButton(0).px, kGearSize, kGearSize, ix, iy, ico);
 	else if ((tip == kTipAtlas || tip == kTipLantern) && stripPx.size() == (size_t)kStripW * kStripCell * 4) {
 		std::vector<uint8_t> cell((size_t)kStripCell * kStripCell * 4);

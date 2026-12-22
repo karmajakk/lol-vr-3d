@@ -81,8 +81,8 @@ tes sauvegardes de lol-vr.
 Vise et appuie sur la gâchette pour cliquer, Y pour un clic droit (boire une potion, utiliser un
 objet), X pour le sort suivant du livre de sorts (niveaux du sort ouverts : le niveau suivant), les
 poignées pour changer de personnage, joystick gauche pour marcher, joystick droit pour
-tourner, A pour attaquer, B pour la magie. La carte n'a pas de bouton : ouvre-la depuis l'interface
-du jeu. Regarde ta main gauche et clique sur
+tourner, A pour attaquer, B pour la magie. En mode immersif, le clic du joystick
+gauche ouvre la carte. Regarde ta main gauche et clique sur
 l'engrenage pour le menu du jeu ; on y trouve « Réglages VR », les réglages du casque (mode VR,
 la vue en Classique et en Réalité mixte, confort, manettes et boutons). La disquette, à côté, fait
 une sauvegarde rapide (une nouvelle à chaque fois, nommée de la date et de l'heure, une petite disquette devant son nom) ; tenue 2 s, elle charge la plus récente. Pendant 15 s après un chargement, une flèche à côté l'annule (aussi « Annuler le dernier chargement » dans le menu VR, jusqu'à la prochaine sauvegarde). « Confort »

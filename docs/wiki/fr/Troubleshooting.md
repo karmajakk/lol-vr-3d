@@ -26,5 +26,8 @@ Le joystick gauche donne une direction à la fois, celle vers laquelle il penche
 **J'ai perdu mes sauvegardes.**
 Désinstaller l'application efface le dossier `sauvegardes`. Pour mettre à jour, installe l'APK par-dessus l'ancien sans désinstaller.
 
+**Une scène reste bloquée et l'engrenage est grisé.**
+Tiens le bouton menu de la manette gauche 2 secondes : le menu de ScummVM s'ouvre, même là. Charge une sauvegarde (« Load »), ou « Resume » pour revenir. Évite « Return to Launcher », qui quitte le jeu.
+
 **Autre chose.**
 Ouvre une [Issue](https://github.com/karmajakk/lol-vr-3d/issues) avec la version (voir la page des [Releases](https://github.com/karmajakk/lol-vr-3d/releases)) et ce que tu faisais.

@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(titre110|Menus|1.10 : le menu principal|La version du mod est écrite en bas à gauche.
+static const char *const kChecklist = R"(niveau110|Combat|1.10 : lancer un sort au niveau 2 ou plus, puis rouvrir avec B|Le menu s'ouvre sur ce niveau. B le relance. Y referme sans lancer.
+l3carte110|Boutons|1.10 : immersif, clic du joystick gauche|La carte s'ouvre, puis se referme. X passe toujours au sort suivant.
+boutonmenu110|Boutons|1.10 : bouton menu, court, puis tenu 2 s ; et court dans une boutique|Court : le menu du jeu, et encore pour le fermer. Tenu : le menu de ScummVM. En boutique : une note dit que le menu revient.
+r3110|Boutons|1.10 : profil où R3 fait autre chose, tenir R3 une seconde|La vue se recentre.
+titre110|Menus|1.10 : le menu principal|La version du mod est écrite en bas à gauche.
 clavier110|Interface|1.10 : nommer une sauvegarde, au doigt puis à la gâchette|Le clavier commence par les chiffres. Chaque touche vibre. Entrée ou Échap le ferme.
 coins110|Interface|1.10 : viser les coins de l'inventaire, fermé puis ouvert|Les équerres font le tour des onglets. Plus de cadre doré autour de la rangée choisie.
 yeux110|Interface|1.10 : déplacer l'inventaire en bas, puis en haut, puis recentrer (R3)|Il reste tourné vers tes yeux où que tu le poses. Après R3, il regarde ta place.

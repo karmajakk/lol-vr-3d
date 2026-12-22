@@ -1,14 +1,13 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.9.3, 22 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.10.0, 22 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
 
 | Version | Contenu |
 |---|---|
-| **Gel** | Aucune nouvelle fonction jusqu'à l'annonce publique (décidé le 21 décembre 2026) |
-| Après l'annonce : 1.10.0 Interface | **Prête sur la branche `interface-apres-annonce`, pas publiée** (22 décembre 2026) : à essayer dans le casque, puis fusionner et changer `VERSION`. Voir « Unreleased » dans le CHANGELOG de cette branche |
+| **Gel, repris** | La 1.10.0 (interface et boutons) est publiée à la demande du mainteneur le 22 décembre 2026. Ensuite, corrections de bogues seulement jusqu'à l'annonce, pendant sa partie complète |
 | Après l'annonce : monde | Voix du titre à l'arrivée au menu principal ; marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : textes | Les textes du jeu dans la vue, en bas ; deux places retenues (scène, exploration) ; rien quand il n'y a pas de texte |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
@@ -35,6 +34,10 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 **Autres**
 
+- Boutons (1.10.0) : le bouton menu ouvre le menu du jeu ; celui de ScummVM reste une sortie de secours (tenu 2 s). L3
+  ouvre la carte en immersif. Le niveau de sort est retenu par personnage. Recentrer est toujours possible.
+- Aide et livres (22 décembre 2026, après l'annonce) : bouton « ? » au poignet avec réglage Oui / Non ; après un combat,
+  une fois tous les monstres vaincus et aucun à proximité, une fenêtre propose la nouvelle page du bestiaire.
 - Avis de projet de fan (22 décembre 2026) : un seul texte par langue, le même dans les README, le wiki et les
   releases. On écrit « aucun fichier du jeu », pas « aucun code ni image » (`kyra.dat` de ScummVM contient de petites
   tables tirées des jeux). C'est de la clarté, pas une protection juridique. On ne contacte pas Electronic Arts.

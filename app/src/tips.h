@@ -31,7 +31,8 @@ enum TipId {
 	kTipLantern,    // la lanterne trouvée : son huile
 	kTipWall,       // un premier levier : se placer face à lui
 	kTipComfort,    // l'engrenage connu : les réglages VR, le confort
-	kTipCount
+	kTipCount,
+	kTipMenuLater = 100 // (1.10) pas une astuce : « le menu revient après la scène »
 };
 
 // Ce que l'application sait à cet instant.

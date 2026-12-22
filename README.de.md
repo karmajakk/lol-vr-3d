@@ -80,7 +80,7 @@ Spielstände aus lol-vr dorthin kopieren.
 Zielen und den Abzug drücken, um zu klicken, Y für einen Rechtsklick (Trank trinken, Gegenstand
 benutzen), X für den nächsten Zauber im Zauberbuch (bei offenen Zauberstufen: die nächste Stufe), die
 Griffe zum Wechseln der Figur, linker Stick zum Gehen, rechter Stick zum Drehen, A zum Angreifen, B
-für Magie. Die Karte hat keine Taste: öffne sie über die Oberfläche des Spiels. Schau auf deine linke Hand und klicke auf das
+für Magie. Im immersiven Modus öffnet der Klick auf den linken Stick die Karte. Schau auf deine linke Hand und klicke auf das
 Zahnrad für das Spielmenü; dort findest du „VR-Optionen“, die Einstellungen des Headsets (VR-Modus,
 die Ansicht in Klassisch und Mixed Reality, Komfort, Steuerung und Tasten). Die Diskette daneben
 speichert schnell (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Diskette vor dem Namen); 2 s gehalten, lädt sie den neuesten. 15 s nach einem Laden macht ein Pfeil daneben es rückgängig (auch „Letztes Laden rückgängig“ im VR-Menü, bis zum nächsten Speichern). „Komfort“

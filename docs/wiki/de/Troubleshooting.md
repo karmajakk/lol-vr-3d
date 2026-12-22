@@ -26,5 +26,8 @@ Der linke Stick gibt eine Richtung auf einmal, die, in die er am stärksten gene
 **Ich habe meine Spielstände verloren.**
 Das Deinstallieren der App löscht den Ordner `sauvegardes`. Zum Aktualisieren installiere die APK über die alte, ohne zu deinstallieren.
 
+**Eine Szene hängt und das Zahnrad ist grau.**
+Halte die Menütaste des linken Controllers 2 Sekunden: Das ScummVM-Menü öffnet sich auch dort. Lade einen Spielstand („Load“) oder geh mit „Resume“ zurück. Meide „Return to Launcher“, das verlässt das Spiel.
+
 **Etwas anderes.**
 Öffne ein [Issue](https://github.com/karmajakk/lol-vr-3d/issues) mit der Version (siehe die Seite [Releases](https://github.com/karmajakk/lol-vr-3d/releases)) und was du gerade gemacht hast.

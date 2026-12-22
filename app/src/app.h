@@ -448,6 +448,12 @@ struct App {
 	bool attackDown = false, magicDown = false, charFlick = false;
 	// Le menu des niveaux de sort : le niveau en surbrillance (0 = niveau 1), R3 le change, B le lance.
 	int spellLevel = 0, spellMenuChar = -1;
+	int spellLast[4] = {0, 0, 0, 0}; // (1.10) le dernier niveau lancé par chacun : le menu s'ouvre dessus
+	double menuHeldSince = -1.0;     // (1.10) le bouton menu tenu, depuis (-1 : relâché, ou déjà servi)
+	bool menuServed = false;
+	double scummMenuUntil = 0;       // … tenu 2 s : le menu de ScummVM demandé jusque-là
+	double menuLaterUntil = 0;       // la note « le menu revient après la scène »
+	double r3Since = -1.0;           // (1.10) R3 tenu : recentre toujours, quel que soit le profil
 	bool r3Down = false;
 	double synthClickUntil = 0;   // clic envoyé au jeu à la place du pointeur (bouton de magie)
 	// Un clic sur un mur de côté (buisson, nid, trou d'arbre) : le jeu ne clique que sur le mur
@@ -728,6 +734,7 @@ void setKey(Button &b, bool down, unsigned key, unsigned mods = 0);
 void typeKey(App &app, unsigned key, unsigned mods, double now);
 void releaseTypedKeys(App &app, double now, bool all);
 void updateInput(App &app, XrTime time, float dt, double now);
+void gameMenuButton(App &app, double now); // (1.10) ouvrir ou refermer le menu du jeu
 void releaseAllKeys(App &app);
 
 // settings.cpp

@@ -10,16 +10,16 @@
 | **Griffe** | Im Dungeon: **linker Griff** die Figur darüber (vorige), **rechter Griff** die darunter (nächste) |
 | A | Im Dungeon: **angreifen** mit der gewählten Figur. Sonst: Eingabe |
 | B | Im Dungeon: die **Zauberstufen** der gewählten Figur öffnen, dann wirkt B noch einmal die hervorgehobene Stufe. Sonst: Esc (Zwischensequenz überspringen) |
-| **Y** | **Rechtsklick**, wohin du zielst: Trank trinken, Gegenstand benutzen |
+| **Y** | **Rechtsklick**, wohin du zielst: Trank trinken, Gegenstand benutzen. Bei offenen Zauberstufen: schließen, ohne zu zaubern |
 | **X** | Der **nächste Zauber** im Zauberbuch; bei offenen Zauberstufen die nächste Stufe |
-| Karte | Keine Taste (seit 0.81): öffne sie über die Oberfläche des Spiels |
-| Menütaste (linker Controller) | ScummVM-Menü: speichern, laden, beenden |
+| Karte | **Linken Stick klicken (L3)** im immersiven Modus; oder der Atlas an deinem Handgelenk, oder die Oberfläche des Spiels |
+| Menütaste (linker Controller) | Das Spielmenü, wie das Zahnrad. Während einer Szene oder in einem Laden sagt ein Hinweis, dass es danach wiederkommt. 2 Sekunden gehalten: das ScummVM-Menü, ein Notausgang, falls eine Szene hängen bleibt |
 | **Zahnrad, Seite des linken Handgelenks** | Das Spielmenü (laden, speichern, Sprache …), und darin „VR-Optionen“: VR-Modus, Ansicht, Komfort, Steuerung und Tasten |
 | **Diskette, neben dem Zahnrad** | Ein Klick: Schnellspeichern (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt; drei kurze Vibrationen am Ende). 2 s gehalten: lädt den neuesten |
 | **Pfeil, neben der Diskette** | 15 Sekunden nach einem Laden: macht es rückgängig (auch „Letztes Laden rückgängig“ in den VR-Optionen, bis zum nächsten Speichern) |
 | **ZZZ, neben dem Zahnrad** | Rasten |
-| Rechten Stick klicken | Bildschirm, Raum und Fenster vor dir neu ausrichten. Bei offenen Zauberstufen: nächste Stufe |
-| Linken Stick kurz klicken (L3) | Immersiver Modus: nächster Zauber im Zauberbuch; bei offenen Zauberstufen die nächste Stufe. Klassisch und Mixed Reality: nächste Ansicht (Großbild → Fenster → 486er-PC) |
+| Rechten Stick klicken | Bildschirm, Raum und Fenster vor dir neu ausrichten. Eine Sekunde gehalten, zentriert er auch, wenn dein Profil ihm etwas anderes gibt |
+| Linken Stick kurz klicken (L3) | Immersiver Modus: die Karte, sobald die Gruppe sie hat. Klassisch und Mixed Reality: nächste Ansicht (Großbild → Fenster → 486er-PC) |
 | Linken Stick gedrückt halten + rechter Stick | Auf/ab: Bildschirmgröße; links/rechts: Abstand |
 
 ## Zahnrad und Diskette am Handgelenk, die VR-Optionen
@@ -56,7 +56,7 @@ Die Tastatur öffnet sich von selbst, wenn das Spiel nach dem Namen eines Spiels
 
 ## Kampf mit den Tasten
 
-Im Dungeon ist eine Figur „gewählt“: Sie trägt in der Gruppenspalte den hellblauen Rahmen des Spiels. **A** lässt sie angreifen, **B** öffnet die Stufen des im Zauberbuch gewählten Zaubers, Stufe 1 umrahmt; **rechten Stick klicken** umrahmt die nächste Stufe, die die Figur wirken kann (1, 2, 3, 4, dann 1), und **B** noch einmal wirkt sie. Eine Stufe mit dem Abzug anklicken geht auch. Die Griffe wählen die vorige (links) oder nächste (rechts) Figur. In Menüs, Zwischensequenzen, auf der Karte und in einem Figurenbogen werden A und B wieder zu Eingabe und Esc; die Esc-Taste ist auch auf der Tastatur.
+Im Dungeon ist eine Figur „gewählt“: Sie trägt in der Gruppenspalte den hellblauen Rahmen des Spiels. **A** lässt sie angreifen, **B** öffnet die Stufen des im Zauberbuch gewählten Zaubers, die zuletzt gewirkte Stufe dieser Figur umrahmt; **X** umrahmt die nächste Stufe, die die Figur wirken kann (1, 2, 3, 4, dann 1), **B** noch einmal wirkt sie, und **Y** schließt die Stufen, ohne zu zaubern. Eine Stufe mit dem Abzug anklicken geht auch. Die Griffe wählen die vorige (links) oder nächste (rechts) Figur. In Menüs, Zwischensequenzen, auf der Karte und in einem Figurenbogen werden A und B wieder zu Eingabe und Esc; die Esc-Taste ist auch auf der Tastatur.
 
 Um einen **Trank zu trinken** oder einen Gegenstand zu benutzen: ziele im Inventar darauf und drücke **Y** (ein Rechtsklick, wie im Originalspiel).
 

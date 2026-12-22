@@ -10,16 +10,16 @@
 | **Grips** | In the dungeon: **left grip** the character above (previous), **right grip** the one below (next) |
 | A | In the dungeon: **attack** with the selected character. Elsewhere: Enter |
 | B | In the dungeon: open the selected character's **spell levels**, then press B again to **cast** the highlighted level. Elsewhere: Escape (skip a cutscene) |
-| **Y** | **Right click** where you aim: drink a potion, use an item |
+| **Y** | **Right click** where you aim: drink a potion, use an item. With the spell levels open: close them without casting |
 | **X** | The **next spell** of the spellbook; with the spell levels open, the next level |
-| Map | No button (since 0.81): open it from the game's interface |
-| Menu button (left controller) | ScummVM menu: save, load, quit |
+| Map | **Left stick click (L3)** in immersive mode; or the atlas on your wrist, or the game's interface |
+| Menu button (left controller) | The game menu, like the gear. During a scene or in a shop, a note says it comes back afterwards. Held 2 seconds: the ScummVM menu, a way out if a scene is ever stuck |
 | **Gear, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, comfort, controller mapping |
 | **Floppy, next to the gear** | A click: quick save (a new one each time, named with the date and time; three short buzzes when done). Held 2 s: loads the newest one |
 | **Arrow, next to the floppy** | For 15 seconds after a load: undoes it (also "Undo last load" in the VR controls, until the next save) |
 | **ZZZ, next to the gear** | Rest |
-| Right stick click | Recenter the screen, the room and the windows in front of you; in immersive mode it also puts your eyes at the party's height, seated or standing. With the spell levels open (classic and mixed reality): next level |
-| Short left stick click (L3) | Immersive mode: next spell of the spellbook; with the spell levels open, next level. Classic and mixed reality: next view (big screen → windows → 486 PC) |
+| Right stick click | Recenter the screen, the room and the windows in front of you; in immersive mode it also puts your eyes at the party's height, seated or standing. Held one second, it recenters even if your profile gives it another action |
+| Short left stick click (L3) | Immersive mode: the map, once the party has it. Classic and mixed reality: next view (big screen → windows → 486 PC) |
 | Left stick click held + right stick | Up/down: screen size; left/right: distance |
 
 ## Gear and floppy on the wrist, VR controls
@@ -58,7 +58,7 @@ The keyboard opens by itself when the game asks for a save description, and clos
 
 ## Button combat
 
-In the dungeon, one character is "selected": they have the game's pale blue frame in the party column. **A** makes them attack, **B** opens the levels of the spell chosen in the spellbook, level 1 framed; the **left stick click** (immersive mode; right stick click in the other modes) frames the next level the character can cast (1, 2, 3, 4, back to 1), and **B** again casts it. Clicking a level with the trigger works too. The grips pick the previous (left) or next (right) character. In menus, cutscenes, the map and a character sheet, A and B go back to Enter and Escape; the Escape key is also on the keyboard.
+In the dungeon, one character is "selected": they have the game's pale blue frame in the party column. **A** makes them attack, **B** opens the levels of the spell chosen in the spellbook, the last level this character cast framed; **X** frames the next level the character can cast (1, 2, 3, 4, back to 1), **B** again casts it, and **Y** closes the levels without casting. Clicking a level with the trigger works too. The grips pick the previous (left) or next (right) character. In menus, cutscenes, the map and a character sheet, A and B go back to Enter and Escape; the Escape key is also on the keyboard.
 
 To **drink a potion** or use an item: aim at it in the inventory and press **Y** (a right click, like in the original game).
 

@@ -3,8 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
-## [Unreleased] — Interface
+## [1.10.0] — Interface and buttons
 
+- Spells: the levels open on the last one this character cast (always the first before): B, B to cast it again.
+  Y closes the levels without casting.
+- Left stick click (L3), immersive mode: the map. It did the same as X, the next spell.
+- Menu button: the game menu, like the gear; a note says when a scene has to end first. Held 2 seconds: the
+  ScummVM menu, a way out if a scene is ever stuck.
+- Right stick click held one second: recenters whatever the button profile says.
 - The mod's version shows on the title screen, bottom left (it helps when reporting a bug).
 - Keyboard: no top row any more (Panels, Reset layout, Close); it closes with what opened it. Every key typed
   buzzes, with a finger or the trigger.

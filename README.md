@@ -75,8 +75,8 @@ saves there.
 
 Aim and pull the trigger to click, Y for a right click (drink a potion, use an item), X for the
 next spell of the spellbook (with the spell levels open: the next level), left stick to walk, right
-stick to turn, A to attack, B for magic, the grips to change character. The map has no button: open
-it from the game's interface. Look at your left hand and click the gear for the game menu; in it, "VR controls" holds the
+stick to turn, A to attack, B for magic, the grips to change character. In immersive mode, clicking the left
+stick opens the map. Look at your left hand and click the gear for the game menu; in it, "VR controls" holds the
 headset settings (VR mode, the view in Classic and Mixed reality, comfort, controller mapping). The
 floppy next to it makes a quick save (a new one each time, named with the date and time, a small floppy before its name); held 2 s, it loads the newest one. For 15 s after a load, an arrow next to it undoes the load (also "Undo last load" in the VR menu, until the next save). "Comfort"
 sets the vignette while moving, the steps (glide, fade, instant), vibrations, brightness, your

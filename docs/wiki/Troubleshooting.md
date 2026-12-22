@@ -26,5 +26,8 @@ The left stick gives one direction at a time, the one it leans the most toward; 
 **I lost my saves.**
 Uninstalling the app erases the `sauvegardes` folder. To update, install the APK over the old one without uninstalling.
 
+**A scene is stuck and the gear is greyed.**
+Hold the menu button of the left controller for 2 seconds: the ScummVM menu opens, even there. Load a save, or "Resume" to go back. Avoid "Return to Launcher", which leaves the game.
+
 **Something else.**
 Open an [Issue](https://github.com/karmajakk/lol-vr-3d/issues) with the version (see the [Releases](https://github.com/karmajakk/lol-vr-3d/releases) page) and what you were doing.

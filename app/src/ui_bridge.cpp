@@ -115,6 +115,26 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 	return true;
 }
 
+// L'engrenage du poignet, ou le bouton menu (1.10) : ouvre le menu du jeu, ou le referme.
+void gameMenuButton(App &app, double now) {
+	// La disquette du poignet : le bouton des options du jeu (11..32, 179..199), ou referme le menu.
+	if (app.gameMenuOpen) {
+		typeKey(app, RETROK_ESCAPE, 0, now);
+	} else if (app.gameStarted && app.inDungeon && app.level.sceneBusy) {
+		// Une boutique, un dialogue : le menu du jeu ne s'y ouvre pas (la disquette, elle, y sauvegarde).
+		app.menuLaterUntil = now + 4.0; // (1.10 : une note le dit)
+	} else if (app.gameStarted && (app.inDungeon || app.charSheet)) {
+		if (!app.devReportOpen && !app.devPending)
+			devMark(app, now); // (1.9.1 : si c'est pour signaler un bug, voilà ce qu'on voyait)
+		app.synthU = 21.5f / 320.0f;
+		app.synthV = 189.0f / 200.0f;
+		app.synthClickUntil = now + 0.16;
+	} else if (app.gameStarted && app.cutscene) {
+		app.menuLaterUntil = now + 4.0;
+	}
+	pulse(app, app.leftHanded ? kRight : kLeft, 0.3f, 0.03f); // (1.8.1 : la main de l'engrenage)
+}
+
 // (1.9) Les astuces : ce qui se passe et ce qui est à l'écran à cet instant (la règle elle-même : tips.cpp).
 static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	const uint8_t *map = app.ui.buttonMap();
@@ -370,7 +390,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	for (int i = 0; i < in.characters && i < 4; i++)
 		in.portraitX[i] = portraitX(in.characters, i);
 	in.gearHint = !app.gearKnown && !app.chooserOpen;
-	in.tipId = app.gearKnown && now - app.tipsAt < 0.5 ? app.tips.shown() : -1;
+	in.tipId = now < app.menuLaterUntil ? lolvr::kTipMenuLater : app.gearKnown && now - app.tipsAt < 0.5 ? app.tips.shown() : -1;
 	in.spellsMany = app.level.spellCount > 1;
 	in.chooserOpen = app.chooserOpen;
 	in.screenHidden = !app.screenShown && app.cinema <= 0.0f;
@@ -719,19 +739,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		pulse(app, kRight, 0.2f, 0.02f);
 		break;
 	case lolvr::kUiActionGameMenu:
-		// La disquette du poignet : le bouton des options du jeu (11..32, 179..199), ou referme le menu.
-		if (app.gameMenuOpen) {
-			typeKey(app, RETROK_ESCAPE, 0, now);
-		} else if (app.gameStarted && app.inDungeon && app.level.sceneBusy) {
-			// Une boutique, un dialogue : le menu du jeu ne s'y ouvre pas (la disquette, elle, y sauvegarde).
-		} else if (app.gameStarted && (app.inDungeon || app.charSheet)) {
-			if (!app.devReportOpen && !app.devPending)
-				devMark(app, now); // (1.9.1 : si c'est pour signaler un bug, voilà ce qu'on voyait)
-			app.synthU = 21.5f / 320.0f;
-			app.synthV = 189.0f / 200.0f;
-			app.synthClickUntil = now + 0.16;
-		}
-		pulse(app, app.leftHanded ? kRight : kLeft, 0.3f, 0.03f); // (1.8.1 : la main de l'engrenage)
+		gameMenuButton(app, now);
 		break;
 	case lolvr::kUiActionToggleKeyboard:
 		app.keyboardOpen = !app.keyboardOpen;
@@ -739,6 +747,10 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		break;
 	default:
 		break;
+	}
+	if (now < app.menuLaterUntil && out.tipClosed) {
+		app.menuLaterUntil = 0;
+		out.tipClosed = false; // (cette note-là n'est pas une astuce)
 	}
 	updateTips(app, out, now);
 	if (out.gearMenuOpened && !app.gearKnown) {

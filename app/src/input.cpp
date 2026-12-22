@@ -102,7 +102,13 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.fnWasDown[i] = fnDown[i];
 	}
 	// Recentrer : l'écran (et la pièce) devant soi.
-	const bool r3Raw = fnDown[lolvr::kFnRecenter];
+	bool r3Raw = fnDown[lolvr::kFnRecenter];
+	// (1.10) R3 tenu une seconde recentre toujours, même si le profil lui donne autre chose.
+	if (!getBool(app, app.stickClickAction, kRight))
+		app.r3Since = -1.0;
+	else if (app.r3Since < 0.0)
+		app.r3Since = now;
+	r3Raw = r3Raw || (app.r3Since >= 0.0 && now - app.r3Since > 1.0 && app.ui.buttonMap()[lolvr::kSlotR3] != lolvr::kFnRecenter);
 	bool recenter = r3Raw;
 	if (app.headValid && recenter && !app.recenterDown) {
 		updateFloor(app, time);
@@ -336,6 +342,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 
 	// Joysticks : gauche = avancer/reculer/pas de côté, droit = tourner.
 	bool zoomMode = fnDown[lolvr::kFnView];
+	bool viewMap = false;
 	bool stickBusy = zoomMode || ui.dragging; // le joystick droit règle l'écran ou un panneau
 	// Une seule direction à la fois : celle où le joystick penche le plus. La direction tenue garde
 	// l'avantage, pour qu'un pas un peu en biais ne change pas de direction en route.
@@ -457,13 +464,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			setClassic(app, vrModeOf(app), (classicViewOf(app) + 1) % 3, time); // la vue suivante
 			pulse(app, kLeft, 0.3f, 0.03f);
 		} else if (!app.zoomUsed && now - app.zoomSince < 0.6 && app.dungeonMode && app.inDungeon) {
-			// En immersif, L3 : le sort suivant ; menu des niveaux ouvert, le niveau suivant.
-			if (app.level.magicMenu >= 0) {
-				const int n = app.level.magicLevels > 0 ? app.level.magicLevels : 1;
-				app.spellLevel = (app.spellLevel + 1) % n;
-			} else {
-				CoreHost::get().nextSpell();
-			}
+			viewMap = true; // (1.10) en immersif, L3 : la carte (avant, le sort suivant, comme X)
 			pulse(app, kLeft, 0.25f, 0.02f);
 		}
 		app.settingsDirty = true;
@@ -483,14 +484,16 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		}
 		const int menu = app.level.magicMenu;
 		if (menu != app.spellMenuChar) {
-			// Le menu vient de s'ouvrir (ou de se fermer) : niveau 1 en surbrillance
+			// Le menu vient de s'ouvrir (ou de se fermer) : le dernier niveau lancé par ce personnage en
+			// surbrillance (1.10 ; avant, toujours le 1), au plus celui qu'il peut lancer maintenant
 			app.spellMenuChar = menu;
-			app.spellLevel = 0;
+			app.spellLevel = menu >= 0 && menu < 4 ? std::max(0, std::min(app.spellLast[menu], (int)app.level.magicLevels - 1)) : 0;
 		}
 		if (bDown && !app.magicDown) {
 			if (menu >= 0 && menu < app.characters) {
 				// 2e appui : lancer le niveau en surbrillance
 				app.tipGestures |= 1u << lolvr::kTipSpell;
+				app.spellLast[menu & 3] = app.spellLevel;
 				app.synthU = ((float)portraitX(app.characters, menu) + 44.0f + 11.0f) / 320.0f;
 				app.synthV = (144.0f + 8.0f * (float)app.spellLevel + 4.0f) / 200.0f;
 			} else {
@@ -501,12 +504,11 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.synthClickUntil = now + 0.16;
 			pulse(app, kRight, 0.25f, 0.03f);
 		}
-		// Le bouton du clic droit, menu des niveaux ouvert : le niveau suivant parmi ceux que le
-		// personnage peut lancer (et pas de clic droit). (« Classique » : X, voir kFnNextSpell)
+		// (1.10) Le bouton du clic droit, menu des niveaux ouvert : le refermer sans rien lancer (avant, le
+		// niveau suivant, comme X). N'importe quelle touche le referme ; Espace ne fait rien d'autre.
 		const bool lv = fnDown[lolvr::kFnRightClick];
 		if (lv && !app.r3Down && menu >= 0) {
-			const int n = app.level.magicLevels > 0 ? app.level.magicLevels : 1;
-			app.spellLevel = (app.spellLevel + 1) % n;
+			typeKey(app, RETROK_SPACE, 0, now);
 			pulse(app, kRight, 0.20f, 0.02f);
 		}
 		app.r3Down = lv;
@@ -530,12 +532,13 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	setKey(app.kEsc, (bDown && !combat) || fnDown[lolvr::kFnEscape], RETROK_ESCAPE);
 	// La carte (bouton « Carte » ou « Fenêtre de l'atlas ») : la fenêtre de l'atlas, pas la page plein écran.
 	// (1.8.1 : carte classique, c'est la carte du jeu qui s'ouvre ou se ferme ; avant, le bouton ne faisait rien)
-	if ((fnPressed[lolvr::kFnMap] || fnPressed[lolvr::kFnAtlas]) && app.mapClassic) {
+	const bool mapAsked = viewMap || fnPressed[lolvr::kFnMap] || fnPressed[lolvr::kFnAtlas];
+	if (mapAsked && app.mapClassic) {
 		if (app.automapOpen)
 			typeKey(app, RETROK_ESCAPE, 0, now);
 		else if (app.inDungeon && app.atlasMap.available && !app.level.sceneBusy)
 			typeKey(app, RETROK_m, 0, now);
-	} else if (fnPressed[lolvr::kFnMap] || fnPressed[lolvr::kFnAtlas]) {
+	} else if (mapAsked) {
 		if (app.atlasMap.available)
 			app.atlasOn = !app.atlasOn;
 		else
@@ -559,8 +562,24 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.keyboardOpen = !app.keyboardOpen;
 		app.keyboardAuto = false;
 	}
-	// X = clic droit (voir plus haut) ; le clavier s'ouvre depuis le menu du poignet. Bouton menu = menu ScummVM.
-	CoreHost::get().setSpecialButtons(false, menuButton && !(app.helpSwallow & lolvr::kHeldMenu));
+	// (1.10) Le bouton menu : court, le menu du jeu, comme l'engrenage ; tenu 2 s, celui de ScummVM, en secours
+	// (une scène bloquée). Avant, toujours celui de ScummVM.
+	if (!menuButton || (app.helpSwallow & lolvr::kHeldMenu)) {
+		if (app.menuHeldSince >= 0.0 && !menuButton)
+			gameMenuButton(app, now);
+		app.menuHeldSince = -1.0;
+		app.menuServed = false;
+	} else if (!app.menuServed) {
+		if (app.menuHeldSince < 0.0)
+			app.menuHeldSince = now;
+		if (now - app.menuHeldSince > 2.0) {
+			app.menuHeldSince = -1.0;
+			app.menuServed = true;
+			app.scummMenuUntil = now + 0.15;
+			pulse(app, kLeft, 0.6f, 0.08f);
+		}
+	}
+	CoreHost::get().setSpecialButtons(false, now < app.scummMenuUntil);
 	releaseTypedKeys(app, now, false);
 }
 
