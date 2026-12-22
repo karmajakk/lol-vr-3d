@@ -3,6 +3,13 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.8.3] — Which button is this?
+
+- Controls page: press a button, a grip, a stick or the trigger and its line lights up, in the active
+  profile. While the page is open the buttons are only tried: they do nothing in the game, not even when
+  the page closes with one still held. Recenter keeps working, and so do walking and turning.
+- Interface checks: each of the eleven controls lights its own line, and only while pressed.
+
 ## [1.8.2] — Every level under watch
 
 - All 29 levels visited on the bench with a memory checker (AddressSanitizer), with spells really cast and

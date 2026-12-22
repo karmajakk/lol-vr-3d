@@ -483,6 +483,8 @@ struct App {
 	float viewLift = 0.0f; // la vue du donjon seule est remontée d'autant (mètres)
 	float viewShift = 0.0f; // la fiche d'un personnage, plus large, déborde d'autant vers la droite
 	bool charSheet = false; // la fiche d'un personnage est ouverte
+	uint32_t heldButtons = 0; // (1.8.3) les boutons enfoncés (lolvr::kHeld...), pour la page des contrôles
+	uint32_t helpSwallow = 0; // (1.8.3) ceux appuyés page ouverte : sans effet jusqu'à ce qu'on les relâche
 	bool helpOpen = false;  // panneau d'aide (ouvert depuis le menu du poignet)
 	int language = lolvr::kLangEnglish; // langue des textes de l'application
 	int moveDir = 0;       // direction tenue au joystick gauche

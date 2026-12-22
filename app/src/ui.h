@@ -182,6 +182,7 @@ struct UiMap {
 	const uint8_t *rgb = nullptr;   // la page de l'atlas dessinée par le jeu (320 x 200, RVB)
 };
 
+enum { kHeldLeftStick = 1 << 16, kHeldRightStick = 1 << 17, kHeldTrigger = 1 << 18, kHeldMenu = 1 << 19 }; // (1.8.3)
 struct UiFrameInput {
 	float dt = 0.016f;
 	// Ancrage
@@ -220,6 +221,8 @@ struct UiFrameInput {
 	bool split = false;       // l'interface détachée est affichée
 	bool keyboardOpen = false;
 	bool helpOpen = false;
+	// (1.8.3) Ce que le joueur tient enfoncé : un bit par bouton changeable (1 << kSlotA ...), puis les autres
+	uint32_t heldButtons = 0;
 	// Premier lancement : la fenêtre « vue classique ou immersive » (à la place de l'aide).
 	bool chooserOpen = false;
 	// Mode développeur (le temps des travaux) : « Liste » et « Signaler » au menu du poignet.

@@ -80,8 +80,20 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		const bool slot[lolvr::kSlotCount] = {getBool(app, app.aAction, -1), getBool(app, app.bAction, -1), getBool(app, app.xAction, -1),
 		                                      getBool(app, app.yAction, -1), app.squeezeDown[kLeft] || app.squeezeDown[kRight],
 		                                      getBool(app, app.stickClickAction, kLeft), getBool(app, app.stickClickAction, kRight)};
+		// (1.8.3) La page des contrôles ouverte : ses boutons s'essaient sans rien faire dans le jeu, leur ligne
+		// s'allume (ui.h, heldButtons) ; pas avant d'être relâchés, si la page se ferme entre-temps. Recentrer, lui,
+		// marche toujours.
+		app.heldButtons = 0;
+		for (int i = 0; i < lolvr::kSlotCount; i++) {
+			const uint32_t bit = 1u << i;
+			app.heldButtons |= slot[i] ? bit : 0;
+			if (!slot[i])
+				app.helpSwallow &= ~bit;
+			else if (app.helpOpen && map[i] != lolvr::kFnRecenter)
+				app.helpSwallow |= bit;
+		}
 		for (int i = 0; i < lolvr::kSlotCount; i++)
-			if (slot[i] && map[i] < lolvr::kFnCount && !(i == lolvr::kSlotGrip && map[i] == lolvr::kFnNextChar))
+			if (slot[i] && !(app.helpSwallow & (1u << i)) && map[i] < lolvr::kFnCount && !(i == lolvr::kSlotGrip && map[i] == lolvr::kFnNextChar))
 				fnDown[map[i]] = true;
 	}
 	bool fnPressed[lolvr::kFnCount];
@@ -119,7 +131,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.squeezeValue[h] = getFloat(app, app.squeezeAction, h);
 		bool trigger = threshold(app.triggerDown[h], app.triggerValue[h]);
 		bool squeeze = threshold(app.squeezeDown[h], app.squeezeValue[h]);
-		gripPressed[h] = squeeze && !app.squeezeDown[h];
+		gripPressed[h] = squeeze && !app.squeezeDown[h] && !app.helpOpen; // (1.8.3 : page des contrôles ouverte, sans effet)
 		bool pressedNow = trigger && !app.triggerDown[h];
 		int other = 1 - h;
 		if (pressedNow && app.aimValid[h] && !app.triggerDown[other] && !app.squeezeDown[other])
@@ -135,6 +147,17 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	int hand = app.activeHand;
 	XrVector2f left = getStick(app, kLeft);
 	XrVector2f right = getStick(app, kRight);
+	const bool menuButton = getBool(app, app.menuAction, -1);
+	{ // (1.8.3) le reste de ce que la page des contrôles allume
+		app.heldButtons |= fabsf(left.x) > 0.5f || fabsf(left.y) > 0.5f ? lolvr::kHeldLeftStick : 0;
+		app.heldButtons |= fabsf(right.x) > 0.5f ? lolvr::kHeldRightStick : 0;
+		app.heldButtons |= app.triggerDown[kLeft] || app.triggerDown[kRight] ? lolvr::kHeldTrigger : 0;
+		app.heldButtons |= menuButton ? lolvr::kHeldMenu : 0;
+		if (!menuButton)
+			app.helpSwallow &= ~(uint32_t)lolvr::kHeldMenu;
+		else if (app.helpOpen)
+			app.helpSwallow |= lolvr::kHeldMenu;
+	}
 	lolvr::UiFrameOutput ui;
 	updateUi(app, time, dt, now, true, clicked[hand] && app.triggerDown[hand], right, ui);
 	bool toGame = ui.buttonsToGame && !ui.dragging;
@@ -519,7 +542,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.keyboardAuto = false;
 	}
 	// X = clic droit (voir plus haut) ; le clavier s'ouvre depuis le menu du poignet. Bouton menu = menu ScummVM.
-	CoreHost::get().setSpecialButtons(false, getBool(app, app.menuAction, -1));
+	CoreHost::get().setSpecialButtons(false, menuButton && !(app.helpSwallow & lolvr::kHeldMenu));
 	releaseTypedKeys(app, now, false);
 }
 

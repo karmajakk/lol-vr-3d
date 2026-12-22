@@ -274,6 +274,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.headPos = app.headPos;
 	in.headDir = rotate(app.headRot, {0, 0, -1});
 	in.helpOpen = app.helpOpen;
+	in.heldButtons = app.heldButtons;
 	in.compassBlank = app.split && app.charSheet;
 	in.textBoxActive = (app.bandShown && app.level.textRect != 0) || app.cutscene || (app.dungeonMode && app.level.sceneBusy && !app.charSheet) || app.atlasLive;
 	// (0.92 : l'atlas du jeu ouvert — les autres cartes, au poignet — : les fenêtres gardent l'image d'avant,

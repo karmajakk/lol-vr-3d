@@ -8,7 +8,8 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(lyle182|Tour blanche|1.8.2 : se tourner vers Lyle dans sa cellule (sauvegarde d'avant sa scène)|On a le temps de le voir enchaîné, environ deux secondes, puis son gros plan ; la conversation se passe normalement.
+static const char *const kChecklist = R"(allume183|Interface|1.8.3 : ouvrir la page des contrôles et appuyer sur chaque bouton, les poignées, les joysticks et le bouton menu|La ligne du bouton s'allume tant qu'on appuie. Rien ne se passe dans le jeu (pas d'attaque, pas de menu), sauf Recentrer et les joysticks. Après Fermer, tout marche comme avant.
+lyle182|Tour blanche|1.8.2 : se tourner vers Lyle dans sa cellule (sauvegarde d'avant sa scène)|On a le temps de le voir enchaîné, environ deux secondes, puis son gros plan ; la conversation se passe normalement.
 rafale181|Sauvegardes|1.8.1 : sauvegarder avec la disquette en plein combat ou en tournant, plusieurs fois|Trois petites vibrations à chaque fois ; la partie est dans la liste Charger. Aucune sauvegarde ne se perd.
 son181|Son|1.8.1 : brancher puis débrancher des écouteurs pendant le jeu|Le son revient en une ou deux secondes, sans relancer l'application.
 reglages181|Interface|1.8.1 : déplacer une fenêtre, appuyer sur le bouton Meta et fermer l'application, puis la relancer|La fenêtre est là où tu l'avais laissée.

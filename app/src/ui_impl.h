@@ -609,6 +609,13 @@ struct Ui::Impl {
 	void renderChooser();
 	void renderGear();
 	Canvas wristButton(int which) const;
+	struct HelpRow {
+		uint32_t held;
+		int y0, y1;
+	};
+	std::vector<HelpRow> helpRows; // (1.8.3) les lignes de la page qu'un bouton allume
+	uint32_t helpLit = 0, helpHeldWas = 0; // … le dernier appuyé, encore allumé
+	double helpLitUntil = 0.0;
 	bool helpWindows = true; // (1.8) la page des contrôles parle des fenêtres : il y en a à l'écran
 	void renderMenu();
 	void upload(GLuint &tex, const std::vector<uint8_t> &px, int w, int h, const char *name = "fenetre");

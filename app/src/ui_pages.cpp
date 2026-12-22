@@ -426,21 +426,23 @@ void Ui::Impl::renderHelp() {
 	struct Row {
 		int group, icon;
 		std::string left, right;
+		uint32_t held; // (1.8.3) le bouton qui allume la ligne
 	};
 	std::vector<Row> rows;
-	auto add = [&](int g, int icon, const char *l, const char *r) { rows.push_back({g, icon, latin1(l), latin1(r)}); };
+	auto add = [&](int g, int icon, const char *l, const char *r, uint32_t held = 0) { rows.push_back({g, icon, latin1(l), latin1(r), held}); };
+	helpRows.clear();
 	auto slots = [&](int g, std::initializer_list<int> fns) {
 		for (int f : fns)
 			for (int sl = 0; sl < kSlotCount; sl++)
 				if (draft[sl] == f)
-					add(g, kNoIcon, slotName(L, sl), fnName(L, f, dungeonMode));
+					add(g, kNoIcon, slotName(L, sl), fnName(L, f, dungeonMode), 1u << sl);
 	};
 	// (gaucher : l'engrenage et ses voisins sont au poignet droit)
 	const char *wrist = leftHanded ? tr(L, "Right wrist", "Poignet droit", "Rechtes Handgelenk") : tr(L, "Left wrist", "Poignet gauche", "Linkes Handgelenk");
-	add(0, kNoIcon, tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "walk where you look", "marcher là où l'on regarde", "dorthin gehen, wohin du schaust"));
-	add(0, kNoIcon, tr(L, "Right stick (sideways)", "Joystick droit (côtés)", "Rechter Stick (seitlich)"), tr(L, "turn", "tourner", "drehen"));
+	add(0, kNoIcon, tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "walk where you look", "marcher là où l'on regarde", "dorthin gehen, wohin du schaust"), kHeldLeftStick);
+	add(0, kNoIcon, tr(L, "Right stick (sideways)", "Joystick droit (côtés)", "Rechter Stick (seitlich)"), tr(L, "turn", "tourner", "drehen"), kHeldRightStick);
 	slots(0, {kFnRecenter});
-	add(1, kNoIcon, tr(L, "Aim + trigger", "Viser + gâchette", "Zielen + Abzug"), tr(L, "left click (take, open)", "clic gauche (prendre, ouvrir)", "Linksklick (nehmen, öffnen)"));
+	add(1, kNoIcon, tr(L, "Aim + trigger", "Viser + gâchette", "Zielen + Abzug"), tr(L, "left click (take, open)", "clic gauche (prendre, ouvrir)", "Linksklick (nehmen, öffnen)"), kHeldTrigger);
 	slots(1, {kFnAttack, kFnMagic, kFnNextSpell});
 	if (dungeonMode)
 		slots(1, {kFnView});
@@ -448,7 +450,7 @@ void Ui::Impl::renderHelp() {
 	add(2, kIcoFloppy, wrist, tr(L, "quick save; held 2 s: quick load", "sauvegarde rapide ; tenue 2 s : la recharger", "Schnellspeichern; 2 s halten: laden"));
 	add(2, kIcoUndo, wrist, tr(L, "undo the load (for 15 s after it)", "annuler le chargement (15 s après)", "Laden rückgängig (15 s danach)"));
 	add(2, kIcoZzz, wrist, tr(L, "rest", "se reposer", "rasten"));
-	add(2, kNoIcon, tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "save, load, quit", "sauver, charger, quitter", "speichern, laden, beenden"));
+	add(2, kNoIcon, tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "save, load, quit", "sauver, charger, quitter", "speichern, laden, beenden"), kHeldMenu);
 	add(3, kIcoGear, wrist, tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen"));
 	if (helpWindows) { // (seulement s'il y a des fenêtres à déplacer à l'écran)
 		add(3, kNoIcon, tr(L, "Brass bar + hold trigger", "Barrette + gâchette tenue", "Messingleiste + Abzug halten"), tr(L, "move a window", "déplacer une fenêtre", "Fenster verschieben"));
@@ -507,6 +509,8 @@ void Ui::Impl::renderHelp() {
 			}
 			cv.gtext(r.left, x, ty, 2, kGold);
 			cv.gtext(r.right, col, ty, Canvas::fit(r.right, xMax - col, 2), kPale);
+			if (r.held)
+				helpRows.push_back({r.held, y, y + h});
 			y += h;
 		}
 		y += gap;

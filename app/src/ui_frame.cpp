@@ -207,6 +207,21 @@ void Ui::Frame::prepare() {
 	// (1.8.1 : seulement ouverte ; fermée, elle se redessinait au début et à la fin de chaque scène)
 	if (in.helpOpen && (d->helpDirty || !d->helpTex))
 		d->renderHelp();
+	// (1.8.3) Le dernier bouton appuyé allume sa ligne, tant qu'il est tenu et un tiers de seconde après (un appui
+	// bref se voit). Déjà tenu à l'ouverture (la gâchette qui l'a ouverte) : non.
+	if (!in.helpOpen) {
+		d->helpLit = 0;
+	} else {
+		const uint32_t fresh = in.heldButtons & ~d->helpHeldWas;
+		for (const Impl::HelpRow &r : d->helpRows)
+			if (r.held & fresh)
+				d->helpLit = r.held;
+		if (d->helpLit & in.heldButtons)
+			d->helpLitUntil = in.time + 0.35;
+		else if (in.time > d->helpLitUntil)
+			d->helpLit = 0;
+	}
+	d->helpHeldWas = in.heldButtons;
 	if (d->helpMode == 1 && (d->editDirty || !d->editTex))
 		d->renderEditor();
 	if (!d->gearTex || d->btnBgDirty) {
@@ -1792,6 +1807,14 @@ void Ui::Frame::draw() {
 					p.hot[1] = (float)y0 / kHelpH;
 					p.hot[2] = (float)x1 / kHelpW;
 					p.hot[3] = (float)y1 / kHelpH;
+				} else if (d->helpMode == 0 && d->helpLit) { // (la ligne du bouton appuyé, éclairée en entier)
+					for (const Impl::HelpRow &r : d->helpRows)
+						if (r.held == d->helpLit) {
+							p.hot[0] = 10.0f / kHelpW;
+							p.hot[1] = (float)r.y0 / kHelpH;
+							p.hot[2] = (float)(kHelpW - 10) / kHelpW;
+							p.hot[3] = (float)r.y1 / kHelpH;
+						}
 				}
 			} else if (i == kPanelKeyboard) {
 				p.texture = d->kbTex;

@@ -1,13 +1,12 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.8.2, 21 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.8.3, 21 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
 
 | Version | Contenu |
 |---|---|
-| 1.8.3 | Page des contrôles : la ligne d'un bouton s'allume quand on appuie dessus |
 | 1.9.0 | Les astuces en jeu (voir les décisions) |
 | Plus tard | Le dessin de la manette, style laiton, dans la page des contrôles |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
@@ -28,6 +27,8 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 **Autres**
 
+- Page des contrôles ouverte : les boutons allument leur ligne sans agir dans le jeu, sauf Recentrer ; les joysticks
+  marchent toujours (1.8.3).
 - Lyle : sa prison reste 1,5 s de plus à l'écran. Lyle seulement, pas les autres rencontres (1.8.2).
 - Les bogues de ScummVM (patch 0003) se signalent par le mainteneur, dans ses mots, sur bugs.scummvm.org.
 - Un jeu par dépôt : Eye of the Beholder aura le sien.

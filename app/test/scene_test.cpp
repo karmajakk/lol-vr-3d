@@ -852,6 +852,40 @@ int main(int argc, char **argv) {
 				return first;
 			};
 			check(clickAt(helpAt(320, 200)).action == kUiActionNone, "aide : un clic sur le texte ne la ferme pas");
+			{ // (1.8.3) un bouton appuyé allume sa ligne, une seule, à sa place ; relâché, elle s'éteint
+				aimAt(helpAt(320, 200));
+				float rows[11] = {0};
+				bool each = true, off = true;
+				for (int b = 0; b < 11; b++) {
+					const uint32_t bit = b < 7 ? 1u << b : 1u << (16 + b - 7);
+					in.heldButtons = bit;
+					in.time += 0.02;
+					ui.update(in, o, tmp);
+					const SceneState::Panel &h = tmp.panels[4];
+					rows[b] = h.hot[1];
+					each = each && h.hot[3] > h.hot[1] && h.hot[1] > 0.05f && h.hot[3] < 0.90f && !h.hotOutline;
+					in.heldButtons = 0;
+					in.time += 0.1;
+					ui.update(in, o, tmp);
+					each = each && tmp.panels[4].hot[3] > 0.0f; // (un appui bref se voit encore)
+					in.time += 0.5;
+					ui.update(in, o, tmp);
+					off = off && tmp.panels[4].hot[3] == 0.0f;
+				}
+				for (int a = 0; a < 11; a++)
+					for (int b = a + 1; b < 11; b++)
+						each = each && rows[a] != rows[b];
+				check(each, "aide : chaque bouton appuyé allume sa propre ligne");
+				check(off, "aide : relâché, sa ligne s'éteint");
+				in.heldButtons = kHeldTrigger; // (tenue avant que la page s'ouvre)
+				in.helpOpen = false;
+				ui.update(in, o, tmp);
+				in.helpOpen = true;
+				ui.update(in, o, tmp);
+				check(tmp.panels[4].hot[3] == 0.0f, "aide : la gâchette qui l'ouvre n'allume rien");
+				in.heldButtons = 0;
+				ui.update(in, o, tmp);
+			}
 			// Modifier : la fenêtre des boutons
 			clickAt(helpAt(200, 486));
 			ui.update(in, o, tmp);

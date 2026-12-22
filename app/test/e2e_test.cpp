@@ -867,6 +867,17 @@ int main(int argc, char **argv) {
 			for (int k = 0; k < 3; k++)
 				ui.update(in, o, ss);
 			unsetenv("LOLVR_UI_DUMP");
+			for (int b = 0; b < 20; b++) { // (1.8.3 : la ligne qu'allume chaque bouton, en pixels de la page)
+				in.heldButtons = 1u << b;
+				in.time += 1.0;
+				ui.update(in, o, ss);
+				for (const SceneState::Panel &p : ss.panels)
+					if (p.visible && p.texH == 520 && p.hot[3] > 0.0f)
+						printf("  bouton %d : lignes %.0f a %.0f\n", b, p.hot[1] * 520.0f, p.hot[3] * 520.0f);
+				in.heldButtons = 0;
+				in.time += 1.0;
+				ui.update(in, o, ss);
+			}
 			rename((out + "/aide.ppm").c_str(), (out + "/" + name + ".ppm").c_str());
 		} else if (op == "choisi") { // (1.6) le personnage des boutons A et B : choisi N (-1 : aucun)
 			int c = -1;
