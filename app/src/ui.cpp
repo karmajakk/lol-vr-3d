@@ -155,7 +155,7 @@ void Ui::setAtlasCollapsed(bool collapsed) {
 void Ui::setComfort(const UiComfort &c) {
 	UiComfort &o = d->comfort;
 	if (c.vignette != o.vignette || c.step != o.step || c.haptics != o.haptics || c.brightness != o.brightness || c.presencePause != o.presencePause ||
-	    c.spatialAudio != o.spatialAudio || c.spriteRelief != o.spriteRelief) {
+	    c.spatialAudio != o.spatialAudio || c.spriteRelief != o.spriteRelief || c.tips != o.tips) {
 		o = c;
 		d->menuDirty = true;
 	}

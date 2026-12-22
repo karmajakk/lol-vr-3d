@@ -15,8 +15,8 @@ namespace lolvr {
 
 struct LevelSnapshot;
 
-// Dans l'ordre où elles passent quand plusieurs sont prêtes. Le numéro est gardé dans les réglages (un bit
-// par astuce) : une nouvelle s'ajoute à la fin, sans changer les autres.
+// Le numéro est gardé dans les réglages (un bit par astuce) : une nouvelle s'ajoute à la fin, sans changer
+// les autres. L'ordre où elles passent quand plusieurs sont prêtes : kOrder (tips.cpp).
 enum TipId {
 	kTipAttack = 0, // au combat : le bouton qui attaque
 	kTipGrips,      // au combat, à plusieurs : changer de personnage
@@ -27,6 +27,10 @@ enum TipId {
 	kTipInventory,  // la rangée visible de l'inventaire pleine
 	kTipAtlas,      // l'atlas magique trouvé
 	kTipWindows,    // déplacer et agrandir une fenêtre
+	kTipSort,       // (1.9.2) l'inventaire ouvert en entier : le bouton de tri
+	kTipLantern,    // la lanterne trouvée : son huile
+	kTipWall,       // un premier levier : se placer face à lui
+	kTipComfort,    // l'engrenage connu : les réglages VR, le confort
 	kTipCount
 };
 
@@ -40,6 +44,8 @@ struct TipInputs {
 	// Ce qui est à l'écran ou au poignet dans le mode en cours, et les boutons du profil actif
 	bool attackButton = false, charButton = false, magicButton = false, useButton = false;
 	bool zzzShown = false, floppyShown = false, atlasIconShown = false, windowsShown = false;
+	bool lanternIconShown = false, sortShown = false;
+	bool leverUsed = false;   // un levier vient d'être actionné
 	int invRow = -1;          // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)
 	bool mapOpen = false;     // la carte est déjà ouverte
 	uint32_t gestures = 0;    // les gestes faits depuis la dernière image (un bit par TipId)
@@ -50,6 +56,7 @@ class Tips {
 public:
 	void update(const TipInputs &in, const LevelSnapshot &level);
 	int shown() const { return visible ? current : -1; } // la note à montrer (-1 : aucune)
+	bool freezes() const { return shown() == kTipAttack; } // (1.9.2) le jeu attend tant qu'elle est là, la seule
 	bool appeared() const { return justShown; }          // elle vient d'apparaître (une petite vibration)
 	uint32_t seenMask() const { return seen; }           // pour les réglages
 	void setSeenMask(uint32_t m) { seen = m; }
@@ -61,7 +68,7 @@ private:
 	int current = -1;
 	bool visible = false, justShown = false, changed = false, gestureDone = false;
 	double shownFor = 0.0, last = -1.0;       // depuis combien de temps elle se montre
-	double readySince[kTipCount] = {0}, lostSince = 0.0, calmSince = -1.0, nextAt = 0.0, foughtAt = -1e9;
+	double readySince[kTipCount] = {0}, lostSince = 0.0, calmSince = -1.0, nextAt = 0.0, foughtAt = -1e9, leverAt = -1e9;
 	bool wasReady[kTipCount] = {false};
 };
 

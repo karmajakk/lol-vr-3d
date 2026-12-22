@@ -255,8 +255,6 @@ void Ui::Frame::prepare() {
 		d->renderNotice();
 	if (in.gearHint && (d->hintDirty || !d->hintTex))
 		d->renderHint();
-	if (in.tipId >= 0 && !in.gearHint)
-		d->renderTip(in.tipId, in.spellsMany, wristIcons);
 	if (in.chooserOpen && (d->chooserDirty || !d->chooserTex))
 		d->renderChooser();
 	d->pressFlash -= in.dt;
@@ -336,6 +334,9 @@ void Ui::Frame::prepare() {
 			d->placeAtlas(placement);
 		d->composeAtlas(in);
 	}
+	// (1.9.2 : ici, quand on sait si l'atlas est sur le bras ; avant, la note disait toujours « sous la boussole »)
+	if (in.tipId >= 0 && !in.gearHint)
+		d->renderTip(in.tipId, in.spellsMany, wristIcons);
 	visible[kPanelKeyboard] = placed && in.keyboardOpen;
 	visible[kPanelHelp] = placed && (in.helpOpen || in.chooserOpen);
 	d->chooserHot = -1;
@@ -723,6 +724,7 @@ void Ui::Frame::place() {
 	out.zzzShown = placed && d->zzzTex && zzzLive;
 	out.atlasIconShown = placed && (wristIcons || visible[kPanelColumn]);
 	out.windowsShown = placed && in.split && !d->classicBar() && !in.cinemaOn;
+	out.sortShown = visible[kPanelInventory] && in.invRgb && d->invExpanded;
 	out.invRow = visible[kPanelInventory] && in.invRgb && !d->invExpanded ? d->invRow : -1;
 	const float kMenuScale = 0.00078f; // (1.6 : 0,0009 quand il faisait 360 pixels : la même taille devant soi)
 	// Ouvert depuis le menu du jeu : devant le joueur, un peu sous le regard, tourné vers lui.
@@ -918,6 +920,7 @@ void Ui::Frame::placeTip() {
 	const bool gearLooked = gearVisible && dot(normalize(gearQ.c - in.headPos), in.headDir) > 0.90f;
 	const bool watchTip = in.gearHint || in.tipId == kTipFloppy || in.tipId == kTipRest;
 	tipVisible = placed && !d->menuOpen && !(gearLooked && watchTip) && (in.gearHint ? d->hintTex != 0 : in.tipId >= 0 && d->tipTex);
+	out.tipShown = tipVisible && !in.gearHint;
 	if (!in.gearHint && in.tipId < 0)
 		d->hintPlaced = false; // (la prochaine paraît droit devant)
 	if (!tipVisible)
@@ -1385,6 +1388,7 @@ void Ui::Frame::click() {
 				out.layoutChanged = true;
 			} else if (hitIndex == kBtnSort) {
 				out.invSort = true;
+				out.sortUsed = true;
 			} else if (hitIndex == kBtnUp || hitIndex == kBtnDown) {
 				const int row = d->invRow + (hitIndex == kBtnUp ? -1 : 1);
 				if (row >= 0 && row <= 5) {
@@ -1519,6 +1523,10 @@ void Ui::Frame::click() {
 						d->wristAdj[k] = w;
 					}
 					out.wristLiftChanged = true; // (gardés)
+					d->menuDirty = true;
+				} else if (row == 14) {
+					c.tips = !c.tips;
+					out.action = kUiActionComfortChanged;
 					d->menuDirty = true;
 				} else if (row >= 21 && row <= 28) {
 					if (row == 21)

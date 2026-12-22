@@ -231,7 +231,7 @@ void setClassic(App &app, int mode, int view, XrTime time) {
 	app.classicEnv = app.environment; // (la réalité mixte peut avoir échoué)
 	// La première fois en vue classique ou en réalité mixte : rappeler que L3 change la vue.
 	const int bit = vrModeOf(app) == kVrMixed ? 2 : 1;
-	if (!(app.viewNotices & bit)) {
+	if (!(app.viewNotices & bit) && app.comfort.tips) {
 		app.viewNotices |= bit;
 		app.ui.openViewNotice();
 	}

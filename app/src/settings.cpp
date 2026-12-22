@@ -90,6 +90,9 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "engrenage")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.gearKnown = iv != 0;
+		} else if (!strcmp(name, "astuces_montrees")) {
+			if (sscanf(rest, "%d", &iv) == 1)
+				app.comfort.tips = iv != 0;
 		} else if (!strcmp(name, "astuces")) { // (1.9) les astuces déjà vues, un bit par TipId
 			if (sscanf(rest, "%d", &iv) == 1 && iv >= 0)
 				app.tips.setSeenMask((uint32_t)iv);
@@ -261,6 +264,7 @@ void saveSettings(App &app) {
 	fprintf(f, "langue %d\n", app.language);
 	fprintf(f, "engrenage %d\n", app.gearKnown && !app.firstTimeNext ? 1 : 0); // (firstTimeNext : comme une installation neuve au prochain lancement)
 	fprintf(f, "astuces %u\n", app.firstTimeNext ? 0u : app.tips.seenMask());
+	fprintf(f, "astuces_montrees %d\n", app.comfort.tips || app.firstTimeNext ? 1 : 0);
 	fprintf(f, "donjon3d %d\n", app.dungeonMode);
 	fprintf(f, "choixvue %d\n", app.viewChosen && !app.firstTimeNext ? 1 : 0);
 	fprintf(f, "rappelvue %d\n", app.firstTimeNext ? 0 : app.viewNotices);

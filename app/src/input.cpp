@@ -318,6 +318,17 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		}
 		app.keyboardButtonDown = xRight;
 	}
+	if (clicked[hand] && toGame && ui.pointerValid && app.inDungeon) {
+		// (1.9.2, pour les astuces) La lanterne cliquée (la colonne du jeu, ou son icône au poignet : le même
+		// point), et un levier, juste devant le groupe (types 2 et 3 du jeu : levé, baissé).
+		if (ui.gu >= 288.0f / 320.0f && ui.gv * 200.0f >= 55.0f && ui.gv * 200.0f < 84.0f)
+			app.tipGestures |= 1u << lolvr::kTipLantern;
+		static const int step[4] = {-32, 1, 32, -1};
+		const int d = app.level.direction & 3, ahead = (app.level.block + step[d]) & 1023;
+		const int special = app.level.wallSpecial[app.level.walls[ahead * 4 + (d ^ 2)]];
+		if (app.dungeonVisible ? app.pickFace == d : ui.gv < 0.6f)
+			app.leverUsed = app.leverUsed || special == 2 || special == 3;
+	}
 	if (clicked[hand] && toGame) {
 		app.clickPulse = 1.0f;
 		pulse(app, hand, 0.28f, 0.018f);

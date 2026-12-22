@@ -287,7 +287,8 @@ struct Canvas {
 			if (word.empty())
 				return;
 			std::string t = line.empty() ? word : line + " " + word;
-			if (!line.empty() && textW(t, scale) > maxW) {
+			const bool mark = word.size() == 1 && strchr(":!?;", word[0]); // (jamais seul en début de ligne)
+			if (!line.empty() && !mark && textW(t, scale) > maxW) {
 				lines.push_back(line);
 				line = word;
 			} else {
@@ -421,6 +422,7 @@ struct Ui::Impl {
 	}
 	GLuint stripTex = 0;
 	std::vector<uint8_t> stripPx;
+	int stripStamp = 0; // (1.9.2) change avec elle
 	std::vector<uint8_t> columnPx; // (1.6) la colonne du jeu, la dernière fois vue (32 x 122, RGB)
 	bool stripRead = false;
 	float cursorU = 0.5f, cursorV = 0.5f; // (où le curseur du jeu a été mis la dernière fois)
@@ -455,6 +457,7 @@ struct Ui::Impl {
 		}
 		if (px != stripPx) {
 			stripPx = px;
+			stripStamp++;
 			upload(stripTex, stripPx, kStripW, kStripCell, "bande");
 		}
 		stripRead = true;
@@ -677,7 +680,7 @@ struct Ui::Impl {
 	// confort y mène (une ligne de plus).
 	// (1.6.2) undoRow : la ligne « Annuler le dernier chargement », juste sous le titre, quand il y a un chargement à annuler
 	bool undoRow = false;
-	int menuRowsBase() const { return menuPage == 1 ? 11 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 3 : 0); }
+	int menuRowsBase() const { return menuPage == 1 ? 12 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 3 : 0); }
 	int menuRows() const { return menuRowsBase() + (menuPage == 0 && undoRow ? 1 : 0); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
@@ -722,7 +725,8 @@ struct Ui::Impl {
 	}
 	int menuItemBase(int row) const {
 		if (menuPage == 1)
-			return row == 9 ? 30 : row == 10 ? 29 : 20 + row; // (0.90 : le relief des monstres retiré ; 0.96 : 28, la main — droitier ou gaucher ; 1.5 : 30, la page « Poignet »)
+			return row == 9 ? 14 : row == 10 ? 30 : row == 11 ? 29 : 20 + row; // (1.9.2 : 14, les astuces)
+			// // (0.90 : le relief des monstres retiré ; 0.96 : 28, la main — droitier ou gaucher ; 1.5 : 30, la page « Poignet »)
 		if (menuPage == 2)
 			return row == 9 ? 39 : 30 + row; // (1.5 : 31 à 34 les menus — gauche-droite, haut-bas, avant-arrière, rotation —, 35 à 38 la carte, 39 retour)
 		const int rows = menuRowsBase();

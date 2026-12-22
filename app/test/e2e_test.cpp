@@ -894,6 +894,11 @@ int main(int argc, char **argv) {
 			ui.setLanguage(l);
 			ui.setLeftHanded(left != 0);
 			ui.setDungeonOption(imm);
+			if (getenv("LOLVR_PROFIL")) { // (1.9.2) un profil du joueur : A magie, B sort suivant, X attaque, Y personnage, poignées clic droit
+				const uint8_t fns[kSlotCount] = {kFnMagic, kFnNextSpell, kFnAttack, kFnNextChar, kFnRightClick, kFnView, kFnRecenter};
+				ui.addProfile("essai", fns);
+				ui.selectProfile("essai");
+			}
 			host.fetchFrame(f);
 			UiFrameInput in;
 			in.split = true;

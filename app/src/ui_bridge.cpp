@@ -126,7 +126,7 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	};
 	lolvr::TipInputs t;
 	t.now = now;
-	t.calm = app.gearKnown && app.gameStarted && app.inDungeon && !app.level.sceneBusy && app.level.textRect == 0 && !app.cutscene &&
+	t.calm = app.comfort.tips && app.gearKnown && app.gameStarted && app.inDungeon && !app.level.sceneBusy && app.level.textRect == 0 && !app.cutscene &&
 	         !app.gameMenuOpen && !app.charSheet && !app.automapOpen && !app.chooserOpen && !app.ui.settingsOpen() && !app.helpOpen &&
 	         !app.keyboardOpen && !app.devReportOpen && !app.sleeping && app.cinema <= 0.0f && !app.cinemaWanted;
 	t.foughtNow = now - app.foughtAt < 0.1;
@@ -140,6 +140,10 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	t.zzzShown = out.zzzShown;
 	t.floppyShown = app.gameStarted && app.inDungeon && !app.gameMenuOpen;
 	t.atlasIconShown = out.atlasIconShown || !app.split; // (grand écran, PC 486 : l'icône du jeu)
+	t.lanternIconShown = t.atlasIconShown;
+	t.sortShown = out.sortShown;
+	t.leverUsed = app.leverUsed;
+	app.leverUsed = false;
 	t.windowsShown = out.windowsShown;
 	t.invRow = out.invRow;
 	t.mapOpen = app.automapOpen || (app.atlasOn && !app.mapClassic);
@@ -149,6 +153,10 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 		g |= 1u << lolvr::kTipRest;
 	if (out.action == lolvr::kUiActionQuickSave || out.action == lolvr::kUiActionQuickLoad)
 		g |= 1u << lolvr::kTipFloppy;
+	if (out.sortUsed)
+		g |= 1u << lolvr::kTipSort;
+	if (app.ui.settingsOpen())
+		g |= 1u << lolvr::kTipComfort;
 	if (out.invTabUsed)
 		g |= 1u << lolvr::kTipInventory;
 	if (t.mapOpen || out.action == lolvr::kUiActionToggleAtlas)
@@ -163,6 +171,13 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 		pulse(app, app.activeHand, 0.25f, 0.05f); // (une petite vibration : une note vient de paraître)
 	if (app.tips.takeChanged())
 		app.settingsDirty = true;
+	// (1.9.2) « Aux armes ! » : la seule note où le jeu attend, le temps d'appuyer sur le bouton ou de la
+	// fermer. Seulement si elle est vraiment à l'écran : jamais un jeu figé sans dire pourquoi.
+	const bool freeze = app.tips.freezes() && out.tipShown;
+	if (freeze != app.tipPause) {
+		app.tipPause = freeze;
+		applyPause(app);
+	}
 }
 
 void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool triggerPressed, XrVector2f rightStick, lolvr::UiFrameOutput &out) {
@@ -614,6 +629,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	case lolvr::kUiActionTipsAgain:
 		// (1.9) « Revoir les astuces » : toutes, et le rappel de L3 (vues classique et réalité mixte)
 		app.tips.reset();
+		app.comfort.tips = true;
 		app.viewNotices = 0;
 		app.settingsDirty = true;
 		break;

@@ -3,6 +3,20 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.9.2] — The tips, after a first play
+
+- "To arms!": the game waits until the attack button is pressed or the note is closed. The only note that
+  does so, once per installation, and only while it is really on screen.
+- Fight notes stay after the fight until done (they left 8 seconds after the last blow). The spell note also
+  says how to pick the level.
+- Rest: when someone is at half health or less; it says that magic comes back too, and that enemies may come.
+- A usable item put away counts as seen: the note no longer returns each time it is picked up.
+- Comfort: "Tips", Yes or No. No: none of them ever shows.
+- New notes: the bag's sort tab, the lantern and its oil, levers (after the first one), the comfort options.
+- The atlas note says which wrist it is on (it always said "under the compass"). Windows: hold the trigger on
+  the window itself; the brass bars are gone, the note and the controls page still spoke of them.
+- The hand that wears them buzzes twice when the compass, the atlas or the lantern arrives.
+
 ## [1.9.1] — The moment of the bug
 
 - Bug report: the headset picture, the game's picture, the party's place and the log are taken when the gear

@@ -134,6 +134,7 @@ struct UiComfort {
 	int brightness = 0; // luminosité de la vue du jeu : 0 normale .. 4 (+4)
 	bool presencePause = true; // casque enlevé : le menu du jeu s'ouvre (le jeu en pause)
 	bool spatialAudio = false; // son 3D : les bruitages du donjon autour du joueur (mode immersif)
+	bool tips = true;          // (1.9.2) les astuces en jeu
 	bool spriteRelief = false; // le relief des monstres et des personnages (mode immersif)
 };
 const int kBrightnessSteps = 5;
@@ -342,6 +343,8 @@ struct UiFrameOutput {
 	// (1.9) Pour les astuces : ce qui est à l'écran en ce moment, et ce que le joueur vient de faire
 	bool tipClosed = false;      // la note visée, fermée de la gâchette
 	bool zzzShown = false, atlasIconShown = false, windowsShown = false;
+	bool tipShown = false;       // (1.9.2) la note est vraiment à l'écran
+	bool sortShown = false, sortUsed = false; // le bouton de tri (l'inventaire ouvert)
 	int invRow = -1;             // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)
 	bool invTabUsed = false;     // un onglet de l'inventaire cliqué
 	bool gearMenuOpened = false; // le joueur a ouvert le menu du poignet (l'invitation peut disparaître)

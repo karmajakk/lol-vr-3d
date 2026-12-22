@@ -179,6 +179,7 @@ struct LevelSnapshot {
 	int charHp[4] = {0}, charHpMax[4] = {0}, charMp[4] = {0}, charMpMax[4] = {0};
 	bool handUsable = false;
 	uint8_t invUsed[48] = {0};
+	int partyHas = 0; // (1.9.2) bit 0 la boussole, 1 l'atlas, 2 la lanterne
 	uint32_t spriteSerial = 0;
 	std::vector<LevelSprite> sprites;
 	std::vector<uint8_t> spritePixels, spriteAlpha; // sprites.size() x kSpriteW x kSpriteH

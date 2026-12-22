@@ -402,11 +402,16 @@ bool sessionActive(const App &app) {
 	return app.sessionState == XR_SESSION_STATE_VISIBLE || app.sessionState == XR_SESSION_STATE_FOCUSED;
 }
 
+// Le jeu est figé : casque enlevé, application cachée, ou (1.9.2) la note du premier combat.
+void applyPause(App &app) {
+	CoreHost::get().setPaused(app.presenceFroze || app.tipPause || !sessionActive(app));
+}
+
 void presenceFreeze(App &app, bool freeze) {
 	if (freeze == app.presenceFroze)
 		return;
 	app.presenceFroze = freeze;
-	CoreHost::get().setPaused(freeze || !sessionActive(app));
+	applyPause(app);
 	LOGI("casque %s : jeu %s", freeze ? "enlevé" : "remis", freeze ? "figé" : "repris");
 }
 
@@ -482,7 +487,7 @@ void pollXrEvents(App &app) {
 			}
 			// Le jeu ne tourne que lorsque le casque est porté et l'application visible.
 			bool active = changed->state == XR_SESSION_STATE_VISIBLE || changed->state == XR_SESSION_STATE_FOCUSED;
-			CoreHost::get().setPaused(!active || app.presenceFroze);
+			CoreHost::get().setPaused(!active || app.presenceFroze || app.tipPause);
 			if (!active)
 				Ambience::get().setMood(false, app.shownTheme);
 			if (changed->state != XR_SESSION_STATE_FOCUSED)

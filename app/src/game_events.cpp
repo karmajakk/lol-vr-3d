@@ -283,6 +283,16 @@ void updateGameEvents(App &app, double now) {
 		LOGI("zone du jeu : %s (niveau %d) -> décor « %s »", gs.tileset, gs.level, lolvr::themeInfo(app.shownTheme).name);
 	}
 
+	// (1.9.2) La boussole, l'atlas ou la lanterne vient d'arriver au poignet : deux coups dans la main qui le
+	// porte (l'autre que l'engrenage). Pas au chargement d'une partie, qui les a déjà.
+	if (!app.gameStarted || app.gameMenuOpen || now - app.undoShownAt < 3.0)
+		app.hasQuietUntil = now + 3.0;
+	if (app.hasSeen >= 0 && (app.level.partyHas & ~app.hasSeen) && now > app.hasQuietUntil) {
+		const int h = app.leftHanded ? kLeft : kRight;
+		pulse(app, h, 0.9f, 0.15f);
+		delayedPulse(app, now + 0.28, h, 0.9f, 0.15f);
+	}
+	app.hasSeen = app.gameStarted ? app.level.partyHas : -1;
 	if (!app.eventsPrimed) {
 		app.eventsPrimed = true;
 		app.sfxSerial = gs.sfxSerial;

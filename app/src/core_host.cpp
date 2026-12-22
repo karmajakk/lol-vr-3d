@@ -402,6 +402,7 @@ void copyLevel() {
 	}
 	l.handUsable = s->handUsable != 0;
 	memcpy(l.invUsed, s->invUsed, sizeof(l.invUsed));
+	l.partyHas = s->partyHas;
 	if (s->invRgb && l.invSerial != s->invSerial) {
 		l.invSerial = s->invSerial;
 		l.invRgb.assign(s->invRgb, s->invRgb + 176 * 132 * 3);
@@ -825,6 +826,7 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	memcpy(out.charMpMax, l.charMpMax, sizeof(out.charMpMax));
 	out.handUsable = l.handUsable;
 	memcpy(out.invUsed, l.invUsed, sizeof(out.invUsed));
+	out.partyHas = l.partyHas;
 	if (out.invSerial != l.invSerial) {
 		out.invSerial = l.invSerial;
 		out.invRgb = l.invRgb;

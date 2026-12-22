@@ -958,6 +958,7 @@ int main(int argc, char **argv) {
 				ti.calm = ti.attackButton = ti.charButton = ti.magicButton = ti.useButton = ti.zzzShown = ti.floppyShown = true;
 				ti.characters = 1;
 				Tips tips;
+				tips.setSeenMask(1u << kTipComfort); // (elle a son essai, plus bas)
 				auto run = [&](double sec) { // (72 images par seconde) ; la première garde les gestes et la fermeture
 					for (int k = 0, n = (int)(sec * 72.0); k < n; k++) {
 						ti.now += 1.0 / 72.0;
@@ -1023,8 +1024,83 @@ int main(int argc, char **argv) {
 				lv.invUsed[15] = 1;
 				run(3.0);
 				check(tips.shown() == kTipInventory, "astuces : la rangée visible pleine : l'inventaire");
+				// (1.9.2)
+				Tips t2;
+				auto run2 = [&](double sec) {
+					for (int k = 0, n = (int)(sec * 72.0); k < n; k++) {
+						ti.now += 1.0 / 72.0;
+						t2.update(ti, lv);
+						ti.gestures = 0;
+						ti.closed = ti.foughtNow = ti.leverUsed = false;
+					}
+				};
+				const int invRowWas = ti.invRow;
+				ti.invRow = -1;
+				ti.floppyShown = false;
+				run2(20.0);
+				check(t2.shown() == kTipComfort, "astuces : les réglages de confort");
+				t2.setSeenMask(1u << kTipComfort);
+				ti.closed = true;
+				run2(8.0);
+				ti.foughtNow = true;
+				ti.gestures = 1u << kTipAttack; // (l'appui déjà parti dans la mêlée)
+				run2(0.5);
+				check(t2.shown() == kTipAttack && t2.freezes(), "astuces : Aux armes, le jeu attend");
+				run2(30.0);
+				check(t2.shown() == kTipAttack && t2.freezes(), "astuces : ... aussi longtemps qu'il faut");
+				ti.gestures = 1u << kTipAttack;
+				run2(0.05);
+				check(t2.shown() == -1 && !t2.freezes(), "astuces : l'attaque, et le jeu reprend aussitôt");
+				run2(5.2);
+				ti.foughtNow = true;
+				run2(1.0);
+				check(t2.shown() == kTipSpell && !t2.freezes(), "astuces : les sorts, sans figer le jeu");
+				run2(60.0);
+				check(t2.shown() == kTipSpell, "astuces : les sorts restent après le combat");
+				ti.closed = true;
+				run2(8.0);
+				lv.itemInHand = 1;
+				lv.handUsable = true;
+				run2(3.0);
+				check(t2.shown() == kTipPotion, "astuces : l'aloès en main");
+				lv.itemInHand = 0;
+				run2(8.0);
+				lv.itemInHand = 1;
+				run2(3.0);
+				check(t2.shown() == -1, "astuces : rangé puis repris, elle ne revient pas");
+				lv.itemInHand = 0;
+				lv.charMp[0] = 0;
+				ti.zzzShown = true;
+				run2(3.0);
+				check(t2.shown() == -1, "astuces : la magie vide seule ne parle pas du repos");
+				lv.charHp[0] = 15;
+				run2(3.0);
+				check(t2.shown() == kTipRest, "astuces : la moitié de la vie, le repos");
+				ti.gestures = 1u << kTipRest;
+				run2(9.0);
+				ti.leverUsed = true;
+				run2(1.0);
+				check(t2.shown() == kTipWall, "astuces : le premier levier");
+				ti.closed = true;
+				run2(8.0);
+				ti.sortShown = true;
+				run2(1.0);
+				check(t2.shown() == kTipSort, "astuces : tout le sac ouvert, le tri");
+				ti.closed = true;
+				run2(8.0);
+				ti.sortShown = false;
+				ti.lanternIconShown = ti.atlasIconShown = true;
+				lv.partyHas = 4;
+				run2(3.0);
+				check(t2.shown() == kTipLantern, "astuces : la lanterne");
+				ti.lanternIconShown = ti.atlasIconShown = false;
+				lv.charHp[0] = 30;
+				lv.charMp[0] = 20;
+				ti.zzzShown = false;
+				ti.floppyShown = true;
+				ti.invRow = invRowWas;
 				Tips again; // (l'application relancée : les vues le restent)
-				again.setSeenMask(tips.seenMask() | (1u << kTipInventory));
+				again.setSeenMask(tips.seenMask() | (1u << kTipInventory) | (1u << kTipComfort));
 				for (int k = 0; k < 720; k++) {
 					ti.now += 1.0 / 72.0;
 					again.update(ti, lv);
@@ -1286,9 +1362,9 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
-				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (11.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, onze lignes : 1.5, le poignet)");
+				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (12.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, douze lignes : 1.9.2, les astuces)");
 				m = pm;
-				rows = 11;
+				rows = 12;
 				UiComfort c0 = ui.comfort();
 				check(c0.vignette == 0 && c0.step == 0 && c0.haptics == 2 && c0.brightness == 0 && c0.presencePause && !c0.spatialAudio && !c0.spriteRelief,
 				      "confort : tout désactivé par défaut (vibrations normales, pause au retrait)");
@@ -1306,9 +1382,10 @@ int main(int argc, char **argv) {
 				check(click(6).action == kUiActionComfortChanged && !ui.comfort().presencePause, "confort : la pause au retrait du casque");
 				check(click(7).action == kUiActionComfortChanged && ui.comfort().spatialAudio, "confort : le son 3D");
 				check(click(8).action == kUiActionToggleHanded, "confort (0.96) : la main, droitier ou gaucher");
+				check(click(9).action == kUiActionComfortChanged && !ui.comfort().tips, "confort (1.9.2) : les astuces, oui ou non");
 				ui.setComfort(UiComfort());
-				// (1.5) La page « Poignet » : la ligne 9 du confort ; un clic à droite de « Menus : gauche-droite » : +1 cm
-				click(9);
+				// (1.5) La page « Poignet » : la ligne 10 du confort ; un clic à droite de « Menus : gauche-droite » : +1 cm
+				click(10);
 				const SceneState::Panel pc = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) m = tmp.panels[i];
@@ -1320,8 +1397,8 @@ int main(int argc, char **argv) {
 				ui.setWristAdjust(0, WristAdjust());
 				click(9); // (retour au confort)
 				m = pc;
-				rows = 11;
-				UiFrameOutput back = click(10); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
+				rows = 12;
+				UiFrameOutput back = click(11); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
 				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
@@ -1345,7 +1422,7 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
-				check(fabsf(pm.halfH / pm.halfW - (11.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
+				check(fabsf(pm.halfH / pm.halfW - (12.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
 				ui.openMenu(); // (rouvert : la page des réglages)
 				ui.update(in, o, tmp);
 			}

@@ -490,6 +490,10 @@ struct App {
 	lolvr::Tips tips;            // (1.9) les astuces en jeu : laquelle montrer, lesquelles sont vues
 	bool firstTimeNext = false;  // (1.9.1) « Rejouer la première fois » : le prochain lancement, comme après une installation
 	uint32_t tipGestures = 0;    // les gestes faits à cette image (1 << TipId)
+	bool leverUsed = false;      // (1.9.2) un levier vient d'être cliqué
+	bool tipPause = false;       // (1.9.2) le jeu attend devant la note du premier combat
+	int hasSeen = -1;            // (1.9.2) boussole, atlas, lanterne : ce que le groupe avait (-1 : pas encore su)
+	double hasQuietUntil = 0.0;  // (un chargement : rien de neuf)
 	double foughtAt = -1e9;      // le dernier coup d'un monstre, ou contre un monstre
 	double tipsAt = 0.0;         // la dernière mise à jour des astuces
 	bool gearKnown = false;      // le joueur a déjà ouvert le menu du poignet (plus d'invitation)
@@ -695,6 +699,7 @@ void attachEyeColor(App &app, GLuint texture);
 void bindEyeTarget(App &app, int eye, GLuint texture);
 bool initGl(App &app);
 bool sessionActive(const App &app);
+void applyPause(App &app);
 void presenceFreeze(App &app, bool freeze);
 void presenceChanged(App &app, bool present, double now);
 void updatePresence(App &app, double now);

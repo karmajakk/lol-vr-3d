@@ -8,7 +8,12 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(premiere191|Outils|1.9.1 : réglages VR, « Rejouer la première fois », quitter l'application et la relancer|Le choix de la vue revient, puis la note de l'engrenage, puis les astuces. Les sauvegardes et les profils de boutons sont toujours là. On peut recommencer autant qu'on veut.
+static const char *const kChecklist = R"(armes192|Astuces|1.9.2 : « Revoir les astuces », puis premier coup d'un combat|La note « Aux armes » paraît et le jeu s'arrête. Il reprend dès l'appui sur le bouton d'attaque, ou quand on ferme la note. Une seule fois.
+sansastuces192|Astuces|1.9.2 : Réglages VR, Confort, « Astuces » sur Non|Plus aucune note, et le jeu ne s'arrête plus au premier combat. « Revoir les astuces » les remet.
+sorts192|Astuces|1.9.2 : après ce combat, la note de la magie|Elle reste jusqu'au sort lancé ou jusqu'à ce qu'on la ferme, et dit comment choisir le niveau.
+profil192|Astuces|1.9.2 : changer un bouton (Manettes et boutons), puis « Revoir les astuces »|Les notes nomment le bouton que tu as choisi.
+poignet192|Astuces|1.9.2 : prendre l'atlas, la boussole ou la lanterne|Deux coups dans la main qui les porte. L'atlas et la lanterne ont leur note, avec le bon poignet.
+premiere191|Outils|1.9.1 : réglages VR, « Rejouer la première fois », quitter l'application et la relancer|Le choix de la vue revient, puis la note de l'engrenage, puis les astuces. Les sauvegardes et les profils de boutons sont toujours là. On peut recommencer autant qu'on veut.
 rapport191|Outils|1.9.1 : devant quelque chose de reconnaissable, ouvrir l'engrenage, Signaler un bug, attendre une minute, Enregistrer|Le ZIP du rapport montre ce qu'on voyait avant le menu (vue.ppm), pas la fenêtre du rapport ; l'ouverture de l'engrenage reste fluide.
 astuces19|Astuces|1.9 : page des contrôles, « Revoir les astuces », Fermer, puis jouer|Une petite note sous le regard, une à la fois : la disquette, puis en combat le bouton d'attaque, les poignées, les sorts. Elle part quand le geste est fait. Lisible, et pas dans le chemin.
 astucesferme19|Astuces|1.9 : viser une note et appuyer sur la gâchette|Elle se ferme et ne revient plus ; rien d'autre n'est cliqué derrière.

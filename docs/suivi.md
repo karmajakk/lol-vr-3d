@@ -1,12 +1,16 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.9.1, 21 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.9.2, 21 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
 
 | Version | Contenu |
 |---|---|
+| 1.9.3 Interface | Version du mod au menu principal ; plus de cadre doré autour de l'inventaire (immersif), ses équerres font le tour des onglets ; clavier sans sa rangée du haut (« Reset layout » retiré), vibration à chaque touche ; inventaire orienté vers les yeux quand on le lâche ; équerres de la carte plus faciles ; menu VR à la taille du menu du jeu ; image du jeu qui paraît dans la fenêtre du menu au poignet ; flèche du « curseur flottant » masquée |
+| 1.9.4 Monde | Voix du titre à l'arrivée au menu principal ; marches qui descendent : option B (5 marches, bords clairs, même pente) ; lieux (Buck, marina, auberge) : seul un clic sur la porte entre, le pas en avant entre aussi ; transitions du début sans image qui traîne ; porte du trône sans décalage |
+| 1.10.0 | Les textes du jeu dans la vue, en bas ; deux places retenues (scène, exploration) ; rien quand il n'y a pas de texte |
+| 1.11.0 | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
 | Plus tard | Le dessin de la manette, style laiton, dans la page des contrôles |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
 
@@ -19,7 +23,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 - On peut la fermer en la visant avec la gâchette. Même endroit que la note de l'engrenage.
 - Elles attendent pendant les scènes, les dialogues et les menus.
 - Jamais un mot sur un élément absent de l'écran dans le mode en cours.
-- Groupe « fatigué » (astuce du ZZZ) : un personnage sous la moitié de sa vie ou de sa magie, sans monstre proche.
+- Astuce du ZZZ : un personnage à la moitié de sa vie ou moins (1.9.2 : la vie seulement), sans monstre proche.
 - Déclencheurs : entrée dans le donjon (disquette), premier combat (A, poignées), premier sort (B, X), première
   potion (Y), groupe fatigué (ZZZ), atlas, inventaire plein, fenêtres (barrette, coin), vue classique ou mixte (L3).
 - Rien ne change dans les sauvegardes, les profils de boutons ni les gestes.
@@ -30,6 +34,8 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 **Autres**
 
+- Leviers de côté : on ne change rien, une astuce dit de se placer face à eux (1.9.2). Bezel Cup : on garde le mystère.
+- « Aux armes ! » est la seule note qui arrête le jeu (1.9.2).
 - « Rejouer la première fois » (réglages VR) : pour essayer le tutoriel sans réinstaller ; à retirer du menu avec les
   deux autres outils d'essai avant une grande diffusion (1.9.1).
 - Un rapport de bug raconte le moment où l'on clique l'engrenage, pas celui où l'on enregistre (1.9.1).
