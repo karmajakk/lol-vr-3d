@@ -656,6 +656,7 @@ struct Ui::Impl {
 	int noticeKind = 0; // 0 : « L3 change la vue », 1 : crédits et prérequis, 2 : la liste de contrôle, 3 : un rapport
 	// Mode développeur : la liste de contrôle (par pages) et la fenêtre du rapport
 	bool devMode = false;
+	bool firstTimeNext = false; // (1.9.1) demandé : le bouton le dit
 	std::vector<DevItem> devItems;
 	std::string devNote, devName, devStatus, devSig;
 	int devFocus = 0; // où écrit le clavier : 0 la note, 1 le nom du rapport
@@ -676,7 +677,7 @@ struct Ui::Impl {
 	// confort y mène (une ligne de plus).
 	// (1.6.2) undoRow : la ligne « Annuler le dernier chargement », juste sous le titre, quand il y a un chargement à annuler
 	bool undoRow = false;
-	int menuRowsBase() const { return menuPage == 1 ? 11 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); }
+	int menuRowsBase() const { return menuPage == 1 ? 11 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 3 : 0); }
 	int menuRows() const { return menuRowsBase() + (menuPage == 0 && undoRow ? 1 : 0); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
@@ -725,10 +726,12 @@ struct Ui::Impl {
 		if (menuPage == 2)
 			return row == 9 ? 39 : 30 + row; // (1.5 : 31 à 34 les menus — gauche-droite, haut-bas, avant-arrière, rotation —, 35 à 38 la carte, 39 retour)
 		const int rows = menuRowsBase();
-		if (devMode && row == rows - 3)
+		if (devMode && row == rows - 4)
 			return 8;
-		if (devMode && row == rows - 2)
+		if (devMode && row == rows - 3)
 			return 9;
+		if (devMode && row == rows - 2)
+			return 13; // (1.9.1) le prochain lancement comme une première fois
 		if (devMode && row == rows - 1)
 			return 7;
 		// (mode immersif : 10, la carte, après l'avant-partie)

@@ -8,7 +8,9 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(astuces19|Astuces|1.9 : page des contrôles, « Revoir les astuces », Fermer, puis jouer|Une petite note sous le regard, une à la fois : la disquette, puis en combat le bouton d'attaque, les poignées, les sorts. Elle part quand le geste est fait. Lisible, et pas dans le chemin.
+static const char *const kChecklist = R"(premiere191|Outils|1.9.1 : réglages VR, « Rejouer la première fois », quitter l'application et la relancer|Le choix de la vue revient, puis la note de l'engrenage, puis les astuces. Les sauvegardes et les profils de boutons sont toujours là. On peut recommencer autant qu'on veut.
+rapport191|Outils|1.9.1 : devant quelque chose de reconnaissable, ouvrir l'engrenage, Signaler un bug, attendre une minute, Enregistrer|Le ZIP du rapport montre ce qu'on voyait avant le menu (vue.ppm), pas la fenêtre du rapport ; l'ouverture de l'engrenage reste fluide.
+astuces19|Astuces|1.9 : page des contrôles, « Revoir les astuces », Fermer, puis jouer|Une petite note sous le regard, une à la fois : la disquette, puis en combat le bouton d'attaque, les poignées, les sorts. Elle part quand le geste est fait. Lisible, et pas dans le chemin.
 astucesferme19|Astuces|1.9 : viser une note et appuyer sur la gâchette|Elle se ferme et ne revient plus ; rien d'autre n'est cliqué derrière.
 astucesscene19|Astuces|1.9 : une note affichée, entrer dans une boutique ou ouvrir un menu|La note se cache, et revient après.
 allume183|Interface|1.8.3 : ouvrir la page des contrôles et appuyer sur chaque bouton, les poignées, les joysticks et le bouton menu|La ligne du bouton s'allume tant qu'on appuie. Rien ne se passe dans le jeu (pas d'attaque, pas de menu), sauf Recentrer et les joysticks. Après Fermer, tout marche comme avant.

@@ -212,6 +212,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.split = app.split;
 	in.keyboardOpen = app.keyboardOpen;
 	in.devMode = app.devMode;
+	in.firstTimeNext = app.firstTimeNext;
 	in.devItems = &app.devItems;
 	in.devNote = app.devNote;
 	in.devName = app.devName;
@@ -441,6 +442,10 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	// Mode développeur : la fenêtre du rapport ouverte, le clavier écrit la note (rien ne va au jeu).
 	if (out.devReportOpen != app.devReportOpen) {
 		app.devReportOpen = out.devReportOpen;
+		if (app.devReportOpen)
+			devReportOpened(app, now);
+		else if (!app.devPending)
+			app.devSaveAsked = false;
 		if (out.devReportOpen && !app.keyboardOpen) {
 			app.keyboardOpen = true;
 			app.devKbAuto = true;
@@ -612,6 +617,14 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.viewNotices = 0;
 		app.settingsDirty = true;
 		break;
+	case lolvr::kUiActionFirstTime:
+		// (1.9.1, pour essayer le tutoriel) Au prochain lancement : le choix de la vue, l'engrenage, les astuces,
+		// comme après une installation. Rien ne change d'ici là ; un second clic l'annule. Les sauvegardes, les
+		// profils de boutons, les fenêtres et le confort restent.
+		app.firstTimeNext = !app.firstTimeNext;
+		app.settingsDirty = true;
+		pulse(app, hand, 0.3f, 0.03f);
+		break;
 	case lolvr::kUiActionCloseHelp:
 		app.helpOpen = false;
 		break;
@@ -708,6 +721,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		} else if (app.gameStarted && app.inDungeon && app.level.sceneBusy) {
 			// Une boutique, un dialogue : le menu du jeu ne s'y ouvre pas (la disquette, elle, y sauvegarde).
 		} else if (app.gameStarted && (app.inDungeon || app.charSheet)) {
+			if (!app.devReportOpen && !app.devPending)
+				devMark(app, now); // (1.9.1 : si c'est pour signaler un bug, voilà ce qu'on voyait)
 			app.synthU = 21.5f / 320.0f;
 			app.synthV = 189.0f / 200.0f;
 			app.synthClickUntil = now + 0.16;

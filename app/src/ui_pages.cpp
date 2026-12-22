@@ -834,7 +834,8 @@ void Ui::Impl::renderMenu() {
 			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 6 ? creditsTitle(L) :
 			                             i == 11 ? tr(L, "Comfort", "Confort", "Komfort") :
 			                             i == 12 ? tr(L, "Undo last load", "Annuler le dernier chargement", "Letztes Laden rückgängig") :
-			                             i == 8 ? "Liste de contrôle" : i == 9 ? "Signaler un bug" : tr(L, "Close", "Fermer", "Schließen"));
+			                             i == 8 ? "Liste de contrôle" : i == 9 ? "Signaler un bug" :
+			                             i == 13 ? (firstTimeNext ? "Prêt : quitte et relance" : "Rejouer la première fois") : tr(L, "Close", "Fermer", "Schließen"));
 			cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(l, 12, kMenuW - 12, ty, 2, kGold);
 		}

@@ -141,6 +141,18 @@ typedef void(GL_APIENTRY *FramebufferTexture2DMultisampleFn)(GLenum, GLenum, GLe
 
 const int kEnvCount = lolvr::kEnvCount;
 
+// (1.9.1) Le moment qu'un rapport de bug raconte (devreport.cpp) ; oublié après deux minutes.
+const double kDevMomentFor = 120.0;
+struct DevMoment {
+	bool ok = false, viewWanted = false;
+	double at = 0.0;
+	int level = 0, block = 0, direction = 0;
+	std::string journal;
+	std::vector<uint8_t> game;         // l'image du jeu, en PPM
+	std::vector<uint8_t> view;         // l'œil gauche, brut
+	int viewW = 0, viewH = 0;
+};
+
 struct App {
 	android_app *androidApp = nullptr;
 	bool resumed = false;
@@ -467,16 +479,16 @@ struct App {
 	bool devReportOpen = false, devKbAuto = false;
 	int devItemSel = -1;
 	// Un rapport en cours : la sauvegarde 998 demandée, la vue de l'œil gauche à lire au rendu.
-	bool devPending = false, devCaptureWanted = false;
-	double devAskedAt = 0;
+	bool devPending = false, devSaveAsked = false;
+	double devAskedAt = 0, devSubmitAt = 0;
+	DevMoment devMoment; // (1.9.1)
 	time_t devAskedWall = 0; // (1.6) l'heure du rapport demandé : la sauvegarde jointe doit être plus récente
 	int devSaveSerial = -1, devPendingItem = -1;
 	std::string devPendingNote, devPendingName;
-	std::vector<uint8_t> devView;
-	int devViewW = 0, devViewH = 0;
 	// Le clavier ouvert tout seul pour écrire le nom d'une sauvegarde : il se referme à la fin.
 	bool nameEntry = false, keyboardAuto = false;
 	lolvr::Tips tips;            // (1.9) les astuces en jeu : laquelle montrer, lesquelles sont vues
+	bool firstTimeNext = false;  // (1.9.1) « Rejouer la première fois » : le prochain lancement, comme après une installation
 	uint32_t tipGestures = 0;    // les gestes faits à cette image (1 << TipId)
 	double foughtAt = -1e9;      // le dernier coup d'un monstre, ou contre un monstre
 	double tipsAt = 0.0;         // la dernière mise à jour des astuces
@@ -765,6 +777,8 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool triggerPressed, XrVector2f rightStick, lolvr::UiFrameOutput &out);
 
 // devreport.cpp
+void devMark(App &app, double now);
+void devReportOpened(App &app, double now);
 void devStartReport(App &app, double now);
 void devFinishReport(App &app, double now);
 void devFrame(App &app, double now);

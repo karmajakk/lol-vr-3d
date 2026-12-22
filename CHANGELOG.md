@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.9.1] — The moment of the bug
+
+- Bug report: the headset picture, the game's picture, the party's place and the log are taken when the gear
+  is clicked, before the menus cover the view, and the save when the report opens. They were taken at "Save
+  the report": the picture showed the report itself, and a long note pushed the bug out of the log.
+- The log covers the 30 seconds before the gear (it was 20). The note says how long before it was taken.
+- VR controls, "Rejouer la première fois" (test tool): the next start is like after a fresh install — choice of
+  the view, gear note, all the tips — without installing anything. Saves, button profiles, windows and
+  comfort stay. A second click cancels it.
+
 ## [1.9.0] — Tips along the way
 
 - Nine short notes, each at the moment it helps: attack and change character in the first fight, cast a

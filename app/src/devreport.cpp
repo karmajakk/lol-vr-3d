@@ -5,17 +5,31 @@
 namespace lolvrapp {
 
 // Mode développeur : un rapport de bug (devtools.h).
-void devStartReport(App &app, double now) {
-	app.devPending = true;
-	app.devCaptureWanted = true;
+//
+// (1.9.1) Le rapport montre le moment du bug, pas celui où l'on finit d'écrire la note : l'image, celle du
+// jeu, la place du groupe et le journal sont pris quand on clique l'engrenage (avant que les menus couvrent
+// la vue), et la sauvegarde quand la fenêtre du rapport s'ouvre. Avant, tout l'était à « Enregistrer », et une
+// note longue poussait le bug hors du journal.
+void devMark(App &app, double now) {
+	if (!app.devMode)
+		return;
+	DevMoment &m = app.devMoment;
+	m = DevMoment();
+	m.ok = m.viewWanted = true;
+	m.at = now;
+	m.level = app.level.level;
+	m.block = app.level.block;
+	m.direction = app.level.direction & 3;
+	m.journal = app.devJournal.text(now, 30.0);
+	if (app.frame.width > 0 && app.frame.height > 0 && app.frame.rgba.size() >= (size_t)app.frame.width * app.frame.height * 4)
+		m.game = lolvr::devPpm(app.frame.rgba.data(), app.frame.width, app.frame.height, 1, false);
+}
+
+static void askSave(App &app, double now) {
+	app.devSaveAsked = true;
 	app.devAskedAt = now;
 	app.devAskedWall = time(nullptr);
 	app.devSaveSerial = app.quickSaveSeen;
-	app.devPendingItem = app.devItemSel;
-	app.devPendingNote = app.devNote;
-	app.devPendingName = app.devName;
-	app.devView.clear();
-	app.devStatus = "Enregistrement…";
 	if (app.gameStarted) {
 		// (1.6) L'ancienne sauvegarde du rapport d'abord effacée : un fichier recopié d'une sauvegarde du
 		// dossier (SideQuest, après une réinstallation) n'était peut-être pas remplacé par le jeu.
@@ -29,6 +43,26 @@ void devStartReport(App &app, double now) {
 		}
 		CoreHost::get().quickSave(998);
 	}
+}
+
+// La fenêtre du rapport s'ouvre : le moment de l'engrenage, s'il vient d'être pris (sinon, maintenant).
+void devReportOpened(App &app, double now) {
+	if (!app.devMoment.ok || now - app.devMoment.at > kDevMomentFor)
+		devMark(app, now);
+	askSave(app, now);
+}
+
+void devStartReport(App &app, double now) {
+	if (!app.devMoment.ok) // (un second rapport sans refermer la fenêtre)
+		devMark(app, now);
+	if (!app.devSaveAsked)
+		askSave(app, now);
+	app.devPending = true;
+	app.devSubmitAt = now;
+	app.devPendingItem = app.devItemSel;
+	app.devPendingNote = app.devNote;
+	app.devPendingName = app.devName;
+	app.devStatus = "Enregistrement…";
 }
 
 void devFinishReport(App &app, double now) {
@@ -54,8 +88,10 @@ void devFinishReport(App &app, double now) {
 		char when[64];
 		strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", &tmv);
 		snprintf(head, sizeof(head), "Lands of Lore VR 3D %s\nRapport : %s\nDate : %s\nNiveau %d, case %d (x %d, y %d), direction %d\n",
-		         LOLVR_VERSION_NAME, name, when, app.level.level, app.level.block, app.level.block & 31, app.level.block >> 5, app.level.direction & 3);
+		         LOLVR_VERSION_NAME, name, when, app.devMoment.level, app.devMoment.block, app.devMoment.block & 31, app.devMoment.block >> 5, app.devMoment.direction);
 		note = head;
+		snprintf(head, sizeof(head), "Images et journal pris %.0f s avant l'enregistrement (à l'ouverture du menu)\n", app.devSubmitAt - app.devMoment.at);
+		note += head;
 	}
 	if (!app.devPendingName.empty())
 		note += "Nom : " + app.devPendingName + "\n";
@@ -103,12 +139,12 @@ void devFinishReport(App &app, double now) {
 		}
 	}
 	zip.add("note.txt", note);
-	zip.add("journal.txt", app.devJournal.text(now, 20.0));
+	zip.add("journal.txt", app.devMoment.journal);
 	zip.add("liste.txt", lolvr::devChecksText(app.devItems));
-	if (app.frame.width > 0 && app.frame.height > 0 && app.frame.rgba.size() >= (size_t)app.frame.width * app.frame.height * 4)
-		zip.add("jeu.ppm", lolvr::devPpm(app.frame.rgba.data(), app.frame.width, app.frame.height, 1, false));
-	if (!app.devView.empty())
-		zip.add("vue.ppm", lolvr::devPpm(app.devView.data(), app.devViewW, app.devViewH, 2, true));
+	if (!app.devMoment.game.empty())
+		zip.add("jeu.ppm", app.devMoment.game);
+	if (!app.devMoment.view.empty())
+		zip.add("vue.ppm", lolvr::devPpm(app.devMoment.view.data(), app.devMoment.viewW, app.devMoment.viewH, 2, true));
 	const bool ok = zip.write(app.devDir + "/" + name);
 	app.devStatus = ok ? std::string("Rapport enregistré : ") + name : std::string("Rapport impossible à écrire");
 	if (ok) {
@@ -117,8 +153,8 @@ void devFinishReport(App &app, double now) {
 		LOGI("rapport : %s", name);
 	}
 	app.devPending = false;
-	app.devView.clear();
-	app.devView.shrink_to_fit();
+	app.devSaveAsked = false;
+	app.devMoment = DevMoment();
 }
 
 // Chaque image : une ligne du journal (gardée seulement si quelque chose a changé), et la fin d'un
@@ -143,9 +179,12 @@ void devFrame(App &app, double now) {
 		snprintf(ctx, sizeof(ctx), "%s | %s", LOLVR_VERSION_NAME, line);
 		lolvr::crashLogContext(ctx);
 	}
-	if (app.devPending && app.devCaptureWanted && now - app.devAskedAt > 5.0)
-		app.devCaptureWanted = false; // (la vue n'a pas été dessinée : le rapport part sans elle)
-	if (app.devPending && !app.devCaptureWanted && (app.quickSaveSeen != app.devSaveSerial || now - app.devAskedAt > 3.0 || !app.gameStarted))
+	DevMoment &m = app.devMoment;
+	if (m.ok && !app.devReportOpen && !app.devPending && now - m.at > kDevMomentFor)
+		m = DevMoment(); // (le menu ouvert sans rapport : l'image rend sa place)
+	if (app.devPending && m.viewWanted && now - app.devSubmitAt > 5.0)
+		m.viewWanted = false; // (la vue n'a pas été dessinée : le rapport part sans elle)
+	if (app.devPending && !m.viewWanted && (app.quickSaveSeen != app.devSaveSerial || now - app.devSubmitAt > 3.0 || !app.gameStarted))
 		devFinishReport(app, now);
 }
 

@@ -153,6 +153,10 @@ void Ui::Frame::prepare() {
 		d->undoRow = in.undoMenu;
 		d->menuDirty = true;
 	}
+	if (in.firstTimeNext != d->firstTimeNext) {
+		d->firstTimeNext = in.firstTimeNext;
+		d->menuDirty = true;
+	}
 	if (in.devMode != d->devMode) {
 		d->devMode = in.devMode;
 		d->menuDirty = true;
@@ -1558,6 +1562,8 @@ void Ui::Frame::click() {
 				} else if (row == 5) {
 					out.action = kUiActionToggleHelp;
 					d->menuOpen = false;
+				} else if (row == 13) {
+					out.action = kUiActionFirstTime;
 				} else if (row == 8 || row == 9) {
 					// Mode développeur : la liste de contrôle, ou un rapport, devant le joueur.
 					d->noticeKind = row == 8 ? 2 : 3;

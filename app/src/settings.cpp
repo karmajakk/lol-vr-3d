@@ -259,11 +259,11 @@ void saveSettings(App &app) {
 	fprintf(f, "inventaire_colle %d\n", app.ui.inventoryGrouped() ? 1 : 0);
 	fprintf(f, "colonne_collee %d\n", app.ui.columnGrouped() ? 1 : 0);
 	fprintf(f, "langue %d\n", app.language);
-	fprintf(f, "engrenage %d\n", app.gearKnown ? 1 : 0);
-	fprintf(f, "astuces %u\n", app.tips.seenMask());
+	fprintf(f, "engrenage %d\n", app.gearKnown && !app.firstTimeNext ? 1 : 0); // (firstTimeNext : comme une installation neuve au prochain lancement)
+	fprintf(f, "astuces %u\n", app.firstTimeNext ? 0u : app.tips.seenMask());
 	fprintf(f, "donjon3d %d\n", app.dungeonMode);
-	fprintf(f, "choixvue %d\n", app.viewChosen ? 1 : 0);
-	fprintf(f, "rappelvue %d\n", app.viewNotices);
+	fprintf(f, "choixvue %d\n", app.viewChosen && !app.firstTimeNext ? 1 : 0);
+	fprintf(f, "rappelvue %d\n", app.firstTimeNext ? 0 : app.viewNotices);
 	fprintf(f, "livresorts %d\n", app.ui.spellsCollapsed() ? 1 : 0);
 	fputs(app.ui.profilesText().c_str(), f);
 	for (int i = 0; i < kEnvCount; i++)

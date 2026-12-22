@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.9.0, 21 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.9.1, 21 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -30,6 +30,9 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 **Autres**
 
+- « Rejouer la première fois » (réglages VR) : pour essayer le tutoriel sans réinstaller ; à retirer du menu avec les
+  deux autres outils d'essai avant une grande diffusion (1.9.1).
+- Un rapport de bug raconte le moment où l'on clique l'engrenage, pas celui où l'on enregistre (1.9.1).
 - Page des contrôles ouverte : les boutons allument leur ligne sans agir dans le jeu, sauf Recentrer ; les joysticks
   marchent toujours (1.8.3).
 - Lyle : sa prison reste 1,5 s de plus à l'écran. Lyle seulement, pas les autres rencontres (1.8.2).
