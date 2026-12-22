@@ -8,6 +8,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | Version | Contenu |
 |---|---|
 | **Gel, repris** | La 1.10.0 (interface et boutons) est publiée à la demande du mainteneur le 22 décembre 2026. Ensuite, corrections de bogues seulement jusqu'à l'annonce, pendant sa partie complète |
+| Prochaine version (idée du 22 décembre 2026) | Astuce « changer de personnage » dès que Timothy se joint au groupe. Elle existe (`kTipGrips`), mais n'attend que le premier combat à plusieurs : la montrer à l'arrivée du deuxième personnage, une fois la scène finie |
 | Après l'annonce : monde | Voix du titre à l'arrivée au menu principal ; marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : textes | Les textes du jeu dans la vue, en bas ; deux places retenues (scène, exploration) ; rien quand il n'y a pas de texte |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
