@@ -245,7 +245,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		if (now > app.placeClickUntil) {
 			app.placeClickPending = false;
 		} else if (!app.placeAutoEnter && app.atHold && app.holdPlaceShown && (app.level.sceneBusy || app.placeClickAtHold) && now >= app.synthClickUntil) {
-			// (1.7.2 : pas pendant le pas automatique ci-dessous : il entre, où que l'on ait cliqué)
+			// (1.7.2 : pas pendant le pas automatique ci-dessous, celui d'un pas en avant)
 			app.synthU = app.placeClickU;
 			app.synthV = app.placeClickV;
 			app.synthClickUntil = now + 0.16;

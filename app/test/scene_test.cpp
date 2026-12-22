@@ -17,6 +17,7 @@
 #include "../src/ui.h"
 #include "../src/core_host.h"
 #include "../src/tips.h"
+#include "../src/frame_checks.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
@@ -945,6 +946,23 @@ int main(int argc, char **argv) {
 				in.tipId = -1;
 				ui.update(in, o, tmp);
 				check(!tipPanel(), "astuces : la note finie disparaît");
+			}
+			{ // (1.9.3) La fenêtre du menu : dessinée ou pas ; la porte peinte
+				std::vector<uint8_t> img((size_t)320 * 200 * 4);
+				for (int i = 0; i < 320 * 200; i++)
+					for (int k = 0; k < 4; k++)
+						img[(size_t)i * 4 + k] = (uint8_t)((i * 37 + (i / 320) * 91) >> k);
+				const uint32_t rect = 32u | (89u << 9) | (256u << 16) | (30u << 25);
+				check(!menuDrawn(img, 320, 200, rect), "menu : l'image du donjon n'est pas une fenêtre");
+				for (int y = 89; y < 149; y++)
+					for (int x = 32; x < 288; x++)
+						memset(&img[((size_t)y * 320 + x) * 4], y == 89 || x == 32 ? 200 : 90, 4);
+				check(menuDrawn(img, 320, 200, rect), "menu : la fenêtre dessinée est reconnue");
+				uint8_t foot[128];
+				for (int c = 0; c < 128; c++)
+					foot[c] = c < 28 || c >= 100 ? 96 : 81;
+				int c0 = 0, c1 = 0, f = 0;
+				check(footOpening(foot, c0, c1, f) && c0 == 28 && c1 == 100 && f == 81, "porte peinte : ses colonnes et son pied");
 			}
 			{ // (1.9) La règle des astuces (tips.h), sans dessin
 				LevelSnapshot lv;

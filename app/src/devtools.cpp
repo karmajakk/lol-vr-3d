@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(armes192|Astuces|1.9.2 : « Revoir les astuces », puis premier coup d'un combat|La note « Aux armes » paraît et le jeu s'arrête. Il reprend dès l'appui sur le bouton d'attaque, ou quand on ferme la note. Une seule fois.
+static const char *const kChecklist = R"(fondu193|Scènes|1.9.3 : au menu principal, commencer une partie, choisir un personnage|Le menu puis l'écran des personnages s'éteignent jusqu'au noir, sans image rouge sombre qui reste.
+trone193|Portes|1.9.3 : ouvrir la porte de la salle du trône|La porte ne saute plus vers le haut quand elle s'ouvre.
+lieux193|Lieux|1.9.3 : auberge, marina, hutte de Buck : cliquer à côté de la porte, puis sur la porte, puis revenir et entrer d'un pas|À côté : on n'entre pas. Sur la porte : on entre. Un pas en avant : on entre.
+nom193|Menus|1.9.3 : engrenage, Save this game, choisir une place|La fenêtre du nom s'affiche tout de suite, sans morceau du donjon dedans.
+armes192|Astuces|1.9.2 : « Revoir les astuces », puis premier coup d'un combat|La note « Aux armes » paraît et le jeu s'arrête. Il reprend dès l'appui sur le bouton d'attaque, ou quand on ferme la note. Une seule fois.
 sansastuces192|Astuces|1.9.2 : Réglages VR, Confort, « Astuces » sur Non|Plus aucune note, et le jeu ne s'arrête plus au premier combat. « Revoir les astuces » les remet.
 sorts192|Astuces|1.9.2 : après ce combat, la note de la magie|Elle reste jusqu'au sort lancé ou jusqu'à ce qu'on la ferme, et dit comment choisir le niveau.
 profil192|Astuces|1.9.2 : changer un bouton (Manettes et boutons), puis « Revoir les astuces »|Les notes nomment le bouton que tu as choisi.

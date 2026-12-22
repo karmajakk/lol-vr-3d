@@ -516,7 +516,9 @@ void updateDungeon(App &app, float dt) {
 			app.previewSince = app.clock;
 			// (1.4) Et on y entre : dès que le jeu montre le lieu, un pas de plus (il n'y a plus l'étape où
 			// l'on attendait devant sa porte avant de cliquer)
-			app.placeAutoEnter = true;
+			// (1.9.3 : pas quand c'est un clic sur son image qui y mène : le jeu décide, sur la porte il entre,
+			// ailleurs il répond. Avant, on entrait où que l'on ait cliqué.)
+			app.placeAutoEnter = !app.placeClickPending;
 			app.placeAutoEnterUntil = nowSeconds() + 4.0;
 			// (0.81 : le noir d'un coup, sans fondu : en fondu, l'image du lieu sur le mur, en gros, se mêlait
 			// un instant à celle de l'écran de la scène, plus petite — comme une mise au point de caméra)

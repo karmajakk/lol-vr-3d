@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.9.3] — Fixes before the announcement
+
+- Start of a game: the main menu and the choice of the champion fade all the way to black. The screen stopped
+  halfway and stayed on a dim image for almost a second.
+- Throne room door: it opens where it stands. The opening door was drawn about 15% higher than the closed one.
+- Inn, marina, Buck's hut: a click enters only on the door, like in the original; elsewhere the game answers in
+  its own way. A step forward still enters.
+- Naming a save: the window no longer shows a piece of the dungeon or of the list for an instant.
+
 ## [1.9.2] — The tips, after a first play
 
 - "To arms!": the game waits until the attack button is pressed or the note is closed. The only note that

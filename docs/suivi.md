@@ -1,13 +1,12 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.9.2, 21 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.9.3, 22 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
 
 | Version | Contenu |
 |---|---|
-| 1.9.3 Corrections (avant l'annonce) | Transitions du début sans image qui traîne ; porte du trône sans décalage ; image du jeu qui paraît dans la fenêtre du menu au poignet ; lieux (Buck, marina, auberge) : seul un clic sur la porte entre, le pas en avant entre aussi |
 | **Gel** | Aucune nouvelle fonction jusqu'à l'annonce publique (décidé le 21 décembre 2026) |
 | Après l'annonce : interface | Version du mod au menu principal ; plus de cadre doré autour de l'inventaire (immersif), ses équerres font le tour des onglets ; clavier sans sa rangée du haut (« Reset layout » retiré), vibration à chaque touche ; inventaire orienté vers les yeux quand on le lâche ; équerres de la carte plus faciles ; menu VR à la taille du menu du jeu ; flèche du « curseur flottant » masquée |
 | Après l'annonce : monde | Voix du titre à l'arrivée au menu principal ; marches qui descendent : option B (5 marches, bords clairs, même pente) |

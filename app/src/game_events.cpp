@@ -216,6 +216,17 @@ void updateGameEvents(App &app, double now) {
 		app.menuOpenSince = -1.0;
 	else if (app.menuOpenSince < 0.0)
 		app.menuOpenSince = now;
+	// (1.9.3) La fenêtre du menu est annoncée, mais l'image du jeu ne la montre pas (de la liste des parties au
+	// nom de la sauvegarde, le jeu redessine son écran entre les deux) : on attend, au lieu de découper un
+	// morceau du donjon dans le cadre du menu.
+	if (app.dungeonMode && gs.menuOpen && !gs.deathMenu && app.level.menuRect != 0 && !lolvr::menuDrawn(app.frame.rgba, app.frame.width, app.frame.height, app.level.menuRect)) {
+		if (app.menuUndrawnSince < 0.0)
+			app.menuUndrawnSince = now;
+		if (now - app.menuUndrawnSince < 0.3)
+			app.level.menuRect = 0;
+	} else {
+		app.menuUndrawnSince = -1.0;
+	}
 	const bool menuPending = app.dungeonMode && gs.menuOpen && app.level.menuRect == 0 && !gs.automapOpen && !gs.deathMenu &&
 	                         now - app.menuOpenSince < 0.3;
 	bool wanted = app.gameStarted && gs.controlMode == 0 && !gs.automapOpen && (!gs.menuOpen || menuPending);
@@ -229,6 +240,8 @@ void updateGameEvents(App &app, double now) {
 	if (app.menuAlone) {
 		app.menuBridgeRect = app.level.menuRect;
 		app.menuBridgeUntil = now + 0.25;
+		if (app.menuBridging)
+			app.frameDirty = true; // (1.9.3 : l'image de cette fenêtre-ci ; celle d'avant restait, découpée autrement)
 		app.menuBridging = false;
 	} else if (app.menuBridgeRect != 0 && now < app.menuBridgeUntil && app.dungeonMode && !gs.automapOpen &&
 	           !(app.ui.settingsOpen() || app.helpOpen || app.devReportOpen)) {

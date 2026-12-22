@@ -71,7 +71,9 @@ void uploadFrame(App &app) {
 	// qui change et s'assombrit — ou déjà le noir. Une image d'avant le noir qui revient dans d'autres
 	// couleurs (la dame, dans celles du bateau) n'est pas « la suivante ». Le retour au donjon, lui, reste
 	// noir jusqu'à la 3D (plus bas). Remplace le noir de 0.82-0.90 (« cineStale »).
-	if (app.dungeonMode && app.cinemaLive && !app.forceCinema && !app.atlasLive && !app.previewOn) {
+	// (1.9.3 : une fois la partie commencée seulement. Avant — le menu principal, le choix du personnage —,
+	// l'écran suit les fondus du jeu jusqu'au noir : il restait près d'une seconde sur l'image à demi éteinte.)
+	if (app.dungeonMode && app.gameStarted && app.cinemaLive && !app.forceCinema && !app.atlasLive && !app.previewOn) {
 		const double t = nowSeconds();
 		const bool dark = app.cropLuma < 0.03f;
 		const bool palMoving = t - app.palChangedAt < 0.09;
@@ -340,6 +342,21 @@ void fillSceneState(App &app, double now, bool focused) {
 				p.u1 = (136.0f + app.dunTex.planeU1[wt] * T) / 320.0f;
 				p.v0 = (8.0f + app.dunTex.planeTop[wt] * T) / 200.0f;
 				p.v1 = (8.0f + app.dunTex.planeFoot[wt] * T) / 200.0f;
+			} else if (!barrierWall && wt > 0 && wt < 256 && app.dunTex.footFit[wt] && app.dunTex.faceDepth[wt] == 1.0f && app.dunTex.doorLayer[wt] < 0) {
+				// (1.9.3) Une porte peinte sur le mur, posée au sol par son pied (la salle du trône : le jeu la
+				// dessine 15 pixels au-dessus du bas du mur ; dungeon_mesh.cpp étire chaque colonne jusqu'au sol) :
+				// la vue en direct, étirée pareil, et seulement sur la largeur de la porte. Avant, elle montrait la
+				// porte à sa taille d'origine : l'image sautait vers le haut dès qu'elle s'ouvrait.
+				int c0, c1, foot;
+				if (lolvr::footOpening(app.dunTex.planeColFoot[wt], c0, c1, foot)) {
+					const float T = (float)lolvr::kDunTexSize, side = ((float)(c0 + c1) * 0.5f / T - 0.5f) * S;
+					const Vec3 cf{c.x - ddz[d] * side, c.y, c.z + ddx[d] * side};
+					p.center = lolvr::transformPoint(s.dungeonModel, cf);
+					p.halfW = (float)(c1 - c0) / T * S * 0.5f;
+					p.u0 = (136.0f + c0) / 320.0f;
+					p.u1 = (136.0f + c1) / 320.0f;
+					p.v1 = (8.0f + foot) / 200.0f;
+				}
 			}
 			if (barrierWall) {
 				// (0.81 : pas seulement pendant son animation — tout le temps qu'on lui fait face, à un ou deux
