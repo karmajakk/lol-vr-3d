@@ -15,27 +15,36 @@
 | Carte | Pas de bouton (depuis la 0.81) : ouvre-la depuis l'interface du jeu |
 | Bouton menu (manette gauche) | Menu de ScummVM : sauvegarder, charger, quitter |
 | **Engrenage, côté du poignet gauche** | Le menu du jeu (charger, sauvegarder, langue…), et dedans « Réglages VR » : mode VR, vue, confort, manettes et boutons |
-| **Disquette, à côté de l'engrenage** | Un clic : sauvegarde rapide (trois sauvegardes tour à tour, la plus ancienne remplacée, nommées avec la date et l'heure ; trois petites vibrations à la fin). Tenue 2 s : charge la plus récente |
+| **Disquette, à côté de l'engrenage** | Un clic : sauvegarde rapide (une nouvelle à chaque fois, nommée avec la date et l'heure ; trois petites vibrations à la fin). Tenue 2 s : charge la plus récente |
 | **Flèche, à côté de la disquette** | Pendant 15 secondes après un chargement : l'annule (aussi « Annuler le dernier chargement » dans les réglages VR, jusqu'à la prochaine sauvegarde) |
 | **ZZZ, à côté de l'engrenage** | Se reposer |
 | Clic du joystick droit | Recentrer l'écran, la pièce et les fenêtres devant toi. Niveaux de sort ouverts : niveau suivant |
-| Clic court du joystick gauche (L3) | Classique et réalité mixte : vue suivante (grand écran → fenêtres → PC 486) |
+| Clic court du joystick gauche (L3) | Mode immersif : sort suivant du livre ; niveaux du sort ouverts, niveau suivant. Classique et réalité mixte : vue suivante (grand écran → fenêtres → PC 486) |
 | Clic du joystick gauche tenu + joystick droit | Haut/bas : taille de l'écran ; gauche/droite : distance |
 
 ## L'engrenage et la disquette du poignet, les réglages VR
 
-Deux boutons sont sur le côté de ton poignet gauche, comme sur une montre : un engrenage de laiton et, à côté vers le coude, une disquette. Au premier lancement, une note sous ton regard et une légère vibration de la manette gauche te montrent l'engrenage, jusqu'à ce que tu cliques dessus une fois. Clique dessus avec la gâchette de la main droite : le menu du jeu s'ouvre (charger, sauvegarder, effacer une partie, options de jeu et du son, quitter). Clique de nouveau sur l'engrenage pour le fermer. La disquette (montrée pendant une partie) fait une sauvegarde rapide : trois sauvegardes tour à tour, la plus ancienne remplacée, nommées avec la date et l'heure, une petite disquette devant leur nom dans la liste du jeu ; tenue 2 secondes, elle charge la plus récente. Pendant 15 secondes après un chargement, une flèche à côté l'annule. En mode gaucher, tout cela est au poignet droit.
+Deux boutons sont sur le côté de ton poignet gauche, comme sur une montre : un engrenage de laiton et, à côté vers le coude, une disquette. Au premier lancement, une note sous ton regard et une légère vibration de la manette gauche te montrent l'engrenage, jusqu'à ce que tu cliques dessus une fois. Clique dessus avec la gâchette de la main droite : le menu du jeu s'ouvre (charger, sauvegarder, effacer une partie, options de jeu et du son, quitter). Clique de nouveau sur l'engrenage pour le fermer. La disquette (montrée pendant une partie) fait une sauvegarde rapide : une nouvelle à chaque fois, nommée avec la date et l'heure, une petite disquette devant son nom dans la liste du jeu ; tenue 2 secondes, elle charge la plus récente. Pendant 15 secondes après un chargement, une flèche à côté l'annule. En mode gaucher, tout cela est au poignet droit.
 
 En bas de ce menu, à gauche de « Resume game », **Réglages VR** ouvre devant toi les réglages du casque, disposés comme les options du jeu (le réglage à gauche, sa valeur sur un bouton) :
 
 - **Mode VR** : **Immersif** (tu marches dans le donjon reconstruit en 3D, voir [Mode immersif](Immersive-mode.md)), **Classique** (le jeu dans une bibliothèque médiévale) ou **Réalité mixte** (le jeu dans ta vraie pièce). La première fois que tu choisis Classique ou Réalité mixte, une note te rappelle que L3 change la vue.
 - En Classique et en Réalité mixte, **Vue (L3)** : **Grand écran** (l'image entière du jeu, comme le jeu original), **Fenêtres** (les fenêtres de l'interface flottent chacune de leur côté) ou **PC 486** (le jeu sur un moniteur bombé des années 90 posé sur un PC 486). Un clic court sur le joystick gauche fait la même chose.
-- **Atlas** : **Oui** ou **Non**, la fenêtre de la carte en direct (voir [Interface détachée](Detached-interface.md)).
+- **Confort** : une page à part (Retour ramène aux Réglages VR) :
+  - **Vignette** : aucune, légère ou forte ; les bords de la vue s'assombrissent pendant un pas ou une rotation.
+  - **Pas** : glisser, fondu (un court noir à chaque pas) ou instantané (aucun mouvement).
+  - **Vibrations** : de désactivées à fortes. Un coup reçu se sent du côté d'où il vient.
+  - **Luminosité** : de normale à +4, pour la vue du jeu seulement.
+  - **Calibrer ma hauteur** : place-toi comme tu joues et clique ; tes yeux sont mis à la hauteur de ceux du jeu.
+  - **Pause casque retiré** : retirer le casque ouvre le menu du jeu, qui attend.
+  - **Relief des monstres** (mode immersif) : ils sont bombés vers toi au lieu d'être plats. Un essai.
+  - **Astuces** : sur Non, aucune petite note ne paraît, et le premier combat ne t'attend pas.
+  - **Son 3D** (mode immersif) : les bruits du donjon viennent de l'endroit où ils se produisent.
 - **Manettes et boutons** : un panneau qui résume les commandes par intention (se déplacer, agir et combattre, sauvegarder et se reposer, menus et fenêtres) pour le profil utilisé. Tant qu'il est ouvert, appuie sur un bouton : sa ligne s'allume, et le bouton ne fait rien dans le jeu (sauf Recentrer ; les joysticks, eux, marchent et tournent toujours). **Revoir les astuces** remet les petites notes qui paraissent en jouant (chacune vient une fois, avec le bouton de ton profil ; vise une note et appuie sur la gâchette pour la fermer). **Modifier** ouvre la fenêtre des boutons :
   - **Profil** `<` `>` : choisis un profil (il sert aussitôt). **Classique**, celui par défaut, est toujours là et ne peut être ni changé ni supprimé.
   - A, B, X, Y, les poignées (« Classique » : changer de personnage) et les deux clics des joysticks : clique sur une action pour passer à la suivante (la flèche de gauche revient en arrière) : attaquer, magie, clic droit, carte, recentrer, vue, Entrée, Échap, fenêtre de l'atlas, personnage suivant, clavier ou rien. Les boutons marchent ainsi tout de suite.
   - **Enregistrer** (tes profils), **Nouveau profil** (tape un nom au clavier, Entrée enregistre), **Supprimer**, **Retour**. Ce qui n'est pas enregistré est oublié quand le panneau se ferme.
-  - La gâchette, les joysticks (marcher, tourner), le bouton menu et la disquette ne changent jamais.
+  - La gâchette, les joysticks (marcher, tourner), le bouton menu, l'engrenage et la disquette ne changent jamais.
 - **Crédits et prérequis** : un petit mot sur ce qui fait tourner le mod et sur qui l'a rendu possible (aussi dans la fenêtre du premier lancement).
 - **Fermer**.
 
@@ -53,10 +62,8 @@ Pour **boire une potion** ou utiliser un objet : vise-le dans l'inventaire et ap
 
 ## Déplacer l'écran et les fenêtres
 
-L'écran et le clavier portent une **barrette de laiton** au-dessus d'eux ; les fenêtres du jeu la portent sur le côté, pour qu'elle ne gêne jamais le pointeur.
-
-1. Vise la barrette (le rayon jaune s'allonge dès que tu quittes l'écran et les fenêtres).
-2. Serre la gâchette et garde-la serrée : l'objet suit ta main.
+1. Vise n'importe où sur l'écran ou sur une fenêtre.
+2. **Garde la gâchette serrée** un instant (moins d'une demi-seconde) : l'objet suit ta main. Un appui court reste un clic ordinaire, envoyé quand tu relâches.
 3. Pendant que tu le tiens, le joystick droit l'éloigne ou le rapproche (haut/bas) et le réduit ou l'agrandit (gauche/droite).
 4. Relâche pour le poser.
 
@@ -69,6 +76,8 @@ Vise un coin de l'écran ou d'une fenêtre, juste à l'extérieur (sur le cadre,
 ## Clavier
 
 Le clavier virtuel s'ouvre tout seul pour nommer une sauvegarde. Sa rangée du haut contient Panneaux (interface détachée ou image entière ; enfoncé, son nom en bleu, quand il est actif), Tout ranger et Fermer.
+
+Tape avec tes doigts : touche une touche du bout de l'index, comme sur un vrai clavier (une courte vibration le confirme), et recule un peu le doigt avant la suivante. Viser et appuyer sur la gâchette marche aussi.
 
 ## Vibrations
 

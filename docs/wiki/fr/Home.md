@@ -15,7 +15,7 @@ Au premier lancement, une fenêtre te demande laquelle tu veux ; tu peux changer
 ## Pour commencer
 
 - [Installation](Installation.md) : installer l'application et copier les fichiers du jeu
-- [Commandes](Controls.md) : manettes, disquette et réglages VR, déplacer l'écran et les fenêtres
+- [Commandes](Controls.md) : manettes, engrenage et disquette du poignet, réglages VR, déplacer l'écran et les fenêtres
 - [Mode immersif](Immersive-mode.md) : le donjon en 3D
 - [Fenêtres](Detached-interface.md) : inventaire, sorts, messages et portraits dans des fenêtres libres
 - [Décors et images](Scenery-and-pictures.md) : la bibliothèque, la réalité mixte, tes propres images
@@ -28,7 +28,7 @@ Au premier lancement, une fenêtre te demande laquelle tu veux ; tu peux changer
 - [Journal des versions](https://github.com/karmajakk/lol-vr-3d/blob/main/CHANGELOG.md) (en anglais)
 - [Dernière version](https://github.com/karmajakk/lol-vr-3d/releases/latest)
 
-Le jeu se joue du début à la fin ; le projet continue avec les correctifs tirés des essais au casque (versions 1.x), vérifiés sur un banc d'essai PC avant chaque version. La vue classique a d'abord été développée à part dans le projet `lol-vr` (versions 0.1.0 à 0.12.0, historique conservé ici ; son journal est dans [docs/lol-vr-CHANGELOG.md](../../lol-vr-CHANGELOG.md)).
+Tout le jeu est là, mais une partie complète dans le casque reste à faire. Le projet continue avec les correctifs tirés des essais au casque (versions 1.x), vérifiés sur un banc d'essai PC avant chaque version. La vue classique a d'abord été développée à part dans le projet `lol-vr` (versions 0.1.0 à 0.12.0, historique conservé ici ; son journal est dans [docs/lol-vr-CHANGELOG.md](../../lol-vr-CHANGELOG.md)).
 
 ## Avis
 

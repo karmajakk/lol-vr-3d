@@ -6,10 +6,10 @@
 Normal au premier lancement. Copie le contenu du CD dans `Android/data/com.karmajakk.lolvr3d/files/lol` (voir [Installation](Installation.md)). Avec la version GOG, copier `GAME.DAT` tel quel suffit : l'application en extrait le jeu.
 
 **L'application n'est pas dans la bonne langue.**
-Elle suit le jeu : disquette sur ton poignet gauche, « Game controls », puis « Language is ».
+Elle suit le jeu : engrenage sur ton poignet gauche, « Game controls », puis « Language is ».
 
 **Je ne me souviens plus des boutons.**
-Regarde ta main gauche, clique sur la disquette, puis « Réglages VR » et « Manettes et boutons ». Voir aussi [Commandes](Controls.md).
+Regarde ta main gauche, clique sur l'engrenage, puis « Réglages VR » et « Manettes et boutons ». Voir aussi [Commandes](Controls.md).
 
 **Mes images (fenêtre, portrait) ne s'affichent pas.**
 Vérifie que les fichiers sont dans `Android/data/com.karmajakk.lolvr3d/files/decor`, en PNG ou en JPEG (pas en WebP ni en HEIC). Voir [Décors et images](Scenery-and-pictures.md).

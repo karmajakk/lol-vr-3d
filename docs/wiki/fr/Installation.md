@@ -6,37 +6,75 @@ Rien à compiler.
 
 > Projet de fan non officiel, fait par un amateur, gratuit et sans aucune monétisation. Il n'est ni affilié à Electronic Arts, Westwood Studios, Virgin Interactive ou GOG, ni approuvé par eux. Aucun fichier du jeu original n'est inclus ni redistribué : il faut posséder une copie légale de *Lands of Lore: The Throne of Chaos*. Lands of Lore et les marques associées appartiennent à leurs ayants droit.
 
-## 1. Installer l'application
+## Ce qu'il te faut
+
+- Un **Meta Quest 3**, avec environ **650 Mo libres** (le jeu en garde environ 300).
+- Ta propre copie du jeu : [GOG](https://www.gog.com/en/game/lands_of_lore_1_2) (vendu avec sa suite) ou ton CD.
+- Un PC, un câble USB-C **qui transporte les données** (certains ne font que charger), et [SideQuest](https://sidequestvr.com), gratuit.
+- L'application Meta Horizon sur ton téléphone, associée au casque.
+
+## 1. Le mode développeur (une seule fois par casque)
+
+Le casque n'accepte les applications hors de la boutique de Meta qu'en mode développeur. Si tu installes déjà des applications avec SideQuest, passe à l'étape 2.
+
+1. Crée une organisation de développeur (gratuit) et fais vérifier ton compte Meta (un numéro de téléphone ou une carte de paiement) : [les instructions de Meta](https://developers.meta.com/vr/documentation/native/android/mobile-device-setup-quest/) (en anglais).
+2. Sur ton téléphone : application Meta Horizon → ton casque → paramètres du casque → **Mode développeur** → activé.
+3. Branche le casque au PC, mets-le, et accepte **Autoriser le débogage USB** (« Toujours autoriser depuis cet ordinateur »).
+
+## 2. Installer l'application
 
 1. Télécharge `lol-vr-3d.apk` depuis la [dernière version](https://github.com/karmajakk/lol-vr-3d/releases/latest).
-2. Branche le casque à ton PC, ouvre [SideQuest](https://sidequestvr.com) et installe l'APK (l'icône « Install APK file from folder »).
-3. Dans le casque : Bibliothèque → filtre « Sources inconnues » → **Lands of Lore VR**.
+2. Ouvre SideQuest. Le point en haut à gauche doit être vert (casque connecté). Clique sur « Install APK file from folder » et choisis l'APK.
+3. Dans le casque : Bibliothèque → filtre « Sources inconnues » → **Lands of Lore VR 3D**.
+4. Choisis ta langue, puis le **mode immersif** ou la **vue classique** (tu pourras changer plus tard : engrenage sur ton poignet gauche, puis « Réglages VR »).
 
-Au premier lancement, une fenêtre te demande si tu veux la **vue classique** ou le **mode immersif**, et dans quelle langue (anglais, français ou allemand, sous leurs drapeaux) (tu pourras changer plus tard : disquette sur ton poignet gauche, puis « Réglages VR »), et un écran dit que les fichiers du jeu manquent : c'est normal. Ce lancement crée le dossier où ils vont.
+Un écran dit ensuite que les fichiers du jeu manquent : c'est normal. Ce premier lancement crée le dossier où ils vont.
 
-## 2. Copier les fichiers du jeu
+## 3. Copier les fichiers du jeu
 
-Copie **tout le contenu du CD du jeu** (les fichiers `.PAK`, dont `GENERAL.PAK`) dans ce dossier du casque :
+Ils vont tous dans ce dossier du casque :
 
 `Android/data/com.karmajakk.lolvr3d/files/lol`
 
-Utilise le gestionnaire de fichiers de SideQuest, ou l'Explorateur Windows une fois le casque branché et l'accès aux fichiers autorisé.
+Dans SideQuest, l'icône de dossier ouvre les fichiers du casque. L'Explorateur Windows peut marcher aussi ; si tu n'y vois pas le dossier, utilise SideQuest.
 
-Pas encore de copie ? Le jeu se vend [sur GOG](https://www.gog.com/en/game/lands_of_lore_1_2), avec sa suite.
+### Version GOG
 
-**Version GOG (le plus simple)** : copie `GAME.DAT` (l'image du CD, environ 293 Mo) tel quel dans ce dossier, rien d'autre. Au premier lancement, l'application en extrait le jeu (l'avancement s'affiche), vérifie chaque fichier, puis efface `GAME.DAT` pour libérer la place. Une image de ton propre CD (`.iso` ou `.bin`) marche de la même façon, mais elle est gardée. Il faut environ 350 Mo libres dans le casque.
+1. Installe le jeu sur le PC. Dans GOG Galaxy : le bouton de réglages à côté de « Jouer », puis « Gérer l'installation » → « Afficher le dossier ».
+2. Dans ce dossier, trouve **`GAME.DAT`** (environ 293 Mo, l'image du CD).
+3. Copie ce seul fichier, tel quel, dans le dossier du casque. Rien d'autre n'est nécessaire.
 
-Le jeu démarre tout seul dès que les fichiers sont en place.
+L'application attend la fin de la copie, extrait le jeu (une minute ou deux, garde le casque allumé), vérifie chaque fichier, efface `GAME.DAT` pour libérer la place, puis démarre le jeu.
+
+### Version CD
+
+- **Une image de ton CD** (`.iso` ou `.bin`) : copie-la, elle marche comme `GAME.DAT`, mais elle est gardée.
+- **Les fichiers du CD** : quitte d'abord l'application, copie **tout le contenu** du CD (les fichiers `.PAK` et `.TLK`, et les dossiers `ENG`, `FRE` et `GER`), puis lance l'application une fois la copie finie.
+
+## Si quelque chose bloque
+
+| Ce que tu vois | Quoi faire |
+|---|---|
+| SideQuest ne voit pas le casque | Essaie un autre câble, vérifie le mode développeur, mets le casque et accepte le débogage USB |
+| L'application n'est pas dans la bibliothèque | Choisis le filtre « Sources inconnues » |
+| Le dossier `com.karmajakk.lolvr3d` n'existe pas | Lance l'application une fois, puis actualise la liste des fichiers |
+| « Les fichiers du jeu sont introuvables » après la copie | Les fichiers doivent être dans `files/lol`, pas à côté |
+| « est incomplet » ou « n'a pas pu se charger » | Copie les fichiers à nouveau, puis relance l'application |
+| L'installation est refusée en venant de la 1.5.3 ou d'avant | Voir [Mettre à jour](#mettre-à-jour) |
+
+La suite dans [Dépannage](Troubleshooting.md).
 
 Si tu utilisais l'ancienne application `lol-vr` : celle-ci s'installe à côté et a ses propres dossiers. Copie les fichiers du jeu une deuxième fois, et tes sauvegardes de `Android/data/com.karmajakk.lolvr/files/sauvegardes` si tu veux les garder.
 
 ## Langue
 
-La langue choisie dans la première fenêtre est celle de l'application et du jeu (version CD, qui a les trois). Ensuite, l'application suit la langue choisie dans les options du jeu : disquette sur ton poignet gauche, « Game controls », « Language is ». Avant que le jeu ait démarré, elle prend la dernière langue vue, et au tout premier lancement celle du casque (anglais, français ou allemand).
+La langue choisie dans la première fenêtre est celle de l'application et du jeu (version CD, qui a les trois). Ensuite, l'application suit la langue choisie dans les options du jeu : engrenage sur ton poignet gauche, « Game controls », « Language is ». Avant que le jeu ait démarré, elle prend la dernière langue vue, et au tout premier lancement celle du casque (anglais, français ou allemand).
 
 ## Mettre à jour
 
-Installe simplement le nouvel APK **par-dessus** l'ancien : les fichiers du jeu et les sauvegardes sont gardés.
+Installe le nouvel APK **par-dessus** l'ancien : les fichiers du jeu et les sauvegardes sont gardés.
+
+**Depuis la 1.5.3 ou avant**, c'est refusé, car l'application est signée avec la clé du projet depuis la 1.5.4. Une seule fois : copie le dossier `Android/data/com.karmajakk.lolvr3d/files` sur ton PC (sauvegardes, réglages, fichiers du jeu), désinstalle l'application, installe le nouvel APK, lance-le une fois, puis remets le dossier.
 
 ## Sauvegardes
 

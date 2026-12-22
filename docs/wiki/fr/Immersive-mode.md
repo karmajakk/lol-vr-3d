@@ -15,4 +15,4 @@ Le donjon est reconstruit en vraie 3D autour de toi, à taille réelle, à parti
 
 Les portes montent dans leur cadre par étapes, comme dans le jeu. Les objets lancés et les projectiles traversent le donjon à la hauteur que le jeu leur donne.
 
-Pour passer à la vue classique, dans « Réglages VR » (menu du jeu, disquette sur le poignet gauche) : « Mode VR », Classique ou Réalité mixte.
+Pour passer à la vue classique, dans « Réglages VR » (menu du jeu, engrenage sur le poignet gauche) : « Mode VR », Classique ou Réalité mixte.

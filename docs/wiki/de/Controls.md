@@ -15,27 +15,36 @@
 | Karte | Keine Taste (seit 0.81): öffne sie über die Oberfläche des Spiels |
 | Menütaste (linker Controller) | ScummVM-Menü: speichern, laden, beenden |
 | **Zahnrad, Seite des linken Handgelenks** | Das Spielmenü (laden, speichern, Sprache …), und darin „VR-Optionen“: VR-Modus, Ansicht, Komfort, Steuerung und Tasten |
-| **Diskette, neben dem Zahnrad** | Ein Klick: Schnellspeichern (drei Spielstände reihum, der älteste wird ersetzt, nach Datum und Uhrzeit benannt; drei kurze Vibrationen am Ende). 2 s gehalten: lädt den neuesten |
+| **Diskette, neben dem Zahnrad** | Ein Klick: Schnellspeichern (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt; drei kurze Vibrationen am Ende). 2 s gehalten: lädt den neuesten |
 | **Pfeil, neben der Diskette** | 15 Sekunden nach einem Laden: macht es rückgängig (auch „Letztes Laden rückgängig“ in den VR-Optionen, bis zum nächsten Speichern) |
 | **ZZZ, neben dem Zahnrad** | Rasten |
 | Rechten Stick klicken | Bildschirm, Raum und Fenster vor dir neu ausrichten. Bei offenen Zauberstufen: nächste Stufe |
-| Linken Stick kurz klicken (L3) | Klassisch und Mixed Reality: nächste Ansicht (Großbild → Fenster → 486er-PC) |
+| Linken Stick kurz klicken (L3) | Immersiver Modus: nächster Zauber im Zauberbuch; bei offenen Zauberstufen die nächste Stufe. Klassisch und Mixed Reality: nächste Ansicht (Großbild → Fenster → 486er-PC) |
 | Linken Stick gedrückt halten + rechter Stick | Auf/ab: Bildschirmgröße; links/rechts: Abstand |
 
 ## Zahnrad und Diskette am Handgelenk, die VR-Optionen
 
-Zwei Knöpfe sitzen an der Seite deines linken Handgelenks, wie an einer Uhr: ein Messingzahnrad und daneben, zum Ellbogen hin, eine Diskette. Beim ersten Start weisen dich ein Hinweis unter deinem Blick und ein leichtes Vibrieren des linken Controllers auf das Zahnrad hin, bis du es einmal anklickst. Klicke es mit dem Abzug der rechten Hand an: Das Spielmenü öffnet sich (laden, speichern, ein Spiel löschen, Spiel- und Toneinstellungen, beenden). Klicke erneut auf das Zahnrad, um es zu schließen. Die Diskette (während eines Spiels sichtbar) speichert schnell: drei Spielstände reihum, der älteste wird ersetzt, nach Datum und Uhrzeit benannt, mit einer kleinen Diskette vor dem Namen in der Liste des Spiels; 2 Sekunden gehalten, lädt sie den neuesten. 15 Sekunden nach einem Laden macht ein Pfeil daneben es rückgängig. Im Linkshändermodus sitzt das alles am rechten Handgelenk.
+Zwei Knöpfe sitzen an der Seite deines linken Handgelenks, wie an einer Uhr: ein Messingzahnrad und daneben, zum Ellbogen hin, eine Diskette. Beim ersten Start weisen dich ein Hinweis unter deinem Blick und ein leichtes Vibrieren des linken Controllers auf das Zahnrad hin, bis du es einmal anklickst. Klicke es mit dem Abzug der rechten Hand an: Das Spielmenü öffnet sich (laden, speichern, ein Spiel löschen, Spiel- und Toneinstellungen, beenden). Klicke erneut auf das Zahnrad, um es zu schließen. Die Diskette (während eines Spiels sichtbar) speichert schnell: jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Diskette vor dem Namen in der Liste des Spiels; 2 Sekunden gehalten, lädt sie den neuesten. 15 Sekunden nach einem Laden macht ein Pfeil daneben es rückgängig. Im Linkshändermodus sitzt das alles am rechten Handgelenk.
 
 Unten in diesem Menü, links von „Resume game“, öffnet **VR-Optionen** die Einstellungen des Headsets vor dir, angeordnet wie die Optionen des Spiels (die Einstellung links, ihr Wert auf einem Knopf):
 
 - **VR-Modus**: **Immersiv** (du gehst durch den in 3D nachgebauten Dungeon, siehe [Immersiver Modus](Immersive-mode.md)), **Klassisch** (das Spiel in einer mittelalterlichen Bibliothek) oder **Mixed Reality** (das Spiel in deinem echten Zimmer). Wenn du zum ersten Mal Klassisch oder Mixed Reality wählst, erinnert dich ein Hinweis daran, dass L3 die Ansicht wechselt.
 - In Klassisch und Mixed Reality **Ansicht (L3)**: **Großbild** (das ganze Spielbild, wie im Originalspiel), **Fenster** (die Fenster der Oberfläche schweben jedes für sich) oder **486er-PC** (das Spiel auf einem gewölbten 90er-Jahre-Monitor auf einem 486er-PC). Ein kurzer Klick auf den linken Stick macht dasselbe.
-- **Atlas**: **An** oder **Aus**, das Fenster mit der Live-Karte (siehe [Losgelöste Oberfläche](Detached-interface.md)).
+- **Komfort**: eine eigene Seite (Zurück führt zu den VR-Optionen):
+  - **Vignette**: keine, leicht oder stark; die Ränder der Sicht werden bei Schritten und Drehungen dunkler.
+  - **Schritte**: gleiten, Blende (kurz schwarz bei jedem Schritt) oder sofort (keine Bewegung).
+  - **Vibration**: von aus bis stark. Einen Treffer spürst du auf der Seite, von der er kommt.
+  - **Helligkeit**: von normal bis +4, nur für die Sicht des Spiels.
+  - **Meine Höhe kalibrieren**: Setz oder stell dich hin, wie du spielst, und klicke; deine Augen kommen auf die Höhe des Spiels.
+  - **Pause abgenommen**: Das Absetzen des Headsets öffnet das Spielmenü, das Spiel wartet.
+  - **Monster-Relief** (immersiver Modus): Monster wölben sich dir entgegen, statt flach zu sein. Ein Versuch.
+  - **Tipps**: Bei Nein erscheint kein kurzer Hinweis, und der erste Kampf wartet nicht auf dich.
+  - **3D-Klang** (immersiver Modus): Die Geräusche des Dungeons kommen von dort, wo sie entstehen.
 - **Steuerung und Tasten**: ein Feld mit allen Tasten des aktiven Profils. Solange es offen ist, drücke eine Taste: ihre Zeile leuchtet auf, und die Taste tut im Spiel nichts (außer Zentrieren; mit den Sticks gehst und drehst du weiterhin). **Tipps neu zeigen** bringt die kurzen Hinweise zurück, die beim Spielen erscheinen (jeder kommt einmal und nennt die Taste deines Profils; ziele auf einen Hinweis und drücke den Abzug, um ihn zu schließen). **Anpassen** öffnet den Tasten-Editor:
   - **Profil** `<` `>`: wähle ein Profil (es gilt sofort). **Klassisch**, die Vorgabe, ist immer da und lässt sich weder ändern noch löschen.
   - A, B, X, Y, die Griffe („Klassisch“: Figur wechseln) und die beiden Stick-Klicks: klicke auf eine Aktion, um zur nächsten zu wechseln (der linke Pfeil geht zurück): Angriff, Magie, Rechtsklick, Karte, Zentrieren, Ansicht, Eingabe, Esc, Atlas-Fenster, nächste Figur, Tastatur oder nichts. Die Tasten gehen sofort so.
   - **Speichern** (eigene Profile), **Neues Profil** (Namen tippen, Eingabe speichert), **Löschen**, **Zurück**. Nicht Gespeichertes wird beim Schließen verworfen.
-  - Abzug, Sticks (gehen, drehen), Menütaste und Diskette bleiben immer gleich.
+  - Abzug, Sticks (gehen, drehen), Menütaste, Zahnrad und Diskette bleiben immer gleich.
 - **Credits & Voraussetzungen**: ein kurzer Hinweis, worauf die Mod läuft und wer sie möglich gemacht hat (auch im Fenster beim ersten Start).
 - **Schließen**.
 
@@ -53,10 +62,8 @@ Um einen **Trank zu trinken** oder einen Gegenstand zu benutzen: ziele im Invent
 
 ## Bildschirm und Fenster verschieben
 
-Der Bildschirm und die Tastatur tragen eine **Messingleiste** über sich; die Spielfenster tragen sie an der Seite, damit sie dem Zeiger nie im Weg ist.
-
-1. Ziele auf die Leiste (der gelbe Strahl wird länger, sobald du Bildschirm und Fenster verlässt).
-2. Drücke den Abzug und halte ihn gedrückt: Das Objekt folgt deiner Hand.
+1. Ziele irgendwo auf den Bildschirm oder ein Fenster.
+2. **Halte den Abzug** einen Moment gedrückt (weniger als eine halbe Sekunde): Das Objekt folgt deiner Hand. Ein kurzer Druck bleibt ein gewöhnlicher Klick, gesendet beim Loslassen.
 3. Während du es hältst, schiebt oder zieht es der rechte Stick (auf/ab) und verkleinert oder vergrößert es (links/rechts).
 4. Loslassen, um es abzulegen.
 
@@ -69,6 +76,8 @@ Ziele auf eine Ecke des Bildschirms oder eines Fensters, knapp außerhalb (auf d
 ## Tastatur
 
 Die virtuelle Tastatur öffnet sich von selbst, um einen Spielstand zu benennen. Ihre obere Reihe enthält Fenster (losgelöste Oberfläche oder ganzes Bild; eingedrückt, ihr Name in Blau, wenn aktiv), Ordnen und Schließen.
+
+Tippe mit den Fingern: Berühre eine Taste mit der Spitze des Zeigefingers, wie auf einer echten Tastatur (eine kurze Vibration bestätigt es), und zieh den Finger vor der nächsten etwas zurück. Zielen und den Abzug drücken geht auch.
 
 ## Vibration
 

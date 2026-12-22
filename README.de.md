@@ -27,18 +27,16 @@ GOG-Version).
 
 ## Stand
 
-Frühe Demo. Was funktioniert:
+Spielbar und noch im Test im Headset (ein vollständiger Durchlauf dort steht noch aus). Was funktioniert:
 
 - Die Wände jedes Levels, aus deinen eigenen Spieldateien, in Originalgröße um dich herum, mit ihren
   Verzierungen und Türen, gezeichnet von der Spiel-Engine selbst.
 - Boden und Decke, nachgebaut aus dem Hintergrundbild des Spiels.
 - Die Schritte und Drehungen der Gruppe gleiten sanft; Türen, die sich öffnen oder schließen,
   aktualisieren die Wände.
-- Alles aus lol-vr: der Spielbildschirm, die losgelösten Fenster, die Controller, die Tastatur, die
-  linke Handgelenk: das Zahnrad (Spielmenü) und die Diskette (Schnellspeichern). Die Fenster sind für den 3D-Dungeon angeordnet: links die
-  Zauberrolle mit der Nachrichtenzeile darunter; rechts die Figuren untereinander, daneben die
-  Atlas-Spalte (Laterne, Geldbeutel) und unter dem Geldbeutel der Rast-Knopf, in einem einzigen
-  Fenster; darunter das Inventar.
+- Alles aus lol-vr: der Spielbildschirm, die losgelösten Fenster, die Controller und die Tastatur.
+  Am linken Handgelenk: der Rast-Knopf, das Zahnrad (Spielmenü) und die Diskette (Schnellspeichern). Zauberbuch, Inventar,
+  Figuren und Nachrichten schweben in Fenstern, die du platzierst, wo du willst.
 - Ladentüren und Durchgänge in andere Gegenden bleiben vor dir, wie eine Wand mit ihrem Bild: geh
   hinein, und der Spielbildschirm zeigt den Laden, oder die neue Gegend erscheint.
 - Dunkle Orte bleiben dunkel, bis du die Laterne anzündest.
@@ -59,33 +57,20 @@ Versionsdetails: [CHANGELOG.md](CHANGELOG.md) (auf Englisch).
 
 ## Installation (nichts zu kompilieren)
 
-> **Aktualisierung von 1.5.3 oder früher auf 1.5.4 oder später:** seit 1.5.4 ist die APK mit dem
-> eigenen Schlüssel des Projekts signiert und lässt sich daher nicht über eine ältere Version
-> installieren. Kopiere zuerst mit SideQuest den Ordner `Android/data/com.karmajakk.lolvr3d/files`
-> auf deinen PC (darin sind deine Spielstände, Einstellungen und die Spieldateien), deinstalliere die
-> App, installiere die neue APK, starte sie einmal und kopiere den Ordner dann zurück. Spätere
-> Aktualisierungen lassen sich wie bisher darüber installieren.
+Die ganze Anleitung, Schritt für Schritt, mit den häufigen Problemen: **[Installation](docs/wiki/de/Installation.md)**. Kurz:
 
-1. Lade `lol-vr-3d.apk` aus der
-   [neuesten Version](https://github.com/karmajakk/lol-vr-3d/releases/latest) herunter.
-2. Verbinde das Headset mit deinem PC, öffne [SideQuest](https://sidequestvr.com) und installiere
-   die APK.
-3. Starte im Headset **Lands of Lore VR 3D** (Bibliothek → Filter „Unbekannte Quellen“) und wähle
-   die klassische Ansicht oder den immersiven Modus.
-   Ein Bildschirm meldet, dass die Spieldateien fehlen: Das ist normal. Dieser erste Start legt den
-   Ordner an, in den sie gehören.
-4. Kopiere am PC die Spieldateien (die `.PAK`-Dateien, auch `GENERAL.PAK`, und den Ordner `ENG`)
-   in diesen Ordner des Headsets:
+1. Schalte den **Entwicklermodus** des Headsets ein (einmal; nötig für jede App von außerhalb des Meta-Stores).
+2. Installiere `lol-vr-3d.apk` aus der [neuesten Version](https://github.com/karmajakk/lol-vr-3d/releases/latest) mit [SideQuest](https://sidequestvr.com).
+3. Starte **Lands of Lore VR 3D** einmal (Bibliothek → „Unbekannte Quellen“). Ein Bildschirm meldet, dass
+   die Spieldateien fehlen: Das ist normal, dieser Start legt ihren Ordner an.
+4. Kopiere das Spiel nach `Android/data/com.karmajakk.lolvr3d/files/lol`:
+   - **GOG-Version**: nur die Datei `GAME.DAT` (etwa 293 MB), so wie sie ist. Die App entpackt das Spiel
+     daraus und löscht sie dann.
+   - **CD-Version**: ein Abbild der CD (`.iso` oder `.bin`) oder ihren ganzen Inhalt.
+5. Das Spiel startet von selbst. Während der Installation sollten im Headset etwa 650 MB frei sein.
 
-   `Android/data/com.karmajakk.lolvr3d/files/lol`
-
-   Das ist ein anderer Ordner als der von lol-vr: Kopiere dieselben Dateien ein zweites Mal.
-   **GOG-Version (am einfachsten):** Kopiere `GAME.DAT` (das Abbild der CD, etwa 293 MB) so wie sie
-   ist in diesen Ordner, sonst nichts. Beim ersten Start entpackt die App das Spiel daraus (ein bis
-   zwei Minuten, der Fortschritt wird angezeigt) und löscht dann `GAME.DAT`, um Platz zu schaffen.
-   Ein Abbild deiner eigenen CD (`.iso` oder `.bin`) geht genauso, bleibt aber erhalten. Im Headset müssen etwa 350 MB
-   frei sein.
-5. Das Spiel startet von selbst, sobald die Dateien da sind.
+> **Du kommst von 1.5.3 oder älter?** Die neue Version lässt sich nicht darüber installieren: Lies
+> [Aktualisieren](docs/wiki/de/Installation.md#aktualisieren), bevor du etwas deinstallierst, sonst verlierst du deine Spielstände.
 
 Die Spielstände liegen in `Android/data/com.karmajakk.lolvr3d/files/sauvegardes`. Du kannst deine
 Spielstände aus lol-vr dorthin kopieren.
@@ -125,6 +110,11 @@ Jeder Push wird von GitHub Actions gebaut (`.github/workflows/build.yml`, `scrip
 Version wird veröffentlicht, wenn die Datei `VERSION` eine Nummer ohne veröffentlichte Version
 enthält. Zum Testen auf einem Linux-PC ohne Headset siehe [scripts/dev](scripts/dev/README.md)
 (auf Englisch).
+
+## Dank
+
+An das Team von [ScummVM](https://www.scummvm.org/), dessen Engine das Spiel antreibt. Danke für die
+Arbeit.
 
 ## Haftungsausschluss
 

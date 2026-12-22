@@ -15,7 +15,7 @@
 | Map | No button (since 0.81): open it from the game's interface |
 | Menu button (left controller) | ScummVM menu: save, load, quit |
 | **Gear, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, comfort, controller mapping |
-| **Floppy, next to the gear** | A click: quick save (three saves in turn, the oldest replaced, named with the date and time; three short buzzes when done). Held 2 s: loads the newest one |
+| **Floppy, next to the gear** | A click: quick save (a new one each time, named with the date and time; three short buzzes when done). Held 2 s: loads the newest one |
 | **Arrow, next to the floppy** | For 15 seconds after a load: undoes it (also "Undo last load" in the VR controls, until the next save) |
 | **ZZZ, next to the gear** | Rest |
 | Right stick click | Recenter the screen, the room and the windows in front of you; in immersive mode it also puts your eyes at the party's height, seated or standing. With the spell levels open (classic and mixed reality): next level |
@@ -24,7 +24,7 @@
 
 ## Gear and floppy on the wrist, VR controls
 
-Two buttons sit on the side of your left wrist, as on a watch: a brass gear and, next to it toward the elbow, a floppy disk. At first launch, a note under your gaze and a light buzz in the left controller point you to the gear, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the gear again to close it. The floppy (shown while a game is going on) makes a quick save: three of them in turn, the oldest replaced, named with the date and time ("Quick 12/31 21:05"), with a small floppy before their name in the game's Load menu; held 2 seconds, it loads the newest one. For 15 seconds after a load, an arrow next to it undoes the load. Left-handed mode puts all of these on the right wrist.
+Two buttons sit on the side of your left wrist, as on a watch: a brass gear and, next to it toward the elbow, a floppy disk. At first launch, a note under your gaze and a light buzz in the left controller point you to the gear, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the gear again to close it. The floppy (shown while a game is going on) makes a quick save: a new one each time, named with the date and time ("Quick 12/31 21:05"), with a small floppy before their name in the game's Load menu; held 2 seconds, it loads the newest one. For 15 seconds after a load, an arrow next to it undoes the load. Left-handed mode puts all of these on the right wrist.
 
 Taking the headset off opens the game menu, so the game waits for you (in a shop, a scene or the intro, where that menu does not open, the game freezes until you put the headset back on). This can be switched off in Comfort.
 

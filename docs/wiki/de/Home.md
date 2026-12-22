@@ -15,7 +15,7 @@ Beim ersten Start fragt ein Fenster, welche du möchtest; du kannst jederzeit un
 ## Erste Schritte
 
 - [Installation](Installation.md): die App installieren und die Spieldateien kopieren
-- [Steuerung](Controls.md): Controller, Diskette und VR-Optionen, Bildschirm und Fenster verschieben
+- [Steuerung](Controls.md): Controller, Zahnrad und Diskette, VR-Optionen, Bildschirm und Fenster verschieben
 - [Immersiver Modus](Immersive-mode.md): der Dungeon in 3D
 - [Fenster](Detached-interface.md): Inventar, Zauber, Nachrichten und Porträts in freien Fenstern
 - [Umgebungen und Bilder](Scenery-and-pictures.md): die Bibliothek, Mixed Reality, deine eigenen Bilder
@@ -28,7 +28,7 @@ Beim ersten Start fragt ein Fenster, welche du möchtest; du kannst jederzeit un
 - [Änderungsprotokoll](https://github.com/karmajakk/lol-vr-3d/blob/main/CHANGELOG.md) (auf Englisch)
 - [Neueste Version](https://github.com/karmajakk/lol-vr-3d/releases/latest)
 
-Das Spiel lässt sich von Anfang bis Ende spielen; das Projekt geht mit Korrekturen aus den Tests im Headset weiter (Versionen 1.x), die vor jeder Version auf einem PC-Prüfstand kontrolliert werden. Die klassische Ansicht wurde zuerst eigenständig im Projekt `lol-vr` entwickelt (Versionen 0.1.0 bis 0.12.0, Geschichte hier erhalten; sein Änderungsprotokoll liegt in [docs/lol-vr-CHANGELOG.md](../../lol-vr-CHANGELOG.md)).
+Das ganze Spiel ist da, aber ein vollständiger Durchlauf im Headset steht noch aus. Das Projekt geht mit Korrekturen aus den Tests im Headset weiter (Versionen 1.x), die vor jeder Version auf einem PC-Prüfstand kontrolliert werden. Die klassische Ansicht wurde zuerst eigenständig im Projekt `lol-vr` entwickelt (Versionen 0.1.0 bis 0.12.0, Geschichte hier erhalten; sein Änderungsprotokoll liegt in [docs/lol-vr-CHANGELOG.md](../../lol-vr-CHANGELOG.md)).
 
 ## Hinweis
 

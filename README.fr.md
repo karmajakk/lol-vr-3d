@@ -25,18 +25,16 @@ d'abord été développée (son historique est conservé ici ; son journal des v
 
 ## État
 
-Démo en développement. Ce qui fonctionne :
+Jouable, et encore à l'essai dans le casque (une partie complète y reste à faire). Ce qui fonctionne :
 
 - Les murs de chaque niveau, tirés de tes propres fichiers du jeu, à taille réelle autour de toi,
   avec leurs décorations et leurs portes dessinées par le moteur du jeu lui-même.
 - Le sol et le plafond, reconstruits à partir du fond d'image du jeu.
 - Les déplacements et les rotations du groupe glissent en douceur ; les portes qui s'ouvrent ou se
   ferment mettent les murs à jour.
-- Tout ce que faisait lol-vr : l'écran du jeu, les fenêtres détachées, les manettes, le clavier, la
-  poignet gauche : l'engrenage (menu du jeu) et la disquette (sauvegarde rapide). Les fenêtres sont disposées pour le donjon en 3D : à
-  gauche le parchemin des sorts avec la ligne de messages collée dessous ; à droite les personnages
-  l'un sous l'autre, la colonne de l'atlas (lanterne, bourse) à côté et le bouton du repos sous la
-  bourse, dans une seule fenêtre ; l'inventaire en dessous.
+- Tout ce que faisait lol-vr : l'écran du jeu, les fenêtres détachées, les manettes et le clavier. Au
+  poignet gauche : le repos, l'engrenage (menu du jeu) et la disquette (sauvegarde rapide). Le livre de sorts,
+  l'inventaire, les personnages et les messages flottent dans des fenêtres que tu places où tu veux.
 - Les portes des boutiques et les passages vers d'autres régions restent devant toi, comme un mur
   avec leur image : avance dedans et l'écran du jeu montre la boutique, ou la nouvelle région
   apparaît.
@@ -59,31 +57,21 @@ Détail des versions : [CHANGELOG.md](CHANGELOG.md) (en anglais).
 
 ## Installation (rien à compiler)
 
-> **Mise à jour de la 1.5.3 ou d'avant vers la 1.5.4 ou après :** depuis la 1.5.4, l'APK est signée
-> avec la clé du projet ; elle ne s'installe donc pas par-dessus une version plus ancienne. Copie
-> d'abord sur ton PC, avec SideQuest, le dossier `Android/data/com.karmajakk.lolvr3d/files` (tes
-> sauvegardes, tes réglages et les fichiers du jeu y sont), désinstalle l'application, installe la
-> nouvelle APK, lance-la une fois, puis remets le dossier. Les mises à jour suivantes s'installent
-> par-dessus comme avant.
+Le guide complet, étape par étape, avec les problèmes courants : **[Installation](docs/wiki/fr/Installation.md)**. En bref :
 
-1. Télécharge `lol-vr-3d.apk` depuis la
-   [dernière version](https://github.com/karmajakk/lol-vr-3d/releases/latest).
-2. Branche le casque à ton PC, ouvre [SideQuest](https://sidequestvr.com) et installe l'APK.
-3. Dans le casque, lance **Lands of Lore VR 3D** (Bibliothèque → filtre « Sources inconnues ») et
-   choisis la vue classique ou le mode immersif.
-   Un écran dit que les fichiers du jeu manquent : c'est normal. Ce premier lancement crée le dossier
-   où ils vont.
-4. Sur le PC, copie les fichiers du jeu (les fichiers `.PAK`, dont `GENERAL.PAK`, et le dossier
-   `ENG`) dans ce dossier du casque :
+1. Active le **mode développeur** du casque (une seule fois ; il le faut pour toute application hors de la
+   boutique de Meta).
+2. Installe `lol-vr-3d.apk`, de la [dernière version](https://github.com/karmajakk/lol-vr-3d/releases/latest), avec [SideQuest](https://sidequestvr.com).
+3. Lance **Lands of Lore VR 3D** une fois (Bibliothèque → « Sources inconnues »). Un écran dit que les
+   fichiers du jeu manquent : c'est normal, ce lancement crée leur dossier.
+4. Copie le jeu dans `Android/data/com.karmajakk.lolvr3d/files/lol` :
+   - **Version GOG** : le seul fichier `GAME.DAT` (environ 293 Mo), tel quel. L'application en extrait le
+     jeu, puis l'efface.
+   - **Version CD** : une image du CD (`.iso` ou `.bin`), ou tout son contenu.
+5. Le jeu démarre tout seul. Prévois environ 650 Mo libres dans le casque pendant l'installation.
 
-   `Android/data/com.karmajakk.lolvr3d/files/lol`
-
-   C'est un autre dossier que celui de lol-vr : copie les mêmes fichiers une deuxième fois.
-   **Version GOG (le plus simple) :** copie `GAME.DAT` (l'image du CD, environ 293 Mo) tel quel dans
-   ce dossier, rien d'autre. Au premier lancement, l'application en extrait le jeu (une minute ou
-   deux, l'avancement s'affiche), puis efface `GAME.DAT` pour libérer la place. Une image de ton
-   propre CD (`.iso` ou `.bin`) marche de la même façon, mais elle est gardée. Il faut environ 350 Mo libres dans le casque.
-5. Le jeu démarre tout seul dès que les fichiers sont en place.
+> **Tu viens de la 1.5.3 ou d'avant ?** La nouvelle version ne s'installe pas par-dessus : lis
+> [Mettre à jour](docs/wiki/fr/Installation.md#mettre-à-jour) avant de désinstaller, sinon tu perds tes sauvegardes.
 
 Les sauvegardes sont dans `Android/data/com.karmajakk.lolvr3d/files/sauvegardes`. Tu peux y copier
 tes sauvegardes de lol-vr.
@@ -122,6 +110,11 @@ et les sources de ScummVM (`engines/kyra/engine/scene_rpg.cpp`).
 Chaque envoi est compilé par GitHub Actions (`.github/workflows/build.yml`, `scripts/build.sh`). Une
 version est publiée quand le fichier `VERSION` contient un numéro sans version publiée. Pour
 tester sur un PC Linux sans le casque, voir [scripts/dev](scripts/dev/README.md) (en anglais).
+
+## Remerciements
+
+À l'équipe de [ScummVM](https://www.scummvm.org/), dont le moteur fait tourner le jeu. Merci pour leur
+travail.
 
 ## Avertissement
 

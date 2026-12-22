@@ -15,4 +15,4 @@ Der Dungeon wird in echtem 3D um dich herum nachgebaut, in Originalgröße, aus 
 
 Türen heben sich Schritt für Schritt in ihren Rahmen, wie im Spiel. Geworfene Gegenstände und Geschosse fliegen in der Höhe, die das Spiel ihnen gibt, durch den Dungeon.
 
-Zur klassischen Ansicht wechselst du in den „VR-Optionen“ (Spielmenü, Diskette am linken Handgelenk): „VR-Modus“, Klassisch oder Mixed Reality.
+Zur klassischen Ansicht wechselst du in den „VR-Optionen“ (Spielmenü, Zahnrad am linken Handgelenk): „VR-Modus“, Klassisch oder Mixed Reality.
