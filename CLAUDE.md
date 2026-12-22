@@ -179,6 +179,7 @@
 - **Publier** : section `[X.Y.Z]` dans `CHANGELOG.md`, même numéro dans `VERSION`, envoi sur `main`. Ne jamais pousser d'étiquette. La session de Claude ne peut ni créer d'étiquette, ni de publication, ni de secret, ni supprimer de branche : ces gestes passent par la CI ou par le mainteneur.
 - **Clé de signature** : secrets `LOLVR_KEYSTORE_B64` et `LOLVR_KEYSTORE_PASS`, copie hors ligne chez le mainteneur ; empreinte attendue dans `scripts/sign_apk.sh`.
 - **Moteur** : ScummVM épinglé dans `scripts/build.sh` ; patchs `0001` à `0004` dans `patches/` (`0003` = correctifs de vrais bogues de ScummVM, édité à la main, à garder à part ; ScummVM n'accepte pas de code écrit par une IA (règles `AI-GUIDELINES.md`, avril 2026) : ces bogues se signalent dans leurs mots par le mainteneur sur bugs.scummvm.org, ils ne se soumettent pas comme code ; `0004` regénéré par `scripts/dev/regen_patch.sh`).
+- **Suivi** : [`docs/suivi.md`](docs/suivi.md) — décisions prises, bogues ouverts, ce qui vient. À lire au début d'une session, à mettre à jour à chaque version.
 - **Banc d'essai** : `scripts/dev/README.md` ; `scene_test … uitest` doit dire « TOUT EST BON ».
 - **Bilan détaillé** (outils, réflexes, limites de l'environnement de Claude, incidents) : [`docs/lecons-apprises.md`](docs/lecons-apprises.md). C'est la version de référence ; le document claude.ai d'origine (https://claude.ai/artifact/GyMkS7rWSEFUHSWWVbvn3L) n'est qu'une copie, qui peut ne plus être à jour ou ne plus être accessible.
 

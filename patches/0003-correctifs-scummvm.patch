@@ -1,9 +1,73 @@
 ScummVM fixes for Lands of Lore, independent of the VR mod (to be reported to ScummVM as bugs, not submitted as code: ScummVM does not accept AI-written code):
 - loading a save: the compass direction is read signed (-1 came back as 65535 and the needle spun);
-- the save list: a save whose header cannot be read is left out instead of stopping the game.
+- the save list: a save whose header cannot be read is left out instead of stopping the game;
+- the forests: some wall types name a third set of tiles that FOREST1.VMP (1192 entries) does not have:
+  the view read past the end of the table (found with AddressSanitizer, level 2, block 528).
 
+diff --git a/engines/kyra/engine/kyra_rpg.cpp b/engines/kyra/engine/kyra_rpg.cpp
+index 7dd92627..78387042 100644
+--- a/engines/kyra/engine/kyra_rpg.cpp
++++ b/engines/kyra/engine/kyra_rpg.cpp
+@@ -57,6 +57,7 @@ KyraRpgEngine::KyraRpgEngine(OSystem *system, const GameFlags &flags) : KyraEngi
+ 	_vmpVisOffs = (flags.platform == Common::kPlatformSegaCD) ? _vmpOffsetsSegaCD : _vmpOffsetsDefault;
+ 
+ 	_vmpPtr = 0;
++	_vmpLen = 0;
+ 	_blockBrightness = _wllVcnOffset = _wllVcnOffset2 = _wllVcnRmdOffset = 0;
+ 	_blockDrawingBuffer = 0;
+ 	_sceneWindowBuffer = 0;
+diff --git a/engines/kyra/engine/kyra_rpg.h b/engines/kyra/engine/kyra_rpg.h
+index 4ae5d139..4dece815 100644
+--- a/engines/kyra/engine/kyra_rpg.h
++++ b/engines/kyra/engine/kyra_rpg.h
+@@ -378,6 +378,7 @@ protected:
+ 	uint16 _decorationCount;
+ 	int16 _mappedDecorationsCount;
+ 	uint16 *_vmpPtr;
++	int _vmpLen; // its number of entries (0: not known)
+ 	uint8 *_vcnBlocks;
+ 	uint8 *_vcfBlocks;
+ 	uint8 *_vcnTransitionMask;
+diff --git a/engines/kyra/engine/scene_lol.cpp b/engines/kyra/engine/scene_lol.cpp
+index 532afdf4..3da48cab 100644
+--- a/engines/kyra/engine/scene_lol.cpp
++++ b/engines/kyra/engine/scene_lol.cpp
+@@ -397,6 +397,7 @@ void LoLEngine::loadLevelGraphics(const char *file, int specialColor, int weight
+ 
+ 	delete[] _vmpPtr;
+ 	_vmpPtr = new uint16[vmpLen];
++	_vmpLen = vmpLen;
+ 
+ 	for (int i = 0; i < vmpLen; i++)
+ 		_vmpPtr[i] = READ_LE_UINT16(&v[i << 1]);
+diff --git a/engines/kyra/engine/scene_rpg.cpp b/engines/kyra/engine/scene_rpg.cpp
+index 26e48fdf..bcd42c8b 100644
+--- a/engines/kyra/engine/scene_rpg.cpp
++++ b/engines/kyra/engine/scene_rpg.cpp
+@@ -270,6 +270,10 @@ void KyraRpgEngine::generateVmpTileData(int16 startBlockX, uint8 startBlockY, ui
+ 	if (!_wllVmpMap[vmpMapIndex])
+ 		return;
+ 
++	// Some wall types of the forests name a set of tiles that their file does not have
++	if (_vmpLen && (_wllVmpMap[vmpMapIndex] - 1) * 431 + vmpOffset + 330 + numBlocksX * numBlocksY > _vmpLen)
++		return;
++
+ 	uint16 *vmp = &_vmpPtr[(_wllVmpMap[vmpMapIndex] - 1) * 431 + vmpOffset + 330];
+ 
+ 	for (int i = 0; i < numBlocksY; i++) {
+@@ -287,6 +291,10 @@ void KyraRpgEngine::generateVmpTileDataFlipped(int16 startBlockX, uint8 startBlo
+ 	if (!_wllVmpMap[vmpMapIndex])
+ 		return;
+ 
++	// Some wall types of the forests name a set of tiles that their file does not have
++	if (_vmpLen && (_wllVmpMap[vmpMapIndex] - 1) * 431 + vmpOffset + 330 + numBlocksX * numBlocksY > _vmpLen)
++		return;
++
+ 	uint16 *vmp = &_vmpPtr[(_wllVmpMap[vmpMapIndex] - 1) * 431 + vmpOffset + 330] + (numBlocksX - 1);
+ 	uint16 *bl = &_blockDrawingBuffer[startBlockY * 22 + startBlockX];
+ 
 diff --git a/engines/kyra/gui/gui.cpp b/engines/kyra/gui/gui.cpp
-index 6f5d080..cdbbce8 100644
+index 6f5d080f..cdbbce89 100644
 --- a/engines/kyra/gui/gui.cpp
 +++ b/engines/kyra/gui/gui.cpp
 @@ -98,6 +98,20 @@ void GUI::updateSaveSlotsList(Common::String targetName, bool force) {
@@ -28,7 +92,7 @@ index 6f5d080..cdbbce8 100644
  	bool allowEmptySlots = (_vm->game() == GI_EOB1 || _vm->game() == GI_EOB2);
  
 diff --git a/engines/kyra/gui/saveload_lol.cpp b/engines/kyra/gui/saveload_lol.cpp
-index 1b6ce33..a6eed4b 100644
+index 1b6ce33c..a6eed4b3 100644
 --- a/engines/kyra/gui/saveload_lol.cpp
 +++ b/engines/kyra/gui/saveload_lol.cpp
 @@ -118,7 +118,11 @@ Common::Error LoLEngine::loadGameState(int slot) {

@@ -906,6 +906,187 @@ int main(int argc, char **argv) {
 					fclose(cf);
 				}
 			}
+		} else if (op == "visite") {
+			// (1.8.2) visite NIVEAU N : N cases de passage du niveau, bien réparties ; dans chacune, le groupe
+			// marche, tourne et marche encore, et l'application fait ses textures et ses murs. Pour e2e_asan.
+			int lv = 1, n = 6;
+			cs >> lv >> n;
+			retro_lolvr_teleport(lv, 528, 0);
+			pump(3.0);
+			LevelSnapshot m;
+			if (!host.levelSnapshot(m) || m.level != lv) {
+				printf("  visite %d : ÉCHEC, le niveau n'est pas chargé (%d)\n", lv, m.level);
+				failures++;
+				continue;
+			}
+			auto gfxOf = [](const LevelSnapshot &l) {
+				DungeonGfx g;
+				g.vmpMap = l.vmpMap;
+				g.wallFlags = l.wallFlags;
+				g.vmp = l.vmp.data();
+				g.vmpLen = (int)l.vmp.size();
+				g.vcn = l.vcn.data();
+				g.vcnShift = l.vcnShift.data();
+				g.vcnCount = (int)(l.vcn.size() / 32);
+				g.colTable = l.colTable;
+				g.palette = l.palette;
+				if (l.wallCaptureSerial == l.gfxSerial && l.wallSlots > 0) {
+					g.wallSlot = l.wallSlot;
+					g.wallPixels = l.wallPixels.data();
+					g.wallAlpha = l.wallAlpha.data();
+					g.wallSlots = l.wallSlots;
+					g.screenPalette = l.screenPalette;
+					if (!l.doorPixels.empty()) {
+						g.doorPixels = l.doorPixels.data();
+						g.doorAlpha = l.doorAlpha.data();
+						g.doorRaise = l.doorRaise;
+					}
+				}
+				return g;
+			};
+			static const int off[4] = {-32, 1, 32, -1};
+			std::vector<std::pair<int, int>> open; // (case, direction d'une voisine libre)
+			const DungeonGfx g0 = gfxOf(m);
+			for (int b = 32; b < 992; b++) {
+				if (isSolidBlock(m.walls, b, g0) || isHoldBlock(m.walls, b, g0) || (b & 31) == 0 || (b & 31) == 31)
+					continue;
+				for (int k = 0; k < 4; k++)
+					if (!isSolidBlock(m.walls, b + off[k], g0)) {
+						open.push_back({b, k});
+						break;
+					}
+			}
+			int moved = 0, scenes = 0, monsters = 0, done = 0, verts = 0;
+			GameState g1;
+			host.gameState(g1);
+			auto tap = [&](const char *k, double after) {
+				const unsigned c = keyCode(k);
+				host.key(c, true, 0);
+				pump(0.06);
+				host.key(c, false, 0);
+				pump(after);
+			};
+			for (int i = 0; i < n && !open.empty() && !host.finished(); i++) {
+				const auto &o = open[(size_t)i * open.size() / (size_t)n];
+				retro_lolvr_teleport(lv, o.first, o.second);
+				pump(1.5);
+				LevelSnapshot w;
+				host.levelSnapshot(w);
+				if (w.level != lv)
+					continue; // (la case mène ailleurs)
+				for (const char *k : {"up", "up", "turnr", "up", "turnr", "up"})
+					tap(k, 0.35);
+				host.levelSnapshot(w);
+				moved += w.block != o.first ? 1 : 0;
+				scenes += w.sceneBusy ? 1 : 0;
+				for (const LevelSprite &sp : w.sprites)
+					monsters += sp.kind == 0 && (sp.id & 0xC000) != 0x4000 ? 1 : 0;
+				done++;
+				if (!w.vmp.empty()) {
+					const DungeonGfx g = gfxOf(w);
+					DungeonTextures tx;
+					decodeDungeonTextures(g, tx);
+					for (size_t p = 0; p < w.placeTypes.size() && (p + 1) * 176 * 120 * 3 <= w.placeRgb.size(); p++)
+						applyPlacePicture(tx, w.placeTypes[p], &w.placeRgb[p * 176 * 120 * 3], w.placeFlat[p]);
+					std::vector<DungeonVertex> v;
+					for (int d = 0; d < 4; d++)
+						buildDungeonMesh(w.walls, g, tx, v, d, stairsSideBlock(w.walls, tx, w.block));
+					verts = (int)v.size();
+				}
+				// (une conversation : ses choix, pour en sortir)
+				for (int c = 0; c < 6 && w.sceneBusy; c++) {
+					host.setPointer(0.45f, 0.93f);
+					pump(0.1);
+					host.setMouseButtons(true, false);
+					pump(0.05);
+					host.setMouseButtons(false, false);
+					pump(1.0);
+					host.levelSnapshot(w);
+				}
+			}
+			GameState g2;
+			host.gameState(g2);
+			printf("  visite %d (%s) : %d cases libres, %d visitées, %d où le groupe a marché, %d scènes, %d monstres vus, %d coups reçus, %d sommets\n", lv, g2.tileset, (int)open.size(), done, moved, scenes, monsters,
+			       (int)(g2.hurtSerial - g1.hurtSerial), verts);
+			fflush(stdout);
+		} else if (op == "combat") {
+			// (1.8.2) combat S : S secondes à attaquer (F1 à F4 tour à tour), tourné vers le monstre le plus
+			// proche ; les coups donnés et reçus, comptés par le jeu
+			double secs = 10;
+			cs >> secs;
+			GameState g1, g2;
+			host.gameState(g1);
+			int seen = 0;
+			double lastJump = -10.0;
+			for (double t = 0; t < secs && !host.finished(); t += 0.5) {
+				LevelSnapshot w;
+				host.levelSnapshot(w);
+				host.gameState(g2);
+				int best = 1 << 30, bx = 0, by = 0, mb = -1;
+				const int px = (w.block & 31) * 256 + 128, py = (w.block >> 5) * 256 + 128;
+				for (const LevelSprite &sp : w.sprites)
+					if (sp.kind == 0 && (sp.id & 0xC000) != 0x4000) {
+						const int d = abs(sp.x - px) + abs(sp.y - py);
+						if (d < best) { best = d; bx = sp.x - px; by = sp.y - py; mb = ((sp.y >> 8) & 31) * 32 + ((sp.x >> 8) & 31); }
+					}
+				// (loin, ou derrière un mur : posé à côté de lui, tourné vers lui, au plus toutes les 4 s)
+				if (mb >= 0 && best > 400 && t - lastJump >= 4.0) {
+					lastJump = t;
+					DungeonGfx g;
+					g.vmpMap = w.vmpMap;
+					g.wallFlags = w.wallFlags;
+					static const int off[4] = {-32, 1, 32, -1};
+					for (int k2 = 0; k2 < 4; k2++)
+						if (!isSolidBlock(w.walls, (mb + off[k2]) & 1023, g)) {
+							retro_lolvr_teleport(w.level, (mb + off[k2]) & 1023, (k2 + 2) & 3);
+							pump(1.2);
+							break;
+						}
+					continue;
+				}
+				const char *k = nullptr;
+				if (best < (1 << 30)) {
+					seen++;
+					const int want = abs(bx) > abs(by) ? (bx > 0 ? 1 : 3) : (by > 0 ? 2 : 0), turn = (want - w.direction) & 3;
+					k = turn == 0 ? (best > 400 ? "up" : nullptr) : turn == 3 ? "turnl" : "turnr";
+				}
+				const unsigned c = k ? keyCode(k) : (unsigned)RETROK_F1 + (unsigned)((int)(t * 2) % (g2.characters > 0 ? g2.characters : 1));
+				host.key(c, true, 0);
+				pump(0.08);
+				host.key(c, false, 0);
+				pump(0.42);
+			}
+			host.gameState(g2);
+			printf("  combat : monstre en vue %d fois, %d coups donnés, %d coups reçus\n", seen, (int)(g2.hitSerial - g1.hitSerial), (int)(g2.hurtSerial - g1.hurtSerial));
+		} else if (op == "lance") {
+			// (1.8.2) lance C : le personnage C lance le sort choisi, niveau 1, comme le bouton B du casque (ouvrir
+			// le menu, puis cliquer le niveau) ; dit si ses effets ont vraiment paru
+			int c = 0;
+			cs >> c;
+			GameState gs;
+			host.gameState(gs);
+			const int n = gs.characters > 0 ? gs.characters : 1, x = 83 + c * 66 + (235 - n * 66) / (n + 1) * (c + 1) + 44 + 11;
+			auto clickAt = [&](float gx, float gy) {
+				host.setPointer(gx / 320.0f, gy / 200.0f);
+				pump(0.12);
+				host.setMouseButtons(true, false);
+				pump(0.05);
+				host.setMouseButtons(false, false);
+			};
+			clickAt((float)x, 168.5f);
+			pump(0.5);
+			LevelSnapshot w;
+			host.levelSnapshot(w);
+			const int menu = w.magicMenu;
+			const uint32_t s0 = w.spellSerial;
+			clickAt((float)x, 148.0f);
+			int busy = 0;
+			for (int i = 0; i < 300; i++) {
+				pump(0.01);
+				host.levelSnapshot(w);
+				busy += w.spellBusy ? 1 : 0;
+			}
+			printf("  sort de %d : menu %d, effets vus %d fois sur 300, %u images d'effet\n", c, menu, busy, w.spellSerial - s0);
 		} else if (op == "dungeon" || op == "dungeonat") {
 			std::string name;
 			cs >> name;

@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.8.2] — Every level under watch
+
+- All 29 levels visited on the bench with a memory checker (AddressSanitizer), with spells really cast and
+  monsters really hit. Two reads past the end of a table, fixed:
+  - the forests: some walls name tiles that their file does not have, a bug of ScummVM itself (patch 0003);
+  - Yvel: the app copied more tile shades than the game has.
+- Lyle: the picture of him chained in his cell stays 1.5 s longer before his close-up. Only his scene.
+- `docs/suivi.md`: decisions, open bugs and what comes next.
+- Bench: e2e ops `visite`, `combat` and `lance`; `build_asan.sh` links again and rebuilds the whole engine.
+
 ## [1.8.1] — Nothing lost
 
 From a full audit of the repository.

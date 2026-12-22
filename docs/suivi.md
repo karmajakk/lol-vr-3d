@@ -1,0 +1,53 @@
+# Suivi : où on en est
+
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.8.2, 21 décembre 2026).
+Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
+
+## Ce qui vient
+
+| Version | Contenu |
+|---|---|
+| 1.8.3 | Page des contrôles : la ligne d'un bouton s'allume quand on appuie dessus |
+| 1.9.0 | Les astuces en jeu (voir les décisions) |
+| Plus tard | Le dessin de la manette, style laiton, dans la page des contrôles |
+| Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
+
+## Décisions
+
+**Les astuces (1.9.0), 21 décembre 2026**
+
+- Montrées à tout le monde, une seule fois par installation ; un réglage « Revoir les astuces » les remet.
+- Une note à la fois, la suivante attend. Elle disparaît quand le geste est fait, pas après un délai.
+- On peut la fermer en la visant avec la gâchette. Même endroit que la note de l'engrenage.
+- Elles attendent pendant les scènes, les dialogues et les menus.
+- Jamais un mot sur un élément absent de l'écran dans le mode en cours.
+- Groupe « fatigué » (astuce du ZZZ) : un personnage sous la moitié de sa vie ou de sa magie, sans monstre proche.
+- Déclencheurs : entrée dans le donjon (disquette), premier combat (A, poignées), premier sort (B, X), première
+  potion (Y), groupe fatigué (ZZZ), atlas, inventaire plein, fenêtres (barrette, coin), vue classique ou mixte (L3).
+- Rien ne change dans les sauvegardes, les profils de boutons ni les gestes.
+
+**Autres**
+
+- Lyle : sa prison reste 1,5 s de plus à l'écran. Lyle seulement, pas les autres rencontres (1.8.2).
+- Les bogues de ScummVM (patch 0003) se signalent par le mainteneur, dans ses mots, sur bugs.scummvm.org.
+- Un jeu par dépôt : Eye of the Beholder aura le sien.
+
+## Bogues ouverts
+
+| Bogue | État | Ce qu'il manque |
+|---|---|---|
+| Ligne mince à la place de Lyle | Jamais reproduit sur PC | Un rapport pendant que la ligne est visible |
+| Sortie du manoir de Roland | À reproduire | Une sauvegarde juste avant |
+| Portes du château | À reproduire | Une sauvegarde juste avant |
+| Mauvaise sauvegarde jointe à un rapport | Ne peut plus arriver depuis la 1.6.0, cause jamais trouvée | Rien |
+
+## À vérifier dans le casque
+
+La liste à jour est dans le jeu (menu VR, « Liste de contrôle »). En attente : l'entrée dans l'auberge, chez Buck, au
+manoir et à la marina en un seul pas (et si un joystick gardé poussé saute un dialogue), et les points de la 1.8.1.
+
+## Ce que la surveillance mémoire a couvert
+
+Le 21 décembre 2026, avec `scripts/dev/build_asan.sh` et le geste `visite` du banc : les 29 niveaux, 5 à 12 cases chacun,
+trois sorts lancés, deux combats. Deux lectures hors limites trouvées et corrigées (1.8.2). Ce n'est **pas** une partie
+complète : l'histoire, les longues séances et le casque lui-même restent à vérifier en jouant.

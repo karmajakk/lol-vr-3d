@@ -13,6 +13,9 @@ A="$DEV/scummvm-asan"
 mkdir -p "$A"
 (cd "$SCUMMVM" && tar --exclude=.git --exclude='*.o' --exclude='*.d' --exclude='*.so' --exclude='*.a' -cf - .) | (cd "$A" && tar xf -)
 cd "$A/backends/platform/libretro"
+# (1.8.2: the Kyra engine always rebuilt whole: after a change in a header, make kept objects with the old
+# layout, and the bench stopped on errors that were not there)
+find "$A/engines/kyra" "$A" -path "*kyra*" -name "*.o" -delete
 FL="-fsanitize=address -fno-omit-frame-pointer -g"
 CFLAGS="$FL" CXXFLAGS="$FL" make LITE=1 FORCE_OPENGLNONE=1 -j"$(nproc)" > "$DEV/asan_build.log" 2>&1 || { tail -20 "$DEV/asan_build.log"; exit 1; }
 cd "$ROOT"
