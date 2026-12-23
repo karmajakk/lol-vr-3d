@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.11.0] — The notes, closer to the game's manual
+
+- New notes, each once: the first time the game menu opens (resizing and moving windows), the first door and its
+  button, reading the atlas the first time it opens, the first forest (enemies, blows, magic).
+- Two more notes hold the game until read, like "To arms!": the first blow in the back (what the red flash means)
+  and the first fallen character (sleep is not enough: aloe, salve, ginseng or a healing spell).
+- "You are not alone" shows when Timothy joins, no longer at the first monster.
+- The notes about attacking, magic and sleep say what the manual says: the pause after a blow, grey levels, the
+  risk of being woken.
+- A note about what is in front of you goes before the general ones (floppy, comfort, windows), which wait.
+
 ## [1.10.2] — Windows and comfort
 
 - Load and save lists: the newest save first, whether made from the menu or with the floppy. The dates written inside

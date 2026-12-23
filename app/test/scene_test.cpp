@@ -1219,6 +1219,92 @@ int main(int argc, char **argv) {
 				}
 				check(again.shown() == kTipFloppy && again.takeChanged(), "astuces : « Revoir les astuces » les remet");
 			}
+			{ // (1.11) Les notes du manuel : la porte, la forêt, Timothy, à terre, dans le dos, le menu, la carte
+				LevelSnapshot lv;
+				lv.block = 16 * 32 + 16;
+				for (int i = 0; i < 2; i++) {
+					lv.charHp[i] = lv.charHpMax[i] = 30;
+					lv.charMp[i] = lv.charMpMax[i] = 20;
+				}
+				TipInputs ti;
+				ti.calm = ti.attackButton = ti.charButton = ti.magicButton = ti.useButton = ti.zzzShown = ti.floppyShown = true;
+				ti.characters = 1;
+				Tips t3;
+				auto run3 = [&](double sec) {
+					for (int k = 0, n = (int)(sec * 72.0); k < n; k++) {
+						ti.now += 1.0 / 72.0;
+						t3.update(ti, lv);
+						ti.gestures = 0;
+						ti.closed = ti.foughtNow = ti.leverUsed = ti.hitBehind = false;
+					}
+				};
+				ti.calm = false;
+				ti.menuOpen = true;
+				run3(1.0);
+				check(t3.shown() == kTipMenuWin && !t3.freezes(), "astuces (1.11) : le menu ouvert la première fois, ses coins");
+				ti.menuOpen = false;
+				ti.calm = true;
+				run3(0.5);
+				check(t3.shown() == -1, "astuces (1.11) : le menu refermé trop tôt, elle se cache");
+				ti.calm = false;
+				ti.menuOpen = true;
+				run3(8.0);
+				ti.menuOpen = false;
+				ti.calm = true;
+				run3(0.1);
+				check((t3.seenMask() & (1u << kTipMenuWin)) && (t3.seenMask() & (1u << kTipWindows)), "astuces (1.11) : lue puis refermé, vue, celle des fenêtres aussi");
+				run3(12.0);
+				check(t3.shown() == kTipFloppy, "astuces (1.11) : ensuite la disquette");
+				ti.doorAhead = true;
+				run3(3.0);
+				check(t3.shown() == kTipDoor, "astuces (1.11) : devant une porte, elle passe devant la disquette");
+				ti.gestures = 1u << kTipDoor;
+				run3(0.1);
+				ti.doorAhead = false;
+				run3(9.0);
+				check((t3.seenMask() & (1u << kTipDoor)) && t3.shown() == kTipFloppy, "astuces (1.11) : la porte ouverte, vue ; la disquette revient");
+				ti.closed = true;
+				run3(6.0);
+				ti.inForest = true;
+				run3(3.0);
+				check(t3.shown() == kTipForest && !t3.freezes(), "astuces (1.11) : la forêt");
+				ti.closed = true;
+				run3(6.0);
+				ti.characters = 2;
+				run3(3.0);
+				check(t3.shown() == kTipGrips, "astuces (1.11) : Timothy arrive, changer de personnage, sans combat");
+				ti.foughtNow = ti.hitBehind = true;
+				run3(0.5);
+				check(t3.shown() == kTipBehind && t3.freezes(), "astuces (1.11) : un coup dans le dos, tout de suite, le jeu attend");
+				run3(60.0);
+				check(t3.shown() == kTipBehind, "astuces (1.11) : ... aussi longtemps qu'il faut");
+				ti.closed = true;
+				run3(0.1);
+				check(t3.shown() != kTipBehind && !t3.freezes(), "astuces (1.11) : fermée, le jeu reprend");
+				lv.charHp[1] = 0;
+				run3(8.0);
+				check(t3.shown() == kTipFallen && t3.freezes(), "astuces (1.11) : un personnage à terre, le jeu attend");
+				ti.gestures = 1u << kTipAttack;
+				run3(0.1);
+				check(t3.shown() != kTipFallen, "astuces (1.11) : le bouton d'attaque la ferme aussi");
+				lv.charHp[0] = 0;
+				Tips t4;
+				t4.setSeenMask(~(1u << kTipFallen));
+				for (int k = 0; k < 720; k++) {
+					ti.now += 1.0 / 72.0;
+					t4.update(ti, lv);
+				}
+				check(t4.shown() == -1, "astuces (1.11) : tout le groupe à terre, c'est la défaite : rien");
+				ti.calm = false;
+				ti.mapOpen = ti.mapCalm = true;
+				lv.charHp[0] = lv.charHp[1] = 30;
+				Tips t5;
+				for (int k = 0; k < 144; k++) {
+					ti.now += 1.0 / 72.0;
+					t5.update(ti, lv);
+				}
+				check(t5.shown() == kTipAtlasUse, "astuces (1.11) : la carte ouverte, la lire");
+			}
 			// Premier lancement : la fenêtre du choix de la vue, deux boutons.
 			in.chooserOpen = true;
 			ui.update(in, o, tmp);
@@ -1655,6 +1741,12 @@ int main(int argc, char **argv) {
 			in.chooserOpen = true;
 			ui.update(in, o, tmp);
 			in.chooserOpen = false;
+			for (int k = 0; k < kTipCount; k++) { // (1.11 : toutes les astuces)
+				in.tipId = k;
+				in.spellsMany = true;
+				ui.update(in, o, tmp);
+			}
+			in.tipId = -1;
 			in.helpOpen = true;
 			in.keyboardOpen = true;
 			ui.update(in, o, tmp);

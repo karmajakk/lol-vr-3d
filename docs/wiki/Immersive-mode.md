@@ -8,6 +8,7 @@ The dungeon is rebuilt in true 3D around you, at real size, from your own game f
 - **Turning**: the right stick turns with a very short fade, to stay comfortable.
 - **Clicking in the dungeon**: aim at a wall around the party (door buttons, levers, keyholes, bushes, nests, holes in trees) or at the floor in front of you (items) and pull the trigger.
 - **Shops and other regions**: their doors and pictures are walls; walk into them and the game screen shows the shop, or the new region appears. In shops and conversations, the message line with the choices appears in its own window just under the frame of the game screen; when the game opens its larger text box (conversations and remarks, with the speaker's portrait, when the game's text is on), the whole box appears there. Click your choices in it.
+- **Places** (the inn, Buck's hut, Roland's manor, the marinas): facing one opens its picture, and the party steps before it by itself, as the game wants: its line plays. Click the door or step forward to enter, step back to leave.
 - **Items**: take one from the inventory and aim ahead into the dungeon to throw it or drop it; the item stays on your pointer.
 - **The game screen** appears by itself for shops, conversations, scenes, the map, menus and character sheets, and hides again when they end.
 - **Light**: dark places stay dark until you light the lamp, following the game's own brightness.

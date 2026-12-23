@@ -38,7 +38,7 @@ Unten in diesem Menü, links von „Resume game“, öffnet **VR-Optionen** die 
   - **Meine Höhe kalibrieren**: Setz oder stell dich hin, wie du spielst, und klicke; deine Augen kommen auf die Höhe des Spiels.
   - **Pause abgenommen**: Das Absetzen des Headsets öffnet das Spielmenü, das Spiel wartet.
   - **Monster-Relief** (immersiver Modus): Monster wölben sich dir entgegen, statt flach zu sein. Ein Versuch.
-  - **Tipps**: Bei Nein erscheint kein kurzer Hinweis, und der erste Kampf wartet nicht auf dich.
+  - **Tipps**: Bei Nein erscheint kein kurzer Hinweis, und das Spiel wartet nie auf dich (bei drei Hinweisen tut es das: beim ersten Kampf, beim ersten Treffer in den Rücken und wenn die erste Figur zu Boden geht).
   - **3D-Klang** (immersiver Modus): Die Geräusche des Dungeons kommen von dort, wo sie entstehen.
 - **Steuerung und Tasten**: ein Feld mit allen Tasten des aktiven Profils. Solange es offen ist, drücke eine Taste: ihre Zeile leuchtet auf, und die Taste tut im Spiel nichts (außer Zentrieren; mit den Sticks gehst und drehst du weiterhin). **Tipps neu zeigen** bringt die kurzen Hinweise zurück, die beim Spielen erscheinen (jeder kommt einmal und nennt die Taste deines Profils; ziele auf einen Hinweis und drücke den Abzug, um ihn zu schließen). **Anpassen** öffnet den Tasten-Editor:
   - **Profil** `<` `>`: wähle ein Profil (es gilt sofort). **Klassisch**, die Vorgabe, ist immer da und lässt sich weder ändern noch löschen.

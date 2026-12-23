@@ -38,7 +38,7 @@ En bas de ce menu, à gauche de « Resume game », **Réglages VR** ouvre devant
   - **Calibrer ma hauteur** : place-toi comme tu joues et clique ; tes yeux sont mis à la hauteur de ceux du jeu.
   - **Pause casque retiré** : retirer le casque ouvre le menu du jeu, qui attend.
   - **Relief des monstres** (mode immersif) : ils sont bombés vers toi au lieu d'être plats. Un essai.
-  - **Astuces** : sur Non, aucune petite note ne paraît, et le premier combat ne t'attend pas.
+  - **Astuces** : sur Non, aucune petite note ne paraît, et le jeu ne t'attend jamais (il le fait pour trois d'entre elles : le premier combat, le premier coup dans le dos, le premier personnage à terre).
   - **Son 3D** (mode immersif) : les bruits du donjon viennent de l'endroit où ils se produisent.
 - **Manettes et boutons** : un panneau qui résume les commandes par intention (se déplacer, agir et combattre, sauvegarder et se reposer, menus et fenêtres) pour le profil utilisé. Tant qu'il est ouvert, appuie sur un bouton : sa ligne s'allume, et le bouton ne fait rien dans le jeu (sauf Recentrer ; les joysticks, eux, marchent et tournent toujours). **Revoir les astuces** remet les petites notes qui paraissent en jouant (chacune vient une fois, avec le bouton de ton profil ; vise une note et appuie sur la gâchette pour la fermer). **Modifier** ouvre la fenêtre des boutons :
   - **Profil** `<` `>` : choisis un profil (il sert aussitôt). **Classique**, celui par défaut, est toujours là et ne peut être ni changé ni supprimé.

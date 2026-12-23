@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.10.2, 23 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.11.0, 23 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -9,7 +9,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 |---|---|
 | 1.10.1 (publiée) | Les lieux et les images : réponses à la liste de 27 points du 22 décembre 2026 |
 | 1.10.2 (publiée) | Fenêtres et confort : vibration de l'atlas, nom de sauvegarde au poignet, clavier, onglet de l'inventaire, nouvelle partie comme à l'installation, ZZZ plus tôt, trou vide, ordre des sauvegardes, livre de sorts invisible |
-| 1.11 | Tutoriels, dans l'esprit du manuel (nos mots) : engrenage, première porte, atlas, forêt, Timothy, personnage tombé, coup dans le dos |
+| 1.11.0 (publiée) | Tutoriels, dans l'esprit du manuel (nos mots) : engrenage, première porte, atlas, forêt, Timothy, personnage tombé, coup dans le dos |
 | 1.12 | Les textes du jeu dans la vue ; la voix du titre |
 | Après l'annonce : monde | Voix du titre à l'arrivée au menu principal ; marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : textes | Les textes du jeu dans la vue, en bas ; deux places retenues (scène, exploration) ; rien quand il n'y a pas de texte |
@@ -27,6 +27,9 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 - Elles attendent pendant les scènes, les dialogues et les menus.
 - Jamais un mot sur un élément absent de l'écran dans le mode en cours.
 - Astuce du ZZZ : un personnage aux deux tiers de sa vie ou moins, aucun monstre à deux cases (1.10.2).
+- Ajoutées en 1.11 : menu ouvert la première fois, première porte à bouton, carte ouverte, première forêt, personnage à
+  terre, coup dans le dos ; « Tu n'es pas seul » dès l'arrivée de Timothy. Une note sur ce qu'on a devant soi passe avant
+  les générales.
 - Déclencheurs : entrée dans le donjon (disquette), premier combat (A, poignées), premier sort (B, X), première
   potion (Y), groupe fatigué (ZZZ), atlas, inventaire plein, fenêtres (barrette, coin), vue classique ou mixte (L3).
 - Rien ne change dans les sauvegardes, les profils de boutons ni les gestes.
@@ -54,7 +57,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
   releases. On écrit « aucun fichier du jeu », pas « aucun code ni image » (`kyra.dat` de ScummVM contient de petites
   tables tirées des jeux). C'est de la clarté, pas une protection juridique. On ne contacte pas Electronic Arts.
 - Leviers de côté : on ne change rien, une astuce dit de se placer face à eux (1.9.2). Bezel Cup : on garde le mystère.
-- « Aux armes ! » est la seule note qui arrête le jeu (1.9.2).
+- Trois notes arrêtent le jeu : « Aux armes ! » (1.9.2), le coup dans le dos et le personnage à terre (1.11).
 - « Tout recommencer à neuf » (réglages VR, 1.10.2) remplace « Rejouer la première fois » ; il reste dans le menu.
 - Les sauvegardes se trient par la date de leur fichier : celle qu'elles contenaient était fausse avant la 1.10.2.
 - Un rapport de bug raconte le moment où l'on clique l'engrenage, pas celui où l'on enregistre (1.9.1).

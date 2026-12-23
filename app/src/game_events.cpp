@@ -358,6 +358,7 @@ void updateGameEvents(App &app, double now) {
 						delayedPulse(app, now + 0.1 * k, h, a, 0.05f);
 				}
 			app.hurtFlash = 1.0f;
+			app.hitBehind = true; // (1.11, sa première note)
 		} else if (fabsf(theta) <= 0.61f) {
 			pulse(app, kLeft, a, 0.12f);
 			pulse(app, kRight, a, 0.12f);

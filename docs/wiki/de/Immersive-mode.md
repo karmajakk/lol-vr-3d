@@ -8,6 +8,7 @@ Der Dungeon wird in echtem 3D um dich herum nachgebaut, in Originalgröße, aus 
 - **Drehen**: Der rechte Stick dreht mit einer sehr kurzen Abblendung, damit es angenehm bleibt.
 - **Im Dungeon klicken**: Ziele auf eine Wand um die Gruppe (Türknöpfe, Hebel, Schlüssellöcher, Büsche, Nester, Baumlöcher) oder auf den Boden vor dir (Gegenstände) und drücke den Abzug.
 - **Läden und andere Gegenden**: Ihre Türen und Bilder sind Wände; geh hinein, und der Spielbildschirm zeigt den Laden, oder die neue Gegend erscheint. In Läden und Gesprächen erscheint die Nachrichtenzeile mit den Auswahlmöglichkeiten in einem eigenen Fenster direkt unter dem Rahmen des Spielbildschirms; wenn das Spiel sein großes Textfeld öffnet (Gespräche und Bemerkungen, mit dem Porträt des Sprechenden, wenn der Text des Spiels eingeschaltet ist), erscheint dort das ganze Feld. Dort klickst du deine Auswahl.
+- **Orte** (das Gasthaus, Bucks Hütte, Rolands Gut, die Häfen): Stehst du davor, öffnet sich ihr Bild, und die Gruppe tritt von selbst heran, wie es das Spiel verlangt: Der Satz dazu wird gesprochen. Klicke die Tür oder geh vorwärts, um einzutreten, rückwärts, um zu gehen.
 - **Gegenstände**: Nimm einen aus dem Inventar und ziele nach vorne in den Dungeon, um ihn zu werfen oder abzulegen; der Gegenstand bleibt an deinem Zeiger.
 - **Der Spielbildschirm** erscheint von selbst für Läden, Gespräche, Szenen, die Karte, Menüs und Figurenbögen, und verschwindet wieder, wenn sie enden.
 - **Licht**: Dunkle Orte bleiben dunkel, bis du die Laterne anzündest, nach der Helligkeit des Spiels selbst.

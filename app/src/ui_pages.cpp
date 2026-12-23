@@ -1050,7 +1050,9 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 	case kTipAttack: {
 		const std::string b = name(slotOf(kFnAttack));
 		return tr(L, "To arms! The game waits for you. Press ", "Aux armes ! Le jeu t'attend. Appuie sur ", "Zu den Waffen! Das Spiel wartet auf dich. Drücke ") + b +
-		       tr(L, ": the framed character strikes.", " : le personnage encadré frappe.", ": die eingerahmte Figur schlägt zu.");
+		       tr(L, ": the framed character strikes, then needs a moment before the next blow (the weapon turns grey).",
+		          " : le personnage encadré frappe, puis il lui faut un moment avant le coup suivant (son arme devient grise).",
+		          ": Die eingerahmte Figur schlägt zu und braucht dann einen Moment bis zum nächsten Hieb (ihre Waffe wird grau).");
 	}
 	case kTipGrips: {
 		const int s = slotOf(kFnNextChar);
@@ -1067,7 +1069,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		std::string t = tr(L, "Magic: ", "La magie : ", "Magie: ") + b + tr(L, " opens the spell's levels", " ouvre les niveaux du sort", " öffnet die Zauberstufen");
 		if (s >= 0)
 			t += ", " + name(s) + tr(L, " picks the level", " choisit le niveau", " wählt die Stufe");
-		t += ", " + b + tr(L, " again casts it.", " encore le lance.", " noch einmal wirkt ihn.");
+		t += ", " + b + tr(L, " again casts it. A grey level is still too hard.", " encore le lance. Un niveau gris est encore trop fort.", " noch einmal wirkt ihn. Eine graue Stufe ist noch zu schwer.");
 		if (many && s >= 0)
 			t += std::string(" ") + tr(L, "Levels closed, ", "Niveaux fermés, ", "Stufen geschlossen: ") + name(s) + tr(L, " goes to the next spell.", " passe au sort suivant.", " wählt den nächsten Zauber.");
 		return t;
@@ -1078,9 +1080,9 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 	}
 	case kTipRest:
 		return tr(L, "You are wounded. The ZZZ on your ", "Tu es blessé. Le ZZZ de ton ", "Du bist verletzt. Das ZZZ an deinem ") + wrist +
-		       tr(L, " lets you sleep: health and magic come back. But enemies may come while you do.",
-		          " fait dormir : la vie et la magie remontent. Mais des ennemis peuvent venir pendant ce temps.",
-		          " lässt dich schlafen: Leben und Magie kehren zurück. Aber dabei können Feinde kommen.");
+		       tr(L, " lets you sleep: the best way to get health and magic back. In a dangerous place, though, enemies may wake you.",
+		          " fait dormir : le meilleur moyen de retrouver vie et magie. Mais dans un lieu peu sûr, des ennemis peuvent te réveiller.",
+		          " lässt dich schlafen: So kehren Leben und Magie am besten zurück. An unsicheren Orten können dich aber Feinde wecken.");
 	case kTipFloppy:
 		return tr(L, "The floppy on your ", "La disquette de ton ", "Die Diskette an deinem ") + wrist +
 		       tr(L, " saves your game in one click. Held 2 seconds, it loads it back.", " sauvegarde ta partie d'un clic. Tenue 2 secondes, elle la recharge.",
@@ -1119,6 +1121,42 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		return tr(L, "Make yourself at ease: the gear, then VR controls, has the comfort options, the left hand and the buttons.",
 		          "Mets-toi à l'aise : l'engrenage, puis Réglages VR, offre les options de confort, la main gauche et les boutons.",
 		          "Mach es dir bequem: Zahnrad, dann VR-Optionen: Komfort, linke Hand und Tasten.");
+	// (1.11) Ce que dit le manuel du jeu, dans nos mots, avec nos boutons.
+	case kTipMenuWin:
+		return tr(L, "A golden corner, trigger held, resizes this window; trigger held on a window or its bar moves it. It works for all of them: scenes, party, bag. Finer settings: VR controls, Comfort.",
+		          "Un coin doré, gâchette tenue, change la taille de cette fenêtre ; sa barre la monte ou la descend. C'est pareil pour les scènes, le groupe et le sac. Plus précis : Réglages VR, Confort.",
+		          "Eine goldene Ecke, Abzug gehalten, ändert die Größe dieses Fensters; seine Leiste bewegt es. Das gilt auch für Szenen, Gruppe und Tasche. Genauer: VR-Optionen, Komfort.");
+	case kTipDoor:
+		return tr(L, "A door! Aim at the button beside it and click. Some doors have no button: click the door itself, or walk into it.",
+		          "Une porte ! Vise le bouton à côté et clique. Certaines n'ont pas de bouton : clique la porte elle-même, ou avance vers elle.",
+		          "Eine Tür! Ziele auf den Knopf daneben und klicke. Manche haben keinen: Klicke die Tür selbst an oder geh auf sie zu.");
+	case kTipAtlasUse:
+		return tr(L, "The flashing arrow is you. The atlas draws what you explore from now on, with its legend; its arrows turn the pages of the other places.",
+		          "La flèche qui clignote, c'est toi. L'atlas dessine ce que tu explores à partir de maintenant, avec sa légende ; ses flèches tournent les pages des autres lieux.",
+		          "Der blinkende Pfeil bist du. Der Atlas zeichnet, was du ab jetzt erkundest, mit Legende; seine Pfeile blättern zu anderen Orten.");
+	case kTipForest: {
+		const int m = slotOf(kFnMagic);
+		std::string t = std::string(tr(L, "Beware, enemies roam these woods. ", "Prudence, des ennemis rôdent dans ces bois. ", "Vorsicht, in diesen Wäldern lauern Feinde. ")) + name(slotOf(kFnAttack)) +
+		                tr(L, " strikes; wait for the weapon to light up again before the next blow.", " frappe ; attends que l'arme se rallume avant le coup suivant.",
+		                   " schlägt zu; warte, bis die Waffe wieder aufleuchtet, bevor du erneut zuschlägst.");
+		if (m >= 0)
+			t += std::string(" ") + name(m) + tr(L, " casts a spell, and that costs magic (the blue bar).", " lance un sort, qui coûte de la magie (la barre bleue).", " wirkt einen Zauber, das kostet Magie (der blaue Balken).");
+		return t;
+	}
+	case kTipFallen: {
+		const int s = slotOf(kFnRightClick);
+		std::string t = tr(L, "One of yours has fallen! Sleep will not be enough: it takes aloe, a salve, ginseng or a healing spell.",
+		                   "Un des tiens est à terre ! Dormir ne suffira pas : il faut de l'aloès, un baume, du ginseng ou un sort de soin.",
+		                   "Einer von euch liegt am Boden! Schlaf reicht nicht: Es braucht Aloe, eine Salbe, Ginseng oder einen Heilzauber.");
+		if (s >= 0)
+			t += std::string(" ") + tr(L, "Remedy in hand, aim at the portrait and press ", "Le remède en main, vise son portrait et appuie sur ", "Mit dem Mittel in der Hand auf das Porträt zielen und ") + name(s) +
+			     tr(L, ".", ".", " drücken.");
+		return t;
+	}
+	case kTipBehind:
+		return tr(L, "Behind you! A red flash at the edge of your sight means an enemy is striking your back. Turn around: right stick.",
+		          "Derrière toi ! Un éclair rouge au bord de la vue veut dire qu'un ennemi te frappe dans le dos. Retourne-toi : joystick droit.",
+		          "Hinter dir! Ein rotes Aufblitzen am Rand der Sicht heißt: Ein Feind trifft dich im Rücken. Dreh dich um: rechter Stick.");
 	case kTipMenuLater:
 		return tr(L, "The game menu comes back after this scene.", "Le menu du jeu revient après cette scène.", "Das Spielmenü ist nach dieser Szene wieder da.");
 	default: return "";
@@ -1128,7 +1166,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 	const int L = language;
 	const std::string text = tipText(L, tip, draft, leftHanded, dungeonMode, many, onArm);
-	const std::string key = std::to_string(tip) + (leftHanded ? "g" : "d") + (zzzPx.empty() ? "" : "z") + (btnBg.empty() ? "" : "b") + ((tip == kTipAtlas || tip == kTipLantern) ? std::to_string(stripStamp) : std::string()) + text;
+	const std::string key = std::to_string(tip) + (leftHanded ? "g" : "d") + (zzzPx.empty() ? "" : "z") + (btnBg.empty() ? "" : "b") + ((tip == kTipAtlas || tip == kTipAtlasUse || tip == kTipLantern) ? std::to_string(stripStamp) : std::string()) + text;
 	if (tipTex && key == tipKey)
 		return;
 	tipKey = key;
@@ -1164,13 +1202,13 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 				return;
 			}
 	};
-	if (tip == kTipAttack)
+	if (tip == kTipAttack || tip == kTipForest)
 		slotIcon(kFnAttack);
 	else if (tip == kTipGrips)
 		slotIcon(kFnNextChar);
 	else if (tip == kTipSpell)
 		slotIcon(kFnMagic);
-	else if (tip == kTipPotion)
+	else if (tip == kTipPotion || (tip == kTipFallen && [&] { for (int s = 0; s < kSlotCount; s++) if (draft[s] == kFnRightClick) return true; return false; }()))
 		slotIcon(kFnRightClick);
 	else if (tip == kTipFloppy)
 		cv.icon(wristButton(1).px, kGearSize, kGearSize, ix, iy, ico);
@@ -1178,10 +1216,10 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 		cv.icon(zzzPx, 20, 20, ix, iy, ico);
 	else if (tip == kTipComfort || tip == kTipMenuLater)
 		cv.icon(wristButton(0).px, kGearSize, kGearSize, ix, iy, ico);
-	else if ((tip == kTipAtlas || tip == kTipLantern) && stripPx.size() == (size_t)kStripW * kStripCell * 4) {
+	else if ((tip == kTipAtlas || tip == kTipAtlasUse || tip == kTipLantern) && stripPx.size() == (size_t)kStripW * kStripCell * 4) {
 		std::vector<uint8_t> cell((size_t)kStripCell * kStripCell * 4);
 		for (int v = 0; v < kStripCell; v++)
-			memcpy(&cell[(size_t)v * kStripCell * 4], &stripPx[((size_t)v * kStripW + (tip == kTipAtlas ? kIconAtlas : kIconLamp) * kStripCell) * 4], (size_t)kStripCell * 4);
+			memcpy(&cell[(size_t)v * kStripCell * 4], &stripPx[((size_t)v * kStripW + (tip != kTipLantern ? kIconAtlas : kIconLamp) * kStripCell) * 4], (size_t)kStripCell * 4);
 		cv.icon(cell, kStripCell, kStripCell, ix, iy, ico);
 	} else if (tip == kTipInventory) { // quatre cases pleines, et l'onglet
 		cv.rect(ix, iy + 14, ix + 8, iy + 42, kGold);
@@ -1194,6 +1232,15 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 		cv.bevel(ix, iy, ix + ico, iy + ico, 3, true);
 		for (int k = 0; k < 4; k++)
 			cv.rect(ix + 12, iy + 12 + k * 9, ix + 44 - k * 8, iy + 17 + k * 9, kGold);
+	} else if (tip == kTipDoor) { // une porte cloutée, et son bouton
+		cv.bevel(ix + 2, iy + 2, ix + 38, iy + ico - 2, 3, true, kDark);
+		for (int k = 0; k < 4; k++)
+			cv.rect(ix + 7 + k * 8, iy + 8, ix + 12 + k * 8, iy + ico - 8, kFace);
+		cv.bevel(ix + 43, iy + 20, ix + 55, iy + 34, 2, true);
+		cv.rect(ix + 47, iy + 24, ix + 51, iy + 30, kGold);
+	} else if (tip == kTipBehind || tip == kTipFallen) { // un avertissement
+		cv.bevel(ix, iy, ix + ico, iy + ico, 3, true);
+		cv.gcenter("!", ix, ix + ico, iy + (ico - Canvas::textH(4)) / 2, 4, kWhite);
 	} else if (tip == kTipWall) { // un levier dans sa plaque
 		cv.bevel(ix + 10, iy + 4, ix + 46, iy + ico - 4, 3, true);
 		cv.rect(ix + 25, iy + 12, ix + 31, iy + 44, kDark);
@@ -1204,7 +1251,7 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 		cv.rect(ix + ico - 20, iy + ico - 8, ix + ico - 4, iy + ico - 4, kGold);
 		cv.rect(ix + ico - 8, iy + ico - 22, ix + ico - 4, iy + ico - 4, kGold);
 	}
-	upload(tipTex, cv.px, kHintW, tipH, "astuce");
+	upload(tipTex, cv.px, kHintW, tipH, ("astuce " + std::to_string(tip)).c_str());
 }
 
 void Ui::Impl::renderHint() {

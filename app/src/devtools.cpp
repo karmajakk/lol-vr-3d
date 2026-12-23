@@ -8,7 +8,14 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(ordre1102|Sauvegardes|1.10.2 : une sauvegarde rapide, une sauvegarde par le menu, puis Charger|La plus récente est en haut, quelle que soit sa sorte.
+static const char *const kChecklist = R"(menu111|Astuces|1.11 : « Tout recommencer à neuf », puis ouvrir l'engrenage la première fois|Une note explique les coins dorés et la barre. Elle se lit sans cacher le menu.
+porte111|Astuces|1.11 : la première porte du château|Une note parle du bouton à côté. Elle part quand la porte s'ouvre.
+atlas111|Astuces|1.11 : recevoir l'atlas, puis l'ouvrir|Une note dit où il est, puis une autre comment le lire.
+foret111|Astuces|1.11 : sortir dans la forêt de Northwood|Une note prévient des ennemis et rappelle A et B.
+timothy111|Astuces|1.11 : Timothy rejoint le groupe|La scène finie, une note dit comment choisir qui se bat.
+dos111|Astuces|1.11 : le premier coup dans le dos|Le jeu s'arrête, une note explique l'éclair rouge. Gâchette dessus ou A : il reprend.
+terre111|Astuces|1.11 : un premier personnage à terre|Le jeu s'arrête, une note dit quels remèdes le relèvent. Gâchette dessus ou A : il reprend.
+ordre1102|Sauvegardes|1.10.2 : une sauvegarde rapide, une sauvegarde par le menu, puis Charger|La plus récente est en haut, quelle que soit sa sorte.
 nom1102|Sauvegardes|1.10.2 : engrenage, Sauvegarder, une case|La fenêtre du nom reste au poignet, le clavier est devant toi.
 onglet1102|Inventaire|1.10.2 : pendant une scène, ouvrir l'inventaire puis le refermer|L'onglet reste à la rangée du bas et le referme.
 feuille1102|Général|1.10.2 : au début, sans livre de sorts, prendre un objet au sol à gauche|L'objet se prend du premier coup.

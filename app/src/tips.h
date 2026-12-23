@@ -19,7 +19,7 @@ struct LevelSnapshot;
 // les autres. L'ordre où elles passent quand plusieurs sont prêtes : kOrder (tips.cpp).
 enum TipId {
 	kTipAttack = 0, // au combat : le bouton qui attaque
-	kTipGrips,      // au combat, à plusieurs : changer de personnage
+	kTipGrips,      // à plusieurs (1.11 : dès l'arrivée de Timothy) : changer de personnage
 	kTipSpell,      // au combat : ouvrir et lancer un sort
 	kTipPotion,     // un objet qui s'utilise en main : le clic droit sur un personnage
 	kTipRest,       // le groupe fatigué, sans danger : le ZZZ
@@ -31,6 +31,12 @@ enum TipId {
 	kTipLantern,    // la lanterne trouvée : son huile
 	kTipWall,       // un premier levier : se placer face à lui
 	kTipComfort,    // l'engrenage connu : les réglages VR, le confort
+	kTipMenuWin,    // (1.11) la première fois que l'engrenage ouvre le menu : agrandir et déplacer les fenêtres
+	kTipDoor,       // la première porte : son bouton
+	kTipAtlasUse,   // la carte ouverte pour la première fois : la lire
+	kTipForest,     // la première sortie dans une forêt : les ennemis, les coups, la magie
+	kTipFallen,     // un personnage à terre : le sommeil n'y suffit pas (le jeu attend)
+	kTipBehind,     // un premier coup dans le dos : l'éclair rouge (le jeu attend)
 	kTipCount,
 	kTipMenuLater = 100 // (1.10) pas une astuce : « le menu revient après la scène »
 };
@@ -39,6 +45,11 @@ enum TipId {
 struct TipInputs {
 	double now = 0.0;
 	bool calm = false;        // dans le donjon, sans scène, dialogue, menu ni fenêtre de réglages
+	bool menuOpen = false;    // (1.11) le menu du jeu est ouvert (sans autre fenêtre par-dessus)
+	bool mapCalm = false;     // la carte est ouverte, et rien d'autre
+	bool doorAhead = false;   // une porte à bouton, juste devant le groupe
+	bool inForest = false;    // dans une forêt (niveaux 2 et 3)
+	bool hitBehind = false;   // un coup vient d'arriver de dos
 	bool foughtNow = false;   // un monstre vient de blesser le groupe, ou le groupe d'en toucher un
 	int characters = 0, selected = 0;
 	bool sleeping = false;
@@ -57,7 +68,8 @@ class Tips {
 public:
 	void update(const TipInputs &in, const LevelSnapshot &level);
 	int shown() const { return visible ? current : -1; } // la note à montrer (-1 : aucune)
-	bool freezes() const { return shown() == kTipAttack; } // (1.9.2) le jeu attend tant qu'elle est là, la seule
+	static bool freezing(int tip) { return tip == kTipAttack || tip == kTipFallen || tip == kTipBehind; } // (1.11 : trois)
+	bool freezes() const { return freezing(shown()); } // (1.9.2) le jeu attend tant qu'elle est là
 	bool appeared() const { return justShown; }          // elle vient d'apparaître (une petite vibration)
 	uint32_t seenMask() const { return seen; }           // pour les réglages
 	void setSeenMask(uint32_t m) { seen = m; }
@@ -69,7 +81,7 @@ private:
 	int current = -1;
 	bool visible = false, justShown = false, changed = false, gestureDone = false;
 	double shownFor = 0.0, last = -1.0;       // depuis combien de temps elle se montre
-	double readySince[kTipCount] = {0}, lostSince = 0.0, calmSince = -1.0, nextAt = 0.0, foughtAt = -1e9, leverAt = -1e9;
+	double readySince[kTipCount] = {0}, lostSince = 0.0, calmSince = -1.0, nextAt = 0.0, foughtAt = -1e9, leverAt = -1e9, behindAt = -1e9;
 	bool wasReady[kTipCount] = {false};
 };
 

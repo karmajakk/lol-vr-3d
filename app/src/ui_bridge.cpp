@@ -154,6 +154,19 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	t.calm = app.comfort.tips && app.gearKnown && app.gameStarted && app.inDungeon && !app.level.sceneBusy && app.level.textRect == 0 && !app.cutscene &&
 	         !app.gameMenuOpen && !app.charSheet && !app.automapOpen && !app.chooserOpen && !app.ui.settingsOpen() && !app.helpOpen &&
 	         !app.keyboardOpen && !app.devReportOpen && !app.sleeping && app.cinema <= 0.0f && !app.cinemaWanted;
+	// (1.11) Le menu du jeu ouvert, ou la carte, sans rien d'autre : une note parle de chacun
+	const bool tipsOn = app.comfort.tips && app.gearKnown && app.gameStarted && !app.level.sceneBusy && !app.cutscene && !app.chooserOpen && !app.ui.settingsOpen() && !app.helpOpen &&
+	                    !app.keyboardOpen && !app.devReportOpen;
+	t.menuOpen = tipsOn && app.gameMenuOpen && app.menuAlone && !app.afterDeath && !app.nameEntry;
+	t.mapCalm = tipsOn && app.automapOpen && !app.gameMenuOpen;
+	{
+		static const int step[4] = {-32, 1, 32, -1};
+		const int d = app.level.direction & 3, ahead = (app.level.block + step[d]) & 1023;
+		t.doorAhead = app.inDungeon && app.level.wallSpecial[app.level.walls[ahead * 4 + (d ^ 2)]] == 5;
+	}
+	t.inForest = app.inDungeon && (app.level.level == 2 || app.level.level == 3) && !app.atHold && !app.facePlace;
+	t.hitBehind = app.hitBehind;
+	app.hitBehind = false;
 	t.foughtNow = now - app.foughtAt < 0.1;
 	t.characters = app.characters;
 	t.selected = app.selectedChar;
@@ -187,7 +200,11 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	if (t.mapOpen || out.action == lolvr::kUiActionToggleAtlas)
 		g |= 1u << lolvr::kTipAtlas;
 	if (out.dragging || out.screenResizing)
-		g |= 1u << lolvr::kTipWindows;
+		g |= (1u << lolvr::kTipWindows) | (1u << lolvr::kTipMenuWin);
+	if (app.doorAnim)
+		g |= 1u << lolvr::kTipDoor;
+	if (g & (1u << lolvr::kTipAttack))
+		g |= 1u << lolvr::kTipForest;
 	t.gestures = g;
 	t.closed = out.tipClosed;
 	app.tips.update(t, app.level);

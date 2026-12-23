@@ -41,7 +41,7 @@ struct Source {
 // Clavier : grille de 11 colonnes sur 5 rangées (1.10 : plus de rangée du haut).
 const int kCellW = 46, kCellH = 40, kCols = 11, kRows = 5;
 // Menu du poignet : engrenage et petit menu
-const int kGearSize = 64, kHintW = 440, kHintH = 84, kTipMaxH = 160, kMenuMaxRows = 7; // (kMenuW, kMenuRowH, kMenuFootH : ui.h)
+const int kGearSize = 64, kHintW = 440, kHintH = 84, kTipMaxH = 236, kMenuMaxRows = 7; // (kMenuW, kMenuRowH, kMenuFootH : ui.h)
 // Panneau d'aide
 const int kHelpW = 640, kHelpH = 520, kChooserH = 624; // (le choix du premier lancement : un peu plus haut, pour les crédits)
 const int kInfoH = 0; // (plus de lignes d'information sous les touches)

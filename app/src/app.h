@@ -501,6 +501,7 @@ struct App {
 	std::string defaultSettings;
 	uint32_t tipGestures = 0;    // les gestes faits à cette image (1 << TipId)
 	bool leverUsed = false;      // (1.9.2) un levier vient d'être cliqué
+	bool hitBehind = false;      // (1.11) un coup vient d'arriver de dos
 	bool tipPause = false;       // (1.9.2) le jeu attend devant la note du premier combat
 	int hasSeen = -1;            // (1.9.2) boussole, atlas, lanterne : ce que le groupe avait (-1 : pas encore su)
 	double hasQuietUntil = 0.0;  // (un chargement : rien de neuf)
