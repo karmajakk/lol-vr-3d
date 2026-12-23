@@ -314,7 +314,23 @@ void fillSceneState(App &app, double now, bool focused) {
 			float bx, bz;
 			lolvr::blockCenter(ahead, bx, bz);
 			const float S = lolvr::kBlockSize;
-			const Vec3 c{bx - ddx[d] * (S * 0.5f + 0.03f), lolvr::kWallHeight * 0.5f, bz - ddz[d] * (S * 0.5f + 0.03f)};
+			// (1.12.2 : dans le plan exact du mur — les panneaux passent toujours devant le donjon — ; à 3 cm devant,
+			// la vue en direct paraissait un rien plus grande que le mur fixe)
+			const Vec3 c{bx - ddx[d] * S * 0.5f, lolvr::kWallHeight * 0.5f, bz - ddz[d] * S * 0.5f};
+			static float bandTab[lolvr::kDunTexSize][3];
+			auto doorBands = [&](const std::vector<lolvr::FootBand> &list) {
+				const float x0 = (float)list.front().x0, w = (float)list.back().x1 - x0;
+				p.bandCount = 0;
+				p.v1 = 0.0f;
+				for (const lolvr::FootBand &b : list) {
+					float *o = bandTab[p.bandCount++];
+					o[0] = ((float)b.x0 - x0) / w;
+					o[1] = ((float)b.x1 - x0) / w;
+					o[2] = (8.0f + b.foot * (float)lolvr::kDunTexSize) / 200.0f;
+					p.v1 = std::max(p.v1, o[2]);
+				}
+				p.bands = bandTab;
+			};
 			p.visible = true;
 			p.center = lolvr::transformPoint(s.dungeonModel, c);
 			p.right = normalize(lolvr::transformDir(s.dungeonModel, Vec3{(float)-ddz[d], 0.0f, (float)ddx[d]}));
@@ -334,29 +350,28 @@ void fillSceneState(App &app, double now, bool focused) {
 				// (le même haut que la porte en 3D : sous le linteau, vu des yeux du jeu)
 				const float fRows = (float)lolvr::kDunWallRows * (S * 0.5f) / H;
 				const float yPlane = std::max(H, H * 0.5f + (56.0f - (8.0f + app.dunTex.planeTop[wt] * T)) / fRows * (S * 0.5f * r));
-				const Vec3 cp{bx - ddx[d] * (S * 0.5f - (r - 1.0f) * S * 0.5f + 0.01f), yPlane * 0.5f,
-				              bz - ddz[d] * (S * 0.5f - (r - 1.0f) * S * 0.5f + 0.01f)};
+				const Vec3 cp{bx - ddx[d] * (S * 0.5f - (r - 1.0f) * S * 0.5f + 0.004f), yPlane * 0.5f,
+				              bz - ddz[d] * (S * 0.5f - (r - 1.0f) * S * 0.5f + 0.004f)};
 				p.center = lolvr::transformPoint(s.dungeonModel, cp);
 				p.halfH = yPlane * 0.5f;
 				p.u0 = (136.0f + app.dunTex.planeU0[wt] * T) / 320.0f;
 				p.u1 = (136.0f + app.dunTex.planeU1[wt] * T) / 320.0f;
 				p.v0 = (8.0f + app.dunTex.planeTop[wt] * T) / 200.0f;
 				p.v1 = (8.0f + app.dunTex.planeFoot[wt] * T) / 200.0f;
+				doorBands(lolvr::footBands(app.dunTex, wt, (int)lroundf(app.dunTex.planeU0[wt] * T), (int)lroundf(app.dunTex.planeU1[wt] * T)));
 			} else if (!barrierWall && wt > 0 && wt < 256 && app.dunTex.footFit[wt] && app.dunTex.faceDepth[wt] == 1.0f && app.dunTex.doorLayer[wt] < 0) {
 				// (1.9.3) Une porte peinte sur le mur, posée au sol par son pied (la salle du trône : le jeu la
 				// dessine 15 pixels au-dessus du bas du mur ; dungeon_mesh.cpp étire chaque colonne jusqu'au sol) :
-				// la vue en direct, étirée pareil, et seulement sur la largeur de la porte. Avant, elle montrait la
-				// porte à sa taille d'origine : l'image sautait vers le haut dès qu'elle s'ouvrait.
-				int c0, c1, foot;
-				if (lolvr::footOpening(app.dunTex.planeColFoot[wt], c0, c1, foot)) {
-					const float T = (float)lolvr::kDunTexSize, side = ((float)(c0 + c1) * 0.5f / T - 0.5f) * S;
-					const Vec3 cf{c.x - ddz[d] * side, c.y, c.z + ddx[d] * side};
-					p.center = lolvr::transformPoint(s.dungeonModel, cf);
-					p.halfW = (float)(c1 - c0) / T * S * 0.5f;
-					p.u0 = (136.0f + c0) / 320.0f;
-					p.u1 = (136.0f + c1) / 320.0f;
-					p.v1 = (8.0f + foot) / 200.0f;
-				}
+				// la vue en direct, étirée pareil. (1.12.2 : par les mêmes bandes de colonnes que le mur fixe, sur
+				// toute sa largeur ; avec un seul pied pour toute la porte, ses côtés bougeaient encore un peu.)
+				doorBands(lolvr::footBands(app.dunTex, wt, 0, lolvr::kDunTexSize));
+			}
+			if (!barrierWall) {
+				// (1.12.2) La même lumière que le mur fixe : son ombre d'est et d'ouest, et la pénombre du lieu.
+				float k = clampf(1.15f - length(p.center - app.headPos) / fmaxf(s.dungeonReach, 0.1f), 0.0f, 1.0f);
+				k = k * k * (3.0f - 2.0f * k);
+				const bool dim = s.dungeonReach < 5.5f;
+				p.light = ((d & 1) ? 0.82f : 1.0f) * s.dungeonLight * ((dim ? 0.10f : 0.04f) * (1.0f - k) + (dim ? 0.75f : 1.0f) * k);
 			}
 			if (barrierWall) {
 				// (0.81 : pas seulement pendant son animation — tout le temps qu'on lui fait face, à un ou deux
@@ -371,6 +386,7 @@ void fillSceneState(App &app, double now, bool focused) {
 					if (app.level.walls[(size_t)bb * 4 + ((d + 2) & 3)])
 						n = k;
 				}
+				p.bands = nullptr;
 				if (!n) {
 					p.visible = false;
 				} else {

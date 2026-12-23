@@ -297,6 +297,7 @@ uniform float uGlow;
 uniform sampler2D uPrev;   // (mode cinéma) une image d'avant, en fondu par-dessus
 uniform float uPrevMix;
 uniform float uGamma;     // la luminosité de l'image du jeu (le confort ; 1 pour les fenêtres de l'application)
+uniform float uDim;       // (1.12.2) la lumière du donjon, pour la vue en direct posée sur un mur
 uniform float uEdgeBrown; // un bord brun (pixels du jeu) : la zone de texte, sans les lignes claires de son cadre
 uniform vec4 uEdgeBlack; // (mode cinéma) épaisseur, en pixels du jeu, d'un bord noir à gauche, en haut, à droite, en bas
 in vec2 vUv;
@@ -352,7 +353,7 @@ void main() {
 			vec2 fpp = (tc - clamp(tc, -region, region)) * k + 0.5;
 			c = texture(uGame, clamp((ti + fpp) / uGameSize, uRect.xy, uRect.zw)).rgb;
 		}
-		c = pow(c, vec3(uGamma));
+		c = pow(c * uDim, vec3(uGamma));
 		if (uGlow > 0.5 && uGlow < 1.5)
 			c = vec3(0.0);
 		if (uPrevMix > 0.0)
@@ -565,7 +566,7 @@ struct Scene::Impl {
 	float cinemaKey[12] = {0};
 	bool manualSrgb = false;
 	struct {
-		GLint viewProj, game, gameSize, rect, border, alpha, hot, mode, glow, edgeBlack, edgeBrown, prev, prevMix, gamma;
+		GLint viewProj, game, gameSize, rect, border, alpha, hot, mode, glow, edgeBlack, edgeBrown, prev, prevMix, gamma, dim;
 	} panel;
 	// Panneaux et poignées à dessiner pour l'image courante (triés du plus loin au plus près).
 	struct PanelDraw {
@@ -574,6 +575,7 @@ struct Scene::Impl {
 		float mode = 0.0f, glow = 0.0f, edgeBrown = 0.0f;
 		bool onTop = false, game = false; // (game : l'image du jeu, éclaircie par la luminosité)
 		int layer = 0;
+		float light = 1.0f;
 		GLuint texture = 0;
 		float texSize[2] = {320, 200};
 		Vec3 center = {0, 0, 0};
@@ -760,6 +762,7 @@ bool Scene::init(bool srgbTarget) {
 	d->panel.prev = glGetUniformLocation(d->panelProgram, "uPrev");
 	d->panel.prevMix = glGetUniformLocation(d->panelProgram, "uPrevMix");
 	d->panel.gamma = glGetUniformLocation(d->panelProgram, "uGamma");
+	d->panel.dim = glGetUniformLocation(d->panelProgram, "uDim");
 	d->haloProgram = link(kHaloVs, kHaloFs, manual);
 	d->halo.viewProj = glGetUniformLocation(d->haloProgram, "uViewProj");
 	d->halo.half = glGetUniformLocation(d->haloProgram, "uHalf");
@@ -1098,8 +1101,16 @@ void Scene::prepare(const SceneState &s) {
 		float du = (pn.u1 - pn.u0) * b / (2.0f * pn.halfW), dv = (pn.v1 - pn.v0) * b / (2.0f * pn.halfH);
 		Vec3 r = pn.right * (pn.halfW + b), u = pn.up * (pn.halfH + b);
 		pd.first = (int)panel.verts.size();
-		panel.quad(pn.center - r - u, pn.center + r - u, pn.center + r + u, pn.center - r + u, mat(kTexWhite),
-		           pn.u0 - du, pn.v1 + dv, pn.u1 + du, pn.v0 - dv);
+		if (pn.bands && pn.bandCount > 0) {
+			for (int k = 0; k < pn.bandCount; k++) {
+				const float fa = pn.bands[k][0], fb = pn.bands[k][1];
+				const Vec3 a = pn.center + r * (2.0f * fa - 1.0f), z = pn.center + r * (2.0f * fb - 1.0f);
+				panel.quad(a - u, z - u, z + u, a + u, mat(kTexWhite), pn.u0 + (pn.u1 - pn.u0) * fa, pn.bands[k][2], pn.u0 + (pn.u1 - pn.u0) * fb, pn.v0);
+			}
+		} else {
+			panel.quad(pn.center - r - u, pn.center + r - u, pn.center + r + u, pn.center - r + u, mat(kTexWhite),
+			           pn.u0 - du, pn.v1 + dv, pn.u1 + du, pn.v0 - dv);
+		}
 		pd.count = (int)panel.verts.size() - pd.first;
 		pd.rect[0] = pn.u0; pd.rect[1] = pn.v0; pd.rect[2] = pn.u1; pd.rect[3] = pn.v1;
 		pd.border[0] = du; pd.border[1] = dv;
@@ -1115,6 +1126,7 @@ void Scene::prepare(const SceneState &s) {
 		pd.onTop = pn.onTop;
 		pd.edgeBrown = pn.edgeBrown;
 		pd.layer = pn.layer;
+		pd.light = pn.light;
 		d->panelDraws.push_back(pd);
 	}
 	for (int i = 0; i < SceneState::kMaxHandles && d->texturesReady; i++) {
@@ -1355,6 +1367,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glUniform1f(d->panel.mode, 0.0f);
 		glUniform1f(d->panel.glow, s.cinemaBlack ? 1.0f : 0.0f);
 		glUniform1f(d->panel.gamma, s.gamma);
+		glUniform1f(d->panel.dim, 1.0f);
 		glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 		// (un pixel du jeu tout noir autour ; avec la bande de texte dessous, le bas passe à elle)
 		const bool band = d->cinemaBandMesh.count > 0;
@@ -1404,7 +1417,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 	}
 	const int fxTotal = d->fxMesh.count;
 	const int fxAmbient = d->fxAmbientCount < fxTotal ? d->fxAmbientCount : fxTotal;
-	auto drawFx = [&](int first, int count) {
+	auto drawFx = [&](int first, int count, bool pointer = false) {
 		if (count <= 0)
 			return;
 		glUseProgram(d->fxProgram);
@@ -1413,7 +1426,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glUniform3f(d->fx.camUp, camUp.x, camUp.y, camUp.z);
 		glUniform3f(d->fx.camPos, camPos.x, camPos.y, camPos.z);
 		glUniform1f(d->fx.time, (float)fmod(s.time, 1000.0));
-		glUniform1f(d->fx.fade, (library ? d->fade : 1.0f) * (first == 0 ? 1.0f - cine : 1.0f));
+		glUniform1f(d->fx.fade, (library ? d->fade : 1.0f) * (pointer ? 1.0f : 1.0f - cine)); // (1.12.2 : sans décor, le pointeur est au début de la liste : il s'éteignait dans le noir)
 		glDisable(GL_CULL_FACE);
 		glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
 		glActiveTexture(GL_TEXTURE0);
@@ -1471,6 +1484,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			glUniform1f(d->panel.glow, pd.glow);
 			glUniform1f(d->panel.edgeBrown, pd.edgeBrown);
 			glUniform1f(d->panel.gamma, pd.game ? s.gamma : 1.0f);
+			glUniform1f(d->panel.dim, d->manualSrgb ? powf(clampf(pd.light, 0.0f, 1.0f), 1.0f / 2.2f) : clampf(pd.light, 0.0f, 1.0f));
 			if (pd.onTop)
 				glDisable(GL_DEPTH_TEST);
 			glDrawArrays(GL_TRIANGLES, pd.first, pd.count);
@@ -1478,11 +1492,12 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 				glEnable(GL_DEPTH_TEST);
 		}
 		glUniform1f(d->panel.edgeBrown, 0.0f);
+		glUniform1f(d->panel.dim, 1.0f);
 		glBindTexture(GL_TEXTURE_2D, 0);
 		glEnable(GL_CULL_FACE);
 	}
 	// 4. Pointeur
-	drawFx(fxAmbient, fxTotal - fxAmbient);
+	drawFx(fxAmbient, fxTotal - fxAmbient, true);
 	// 5. La vignette (le confort), par-dessus tout : elle suit la tête. Puis l'éclair rouge d'un coup
 	//    dans le dos, discret, sur les bords seulement.
 	if ((s.vignette > 0.001f || s.flash > 0.001f) && d->vignetteProgram) {

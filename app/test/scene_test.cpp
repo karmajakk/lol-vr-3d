@@ -17,6 +17,7 @@
 #include "../src/ui.h"
 #include "../src/core_host.h"
 #include "../src/tips.h"
+#include "../src/dungeon_data.h"
 #include "../src/frame_checks.h"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -643,6 +644,25 @@ int main(int argc, char **argv) {
 					in = was;
 					ui.update(in, o, tmp);
 				}
+				{ // (1.12.2) la note du tri : à côté du sac ouvert, sans rien en cacher, face à la même direction
+					const UiFrameInput was = in;
+					ui.setInventoryExpanded(true);
+					in.gearHint = false;
+					in.tipId = kTipSort;
+					const SceneState::Panel iv = panel(1);
+					ui.update(in, o, tmp);
+					ui.update(in, o, tmp);
+					bool found = false, apart = false;
+					for (const SceneState::Panel &b : tmp.panels)
+						if (b.visible && fabsf(b.halfW - 0.21f) < 1e-4f && b.texW > 300 && b.texW != 512) {
+							const float x = dot(b.center - iv.center, iv.right), y = dot(b.center - iv.center, iv.up);
+							found = true;
+							apart = fabsf(x) > iv.halfW + b.halfW || fabsf(y) > iv.halfH + b.halfH;
+						}
+					check(found && apart, "note du tri (1.12.2) : à côté du sac, pas dessus");
+					in = was;
+					ui.update(in, o, tmp);
+				}
 				ui.setInventoryExpanded(false);
 				{ // (1.12) les textes dans leur fenêtre : le bloc n'a plus la ligne de messages, les autres gardent leur place
 					const SceneState::Panel p0 = panel(0);
@@ -1059,11 +1079,12 @@ int main(int argc, char **argv) {
 					for (int x = 32; x < 288; x++)
 						memset(&img[((size_t)y * 320 + x) * 4], y == 89 || x == 32 ? 200 : 90, 4);
 				check(menuDrawn(img, 320, 200, rect), "menu : la fenêtre dessinée est reconnue");
-				uint8_t foot[128];
+				// (1.12.2) la même découpe pour le mur fixe et pour la vue en direct
+				static DungeonTextures dt;
 				for (int c = 0; c < 128; c++)
-					foot[c] = c < 28 || c >= 100 ? 96 : 81;
-				int c0 = 0, c1 = 0, f = 0;
-				check(footOpening(foot, c0, c1, f) && c0 == 28 && c1 == 100 && f == 81, "porte peinte : ses colonnes et son pied");
+					dt.planeColFoot[9][c] = c < 28 || c >= 100 ? 96 : 81;
+				const std::vector<FootBand> bands = footBands(dt, 9, 0, 128);
+				check(bands.size() == 3 && bands[1].x0 == 28 && bands[1].x1 == 100 && fabsf(bands[1].foot * 128.0f - 81.0f) < 0.01f && bands[2].x1 == 128, "porte peinte : ses colonnes et son pied");
 			}
 			{ // (1.12.1) Un mur de côté cliqué, puis le retour : aussi quand la première touche s'est perdue
 				bool good = true;
@@ -1146,7 +1167,7 @@ int main(int argc, char **argv) {
 				run(2.5);
 				check(tips.shown() == -1, "astuces : puis elle part");
 				run(12.0);
-				check(tips.shown() == kTipFloppy, "astuces : le combat fini, la disquette revient");
+				check(tips.shown() == -1 && (tips.seenMask() & (1u << kTipFloppy)), "astuces (1.12.2) : le combat fini, la disquette, déjà lue, ne revient pas");
 				ti.closed = true;
 				run(0.1);
 				check(tips.shown() == -1 && (tips.seenMask() & (1u << kTipFloppy)), "astuces : fermée de la gâchette, elle ne revient plus");
@@ -1292,18 +1313,30 @@ int main(int argc, char **argv) {
 				run3(8.0);
 				ti.menuOpen = false;
 				ti.calm = true;
+				run3(3.0);
+				check(!(t3.seenMask() & (1u << kTipMenuWin)), "astuces (1.12.2) : placer les fenêtres, seul un clic la ferme");
+				ti.calm = false;
+				ti.menuOpen = true;
+				run3(3.0);
+				check(t3.shown() == kTipMenuWin, "astuces (1.12.2) : ... elle revient avec le menu");
+				ti.closed = true;
 				run3(0.1);
-				check((t3.seenMask() & (1u << kTipMenuWin)) && (t3.seenMask() & (1u << kTipWindows)), "astuces (1.11) : lue puis refermé, vue, celle des fenêtres aussi");
+				ti.menuOpen = false;
+				ti.calm = true;
+				check((t3.seenMask() & (1u << kTipMenuWin)) && (t3.seenMask() & (1u << kTipWindows)), "astuces (1.12.2) : cliquée, vue, celle des fenêtres aussi");
 				run3(12.0);
 				check(t3.shown() == kTipFloppy, "astuces (1.11) : ensuite la disquette");
 				ti.doorAhead = true;
 				run3(3.0);
 				check(t3.shown() == kTipDoor, "astuces (1.11) : devant une porte, elle passe devant la disquette");
-				ti.gestures = 1u << kTipDoor;
-				run3(0.1);
+				run3(2.0);
 				ti.doorAhead = false;
+				run3(2.0);
+				check((t3.seenMask() & (1u << kTipDoor)) && t3.shown() != kTipDoor, "astuces (1.12.2) : la porte dépassée sans la fermer, lue");
+				ti.doorAhead = true;
 				run3(9.0);
-				check((t3.seenMask() & (1u << kTipDoor)) && t3.shown() == kTipFloppy, "astuces (1.11) : la porte ouverte, vue ; la disquette revient");
+				check(t3.shown() != kTipDoor && t3.shown() != kTipFloppy, "astuces (1.12.2) : une autre porte, elle ne revient pas ; la disquette, lue avant, non plus");
+				ti.doorAhead = false;
 				ti.closed = true;
 				run3(6.0);
 				ti.inForest = true;

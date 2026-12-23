@@ -199,8 +199,6 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 		g |= 1u << lolvr::kTipInventory;
 	if (t.mapOpen || out.action == lolvr::kUiActionToggleAtlas)
 		g |= 1u << lolvr::kTipAtlas;
-	if (out.dragging || out.screenResizing)
-		g |= (1u << lolvr::kTipWindows) | (1u << lolvr::kTipMenuWin);
 	if (app.doorAnim)
 		g |= 1u << lolvr::kTipDoor;
 	if (g & (1u << lolvr::kTipAttack))

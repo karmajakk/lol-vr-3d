@@ -12,6 +12,27 @@ namespace lolvr {
 
 using namespace dungeonimpl;
 
+std::vector<FootBand> footBands(const DungeonTextures &tex, int type, int c0, int c1) {
+	const bool plane = tex.planeDepth[type] > 0.0f;
+	const float whole = plane ? tex.planeFoot[type] : (float)kDunWallRows / kDunTexSize;
+	auto foot = [&](int c) {
+		if (c < 0 || c >= kDunTexSize || !tex.planeColFoot[type][c])
+			return whole;
+		const float f = (float)tex.planeColFoot[type][c] / kDunTexSize;
+		return !plane || (f > tex.planeTop[type] + 0.2f && f < whole) ? f : whole;
+	};
+	std::vector<FootBand> out;
+	for (int x = c0; x < c1;) {
+		const float vf = foot(x);
+		int e = x + 1;
+		while (e < c1 && fabsf(foot(e) - vf) * kDunTexSize <= 1.5f)
+			e++;
+		out.push_back({x, e, vf});
+		x = e;
+	}
+	return out;
+}
+
 bool isSolidBlock(const uint8_t *walls, int block, const DungeonGfx &gfx) {
 	const uint8_t *w = walls + (block & 1023) * 4;
 	for (int k = 0; k < 4; k++)
@@ -288,13 +309,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 				// de la porte, le bas d'un chemin peint) est posé au sol. Le jeu dessine le sol dessous ; ici,
 				// sans cela, la porte flotte et l'on voit le sol de l'autre côté sous elle.
 				const int c0 = (int)lroundf(tex.planeU0[t] * kDunTexSize), c1 = (int)lroundf(tex.planeU1[t] * kDunTexSize);
-				auto colFoot = [&](int c) {
-					const float vf = tex.planeFoot[t];
-					if (c < 0 || c >= kDunTexSize || !tex.planeColFoot[t][c])
-						return vf;
-					const float f = (float)tex.planeColFoot[t][c] / kDunTexSize;
-					return f > tex.planeTop[t] + 0.2f && f < vf ? f : vf;
-				};
+				const std::vector<FootBand> bands = footBands(tex, t, c0, c1);
 				for (int pass = 0; pass < 2; pass++) {
 					const float lyr = pass ? (float)tex.doorLayer[t] : layer;
 					const float off = pass ? 0.004f : 0.0f; // la porte un rien devant le cadre
@@ -302,11 +317,9 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					// Une porte qui s'ouvre glisse vers le haut, son haut caché sous le linteau : on en
 					// montre le bas, plus haut d'autant.
 					const float vt = tex.planeTop[t];
-					for (int x = c0; x < c1;) {
-						const float vf = colFoot(x);
-						int e = x + 1;
-						while (e < c1 && fabsf(colFoot(e) - vf) * kDunTexSize <= 1.5f)
-							e++;
+					for (const FootBand &band : bands) {
+						const int x = band.x0, e = band.x1;
+						const float vf = band.foot;
 						// Le plan va de vt (en haut, à H) à vf (au sol) ; la porte occupe [dt, df] de son image.
 						auto yOf = [&](float v) { return yPlane * (vf - v) / (vf - vt); };
 						float dt = vt, df = vf, lift = 0.0f;
@@ -318,7 +331,6 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						const float ua = (float)x / kDunTexSize, ub = (float)e / kDunTexSize;
 						const float sa = (ua - tex.planeU0[t]) / (tex.planeU1[t] - tex.planeU0[t]) - 0.5f;
 						const float sb = (ub - tex.planeU0[t]) / (tex.planeU1[t] - tex.planeU0[t]) - 0.5f;
-						x = e;
 						if (lift >= (df - dt) - 0.002f || df <= dt)
 							continue;
 						const float y0 = yOf(df - lift), y1 = yOf(dt);
@@ -400,15 +412,11 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 				// Une ouverture jusqu'au sol (une sortie, une porte de boutique) : chaque colonne du dessin
 				// descend jusqu'au sol, son pied posé dessus, par bandes de même pied.
 				const float rx = nz, rz = -nx;
-				auto foot = [&](int c) { return tex.planeColFoot[t][c] ? (float)tex.planeColFoot[t][c] / kDunTexSize : vBottom; };
-				for (int x = 0; x < kDunTexSize;) {
-					const float vf = foot(x);
-					int e = x + 1;
-					while (e < kDunTexSize && fabsf(foot(e) - vf) * kDunTexSize <= 1.5f)
-						e++;
+				for (const FootBand &band : footBands(tex, t, 0, kDunTexSize)) {
+					const int x = band.x0, e = band.x1;
+					const float vf = band.foot;
 					const float ua = (float)x / kDunTexSize, ub = (float)e / kDunTexSize;
 					const float sa = ua - 0.5f, sb = ub - 0.5f;
-					x = e;
 					float bl[5] = {fx + rx * S * sa, 0.0f, fz + rz * S * sa, ua, vf};
 					float br[5] = {fx + rx * S * sb, 0.0f, fz + rz * S * sb, ub, vf};
 					float tr[5] = {fx + rx * S * sb, H, fz + rz * S * sb, ub, 0.0f};

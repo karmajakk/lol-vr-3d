@@ -70,6 +70,11 @@ struct SceneState {
 		bool cutout = false;                  // image détourée (alpha), sans bordure : le curseur du jeu
 		bool onTop = false;                   // dessiné par-dessus tout (sans test de profondeur)
 		float edgeBrown = 0.0f;               // un bord brun, en pixels du jeu, à la place des siens (la zone de texte)
+		float light = 1.0f;                   // (1.12.2) la lumière du donjon sur la vue en direct posée sur un mur
+		// (1.12.2) Découpé en bandes de colonnes, chacune étirée jusqu'en bas du panneau : (de, à, en part de la
+		// largeur ; le bas de l'image de cette bande). nullptr : l'image entière.
+		const float (*bands)[3] = nullptr;
+		int bandCount = 0;
 		int layer = 0;                        // ordre de dessin : rapproché de 4 cm par cran (-1 le cadre d'un groupe, 1 l'inventaire ouvert, 2 les onglets)
 	};
 	static const int kMaxPanels = 24;         // 21 pour l'interface (fenêtres, boutons, poignets : 0.96, les icônes), un mur vivant, la bande de texte, le curseur du jeu

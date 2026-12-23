@@ -3,6 +3,18 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.12.2] — Doors, notes and the pointer
+
+- Doors that open in front of you: the moving picture is now laid exactly on the still one (same plane, same columns,
+  same light). It sat 3 cm forward, and its sides were stretched a little differently.
+- The castle portcullis: the view fades out as soon as it is up, instead of leaving a black hole in the wall.
+- A note seen once does not come back, even if you walked on without closing it. The one about placing windows is the
+  exception: it waits for a click on it.
+- The reminder about changing the view (L3) shows once in all, no longer once per mode.
+- The note about sorting sits beside the open bag and shows the real tab; the one about the atlas sits in front of it.
+- The pointer and its beam no longer vanish when everything around is black (choosing the mode on first launch,
+  scenes in mixed reality).
+
 ## [1.12.1] — The compass and the view
 
 - Clicking a wall at your side turns the party to it, then back. If that turn back was lost (a menu, another click at

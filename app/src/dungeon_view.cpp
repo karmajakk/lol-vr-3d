@@ -166,7 +166,7 @@ void updateDungeon(App &app, float dt) {
 	// la porte ouverte avant de passer à l'autre région. La porte en 3D garde la vue du jeu jusque-là,
 	// au lieu de revenir une fraction de seconde au mur de la porte fermée.
 	if (app.doorAnim && app.doorLive) {
-		app.doorHoldUntil = app.clock + 0.8;
+		app.doorHoldUntil = app.clock + (app.doorIsExit ? 2.5 : 0.8);
 		app.doorHoldBlock = l.block;
 		app.doorHoldDir = l.direction & 3;
 		app.doorHoldLevel = l.level;
@@ -934,6 +934,13 @@ void updateDungeon(App &app, float dt) {
 		lightTarget = 0.0f;
 	app.lightLevel += (lightTarget - app.lightLevel) * clampf(dt * (lightTarget > 0.0f || app.sleeping ? 6.0f : 25.0f), 0.0f, 1.0f);
 	light *= app.lightLevel;
+	// (1.12.2) La herse du château, une fois levée, mène à une autre région : le fondu au noir commence tout de
+	// suite. Avant, un trou noir restait dans le cadre du mur le temps que le jeu charge la suite.
+	if (app.doorHold && app.doorIsExit)
+		app.exitFade = fmaxf(0.0f, app.exitFade - dt / 0.20f);
+	else
+		app.exitFade = fminf(1.0f, app.exitFade + dt / 0.20f);
+	light *= app.exitFade;
 	if (app.levelFadeIn < 1.0f) {
 		app.levelFadeIn = fminf(1.0f, app.levelFadeIn + dt / 0.30f);
 		light *= app.levelFadeIn;

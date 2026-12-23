@@ -531,6 +531,7 @@ struct Ui::Impl {
 		return true;
 	}
 	void makeButtons();
+	std::vector<uint8_t> sortTabPx; // (1.12.2) l'onglet du tri, droit comme on le voit (64 x 64) : l'image de sa note
 	// Le fond des onglets : le grain d'une case vide de l'inventaire du jeu (18 x 18, RGB), relevé
 	// dans l'image de l'inventaire (la case la plus répétée : les cases vides sont identiques).
 	std::vector<uint8_t> tabPatch;

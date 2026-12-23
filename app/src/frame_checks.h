@@ -38,21 +38,6 @@ inline bool menuDrawn(const std::vector<uint8_t> &rgba, int fw, int fh, uint32_t
 	return edge(w, true) && edge(h, false);
 }
 
-// (1.9.3) Les colonnes d'une porte peinte sur le mur (leur pied, 128 valeurs) : de c0 à c1 (exclue), autour du
-// milieu, celles qui ont le même pied à 3 pixels près. Faux s'il n'y a pas d'ouverture au milieu.
-inline bool footOpening(const uint8_t *colFoot, int &c0, int &c1, int &foot) {
-	foot = colFoot[64];
-	if (foot < 24)
-		return false;
-	auto same = [&](int c) { return colFoot[c] + 3 >= foot && colFoot[c] <= foot + 3; };
-	c0 = c1 = 64;
-	while (c0 > 0 && same(c0 - 1))
-		c0--;
-	while (c1 < 128 && same(c1))
-		c1++;
-	return c1 - c0 >= 24;
-}
-
 // (1.12) Y a-t-il du texte (ou des boutons, un portrait) dans cette zone de l'image du jeu ? Vide, la ligne de
 // messages est d'une seule couleur, son brun, même pendant un fondu.
 inline bool textIn(const std::vector<uint8_t> &rgba, int w, int h, int x0, int y0, int x1, int y1) {

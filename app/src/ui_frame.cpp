@@ -64,7 +64,7 @@ struct Ui::Frame {
 	bool stripVisible = false;
 	Quad noticeQ;
 	Quad tipQ;             // (1.9) l'invitation de l'engrenage, ou une astuce
-	bool tipVisible = false, tipHot = false;
+	bool tipVisible = false, tipHot = false, tipBeside = false; // (beside : posée à côté du sac ou de l'atlas)
 	Quad screenQuad;
 	Quad stemQ[2];
 	bool stemOn[2] = {false, false};
@@ -959,12 +959,36 @@ void Ui::Frame::placeTip() {
 	out.tipShown = tipVisible && !in.gearHint;
 	if (!in.gearHint && in.tipId < 0)
 		d->hintPlaced = false; // (la prochaine paraît droit devant)
+	tipBeside = false;
 	if (!tipVisible)
 		return;
 	Vec3 flat = {in.headDir.x, 0.0f, in.headDir.z};
 	float fl = length(flat);
 	flat = fl > 1e-3f ? flat * (1.0f / fl) : Vec3{0, 0, -1};
 	Vec3 target = in.headPos + flat * 0.80f + Vec3{0, -0.36f, 0};
+	const float tall = (float)(in.gearHint ? kHintH : d->tipH) / (float)kHintW;
+	// (1.12.2) Une note qui parle d'une fenêtre se pose à côté d'elle, jamais dessus ni derrière : le sac ouvert,
+	// près de son onglet du tri ; sa rangée fermée, juste au-dessus ; l'atlas, sur son bord du bas, devant lui.
+	if (!in.gearHint && (in.tipId == kTipAtlasUse || in.tipId == kTipSort || in.tipId == kTipInventory)) {
+		const int panel = in.tipId == kTipAtlasUse ? kPanelAtlas : kPanelInventory;
+		if (visible[panel]) {
+			const Quad &q = content[panel];
+			tipQ.hw = panel == kPanelAtlas ? fminf(0.21f, q.hw * 0.95f) : 0.21f;
+			tipQ.hh = tipQ.hw * tall;
+			const Vec3 front = cross(q.r, q.u);
+			if (panel == kPanelAtlas)
+				tipQ.c = q.c - q.u * q.hh + front * 0.02f;
+			else if (in.tipId == kTipSort && !visible[kPanelColumn])
+				tipQ.c = q.c + q.r * (q.hw * (1.0f + 2.0f * 17.0f / 176.0f) + 0.015f + tipQ.hw) - q.u * (q.hh - tipQ.hh) + front * 0.01f;
+			else
+				tipQ.c = q.c + q.u * (q.hh + 0.02f + tipQ.hh) + front * 0.02f;
+			tipQ.r = q.r;
+			tipQ.u = q.u;
+			d->hintPlaced = false;
+			tipBeside = true;
+			return;
+		}
+	}
 	if (!d->hintPlaced) {
 		d->hintPos = target;
 		d->hintPlaced = true;
@@ -980,7 +1004,7 @@ void Ui::Frame::placeTip() {
 	tipQ.r = r;
 	tipQ.u = cross(n, r);
 	tipQ.hw = 0.21f;
-	tipQ.hh = 0.21f * (float)(in.gearHint ? kHintH : d->tipH) / (float)kHintW;
+	tipQ.hh = 0.21f * tall;
 }
 
 void Ui::Frame::aim() {
@@ -2035,6 +2059,7 @@ void Ui::Frame::draw() {
 		p.texture = in.gearHint ? d->hintTex : d->tipTex;
 		p.texW = kHintW;
 		p.texH = in.gearHint ? kHintH : d->tipH;
+		p.layer = tipBeside ? 6 : 0; // (après l'atlas ou le sac)
 		if (tipHot) { // (visée : un clic la ferme)
 			p.hotOutline = true;
 			p.hot[2] = p.hot[3] = 1.0f;

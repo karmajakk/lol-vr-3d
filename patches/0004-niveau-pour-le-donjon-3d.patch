@@ -4128,10 +4128,10 @@ index 30c59a7..19121d6 100644
  	switch (param[0]) {
  	case 0:
 diff --git a/engines/kyra/script/script_tim.cpp b/engines/kyra/script/script_tim.cpp
-index cf69184..5a68998 100644
+index cf69184..d0a08d0 100644
 --- a/engines/kyra/script/script_tim.cpp
 +++ b/engines/kyra/script/script_tim.cpp
-@@ -922,6 +922,30 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
+@@ -922,6 +922,33 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
  		wsa->open(file.c_str(), wsaOpenFlags, &_screen->getPalette(3));
  	}
  
@@ -4154,6 +4154,9 @@ index cf69184..5a68998 100644
 +		// (the barrier's animation fills the whole view: bit 0x80000, the headset fits all of it to the wall)
 +		if (barrier)
 +			g_lolvrState.reserved[2] |= 0x80000;
++		// (the portcullis leads to another region: bit 0x800000, the headset fades out as soon as it is up)
++		if (f.hasPrefixIgnoreCase("PORTCL"))
++			g_lolvrState.reserved[2] |= 0x800000;
 +		// lol-vr-3d: a full picture replacing the view (the boat crossing): cinema mode. Not for what is
 +		// drawn on the wall ahead (Scotia's barrier fades in the whole view: it showed in cinema, zoomed).
 +		if ((wsaFlags & 3) && !door && !wall && !barrier)
@@ -4162,12 +4165,12 @@ index cf69184..5a68998 100644
  	if (!_vm->_flags.use16ColorMode) {
  		if (wsaFlags & 1) {
  			if (_screen->_fadeFlag != 1)
-@@ -951,6 +975,8 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
+@@ -951,6 +978,8 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
  }
  
  int TIMInterpreter_LoL::freeAnimStruct(int index) {
 +	g_lolvrLevel.animBusy = 0; // lol-vr-3d
-+	g_lolvrState.reserved[2] &= ~(0x40 | 0x80000); // lol-vr-3d: the door is open
++	g_lolvrState.reserved[2] &= ~(0x40 | 0x80000 | 0x800000); // lol-vr-3d: the door is open
  	_animator->reset(index, true);
  	return 1;
  }

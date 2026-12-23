@@ -208,6 +208,11 @@ void Ui::Impl::makeButtons() {
 			put(ox + o.x, o.y, o.r, o.g, o.b);
 	}
 	upload(buttonTex, px, W, H, "onglets");
+	sortTabPx.assign((size_t)TW * TW * 4, 0);
+	for (int y = 0; y < TW; y++)
+		for (int x = 0; x < TH; x++) // (à droite, le haut du monde est vers la gauche de l'image)
+			memcpy(&sortTabPx[((size_t)y * TW + x + (TW - TH) / 2) * 4], &px[((size_t)(TH - 1 - x) * W + y) * 4], 4);
+	tipKey.clear();
 }
 
 // Un drapeau de w x h pixels : anglais (Union Jack), français (le Québec), allemand.
@@ -1106,8 +1111,8 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		          "Place tes fenêtres à ton goût : garde la gâchette sur une fenêtre pour la déplacer, sur son coin pour l'agrandir.",
 		          "Ordne deine Fenster an: Abzug auf einem Fenster halten verschiebt es, auf seiner Ecke ändert er die Größe.");
 	case kTipSort:
-		return tr(L, "Your whole bag. The tab at the bottom right sorts it for you.", "Voilà tout ton sac. L'onglet en bas à droite le range pour toi.",
-		          "Deine ganze Tasche. Der Reiter unten rechts sortiert sie für dich.");
+		return tr(L, "Your whole bag. This tab, at its bottom right, sorts it for you.", "Voilà tout ton sac. Cet onglet, en bas à droite, le range pour toi.",
+		          "Deine ganze Tasche. Dieser Reiter unten rechts sortiert sie für dich.");
 	case kTipLantern:
 		return tr(L, "A lantern! It lights up by itself in the dark, but burns oil. ", "Une lanterne ! Elle s'allume seule dans le noir, mais brûle de l'huile. ",
 		          "Eine Laterne! Sie leuchtet im Dunkeln von selbst, verbraucht aber Öl. ") +
@@ -1228,10 +1233,15 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 			cv.bevel(cx, cy, cx + 22, cy + 22, 2, false);
 			cv.rect(cx + 7, cy + 7, cx + 15, cy + 15, kGold);
 		}
-	} else if (tip == kTipSort) { // le tri : des barres rangées
-		cv.bevel(ix, iy, ix + ico, iy + ico, 3, true);
-		for (int k = 0; k < 4; k++)
-			cv.rect(ix + 12, iy + 12 + k * 9, ix + 44 - k * 8, iy + 17 + k * 9, kGold);
+	} else if (tip == kTipSort) { // (1.12.2) le vrai onglet du tri ⇅
+		if (sortTabPx.empty())
+			makeButtons();
+		for (int v = 0; v < 64; v++)
+			for (int u = 0; u < 64; u++) {
+				const uint8_t *q = &sortTabPx[((size_t)v * 64 + u) * 4];
+				if (q[3])
+					cv.rect(ix - 4 + u, (tipH - 64) / 2 + v, ix - 3 + u, (tipH - 64) / 2 + v + 1, Rgb{q[0], q[1], q[2]});
+			}
 	} else if (tip == kTipDoor) { // une porte cloutée, et son bouton
 		cv.bevel(ix + 2, iy + 2, ix + 38, iy + ico - 2, 3, true, kDark);
 		for (int k = 0; k < 4; k++)

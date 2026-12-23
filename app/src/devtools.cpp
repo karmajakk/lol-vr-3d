@@ -8,7 +8,13 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(boussole1121|Général|1.12.1 : dans la forêt, cliquer un mur de côté, puis tout de suite ZZZ ou l'engrenage, plusieurs fois|Une à deux secondes après, la boussole montre de nouveau la direction que tu regardes.
+static const char *const kChecklist = R"(porte1122|Donjon|1.12.2 : ouvrir plusieurs portes du château (boutiques, trône, bureau)|L'image ne bouge plus d'un cran quand la porte commence à s'ouvrir.
+herse1122|Donjon|1.12.2 : sortir du château par la grille de fer|La grille levée, la vue s'éteint aussitôt : plus de trou noir dans le mur.
+note1122|Astuces|1.12.2 : « Revoir les astuces », puis avancer devant une porte sans fermer la note|Elle part, et ne revient pas à la porte suivante.
+fenetre1122|Astuces|1.12.2 : la note qui parle de placer les fenêtres|Elle reste jusqu'à ce que tu cliques dessus.
+tri1122|Astuces|1.12.2 : ouvrir tout le sac, puis l'atlas, la première fois|La note du tri est à côté du sac, avec le vrai onglet. Celle de l'atlas est devant lui.
+rayon1122|Interface|1.12.2 : une scène en réalité mixte, viser l'image|Le faisceau du doigt se voit aussi dans le noir.
+boussole1121|Général|1.12.1 : dans la forêt, cliquer un mur de côté, puis tout de suite ZZZ ou l'engrenage, plusieurs fois|Une à deux secondes après, la boussole montre de nouveau la direction que tu regardes.
 texte112|Interface|1.12 : dans la forêt, cliquer un trou d'arbre vide|Le texte paraît juste au-dessus de l'inventaire, puis disparaît. Plus de ligne vide au-dessus des portraits.
 scene112|Interface|1.12 : une conversation avec des choix (Buck, l'auberge)|La boîte est au bas de l'image, on lit tout, les choix se cliquent, et EXIT reste libre.
 place112|Interface|1.12 : gâchette tenue sur la fenêtre du texte, la déplacer, puis relancer l'application|Elle suit la main et garde sa place, une pour les scènes, une pour le donjon.

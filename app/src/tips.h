@@ -5,6 +5,8 @@
 // Les règles, décidées par le mainteneur (docs/suivi.md) :
 //   - une note à la fois, les autres attendent ;
 //   - elle part quand le geste est fait, ou fermée de la gâchette, jamais après un délai ;
+//   - (1.12.2) lue une fois, elle ne revient pas, même partie sans son geste (son moment passé) ; seules les deux
+//     qui parlent de placer les fenêtres attendent leur clic, et reviennent jusque-là ;
 //   - chacune une seule fois par installation (« Revoir les astuces » les remet) ;
 //   - rien pendant une scène, un dialogue, un menu ; jamais un mot sur ce qui n'est pas à l'écran.
 #pragma once

@@ -12,6 +12,8 @@ static const double kQuietAfter = 6.0; // sans danger : aucun coup depuis 6 s
 static const double kMinShown = 2.0;   // le geste fait dès qu'elle apparaît : elle reste le temps d'être lue
 static const double kBetween = 5.0;    // un répit entre deux notes
 static const double kLeverFor = 20.0;  // le levier vient d'être actionné
+// (1.12.2) Celles qui ne partent que d'un clic sur elles : placer ses fenêtres.
+static bool needsClick(int tip) { return tip == kTipMenuWin || tip == kTipWindows; }
 static const int kOrder[kTipCount] = {kTipFallen, kTipBehind, kTipAttack, kTipMenuWin, kTipAtlasUse, kTipGrips, kTipForest, kTipSpell, kTipPotion, kTipRest,
                                       kTipDoor, kTipSort, kTipWall, kTipLantern, kTipAtlas, kTipFloppy, kTipComfort, kTipInventory, kTipWindows};
 
@@ -112,28 +114,25 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 			gestureDone = true;
 		if ((in.closed && visible) || (gestureDone && (freezing(current) || shownFor >= kMinShown))) {
 			seen |= 1u << current;
-			if (current == kTipMenuWin)
-				seen |= 1u << kTipWindows; // (elle dit la même chose)
+			if (needsClick(current))
+				seen |= (1u << kTipMenuWin) | (1u << kTipWindows); // (elles disent la même chose)
 			changed = true;
 			current = -1;
 			nextAt = in.now + kBetween;
-		} else if (current == kTipMenuWin && !in.menuOpen && shownFor >= 4.0) {
-			// (1.11) le menu refermé, la note lue : elle ne revient pas
-			seen |= (1u << kTipMenuWin) | (1u << kTipWindows);
-			changed = true;
-			current = -1;
-			nextAt = in.now + kBetween;
-		} else if (ready[current] || gestureDone) {
-			lostSince = in.now;
-		} else if (current == kTipPotion && shownFor >= kMinShown) {
-			// (1.9.2) l'objet rangé sans être utilisé : lue quand même, elle ne revient pas à chaque prise
-			seen |= 1u << current;
-			changed = true;
-			current = -1;
-			nextAt = in.now + kBetween;
-		} else if (in.now - lostSince > 1.0) {
-			current = -1;
-			nextAt = in.now + 1.0;
+		} else {
+			// (1.12.2) Son moment passé (la porte dépassée, l'objet rangé, une scène, un menu) : lue, elle ne revient
+			// pas ; à peine entrevue, elle reviendra.
+			const bool read = !needsClick(current) && shownFor >= kMinShown;
+			if (gestureDone || (ready[current] && (calmFor(current) || !read))) {
+				lostSince = in.now;
+			} else if (in.now - lostSince > 1.0) {
+				if (read) {
+					seen |= 1u << current;
+					changed = true;
+				}
+				current = -1;
+				nextAt = in.now + 1.0;
+			}
 		}
 	}
 	// (1.11) Une note qui fige le jeu passe devant celle en cours ; de même celles du menu et de la carte, qui

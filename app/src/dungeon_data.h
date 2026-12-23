@@ -162,6 +162,13 @@ inline void blockCenter(int block, float &x, float &z) {
 
 // Un bloc dans lequel on ne peut pas entrer (des murs pleins des quatre côtés).
 bool isSolidBlock(const uint8_t *walls, int block, const DungeonGfx &gfx);
+// (1.12.2) Les bandes de colonnes de même pied d'une porte (de c0 à c1, exclue) : chacune descend jusqu'au sol, son
+// pied (en part de la couche) posé dessus. La porte en 3D et la vue du jeu en direct s'en servent toutes les deux.
+struct FootBand {
+	int x0, x1;
+	float foot;
+};
+std::vector<FootBand> footBands(const DungeonTextures &tex, int type, int c0, int c1);
 
 // Une case où le groupe est entré en franchissant un mur dessiné : porte d'une boutique, entrée
 // d'une autre région. La vue 3D reste devant (le jeu montre alors la scène, ou change de région).

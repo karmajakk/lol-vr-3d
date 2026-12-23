@@ -324,6 +324,8 @@ struct App {
 	// jeu anime à la fin d'une scène — la porte qui se referme derrière le groupe, dos à elle — : non,
 	// c'était l'image étrange de la fontaine, en gros, à la sortie du bureau du writ)
 	bool doorLive = false, barrierAnim = false;
+	bool doorIsExit = false;  // (1.12.2) la porte animée est la herse : elle mène à une autre région
+	float exitFade = 1.0f;    // ... et le donjon qui s'éteint, une fois qu'elle est levée
 	float doorRefLuma = 0.0f;       // (la clarté de la vue du jeu pendant que la porte s'ouvre : son plus haut)
 	double doorDarkAt = -10.0;      // la vue du jeu s'éteint derrière la porte ouverte (le jeu passe à sa scène)
 	// La clarté moyenne (0..1) de la vue du jeu (112..288 x 0..120) et de la partie que montre le mode cinéma.
