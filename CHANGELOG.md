@@ -3,6 +3,22 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.10.2] — Windows and comfort
+
+- Load and save lists: the newest save first, whether made from the menu or with the floppy. The dates written inside
+  the saves were wrong too (the time since the headset had started): fixed for the new ones.
+- Deleting a save no longer renames the quick saves, which pushed the oldest one out of their list.
+- Naming a save: its window stays on the wrist, like the list before it.
+- Open inventory: its tab stays on the bottom row, where it was, and closes it during a scene too.
+- The spell book no longer blocks the pointer before the game shows it (a leaf on the ground could not be taken).
+- Rest note: from two thirds of life down, with no monster within two blocks (it was half, and four).
+- An empty hole, nest or bush in the forests: the message line says there is nothing.
+- Compass, atlas, lantern: three longer buzzes in the hand that wears them, once the scene is over.
+- Keyboard: a stronger buzz per key.
+- VR controls: "Start over, like new" (two clicks): the VR settings and the notes as after an installation, then the
+  game starts again with its introduction. Saves are not touched. Language, hand and button profiles stay.
+  It replaces "Play the first time again".
+
 ## [1.10.1] — Places and pictures
 
 - Inn, Buck's hut, Roland's manor, marinas: as soon as the picture opens, the party stands before the place, as in

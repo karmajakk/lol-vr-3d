@@ -33,13 +33,14 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	if (in.leverUsed)
 		leverAt = in.now;
 
-	// Blessé : quelqu'un à la moitié de sa vie ou moins (1.9.2 : la vie seulement) ; aucun monstre à quatre cases.
+	// Blessé : quelqu'un aux deux tiers de sa vie ou moins ; aucun monstre à deux cases (1.10.2 : à la moitié, et quatre
+	// cases, elle venait bien trop tard : un monstre traîne toujours dans la forêt).
 	bool tired = false;
 	for (int i = 0; i < in.characters && i < 4; i++)
-		tired = tired || (l.charHpMax[i] > 0 && l.charHp[i] * 2 <= l.charHpMax[i]);
+		tired = tired || (l.charHpMax[i] > 0 && l.charHp[i] * 3 <= l.charHpMax[i] * 2);
 	bool monsterNear = false;
 	for (const LevelSprite &s : l.sprites)
-		monsterNear = monsterNear || (s.kind == 0 && abs((s.x >> 8) - (l.block & 31)) <= 4 && abs((s.y >> 8) - (l.block >> 5)) <= 4);
+		monsterNear = monsterNear || (s.kind == 0 && abs((s.x >> 8) - (l.block & 31)) <= 2 && abs((s.y >> 8) - (l.block >> 5)) <= 2);
 	const int c = in.selected >= 0 && in.selected < 4 ? in.selected : 0;
 	bool rowFull = in.invRow >= 0 && in.invRow < 6;
 	for (int i = 0; rowFull && i < 8; i++)

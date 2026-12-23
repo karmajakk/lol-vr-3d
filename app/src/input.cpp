@@ -168,7 +168,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	updateUi(app, time, dt, now, true, clicked[hand] && app.triggerDown[hand], right, ui);
 	bool toGame = ui.buttonsToGame && !ui.dragging;
 	if (ui.keyPressed) // (1.10 : chaque touche tapée, au doigt ou à la gâchette, et plus nettement)
-		pulse(app, ui.pokeHand >= 0 ? ui.pokeHand : hand, 0.55f, 0.03f);
+		pulse(app, ui.pokeHand >= 0 ? ui.pokeHand : hand, 0.85f, 0.045f);
 	if (ui.tipClosed)
 		app.holdTrigger = true; // (1.9 : la note fermée ; la gâchette encore tenue ne clique pas ce qu'elle cachait)
 	if (ui.restClick) {

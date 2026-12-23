@@ -204,6 +204,7 @@ public:
 	void quickSave(int slot); // une sauvegarde à cet emplacement, même dans une boutique
 	void quickSaveNew();      // (0.97) une sauvegarde rapide : cinq places tour à tour (980-984), nommée de la date, de l'heure et du niveau
 	void quickLoad();         // (0.97) la sauvegarde rapide la plus récente qui se charge
+	void restartFresh();      // (1.10.2) le jeu repart de zéro, avec l'introduction, comme au premier lancement
 	void undoLoad();          // (1.6.2) annuler le dernier chargement (la partie d'avant ; un second, celle d'après)
 	void vrSettingsClosed();  // (0.90) les réglages VR fermés : le menu du jeu cesse d'attendre
 	void testBlood();         // (banc d'essai, 0.99) du sang sur la case devant, de la bave bleue sur celle du groupe

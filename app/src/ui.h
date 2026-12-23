@@ -229,7 +229,7 @@ struct UiFrameInput {
 	bool chooserOpen = false;
 	// Mode développeur (le temps des travaux) : « Liste » et « Signaler » au menu du poignet.
 	bool devMode = false;
-	bool firstTimeNext = false; // (1.9.1) le prochain lancement se fera comme après une installation neuve
+	bool freshAsked = false; // (1.9.1) le prochain lancement se fera comme après une installation neuve
 	const std::vector<DevItem> *devItems = nullptr; // la liste de contrôle et ses coches
 	std::string devNote;   // la note du rapport, écrite au clavier
 	std::string devName;   // le nom du rapport (celui de son fichier)
@@ -277,6 +277,7 @@ struct UiFrameInput {
 	// (1.9) L'astuce à montrer au même endroit (TipId, tips.h ; -1 : aucune), et les cases d'inventaire
 	// occupées (48), pour savoir quelle rangée est pleine.
 	int tipId = -1;
+	bool spellsNone = false; // (1.10.2) le jeu ne montre pas encore son livre : pas de fenêtre
 	bool spellsMany = false; // le livre a plus d'un sort (l'astuce des sorts parle alors du suivant)
 	// Le grand écran est caché (donjon 3D : il n'apparaît que lorsqu'on en a besoin).
 	bool screenHidden = false;
@@ -405,6 +406,7 @@ public:
 	void placeParty(const UiFrameInput &in);
 	// Les réglages VR (choisis dans le menu du jeu) : la fenêtre s'ouvre devant le joueur.
 	void openMenu();
+	void closeMenu(); // (1.10.2) les réglages VR, leurs sous-menus et leurs fenêtres
 	bool settingsOpen() const; // les réglages VR (ou un de leurs sous-menus) sont ouverts
 	// Le mode VR (0 immersif, 1 classique, 2 réalité mixte) et, hors immersif, la vue (0 grand écran,
 	// 1 fenêtres, 2 PC 486), montrés dans les réglages VR.

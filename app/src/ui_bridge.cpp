@@ -252,7 +252,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.split = app.split;
 	in.keyboardOpen = app.keyboardOpen;
 	in.devMode = app.devMode;
-	in.firstTimeNext = app.firstTimeNext;
+	in.freshAsked = app.freshAskedAt > 0.0 && now - app.freshAskedAt < 6.0;
 	in.devItems = &app.devItems;
 	in.devNote = app.devNote;
 	in.devName = app.devName;
@@ -397,6 +397,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.gearHint = !app.gearKnown && !app.chooserOpen;
 	in.tipId = now < app.menuLaterUntil ? lolvr::kTipMenuLater : app.gearKnown && now - app.tipsAt < 0.5 ? app.tips.shown() : -1;
 	in.spellsMany = app.level.spellCount > 1;
+	in.spellsNone = !(app.level.partyHas & 8);
 	in.chooserOpen = app.chooserOpen;
 	in.screenHidden = !app.screenShown && app.cinema <= 0.0f;
 	in.curveRadius = app.cinema > 0.0f ? cinemaRadius(app) : 0.0f;
@@ -659,11 +660,19 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.settingsDirty = true;
 		break;
 	case lolvr::kUiActionFirstTime:
-		// (1.9.1, pour essayer le tutoriel) Au prochain lancement : le choix de la vue, l'engrenage, les astuces,
-		// comme après une installation. Rien ne change d'ici là ; un second clic l'annule. Les sauvegardes, les
-		// profils de boutons, les fenêtres et le confort restent.
-		app.firstTimeNext = !app.firstTimeNext;
-		app.settingsDirty = true;
+		// (1.10.2) Tout recommencer comme après une installation : au second clic (le premier prévient), les réglages
+		// VR et les astuces d'origine, et le jeu repart avec son introduction. Les sauvegardes restent.
+		if (app.freshAskedAt > 0.0 && now - app.freshAskedAt < 6.0) {
+			app.freshAskedAt = -1.0;
+			resetSettings(app);
+			app.ui.closeMenu();
+			app.startWait = app.forceCinema = false;
+			app.everStarted = false;
+			app.levelFadeIn = 1.0f;
+			CoreHost::get().restartFresh();
+		} else {
+			app.freshAskedAt = now;
+		}
 		pulse(app, hand, 0.3f, 0.03f);
 		break;
 	case lolvr::kUiActionCloseHelp:

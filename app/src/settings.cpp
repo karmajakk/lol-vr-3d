@@ -220,15 +220,15 @@ void loadSettings(App &app, int &environment) {
 	}
 }
 
-void saveSettings(App &app) {
-	app.settingsDirty = false;
+// Le texte du fichier des réglages, tels qu'ils sont (vide si la mémoire manque).
+static std::string settingsText(App &app) {
 	// (1.8.1) Écrits en mémoire, puis d'un coup sur le disque, dans un fil à part (atomic_file.h) : une
 	// coupure pendant l'écriture ne vide plus le fichier (profils de boutons, place des fenêtres)
 	char *text = nullptr;
 	size_t size = 0;
 	FILE *f = open_memstream(&text, &size);
 	if (!f)
-		return;
+		return std::string();
 	fprintf(f, "disposition 2\n");
 	fprintf(f, "fenetres 4\n");
 	fprintf(f, "decor %d\n", app.dungeonMode ? app.classicEnv : app.environment);
@@ -262,12 +262,12 @@ void saveSettings(App &app) {
 	fprintf(f, "inventaire_colle %d\n", app.ui.inventoryGrouped() ? 1 : 0);
 	fprintf(f, "colonne_collee %d\n", app.ui.columnGrouped() ? 1 : 0);
 	fprintf(f, "langue %d\n", app.language);
-	fprintf(f, "engrenage %d\n", app.gearKnown && !app.firstTimeNext ? 1 : 0); // (firstTimeNext : comme une installation neuve au prochain lancement)
-	fprintf(f, "astuces %u\n", app.firstTimeNext ? 0u : app.tips.seenMask());
-	fprintf(f, "astuces_montrees %d\n", app.comfort.tips || app.firstTimeNext ? 1 : 0);
+	fprintf(f, "engrenage %d\n", app.gearKnown ? 1 : 0);
+	fprintf(f, "astuces %u\n", app.tips.seenMask());
+	fprintf(f, "astuces_montrees %d\n", app.comfort.tips ? 1 : 0);
 	fprintf(f, "donjon3d %d\n", app.dungeonMode);
-	fprintf(f, "choixvue %d\n", app.viewChosen && !app.firstTimeNext ? 1 : 0);
-	fprintf(f, "rappelvue %d\n", app.firstTimeNext ? 0 : app.viewNotices);
+	fprintf(f, "choixvue %d\n", app.viewChosen ? 1 : 0);
+	fprintf(f, "rappelvue %d\n", app.viewNotices);
 	fprintf(f, "livresorts %d\n", app.ui.spellsCollapsed() ? 1 : 0);
 	fputs(app.ui.profilesText().c_str(), f);
 	for (int i = 0; i < kEnvCount; i++)
@@ -282,9 +282,56 @@ void saveSettings(App &app) {
 			const lolvr::UiPlacement &pl = app.ui.cinePlacement[i];
 			fprintf(f, "panneau_cinema %s %.4f %.4f %.4f %.5f\n", lolvr::Ui::panelKey(i), pl.a, pl.b, pl.c, pl.scale);
 		}
+	std::string out;
 	if (fclose(f) == 0 && size > 0)
-		lolvr::atomicWriteLater(app.settingsPath, std::string(text, size));
+		out.assign(text, size);
 	free(text);
+	return out;
+}
+
+void saveSettings(App &app) {
+	app.settingsDirty = false;
+	const std::string text = settingsText(app);
+	if (!text.empty())
+		lolvr::atomicWriteLater(app.settingsPath, text);
+}
+
+// (1.10.2) Les réglages d'origine, retenus avant de lire ceux du joueur (voir resetSettings).
+void rememberDefaultSettings(App &app) { app.defaultSettings = settingsText(app); }
+
+// (1.10.2) Comme après une installation : les réglages d'origine, le choix de la vue et les astuces au début.
+// La langue, la main et les profils de boutons du joueur restent.
+void resetSettings(App &app) {
+	const int language = app.language;
+	const bool left = app.leftHanded;
+	int environment = lolvr::kEnvLibrary;
+	for (int i = 0; i < kEnvCount; i++) {
+		app.menuWidths[i] = 0.0f;
+		app.aimSaved[i] = false;
+	}
+	app.cinemaYSet = false;
+	const std::string path = app.settingsPath, tmp = app.settingsPath + ".origine";
+	if (FILE *f = fopen(tmp.c_str(), "w")) {
+		fwrite(app.defaultSettings.data(), 1, app.defaultSettings.size(), f);
+		fclose(f);
+		app.settingsPath = tmp;
+		loadSettings(app, environment);
+		app.settingsPath = path;
+		remove(tmp.c_str());
+	}
+	app.language = language;
+	app.leftHanded = left;
+	app.classicEnv = environment;
+	app.ui.setHasLayout(false);
+	app.layoutLoaded = false;
+	app.tips.reset();
+	app.gearKnown = false;
+	app.gearNudgeAt = 0;
+	app.viewChosen = false;
+	app.chooserOpen = true;
+	app.helpOpen = false;
+	app.screenPlaced = false; // (l'écran et les fenêtres à leur place d'origine)
+	app.settingsDirty = true;
 }
 
 } // namespace lolvrapp

@@ -659,7 +659,7 @@ struct Ui::Impl {
 	int noticeKind = 0; // 0 : « L3 change la vue », 1 : crédits et prérequis, 2 : la liste de contrôle, 3 : un rapport
 	// Mode développeur : la liste de contrôle (par pages) et la fenêtre du rapport
 	bool devMode = false;
-	bool firstTimeNext = false; // (1.9.1) demandé : le bouton le dit
+	bool freshAsked = false; // (1.9.1) demandé : le bouton le dit
 	std::vector<DevItem> devItems;
 	std::string devNote, devName, devStatus, devSig;
 	int devFocus = 0; // où écrit le clavier : 0 la note, 1 le nom du rapport

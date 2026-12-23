@@ -719,6 +719,10 @@ int main(int argc, char **argv) {
 			host.quickLoad();
 			pump(1.5);
 			printf("  chargement rapide demandé\n");
+		} else if (op == "neuf") {
+			// neuf : (1.10.2) le jeu repart comme au premier lancement (l'introduction, puis le menu principal)
+			host.restartFresh();
+			pump(1.0);
 		} else if (op == "annule") {
 			// annule : (1.6.2) annuler le dernier chargement ; puis l'état de l'annulation (possible, n°)
 			host.undoLoad();

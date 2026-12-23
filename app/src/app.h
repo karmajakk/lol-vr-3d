@@ -467,6 +467,8 @@ struct App {
 	bool undoAvailable = false;    // (1.6.2) le dernier chargement peut s'annuler (jusqu'à la prochaine sauvegarde)
 	int undoSerialSeen = -1;       // (1.6.2) le dernier chargement vu ; et son heure (le bouton du poignet, 15 s)
 	double undoShownAt = -1e9;
+	bool hasNew = false; // (1.10.2) un objet arrivé au poignet, sa vibration encore à faire
+	double hasNewAt = -1.0;
 	double floppyPulseAt = 0;      // (0.97) la disquette tenue : la prochaine vibration, qui monte
 	int quickSaveSeen = -1;
 	int quickSavePulses = 0;
@@ -495,7 +497,8 @@ struct App {
 	// Le clavier ouvert tout seul pour écrire le nom d'une sauvegarde : il se referme à la fin.
 	bool nameEntry = false, keyboardAuto = false;
 	lolvr::Tips tips;            // (1.9) les astuces en jeu : laquelle montrer, lesquelles sont vues
-	bool firstTimeNext = false;  // (1.9.1) « Rejouer la première fois » : le prochain lancement, comme après une installation
+	double freshAskedAt = -1.0; // (1.10.2) « Tout recommencer à neuf » cliqué une fois : le second clic, dans les 6 s, le fait
+	std::string defaultSettings;
 	uint32_t tipGestures = 0;    // les gestes faits à cette image (1 << TipId)
 	bool leverUsed = false;      // (1.9.2) un levier vient d'être cliqué
 	bool tipPause = false;       // (1.9.2) le jeu attend devant la note du premier combat
@@ -756,6 +759,8 @@ void releaseAllKeys(App &app);
 // settings.cpp
 void loadSettings(App &app, int &environment);
 void saveSettings(App &app);
+void rememberDefaultSettings(App &app);
+void resetSettings(App &app);
 
 // placement.cpp
 float &screenWidth(App &app);

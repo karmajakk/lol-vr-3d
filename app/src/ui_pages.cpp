@@ -821,7 +821,7 @@ void Ui::Impl::renderMenu() {
 			                             i == 11 ? tr(L, "Comfort", "Confort", "Komfort") :
 			                             i == 12 ? tr(L, "Undo last load", "Annuler le dernier chargement", "Letztes Laden rückgängig") :
 			                             i == 8 ? "Liste de contrôle" : i == 9 ? "Signaler un bug" :
-			                             i == 13 ? (firstTimeNext ? "Prêt : quitte et relance" : "Rejouer la première fois") : tr(L, "Close", "Fermer", "Schließen"));
+			                             i == 13 ? (freshAsked ? tr(L, "Sure? Current game lost", "Sûr ? Partie en cours perdue", "Sicher? Laufendes Spiel weg") : tr(L, "Start over, like new", "Tout recommencer à neuf", "Ganz neu beginnen")) : tr(L, "Close", "Fermer", "Schließen"));
 			cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(l, 12, kMenuW - 12, ty, 2, kGold);
 		}

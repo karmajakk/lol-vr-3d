@@ -153,8 +153,8 @@ void Ui::Frame::prepare() {
 		d->undoRow = in.undoMenu;
 		d->menuDirty = true;
 	}
-	if (in.firstTimeNext != d->firstTimeNext) {
-		d->firstTimeNext = in.firstTimeNext;
+	if (in.freshAsked != d->freshAsked) {
+		d->freshAsked = in.freshAsked;
 		d->menuDirty = true;
 	}
 	if (in.devMode != d->devMode) {
@@ -293,6 +293,10 @@ void Ui::Frame::prepare() {
 	}
 	if (visible[kPanelInventory])
 		d->compose(kCompInv, in);
+	// (1.10.2) Le livre de sorts que le jeu ne montre pas encore : rien à voir, mais sa place arrêtait le pointeur (une feuille au
+	// sol, à gauche, ne se prenait plus).
+	if (in.spellsNone && !d->classicBar())
+		visible[kPanelSpells] = false;
 	if (visible[kPanelSpells])
 		d->compose(kCompSpells, in);
 	// L'atlas : quand le groupe a la carte (et le réglage le montre).
@@ -640,7 +644,8 @@ void Ui::Frame::place() {
 			q.c = iq.c + iq.r * (side * (iq.hw + depth * 0.5f)) + iq.u * (iq.hh - yTop - len * 0.5f) + fwd;
 			btnVis[b] = true;
 		};
-		tab(kBtnExpand, -1.0f, 0.0f, cell);
+		// (1.10.2 : ouvert, l'onglet reste à la rangée du bas, où il était fermé, comme le tri en face)
+		tab(kBtnExpand, -1.0f, d->invExpanded ? 2.0f * iq.hh - cell : 0.0f, cell);
 		invTabsQ = iq;
 		invTabsQ.hw += depth;
 		if (d->invExpanded) {

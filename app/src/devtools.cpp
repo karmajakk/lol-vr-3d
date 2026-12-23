@@ -8,7 +8,15 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(manoir1101|Lieux|1.10.1 : arriver devant le manoir de Roland|La réplique part toute seule dès que l'image paraît. Un clic ou un pas fait entrer.
+static const char *const kChecklist = R"(ordre1102|Sauvegardes|1.10.2 : une sauvegarde rapide, une sauvegarde par le menu, puis Charger|La plus récente est en haut, quelle que soit sa sorte.
+nom1102|Sauvegardes|1.10.2 : engrenage, Sauvegarder, une case|La fenêtre du nom reste au poignet, le clavier est devant toi.
+onglet1102|Inventaire|1.10.2 : pendant une scène, ouvrir l'inventaire puis le refermer|L'onglet reste à la rangée du bas et le referme.
+feuille1102|Général|1.10.2 : au début, sans livre de sorts, prendre un objet au sol à gauche|L'objet se prend du premier coup.
+zzz1102|Astuces|1.10.2 : « Revoir les astuces », puis perdre un tiers de sa vie|La note du ZZZ arrive peu après le combat.
+trou1102|Général|1.10.2 : cliquer un trou d'arbre vide dans la forêt|La ligne de messages dit qu'il n'y a rien.
+vibre1102|Général|1.10.2 : recevoir l'atlas (bibliothèque du château)|Trois vibrations nettes dans la main de l'atlas.
+neuf1102|Menus|1.10.2 : Réglages VR, « Tout recommencer à neuf », deux clics|L'introduction, le menu, le choix de la vue et les astuces reviennent. Les sauvegardes sont toujours là.
+manoir1101|Lieux|1.10.1 : arriver devant le manoir de Roland|La réplique part toute seule dès que l'image paraît. Un clic ou un pas fait entrer.
 auberge1101|Lieux|1.10.1 : une nouvelle partie, arriver devant l'auberge avant d'avoir Timothy|La réplique part toute seule. Un clic sur la porte entre sans attendre.
 marina1101|Lieux|1.10.1 : entrer à la marina, puis sortir par EXIT|Un court noir, puis la forêt : tu tournes le dos à la marina.
 engrenage1101|Lieux|1.10.1 : devant l'image d'un lieu, l'engrenage, puis Reprendre|Le menu s'ouvre. En le fermant, l'image du lieu revient devant toi, jamais au poignet.

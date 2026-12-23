@@ -273,7 +273,8 @@ void updateGameEvents(App &app, double now) {
 		app.afterDeath = false;
 	// (1.1) Les petites fenêtres du menu (quitter, effacer, écraser : 52 pixels de haut, contre 150 pour le
 	// menu) : devant les yeux, pas au poignet.
-	const bool menuSmall = app.level.menuRect != 0 && (int)((app.level.menuRect >> 25) & 127) * 2 < 80;
+	// (1.10.2 : sauf celle où l'on écrit le nom d'une sauvegarde, qui suit la liste, au poignet comme elle)
+	const bool menuSmall = !gs.nameEntry && app.level.menuRect != 0 && (int)((app.level.menuRect >> 25) & 127) * 2 < 80;
 	app.menuOnWrist = app.menuAlone && app.split && app.splitWanted && !gs.deathMenu && !app.afterDeath && !menuSmall && app.aimValid[app.leftHanded ? kRight : kLeft] &&
 	                  (app.dungeonMode || (vrModeOf(app) == kVrMixed && classicViewOf(app) == 1));
 	wanted = wanted || app.menuAlone || app.atlasLive;
@@ -305,10 +306,23 @@ void updateGameEvents(App &app, double now) {
 	// porte (l'autre que l'engrenage). Pas au chargement d'une partie, qui les a déjà.
 	if (!app.gameStarted || app.gameMenuOpen || now - app.undoShownAt < 3.0)
 		app.hasQuietUntil = now + 3.0;
-	if (app.hasSeen >= 0 && (app.level.partyHas & ~app.hasSeen) && now > app.hasQuietUntil) {
-		const int h = app.leftHanded ? kLeft : kRight;
-		pulse(app, h, 0.9f, 0.15f);
-		delayedPulse(app, now + 0.28, h, 0.9f, 0.15f);
+	// (1.10.2) Elle attend que l'icône soit là et la scène finie, puis trois coups plus longs : reçue pendant une
+	// réplique ou juste après un menu, elle partait trop tôt, sous les autres vibrations, ou pas du tout.
+	if (!app.gameStarted || now - app.undoShownAt < 3.0)
+		app.hasNew = false;
+	else if (app.hasSeen >= 0 && (app.level.partyHas & ~app.hasSeen & 7))
+		app.hasNew = true;
+	if (app.hasNew && !app.level.sceneBusy && !app.cutscene && !app.gameMenuOpen && !app.charSheet && now > app.hasQuietUntil) {
+		if (app.hasNewAt < 0.0)
+			app.hasNewAt = now;
+		if (now - app.hasNewAt > 0.4) {
+			const int h = app.leftHanded ? kLeft : kRight;
+			for (int k = 0; k < 3; k++)
+				delayedPulse(app, now + 0.02 + 0.35 * k, h, 1.0f, 0.22f);
+			app.hasNew = false;
+		}
+	} else {
+		app.hasNewAt = -1.0;
 	}
 	app.hasSeen = app.gameStarted ? app.level.partyHas : -1;
 	if (!app.eventsPrimed) {

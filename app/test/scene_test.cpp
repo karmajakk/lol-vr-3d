@@ -627,7 +627,37 @@ int main(int argc, char **argv) {
 					} else
 						check(false, "ouvert : l'onglet de droite (le tri)");
 				}
+				for (int cine = 0; cine < 2; cine++) { // (1.10.2) ouvert, l'onglet reste en bas ; il referme, aussi pendant une scène
+					const UiFrameInput was = in;
+					if (cine) {
+						in.cinemaOn = true;
+						in.curveRadius = length(Vec3{in.screenPos.x - in.anchorPos.x, 0.0f, in.screenPos.z - in.anchorPos.z});
+					}
+					ui.setInventoryExpanded(true);
+					const SceneState::Panel iv = panel(1);
+					const int t = findTab(iv, false);
+					const bool low = t >= 0 && dot(tmp.panels[t].center - iv.center, iv.up) < -iv.halfH * 0.5f;
+					if (t >= 0)
+						click(tmp.panels[t].center);
+					check(low && !ui.inventoryExpanded(), cine ? "ouvert, en scène (1.10.2) : l'onglet en bas, et il referme" : "ouvert (1.10.2) : l'onglet en bas, et il referme");
+					in = was;
+					ui.update(in, o, tmp);
+				}
 				ui.setInventoryExpanded(false);
+				{ // (1.10.2) le livre de sorts que le jeu ne montre pas encore : sa place n'arrête pas le pointeur
+					auto shownPanels = [&]() {
+						ui.update(in, o, tmp);
+						int k = 0;
+						for (const SceneState::Panel &p : tmp.panels)
+							k += p.visible ? 1 : 0;
+						return k;
+					};
+					const int with = shownPanels();
+					in.spellsNone = true;
+					const int without = shownPanels();
+					in.spellsNone = false;
+					check(without == with - 1 && shownPanels() == with, "livre de sorts (1.10.2) : absent tant que le jeu ne le montre pas");
+				}
 				{ // (1.10) Une fenêtre posée regarde les yeux, pas la place du recentrage
 					const UiFrameInput was = in;
 					in.headPos = in.anchorPos + Vec3{0.10f, 0.25f, 0.05f};

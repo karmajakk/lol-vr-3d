@@ -184,7 +184,7 @@ struct LolvrLevelData {
 	int16_t charHp[4], charHpMax[4], charMp[4], charMpMax[4];
 	int32_t handUsable;
 	uint8_t invUsed[48];
-	int32_t partyHas; // (1.9.2) bit 0 the compass, bit 1 the magic atlas, bit 2 the lantern
+	int32_t partyHas; // (1.9.2) bit 0 the compass, bit 1 the magic atlas, bit 2 the lantern, bit 3 (1.10.2) the scroll of spells
 };
 
 #endif // LOLVR_ABI_H

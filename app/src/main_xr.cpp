@@ -56,6 +56,7 @@ void android_main(android_app *androidApp) {
 		app.language = lang[0] == 'f' && lang[1] == 'r' ? lolvr::kLangFrench : lang[0] == 'd' && lang[1] == 'e' ? lolvr::kLangGerman : lolvr::kLangEnglish;
 	}
 	int savedEnvironment = lolvr::kEnvLibrary;
+	rememberDefaultSettings(app);
 	loadSettings(app, savedEnvironment);
 	app.startTime = nowSeconds();
 

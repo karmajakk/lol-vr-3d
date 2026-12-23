@@ -115,6 +115,8 @@ void Ui::setOptions(bool fireOn, bool detached) {
 	d->detached = detached;
 }
 
+void Ui::closeMenu() { d->menuOpen = d->noticeOpen = false; }
+
 void Ui::openMenu() {
 	d->menuOpen = true;
 	d->menuPage = 0;

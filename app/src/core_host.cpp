@@ -56,6 +56,7 @@ struct State {
 	std::atomic<bool> quit{false};
 	std::atomic<bool> running{false};
 	std::atomic<bool> finished{false};
+	std::atomic<bool> restart{false}, restarting{false}; // (1.10.2) repartir comme au premier lancement
 	std::atomic<bool> loadFailed{false}; // (1.5.4) retro_load_game a échoué
 	std::atomic<bool> paused{false};
 
@@ -200,7 +201,8 @@ bool RETRO_CALLCONV environment(unsigned cmd, void *data) {
 		return true;
 	}
 	case RETRO_ENVIRONMENT_SHUTDOWN:
-		g.finished = true;
+		if (!g.restarting) // (1.10.2 : le moteur s'arrête pour repartir)
+			g.finished = true;
 		return true;
 	default:
 		// Tout le reste (accélération matérielle, VFS, MIDI, options…) n'est pas fourni :
@@ -591,6 +593,15 @@ void coreThread() {
 			}
 			keys.clear();
 
+			// (1.10.2) Une nouvelle partie comme après une installation : le moteur s'arrête et repart, avec
+			// l'introduction ; rien d'autre ne change dans l'application, ni dans les sauvegardes.
+			if (g.restart.exchange(false)) {
+				g.restarting = true;
+				retro_reset();
+				retro_lolvr_inventory(26, 0);
+				g.restarting = false;
+				next = nowSeconds();
+			}
 			retro_run();
 			copyLevel();
 
@@ -627,6 +638,7 @@ void CoreHost::testViper() { retro_lolvr_inventory(21, 0); }
 void CoreHost::setSelectedCharacter(int c) { retro_lolvr_inventory(23, c); }
 void CoreHost::testBlood() { retro_lolvr_inventory(22, 0); }
 void CoreHost::quickLoad() { retro_lolvr_inventory(9, 0); }
+void CoreHost::restartFresh() { g.restart = true; }
 void CoreHost::undoLoad() { retro_lolvr_inventory(24, 0); }
 void CoreHost::quickSaveNew() {
 	// (la date et l'heure locales, pour son nom : l'horloge du cœur n'est pas celle du casque)
