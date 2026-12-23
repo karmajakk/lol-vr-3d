@@ -3,6 +3,11 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.14.1] — Fewer notes
+
+- Four notes are gone, because the game's manual says nothing about them: levers and hidden buttons, the first door,
+  the first forest and the compass. They are yours to discover, as in 1993. The notes about the VR side stay.
+
 ## [1.14.0] — The windows view, and texts under the picture
 
 - Scenes: the text window sits under the picture instead of on it. It is curved like the picture, as wide, and only as

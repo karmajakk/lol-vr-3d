@@ -31,15 +31,15 @@ enum TipId {
 	kTipWindows,    // déplacer et agrandir une fenêtre
 	kTipSort,       // (1.9.2) l'inventaire ouvert en entier : le bouton de tri
 	kTipLantern,    // la lanterne trouvée : son huile
-	kTipWall,       // un premier levier : se placer face à lui
+	kTipWall,       // (retirée en 1.14.1 : les leviers ; voir retired)
 	kTipComfort,    // l'engrenage connu : les réglages VR, le confort
 	kTipMenuWin,    // (1.11) la première fois que l'engrenage ouvre le menu : agrandir et déplacer les fenêtres
-	kTipDoor,       // la première porte : son bouton
+	kTipDoor,       // (retirée en 1.14.1 : la première porte)
 	kTipAtlasUse,   // la carte ouverte pour la première fois : la lire
-	kTipForest,     // la première sortie dans une forêt : les ennemis, les coups, la magie
+	kTipForest,     // (retirée en 1.14.1 : la première forêt)
 	kTipFallen,     // un personnage à terre : le sommeil n'y suffit pas (le jeu attend)
 	kTipBehind,     // un premier coup dans le dos : l'éclair rouge (le jeu attend)
-	kTipCompass,    // (1.13) la boussole trouvée : ce qu'elle montre
+	kTipCompass,    // (retirée en 1.14.1 : la boussole)
 	kTipCount,
 	kTipMenuLater = 100 // (1.10) pas une astuce : « le menu revient après la scène »
 };
@@ -50,8 +50,6 @@ struct TipInputs {
 	bool calm = false;        // dans le donjon, sans scène, dialogue, menu ni fenêtre de réglages
 	bool menuOpen = false;    // (1.11) le menu du jeu est ouvert (sans autre fenêtre par-dessus)
 	bool mapCalm = false;     // la carte est ouverte, et rien d'autre
-	bool doorAhead = false;   // une porte à bouton, juste devant le groupe
-	bool inForest = false;    // dans une forêt (niveaux 2 et 3)
 	bool hitBehind = false;   // un coup vient d'arriver de dos
 	bool foughtNow = false;   // un monstre vient de blesser le groupe, ou le groupe d'en toucher un
 	int characters = 0, selected = 0;
@@ -60,7 +58,6 @@ struct TipInputs {
 	bool attackButton = false, charButton = false, magicButton = false, useButton = false;
 	bool zzzShown = false, floppyShown = false, atlasIconShown = false, windowsShown = false;
 	bool lanternIconShown = false, sortShown = false;
-	bool leverUsed = false;   // un levier vient d'être actionné
 	int invRow = -1;          // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)
 	bool mapOpen = false;     // la carte est déjà ouverte
 	uint32_t gestures = 0;    // les gestes faits depuis la dernière image (un bit par TipId)
@@ -77,6 +74,9 @@ public:
 	uint32_t seenMask() const { return seen; }           // pour les réglages
 	void setSeenMask(uint32_t m) { seen = m; }
 	bool takeChanged() { const bool c = changed; changed = false; return c; } // (à enregistrer)
+	// (1.14.1) La règle du mainteneur : sur le jeu, seulement ce que dit son manuel ; sur le mod, ce que la VR change.
+	// Ces quatre-là n'y étaient pas. Leur numéro reste pris (les réglages gardent un bit par note).
+	static bool retired(int tip) { return tip == kTipWall || tip == kTipDoor || tip == kTipForest || tip == kTipCompass; }
 	void reset();                                        // « Revoir les astuces »
 
 private:
@@ -84,7 +84,7 @@ private:
 	int current = -1;
 	bool visible = false, justShown = false, changed = false, gestureDone = false;
 	double shownFor = 0.0, last = -1.0;       // depuis combien de temps elle se montre
-	double readySince[kTipCount] = {0}, lostSince = 0.0, calmSince = -1.0, nextAt = 0.0, foughtAt = -1e9, leverAt = -1e9, behindAt = -1e9;
+	double readySince[kTipCount] = {0}, lostSince = 0.0, calmSince = -1.0, nextAt = 0.0, foughtAt = -1e9, behindAt = -1e9;
 	bool wasReady[kTipCount] = {false};
 };
 

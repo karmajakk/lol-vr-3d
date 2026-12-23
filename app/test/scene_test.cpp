@@ -1074,6 +1074,8 @@ int main(int argc, char **argv) {
 				check(!tipPanel(), "astuces : aucune note sans astuce");
 				bool all = true, takes = true;
 				for (int t = 0; t < kTipCount; t++) {
+					if (Tips::retired(t))
+						continue;
 					in.tipId = t;
 					in.aimValid = false;
 					ui.update(in, o, tmp);
@@ -1223,7 +1225,7 @@ int main(int argc, char **argv) {
 						ti.now += 1.0 / 72.0;
 						t2.update(ti, lv);
 						ti.gestures = 0;
-						ti.closed = ti.foughtNow = ti.leverUsed = false;
+						ti.closed = ti.foughtNow = false;
 					}
 				};
 				const int invRowWas = ti.invRow;
@@ -1270,11 +1272,6 @@ int main(int argc, char **argv) {
 				check(t2.shown() == kTipRest, "astuces : la moitié de la vie, le repos");
 				ti.gestures = 1u << kTipRest;
 				run2(9.0);
-				ti.leverUsed = true;
-				run2(1.0);
-				check(t2.shown() == kTipWall, "astuces : le premier levier");
-				ti.closed = true;
-				run2(8.0);
 				ti.sortShown = true;
 				run2(1.0);
 				check(t2.shown() == kTipSort, "astuces : tout le sac ouvert, le tri");
@@ -1321,7 +1318,7 @@ int main(int argc, char **argv) {
 						ti.now += 1.0 / 72.0;
 						t3.update(ti, lv);
 						ti.gestures = 0;
-						ti.closed = ti.foughtNow = ti.leverUsed = ti.hitBehind = false;
+						ti.closed = ti.foughtNow = ti.hitBehind = false;
 					}
 				};
 				ti.calm = false;
@@ -1350,24 +1347,27 @@ int main(int argc, char **argv) {
 				check((t3.seenMask() & (1u << kTipMenuWin)) && (t3.seenMask() & (1u << kTipWindows)), "astuces (1.12.2) : cliquée, vue, celle des fenêtres aussi");
 				run3(12.0);
 				check(t3.shown() == kTipFloppy, "astuces (1.11) : ensuite la disquette");
-				ti.doorAhead = true;
-				run3(3.0);
-				check(t3.shown() == kTipDoor, "astuces (1.11) : devant une porte, elle passe devant la disquette");
+				ti.lanternIconShown = true;
+				lv.partyHas = 4;
+				run3(5.0);
+				check(t3.shown() == kTipLantern, "astuces (1.11) : la lanterne passe devant la disquette");
 				run3(2.0);
-				ti.doorAhead = false;
+				ti.lanternIconShown = false;
 				run3(2.0);
-				check((t3.seenMask() & (1u << kTipDoor)) && t3.shown() != kTipDoor, "astuces (1.12.2) : la porte dépassée sans la fermer, lue");
-				ti.doorAhead = true;
+				check((t3.seenMask() & (1u << kTipLantern)) && t3.shown() != kTipLantern, "astuces (1.12.2) : son moment passé sans la fermer, lue");
+				ti.lanternIconShown = true;
 				run3(9.0);
-				check(t3.shown() != kTipDoor && t3.shown() != kTipFloppy, "astuces (1.12.2) : une autre porte, elle ne revient pas ; la disquette, lue avant, non plus");
-				ti.doorAhead = false;
+				check(t3.shown() != kTipLantern && t3.shown() != kTipFloppy, "astuces (1.12.2) : elle ne revient pas ; la disquette, lue avant, non plus");
+				ti.lanternIconShown = false;
+				lv.partyHas = 0;
 				ti.closed = true;
 				run3(6.0);
-				ti.inForest = true;
-				run3(3.0);
-				check(t3.shown() == kTipForest && !t3.freezes(), "astuces (1.11) : la forêt");
-				ti.closed = true;
-				run3(6.0);
+				lv.partyHas = 1; // (1.14.1) la boussole : plus de note
+				ti.atlasIconShown = true;
+				run3(9.0);
+				check(t3.shown() == -1, "astuces (1.14.1) : la boussole, rien (elle n'est pas dans le manuel)");
+				lv.partyHas = 0;
+				ti.atlasIconShown = false;
 				ti.characters = 2;
 				run3(3.0);
 				check(t3.shown() == kTipGrips, "astuces (1.11) : Timothy arrive, changer de personnage, sans combat");
@@ -1840,6 +1840,8 @@ int main(int argc, char **argv) {
 			ui.update(in, o, tmp);
 			in.chooserOpen = false;
 			for (int k = 0; k < kTipCount; k++) { // (1.11 : toutes les astuces)
+				if (Tips::retired(k))
+					continue;
 				in.tipId = k;
 				in.spellsMany = true;
 				ui.update(in, o, tmp);

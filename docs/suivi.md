@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.14.0, 23 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.14.1, 23 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -12,6 +12,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.11.0 (publiée) | Tutoriels, dans l'esprit du manuel (nos mots) : engrenage, première porte, atlas, forêt, Timothy, personnage tombé, coup dans le dos |
 | 1.12.2 (publiée) | Liste du 23 décembre, corrections : portes, herse, notes, faisceau |
 | 1.13.0 (publiée) | Accueil et modes : grand écran par défaut, choix flottant, menus cohérents, réalité mixte, cadre plus fin, boussole |
+| 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
 | 1.12.0 (publiée) | Les textes du jeu dans la vue ; la voix du titre |
@@ -61,6 +62,11 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 - Scènes : image à 2,5 m, un peu plus petite. Textes : sous l'image, courbes, de toute sa largeur.
 - Réalité mixte : pas de mains 3D, pas de cadre doré.
 
+**Règle des notes (23 décembre 2026)**
+
+- Sur le jeu : une note seulement si le manuel le dit. S'il n'en parle pas, au joueur de le découvrir.
+- Sur le mod : les notes propres à la VR restent (fenêtres, disquette, poignées, confort, sac, éclair rouge).
+
 **Autres**
 
 - Boutons (1.10.0) : le bouton menu ouvre le menu du jeu ; celui de ScummVM reste une sortie de secours (tenu 2 s). L3
@@ -70,7 +76,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 - Avis de projet de fan (22 décembre 2026) : un seul texte par langue, le même dans les README, le wiki et les
   releases. On écrit « aucun fichier du jeu », pas « aucun code ni image » (`kyra.dat` de ScummVM contient de petites
   tables tirées des jeux). C'est de la clarté, pas une protection juridique. On ne contacte pas Electronic Arts.
-- Leviers de côté : on ne change rien, une astuce dit de se placer face à eux (1.9.2). Bezel Cup : on garde le mystère.
+- Leviers de côté : on ne change rien. Bezel Cup : on garde le mystère.
 - Trois notes arrêtent le jeu : « Aux armes ! » (1.9.2), le coup dans le dos et le personnage à terre (1.11).
 - « Tout recommencer à neuf » (réglages VR, 1.10.2) remplace « Rejouer la première fois » ; il reste dans le menu.
 - Les sauvegardes se trient par la date de leur fichier : celle qu'elles contenaient était fausse avant la 1.10.2.

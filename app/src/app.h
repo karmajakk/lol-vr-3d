@@ -510,7 +510,6 @@ struct App {
 	double freshAskedAt = -1.0; // (1.10.2) « Tout recommencer à neuf » cliqué une fois : le second clic, dans les 6 s, le fait
 	std::string defaultSettings;
 	uint32_t tipGestures = 0;    // les gestes faits à cette image (1 << TipId)
-	bool leverUsed = false;      // (1.9.2) un levier vient d'être cliqué
 	bool hitBehind = false;      // (1.11) un coup vient d'arriver de dos
 	bool tipPause = false;       // (1.9.2) le jeu attend devant la note du premier combat
 	int hasSeen = -1;            // (1.9.2) boussole, atlas, lanterne : ce que le groupe avait (-1 : pas encore su)

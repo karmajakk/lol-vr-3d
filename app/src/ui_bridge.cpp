@@ -159,12 +159,6 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	                    !app.keyboardOpen && !app.devReportOpen;
 	t.menuOpen = tipsOn && app.gameMenuOpen && app.menuAlone && !app.afterDeath && !app.nameEntry;
 	t.mapCalm = tipsOn && app.automapOpen && !app.gameMenuOpen;
-	{
-		static const int step[4] = {-32, 1, 32, -1};
-		const int d = app.level.direction & 3, ahead = (app.level.block + step[d]) & 1023;
-		t.doorAhead = app.inDungeon && app.level.wallSpecial[app.level.walls[ahead * 4 + (d ^ 2)]] == 5;
-	}
-	t.inForest = app.inDungeon && (app.level.level == 2 || app.level.level == 3) && !app.atHold && !app.facePlace;
 	t.hitBehind = app.hitBehind;
 	app.hitBehind = false;
 	t.foughtNow = now - app.foughtAt < 0.1;
@@ -180,8 +174,6 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	t.atlasIconShown = out.atlasIconShown || !app.split; // (grand écran, PC 486 : l'icône du jeu)
 	t.lanternIconShown = t.atlasIconShown;
 	t.sortShown = out.sortShown;
-	t.leverUsed = app.leverUsed;
-	app.leverUsed = false;
 	t.windowsShown = out.windowsShown;
 	t.invRow = out.invRow;
 	t.mapOpen = app.automapOpen || (app.atlasOn && !app.mapClassic);
@@ -199,10 +191,6 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 		g |= 1u << lolvr::kTipInventory;
 	if (t.mapOpen || out.action == lolvr::kUiActionToggleAtlas)
 		g |= 1u << lolvr::kTipAtlas;
-	if (app.doorAnim)
-		g |= 1u << lolvr::kTipDoor;
-	if (g & (1u << lolvr::kTipAttack))
-		g |= 1u << lolvr::kTipForest;
 	t.gestures = g;
 	t.closed = out.tipClosed;
 	app.tips.update(t, app.level);

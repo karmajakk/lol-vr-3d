@@ -17,10 +17,9 @@ menus113|Menus|1.13 : dans chaque mode et chaque vue, ouvrir l'engrenage puis le
 mixte113|Général|1.13 : la réalité mixte|Pas de gants par-dessus tes mains, pas de cadre doré, le faisceau est là.
 cadre113|Interface|1.13 : le grand écran classique|Le cadre est fin, l'or ressort sur la bande sombre.
 scene113|Interface|1.13 : une scène en immersif|L'image est plus loin et un peu plus petite. La distance te convient.
-boussole113|Astuces|1.13 : recevoir la boussole|Une note dit où elle est et ce qu'elle montre.
 porte1122|Donjon|1.12.2 : ouvrir plusieurs portes du château (boutiques, trône, bureau)|L'image ne bouge plus d'un cran quand la porte commence à s'ouvrir.
 herse1122|Donjon|1.12.2 : sortir du château par la grille de fer|La grille levée, la vue s'éteint aussitôt : plus de trou noir dans le mur.
-note1122|Astuces|1.12.2 : « Revoir les astuces », puis avancer devant une porte sans fermer la note|Elle part, et ne revient pas à la porte suivante.
+note1141|Astuces|1.14.1 : « Revoir les astuces », puis jouer : une porte, un levier, la forêt, la boussole|Aucune note sur ces quatre-là. Les autres viennent toujours.
 fenetre1122|Astuces|1.12.2 : la note qui parle de placer les fenêtres|Elle reste jusqu'à ce que tu cliques dessus.
 tri1122|Astuces|1.12.2 : ouvrir tout le sac, puis l'atlas, la première fois|La note du tri est à côté du sac, avec le vrai onglet. Celle de l'atlas est devant lui.
 rayon1122|Interface|1.12.2 : une scène en réalité mixte, viser l'image|Le faisceau du doigt se voit aussi dans le noir.
@@ -31,9 +30,7 @@ place112|Interface|1.12 : gâchette tenue sur la fenêtre du texte, la déplacer
 bloc112|Interface|1.12 : regarder les portraits, l'inventaire, la colonne et le livre de sorts|Tout est aligné, sans trou entre l'inventaire et les portraits.
 titre112|Menus|1.12 : lancer le jeu, passer l'introduction|Une voix dit le titre à l'arrivée au menu principal, une seule fois.
 menu111|Astuces|1.11 : « Tout recommencer à neuf », puis ouvrir l'engrenage la première fois|Une note explique les coins dorés et la barre. Elle se lit sans cacher le menu.
-porte111|Astuces|1.11 : la première porte du château|Une note parle du bouton à côté. Elle part quand la porte s'ouvre.
 atlas111|Astuces|1.11 : recevoir l'atlas, puis l'ouvrir|Une note dit où il est, puis une autre comment le lire.
-foret111|Astuces|1.11 : sortir dans la forêt de Northwood|Une note prévient des ennemis et rappelle A et B.
 timothy111|Astuces|1.11 : Timothy rejoint le groupe|La scène finie, une note dit comment choisir qui se bat.
 dos111|Astuces|1.11 : le premier coup dans le dos|Le jeu s'arrête, une note explique l'éclair rouge. Gâchette dessus ou A : il reprend.
 terre111|Astuces|1.11 : un premier personnage à terre|Le jeu s'arrête, une note dit quels remèdes le relèvent. Gâchette dessus ou A : il reprend.
