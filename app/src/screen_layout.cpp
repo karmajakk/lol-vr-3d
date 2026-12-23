@@ -1,5 +1,6 @@
 // lol-vr-3d — screen_layout.cpp (voir app.h)
 #include "app.h"
+#include "frame_checks.h"
 
 namespace lolvrapp {
 
@@ -79,7 +80,140 @@ Vec3 viewCenter(const App &app) {
 // Mode cinéma : le rayon de l'écran courbe, la distance (à plat) du joueur au centre de l'écran.
 float cinemaRadius(const App &app) { return app.cinemaR; }
 
+// (1.12) Les textes du jeu — la ligne de messages, la boîte d'une conversation, les choix — dans leur propre
+// fenêtre, seulement quand il y en a : au bas de l'écran pendant une scène, juste au-dessus de l'inventaire dans le
+// donjon. Un clic bref va au jeu ; la gâchette tenue la déplace, et sa place est retenue, une par situation.
+static void placeText(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &out) {
+	const double now = in.time;
+	const int where = app.cinema > 0.5f ? 1 : 0; // 0 le donjon, 1 une scène
+	bool wanted = app.screenPlaced && app.gameStarted && (app.inDungeon || app.bandShown) && !app.charSheet && !app.menuAlone && !app.gameMenuOpen &&
+	              !app.automapOpen && !app.chooserOpen && app.placeLeavingStep == 0;
+	float bx = kBandX, by = kBandY, bw = kBandW, bh = kBandH;
+	const bool box = app.bandShown && app.level.textRect != 0;
+	if (box) {
+		bx = app.bandRect[0]; by = app.bandRect[1]; bw = app.bandRect[2]; bh = app.bandRect[3];
+	} else if (app.level.scenePicture && app.level.sceneRect) {
+		// (une image de scène plus haute que la vue couvre le haut de la ligne, ou toute la ligne)
+		const uint32_t sr = app.level.sceneRect;
+		const float bottom = (float)((sr >> 9) & 127) + (float)((sr >> 25) & 127) * 2.0f;
+		if (bottom > by) {
+			bh = by + bh - bottom;
+			by = bottom;
+		}
+	}
+	if (wanted && bh >= 8.0f && bw >= 8.0f && lolvr::textIn(app.frame.rgba, app.frame.width, app.frame.height, (int)bx + 2, (int)by + 2, (int)(bx + bw) - 2, (int)(by + bh) - 1))
+		app.textSeenAt = now;
+	// (une boîte ouverte reste, même vide un instant entre deux répliques ; un dixième de seconde sinon)
+	if (!wanted || bh < 8.0f || bw < 8.0f || (!box && now - app.textSeenAt > 0.1) || (box && now - app.textSeenAt > 1.0) || where != app.textWhere) {
+		app.textWhere = where;
+		app.textPressAt = -1.0;
+		app.textDragging = false;
+		return;
+	}
+	Vec3 r, u, n, c;
+	float px; // mètres par pixel du jeu
+	if (where == 1) {
+		// (au bas de l'image, au milieu : 62 % de sa largeur, le bouton EXIT à droite reste libre)
+		const Quat rot = screenRot(app);
+		r = rotate(rot, {1, 0, 0});
+		u = rotate(rot, {0, 1, 0});
+		n = rotate(rot, {0, 0, 1});
+		px = 0.62f * app.dispW / 235.0f;
+		c = viewCenter(app) - u * (app.dispH * 0.5f - bh * px * 1.2f * 0.5f - 0.015f * app.dispW) +
+		    n * (cinemaRadius(app) * (1.03f - cosf(0.62f * atanf(app.dispW * 0.5f / cinemaRadius(app))))); // (devant l'écran courbe, ses bords compris)
+	} else {
+		if (!out.partyBlockValid || out.partyBlockPixel <= 0.0f)
+			return;
+		px = out.partyBlockPixel;
+		r = out.partyBlockRight;
+		u = out.partyBlockUp;
+		n = cross(r, u);
+		c = out.textTop + u * (0.022f + bh * px * 1.2f * 0.5f) + n * 0.004f;
+	}
+	const float halfW = bw * px * 0.5f, halfH = bh * px * 1.2f * 0.5f;
+	const Vec3 base = c;
+	float *off = app.textOff[where];
+	// Le doigt : sur la fenêtre (rien de plus près devant), un clic bref ou un déplacement
+	float t = -1.0f, ax = 0.0f, ay = 0.0f; // où il touche son plan, depuis sa place d'origine
+	if (in.aimValid) {
+		const float den = dot(in.dir, n);
+		if (fabsf(den) > 1e-4f)
+			t = dot(base - in.tip, n) / den;
+		const Vec3 h = in.tip + in.dir * t - base;
+		ax = dot(h, r);
+		ay = dot(h, u);
+	}
+	if (app.textPressAt >= 0.0 && t > 0.0f && in.triggerDown) {
+		const float mx = ax - app.textGrab[0], my = ay - app.textGrab[1];
+		if (!app.textDragging && now - app.textPressAt > 0.35 && fabsf(mx - off[0]) + fabsf(my - off[1]) > 0.012f)
+			app.textDragging = true;
+		if (app.textDragging) {
+			off[0] = clampf(mx, -1.2f, 1.2f);
+			off[1] = clampf(my, -0.6f, 1.2f);
+		}
+	}
+	c = base + r * off[0] + u * off[1];
+	lolvr::SceneState::Panel &p = app.ss.panels[lolvr::SceneState::kMaxPanels - 2];
+	p = lolvr::SceneState::Panel();
+	p.visible = true;
+	p.center = c;
+	p.right = r;
+	p.up = u;
+	p.halfW = halfW;
+	p.halfH = halfH;
+	p.u0 = bx / 320.0f;
+	p.v0 = by / 200.0f;
+	p.u1 = (bx + bw) / 320.0f;
+	p.v1 = (by + bh) / 200.0f;
+	p.border = 0.003f;
+	p.layer = 1;
+	p.edgeBrown = 1.0f;
+	const float hx = (ax - off[0]) / halfW, hy = (ay - off[1]) / halfH;
+	const bool over = t > 0.0f && fabsf(hx) <= 1.0f && fabsf(hy) <= 1.0f && !(out.dragging && !app.textDragging) &&
+	                  !(out.hitValid && length(out.hit - in.tip) < t - 0.002f);
+	const float gu = (bx + (clampf(hx, -1.0f, 1.0f) + 1.0f) * 0.5f * bw) / 320.0f, gv = (by + (1.0f - clampf(hy, -1.0f, 1.0f)) * 0.5f * bh) / 200.0f;
+	if (over && in.triggerPressed) {
+		app.textPressAt = now;
+		app.textGrab[0] = ax - off[0];
+		app.textGrab[1] = ay - off[1];
+		app.textPressU = gu;
+		app.textPressV = gv;
+	}
+	if (app.textPressAt >= 0.0 && !in.triggerDown) {
+		if (app.textDragging) {
+			app.settingsDirty = true;
+		} else { // (un clic : il part au jeu maintenant, là où la gâchette a été pressée)
+			app.synthU = app.textPressU;
+			app.synthV = app.textPressV;
+			app.synthClickUntil = now + 0.16;
+			app.clickPulse = 1.0f;
+			pulse(app, app.activeHand, 0.28f, 0.018f);
+		}
+		app.textPressAt = -1.0;
+		app.textDragging = false;
+	}
+	if ((!over && app.textPressAt < 0.0) || t <= 0.0f)
+		return;
+	out.pointerValid = true;
+	out.buttonsToGame = false; // (la pression elle-même ne part pas : voir le clic ci-dessus)
+	out.pressPending = app.textPressAt >= 0.0;
+	out.dragging = out.dragging || app.textDragging;
+	out.hitValid = true;
+	out.hit = in.tip + in.dir * t + n * 0.002f;
+	out.hitRight = r;
+	out.hitUp = u;
+	out.hitRadius = 0.010f * t;
+	out.hitPixel = px;
+	out.pointerLong = false;
+	out.gu = gu;
+	out.gv = gv;
+}
+
 void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &out) {
+	if (in.textInView) {
+		placeText(app, in, out);
+		return;
+	}
 	if (!app.bandShown || !app.screenPlaced)
 		return;
 	float bx = app.bandRect[0], by = app.bandRect[1], bw = app.bandRect[2], bh = app.bandRect[3];

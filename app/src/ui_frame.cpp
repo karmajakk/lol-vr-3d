@@ -153,6 +153,7 @@ void Ui::Frame::prepare() {
 		d->undoRow = in.undoMenu;
 		d->menuDirty = true;
 	}
+	d->textInView = in.textInView;
 	if (in.freshAsked != d->freshAsked) {
 		d->freshAsked = in.freshAsked;
 		d->menuDirty = true;
@@ -585,11 +586,13 @@ void Ui::Frame::place() {
 		float leftW = 0.0f, rightW = 0.0f;
 		auto attach = [&](int id, float w, float h, float side) {
 			Quad &q = content[id];
-			const float scale = stackH / (h * pixelAspect(id));
+			// (1.12 : sans la ligne de messages le bloc est moins haut ; le livre et la colonne gardent leur taille)
+			const float tall = stackH + (float)(22 - d->partyLine()) * 1.2f * 2.0f * pq.hw / 235.0f;
+			const float scale = tall / (h * pixelAspect(id));
 			q.r = pq.r;
 			q.u = pq.u;
 			q.hw = w * scale * 0.5f;
-			q.hh = stackH * 0.5f;
+			q.hh = tall * 0.5f;
 			q.c = bottom + pq.r * (side * (pq.hw + blockGap + q.hw)) + pq.u * q.hh;
 			note(id, scale);
 			(side < 0.0f ? leftW : rightW) = blockGap + 2.0f * q.hw;
@@ -664,10 +667,14 @@ void Ui::Frame::place() {
 		out.partyBlockUp = pq.u;
 		out.partyBlockPixel = cp.w > 0 ? 2.0f * pq.hw / (float)cp.w : 0.0f;
 		out.partyBlockGameX = d->classicBar() ? 0.0f : 83.0f;
-		out.partyBlockGameY = 121.0f;
+		out.partyBlockGameY = d->partyLine() || d->classicBar() ? 121.0f : 143.0f;
+		{
+			const Quad &tq = visible[kPanelInventory] ? content[kPanelInventory] : pq;
+			out.textTop = tq.c + tq.u * tq.hh;
+		}
 		out.partyBlockGameW = d->classicBar() ? 320.0f : 235.0f;
 		out.partyBlockGameBottom = d->classicBar() ? 200.0f : 178.0f;
-		out.partyBlockLiveLine = !d->classicBar();
+		out.partyBlockLiveLine = !d->classicBar() && d->partyLine() > 0;
 	}
 	// Poignée de l'écran : au-dessus du cadre (ou du moniteur)
 	{

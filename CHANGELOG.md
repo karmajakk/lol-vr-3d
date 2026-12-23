@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.12.0] — The game's texts in the view
+
+- Immersive mode: messages, conversations and choices have their own window, shown only when there is something to
+  read. At the bottom of the picture during a scene, just above the bag in the dungeon.
+- Hold the trigger on it to move it; its two places (scene, dungeon) are remembered. A short click goes to the game.
+- The message line is gone from the character window, which is that much smaller. The "Game bar" interface, the
+  classic mode and mixed reality do not change.
+- Main menu: the title is said aloud on arrival (from your own game files), once per start, unless the introduction
+  has just been watched to its end.
+
 ## [1.11.0] — The notes, closer to the game's manual
 
 - New notes, each once: the first time the game menu opens (resizing and moving windows), the first door and its

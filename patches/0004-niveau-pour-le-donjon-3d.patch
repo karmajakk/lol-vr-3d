@@ -4172,20 +4172,21 @@ index cf69184..5a68998 100644
  	return 1;
  }
 diff --git a/engines/kyra/sequence/sequences_lol.cpp b/engines/kyra/sequence/sequences_lol.cpp
-index 466b699..1aa0d75 100644
+index 466b699..5e39110 100644
 --- a/engines/kyra/sequence/sequences_lol.cpp
 +++ b/engines/kyra/sequence/sequences_lol.cpp
-@@ -28,6 +28,9 @@
+@@ -28,6 +28,10 @@
  
  #include "common/system.h"
  
 +extern int g_lolvrModVersion; // lol-vr-3d (lol.cpp)
 +extern bool g_lolvrFirstRun;
++static bool g_lolvrIntroWatched = false; // (1.12) the introduction played to its end
 +
  namespace Kyra {
  
  #pragma mark - Intro
-@@ -45,7 +48,7 @@ int LoLEngine::processPrologue() {
+@@ -45,7 +49,7 @@ int LoLEngine::processPrologue() {
  			if (saveFileLoadable(i))
  				hasSave = true;
  		}
@@ -4194,7 +4195,7 @@ index 466b699..1aa0d75 100644
  			showIntro();
  	}
  
-@@ -61,6 +64,7 @@ int LoLEngine::processPrologue() {
+@@ -61,10 +65,13 @@ int LoLEngine::processPrologue() {
  		return -1;
  	}
  
@@ -4202,7 +4203,13 @@ index 466b699..1aa0d75 100644
  	preInit();
  
  	Common::String versionString = "ScummVM " + _versionString;
-@@ -74,6 +78,20 @@ int LoLEngine::processPrologue() {
+ 
++	bool lolvrTitleSaid = g_lolvrIntroWatched;
++	g_lolvrIntroWatched = false;
+ 	int processSelection = -1;
+ 	while (!shouldQuit() && processSelection == -1) {
+ 		_screen->loadBitmap(gameFlags().lang == Common::Language::ZH_TWN ? "TITLECHI.CPS" : "TITLE.CPS", 2, 2, &_screen->getPalette(0));
+@@ -74,6 +81,20 @@ int LoLEngine::processPrologue() {
  		// Original version: (260|193) "V CD1.02 D"
  		const int width = _screen->getTextWidth(versionString.c_str());
  		_screen->fprintString("%s", 320 - width, 193, 0x67, 0x00, 0x04, versionString.c_str());
@@ -4223,6 +4230,29 @@ index 466b699..1aa0d75 100644
  		_screen->setFont(_flags.lang == Common::Language::ZH_TWN ? Screen::FID_CHINESE_FNT :
  				 (_flags.lang == Common::JA_JPN && _flags.use16ColorMode) ? Screen::FID_SJIS_TEXTMODE_FNT : Screen::FID_9_FNT);
  
+@@ -82,7 +103,14 @@ int LoLEngine::processPrologue() {
+ 
+ 		_eventList.clear();
+ 
++		// lol-vr-3d (1.12): the title said aloud on reaching the main menu, once (not again right after an introduction
++		// watched to its end, which says it itself).
++		if (g_lolvrModVersion && !lolvrTitleSaid && !_flags.isDemo && _flags.isTalkie && _sound->isVoicePresent("LOGO2C"))
++			_sound->voicePlay("LOGO2C", &_speechHandle);
++		lolvrTitleSaid = true;
++
+ 		int selection = _flags.isDemo ? 0 : mainMenu();
++		_sound->voiceStop(&_speechHandle);
+ 
+ 		if (!_flags.isDemo && selection != 3) {
+ 			_screen->hideMouse();
+@@ -280,6 +308,7 @@ void LoLEngine::showIntro() {
+ 		_system->delayMillis(10);
+ 		_screen->updateScreen();
+ 	}
++	g_lolvrIntroWatched = _tim->finished(); // lol-vr-3d
+ 	_screen->showMouse();
+ 	_sound->voiceStop();
+ 	_sound->beginFadeOut();
 diff --git a/engines/kyra/sound/sound.cpp b/engines/kyra/sound/sound.cpp
 index 90706ed..12f6763 100644
 --- a/engines/kyra/sound/sound.cpp

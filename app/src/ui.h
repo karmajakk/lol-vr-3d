@@ -285,6 +285,7 @@ struct UiFrameInput {
 	// déplace ni ne se redimensionne à la main (sa taille est un réglage).
 	float curveRadius = 0.0f;
 	bool screenLocked = false;
+	bool textInView = false; // (1.12) les textes du jeu dans leur propre fenêtre (placeText), plus dans le bloc
 	bool sceneOverLine = false;
 	bool sceneOverColumn = false; // (1.1) l'image d'une scène sur la colonne de la boussole (x 288-320 en haut)   // (0.98) l'image d'une scène descend sur la ligne de messages (les textes du jeu coupés)
 	bool screenFrameless = false; // (0.98) l'écran sans cadre doré (le cinéma, un menu du jeu montré seul) : les coins tout contre
@@ -339,6 +340,7 @@ struct UiFrameOutput {
 	float partyBlockPixel = 0.0f;                // mètres par pixel du jeu (en largeur)
 	float partyBlockGameX = 0.0f, partyBlockGameY = 0.0f; // le coin haut gauche, dans l'image du jeu
 	float partyBlockGameW = 0.0f, partyBlockGameBottom = 0.0f; // sa largeur, sa dernière ligne (+1)
+	Vec3 textTop = {0, 0, 0};                    // (1.12) le milieu du haut du bloc (l'inventaire, ouvert ou fermé)
 	bool partyBlockLiveLine = false;             // sa ligne de messages est celle du moment
 	float floppyHold = 0.0f;     // (0.97) la disquette tenue : de 0 à 1, vers le chargement rapide (2 s)
 	bool restClick = false;      // le repos (ZZZ) du dessus de la main droite cliqué : un clic sur le bouton du jeu

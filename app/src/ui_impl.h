@@ -750,6 +750,8 @@ struct Ui::Impl {
 	bool atlasCollapsed = false, atlasTabHot = false, atlasOn = true;
 	bool invExpanded = false;
 	int invHot = -1; // case visée : 0..47, 100 le bouton qui déplie, 101 le tri
+	bool textInView = false; // (1.12) les textes du jeu ont leur fenêtre : plus de ligne de messages ici
+	int partyLine() const { return textInView && !classicBar() ? 0 : 22; }
 	bool partyCut = false; // (1.3) les cases des personnages découpées (la pierre autour transparente)
 	int invRow = 0;  // (1.3) la rangée montrée, l'inventaire fermé (0..5) ; ouvert, elle a un cadre doré
 	void composeInv(const UiFrameInput &in);

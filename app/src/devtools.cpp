@@ -8,7 +8,12 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(menu111|Astuces|1.11 : « Tout recommencer à neuf », puis ouvrir l'engrenage la première fois|Une note explique les coins dorés et la barre. Elle se lit sans cacher le menu.
+static const char *const kChecklist = R"(texte112|Interface|1.12 : dans la forêt, cliquer un trou d'arbre vide|Le texte paraît juste au-dessus de l'inventaire, puis disparaît. Plus de ligne vide au-dessus des portraits.
+scene112|Interface|1.12 : une conversation avec des choix (Buck, l'auberge)|La boîte est au bas de l'image, on lit tout, les choix se cliquent, et EXIT reste libre.
+place112|Interface|1.12 : gâchette tenue sur la fenêtre du texte, la déplacer, puis relancer l'application|Elle suit la main et garde sa place, une pour les scènes, une pour le donjon.
+bloc112|Interface|1.12 : regarder les portraits, l'inventaire, la colonne et le livre de sorts|Tout est aligné, sans trou entre l'inventaire et les portraits.
+titre112|Menus|1.12 : lancer le jeu, passer l'introduction|Une voix dit le titre à l'arrivée au menu principal, une seule fois.
+menu111|Astuces|1.11 : « Tout recommencer à neuf », puis ouvrir l'engrenage la première fois|Une note explique les coins dorés et la barre. Elle se lit sans cacher le menu.
 porte111|Astuces|1.11 : la première porte du château|Une note parle du bouton à côté. Elle part quand la porte s'ouvre.
 atlas111|Astuces|1.11 : recevoir l'atlas, puis l'ouvrir|Une note dit où il est, puis une autre comment le lire.
 foret111|Astuces|1.11 : sortir dans la forêt de Northwood|Une note prévient des ennemis et rappelle A et B.

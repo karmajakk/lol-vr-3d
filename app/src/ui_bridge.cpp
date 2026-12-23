@@ -243,6 +243,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	in.triggerPressed = pointer && triggerPressed;
 	in.holdToMove = true;
+	in.textInView = app.dungeonMode && app.hudMode != 1; // (1.12 ; la barre du bas du jeu garde sa ligne)
 	{
 		const uint32_t sr = app.level.sceneRect;
 		in.spellsCovered = app.dungeonMode && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)(sr & 511) < 112;

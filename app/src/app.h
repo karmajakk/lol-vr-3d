@@ -394,6 +394,12 @@ struct App {
 	float dispW = 2.4f, dispH = 1.8f;
 	float bandH = 0;   // hauteur (pixels du jeu, à la largeur de la vue) de la ligne de messages collée sous la scène
 	float bandRect[4] = {83, 122, 234, 20}; // ce qu'elle montre de l'image du jeu (x, y, largeur, hauteur)
+	// (1.12) Les textes du jeu dans leur propre fenêtre (placeText, screen_layout.cpp)
+	double textSeenAt = -10.0, textPressAt = -1.0;
+	int textWhere = 0;                   // 0 le donjon, 1 une scène
+	float textOff[2][2] = {{0, 0}, {0, 0}}; // déplacée par le joueur, de sa place d'origine (mètres)
+	float textGrab[2] = {0, 0}, textPressU = 0, textPressV = 0;
+	bool textDragging = false;
 	bool bandShown = false;              // la bande (messages, conversation) : fenêtre sous le cadre de l'écran
 	int quadRectW = 0, quadRectH = 0; // zone du calque quad réellement utilisée
 	float quadScaleX = 1.0f, quadScaleY = 1.0f; // marge noire comprise

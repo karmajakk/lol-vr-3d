@@ -644,6 +644,19 @@ int main(int argc, char **argv) {
 					ui.update(in, o, tmp);
 				}
 				ui.setInventoryExpanded(false);
+				{ // (1.12) les textes dans leur fenêtre : le bloc n'a plus la ligne de messages, les autres gardent leur place
+					const SceneState::Panel p0 = panel(0);
+					in.textInView = true;
+					ui.update(in, o, tmp);
+					const SceneState::Panel p1 = panel(0), iv = panel(1);
+					check(fabsf(p1.halfH / p1.halfW - 35.0f * 1.2f / 235.0f) < 0.01f && fabsf(p1.halfW - p0.halfW) < 0.001f, "textes (1.12) : le bloc sans la ligne de messages");
+					check(fabsf(dot(o.textTop - iv.center, iv.up) - iv.halfH) < 0.001f, "textes (1.12) : leur place, au haut de l'inventaire");
+					aimAt(p1.center);
+					ui.update(in, o, tmp);
+					check(o.pointerValid && fabsf(o.gv * 200.0f - 160.5f) < 1.5f, "textes (1.12) : un portrait visé reste ce portrait dans le jeu");
+					in.textInView = false;
+					ui.update(in, o, tmp);
+				}
 				{ // (1.10.2) le livre de sorts que le jeu ne montre pas encore : sa place n'arrête pas le pointeur
 					auto shownPanels = [&]() {
 						ui.update(in, o, tmp);
@@ -1051,6 +1064,14 @@ int main(int argc, char **argv) {
 					foot[c] = c < 28 || c >= 100 ? 96 : 81;
 				int c0 = 0, c1 = 0, f = 0;
 				check(footOpening(foot, c0, c1, f) && c0 == 28 && c1 == 100 && f == 81, "porte peinte : ses colonnes et son pied");
+			}
+			{ // (1.12) Y a-t-il du texte ? la ligne de messages vide, écrite, puis à demi éteinte
+				std::vector<uint8_t> f((size_t)320 * 200 * 4);
+				for (size_t i = 0; i < f.size(); i += 4) { f[i] = 66; f[i + 1] = 44; f[i + 2] = 33; }
+				check(!textIn(f, 320, 200, 85, 124, 315, 141), "textes (1.12) : ligne vide, rien à montrer");
+				for (int x = 90; x < 130; x += 2)
+					for (int k = 0; k < 3; k++) f[((size_t)126 * 320 + x) * 4 + k] = 110;
+				check(textIn(f, 320, 200, 85, 124, 315, 141), "textes (1.12) : du texte, même à demi éteint");
 			}
 			{ // (1.9) La règle des astuces (tips.h), sans dessin
 				LevelSnapshot lv;

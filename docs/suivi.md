@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.11.0, 23 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.12.0, 23 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -10,9 +10,8 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.10.1 (publiée) | Les lieux et les images : réponses à la liste de 27 points du 22 décembre 2026 |
 | 1.10.2 (publiée) | Fenêtres et confort : vibration de l'atlas, nom de sauvegarde au poignet, clavier, onglet de l'inventaire, nouvelle partie comme à l'installation, ZZZ plus tôt, trou vide, ordre des sauvegardes, livre de sorts invisible |
 | 1.11.0 (publiée) | Tutoriels, dans l'esprit du manuel (nos mots) : engrenage, première porte, atlas, forêt, Timothy, personnage tombé, coup dans le dos |
-| 1.12 | Les textes du jeu dans la vue ; la voix du titre |
-| Après l'annonce : monde | Voix du titre à l'arrivée au menu principal ; marches qui descendent : option B (5 marches, bords clairs, même pente) |
-| Après l'annonce : textes | Les textes du jeu dans la vue, en bas ; deux places retenues (scène, exploration) ; rien quand il n'y a pas de texte |
+| 1.12.0 (publiée) | Les textes du jeu dans la vue ; la voix du titre |
+| Après l'annonce : monde | Marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
 | Plus tard | Le dessin de la manette, style laiton, dans la page des contrôles |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
@@ -42,6 +41,8 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 - Lieux : dans le jeu, la voix du manoir part en arrivant sur sa case ; à l'auberge, à un clic. Les deux sont
   automatiques ; on entre ensuite d'un clic ou d'un pas. Seulement aux niveaux 2 et 3 (à Yvel, le pas entre déjà).
+- Textes (1.12) : la fenêtre ne paraît que s'il y a du texte ; au bas de l'image en scène, au-dessus de l'inventaire dans le
+  donjon ; déplaçable, deux places retenues. L'interface « barre du jeu », le classique et la réalité mixte gardent la leur.
 - La cloche de Buck fait entrer : c'est le jeu d'origine, on le garde.
 - Un trou vide dans un arbre : le jeu ne répond rien ; le mod affiche « il n'y a rien ».
 - Trois notes figent le jeu : attaque, coup dans le dos, personnage tombé.
