@@ -339,7 +339,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	// même instant) ou le clic abandonné laissait le groupe tourné vers le mur, la boussole d'un quart de tour à côté
 	// de ce qu'on voyait, jusqu'au recentrage. Tant qu'il n'est pas droit devant le joueur, au calme, il y revient.
 	const int back = app.dungeonVisible ? lolvr::quartersToFront(app.dunYaw, app.anchorYaw) : 0;
-	if (back != 0 && app.gameStarted && app.inDungeon && now >= app.returnAt && app.pendingFace < 0 && app.alignTurn == 0 && !app.level.sceneBusy && !app.gameMenuOpen &&
+	if (back != 0 && app.gameStarted && app.inDungeon && !app.sleeping && !app.cutscene && now >= app.returnAt && app.pendingFace < 0 && app.alignTurn == 0 && !app.level.sceneBusy && !app.gameMenuOpen &&
 	    !app.automapOpen && !app.charSheet && app.turnFade <= 0.0f && now >= app.synthClickUntil && (int)(app.level.direction & 3) == app.shownDir) {
 		const bool leftTurn = back < 0;
 		typeKey(app, leftTurn ? RETROK_HOME : RETROK_PAGEUP, 0, now);
