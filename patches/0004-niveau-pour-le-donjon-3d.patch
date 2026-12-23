@@ -84,7 +84,7 @@ index f48f1c1..fc2a0b6 100644
  				if (!_channels[i]->isSilent() && !zeroed) {
  					memset(samples, 0, len);
 diff --git a/backends/platform/libretro/src/libretro-core.cpp b/backends/platform/libretro/src/libretro-core.cpp
-index 5cf037d..0465b7e 100644
+index 5cf037d..d4908d0 100644
 --- a/backends/platform/libretro/src/libretro-core.cpp
 +++ b/backends/platform/libretro/src/libretro-core.cpp
 @@ -18,6 +18,7 @@
@@ -129,6 +129,16 @@ index 5cf037d..0465b7e 100644
  	struct retro_log_callback log;
  	if (environ_cb(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log))
  		retro_log_cb = log.log;
+@@ -1157,7 +1166,8 @@ bool retro_load_game(const struct retro_game_info *game) {
+ 		game_buf_ptr = &game_buf;
+ 		memcpy(game_buf_ptr, game, sizeof(retro_game_info));
+ 		if (game->path) {
+-			strncpy(game_buf_path, game->path, sizeof(game_buf_path) - 1);
++			if (game->path != game_buf_path) // lol-vr-3d: a reset passes this very buffer
++				strncpy(game_buf_path, game->path, sizeof(game_buf_path) - 1);
+ 			game_buf_path[sizeof(game_buf_path) - 1] = '\0';
+ 		} else {
+ 			game_buf_path[0] = '\0';
 diff --git a/backends/platform/libretro/src/libretro-graphics-surface.cpp b/backends/platform/libretro/src/libretro-graphics-surface.cpp
 index 8405e6c..3b04690 100644
 --- a/backends/platform/libretro/src/libretro-graphics-surface.cpp
