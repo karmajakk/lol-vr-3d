@@ -55,6 +55,23 @@ inline bool textIn(const std::vector<uint8_t> &rgba, int w, int h, int x0, int y
 	return false;
 }
 
+// (1.14) La dernière rangée écrite de cette zone (texte, bouton, portrait), comptée depuis y0 ; -1 : vide.
+inline int lastTextRow(const std::vector<uint8_t> &rgba, int w, int h, int x0, int y0, int x1, int y1) {
+	if (w < 320 || h < 200 || rgba.size() < (size_t)w * h * 4 || x1 - x0 < 8 || y1 - y0 < 4)
+		return -1;
+	auto at = [&](int x, int y) { return &rgba[((size_t)(y * h / 200) * w + (size_t)(x * w / 320)) * 4]; };
+	const uint8_t *bg = at(x1 - 1, y1 - 1);
+	for (int y = y1 - 1; y >= y0; y--) {
+		int other = 0;
+		for (int x = x0; x < x1; x++) {
+			const uint8_t *q = at(x, y);
+			if (abs(q[0] - bg[0]) + abs(q[1] - bg[1]) + abs(q[2] - bg[2]) > 24 && ++other >= 2)
+				return y - y0;
+		}
+	}
+	return -1;
+}
+
 // (1.12.1) De combien de quarts de tour (vers la droite : +) le groupe doit tourner pour regarder de nouveau droit
 // devant le joueur. Un mur de côté cliqué le tourne sans bouger le monde : partyYaw suit, frontYaw reste.
 inline int quartersToFront(float partyFacing, float front) {

@@ -551,6 +551,26 @@ int main(int argc, char **argv) {
 				check(length(panel(1).center - outside.center) < 0.01f, "après la scène, les fenêtres n'ont pas bougé");
 				ui.cineCustom = false;
 				ui.update(in, o, tmp);
+				// (1.14) les textes sous l'image : le groupe et l'inventaire passent dessous, puis reviennent
+				const UiFrameInput was = in;
+				in.textInView = true;
+				in.roomClamp = false;
+				in.dt = 0.05f;
+				ui.update(in, o, tmp);
+				const SceneState::Panel up = panel(1);
+				in.cinemaOn = true;
+				in.cinemaBottom = asinf((up.center.y - in.anchorPos.y) / length(up.center - in.anchorPos)) - 0.15f;
+				for (int k = 0; k < 80; k++)
+					ui.update(in, o, tmp);
+				const SceneState::Panel down = panel(1);
+				const float top = asinf((down.center.y + down.up.y * down.halfH - in.anchorPos.y) / length(down.center + down.up * down.halfH - in.anchorPos));
+				check(top < in.cinemaBottom && top > in.cinemaBottom - 0.10f && fabsf(down.center.x - up.center.x) < 0.02f, "scène (1.14) : l'inventaire passe sous les textes, tout droit");
+				in.cinemaOn = false;
+				for (int k = 0; k < 80; k++)
+					ui.update(in, o, tmp);
+				check(length(panel(1).center - up.center) < 0.01f, "scène (1.14) : finie, il est revenu à sa place");
+				in = was;
+				ui.update(in, o, tmp);
 			}
 			// (1.3) Les onglets sur les côtés de l'inventaire : à gauche ouvrir / fermer, à droite ▲ ▼ ou le tri.
 			{
@@ -1116,6 +1136,7 @@ int main(int argc, char **argv) {
 				for (int x = 90; x < 130; x += 2)
 					for (int k = 0; k < 3; k++) f[((size_t)126 * 320 + x) * 4 + k] = 110;
 				check(textIn(f, 320, 200, 85, 124, 315, 141), "textes (1.12) : du texte, même à demi éteint");
+				check(lastTextRow(f, 320, 200, 85, 124, 315, 141) == 2 && lastTextRow(f, 320, 200, 85, 127, 315, 141) == -1, "textes (1.14) : la dernière ligne écrite");
 			}
 			{ // (1.9) La règle des astuces (tips.h), sans dessin
 				LevelSnapshot lv;
@@ -1891,18 +1912,21 @@ int main(int argc, char **argv) {
 		in.roomClamp = isLibraryEnv(sh.env);
 		in.keyboardOpen = sh.mode == 2;
 		in.screenLocked = cineShot; // (mode cinéma : pas de poignée)
-		// Mode cinéma (comme dans le casque) : l'écran courbe à 1,5 m, 60° de large, la ligne des yeux
+		// Mode cinéma (comme dans le casque) : l'écran courbe à 2,5 m, 53° de large, la ligne des yeux
 		// des personnages (38 % du haut) à hauteur des yeux ; les fenêtres passent dessous.
-		const float cineR = 1.5f;
+		const float cineR = 2.5f; // (1.13)
 		if (cineShot) {
-			const float w = 2.0f * cineR * tanf(30.0f * 3.14159265f / 180.0f);
+			const float w = 2.0f * cineR * tanf(26.5f * 3.14159265f / 180.0f);
 			in.dispH = w * quadH / quadW;
 			in.dispW = w;
 			in.screenPos = seat + Vec3{0, -0.12f * in.dispH, -cineR};
 			in.curveRadius = cineR;
 			in.cinemaOn = split;
+			in.roomClamp = false; // (ici les fenêtres sont à 2,2 m : le plancher les arrêterait)
 			in.cinemaYaw = 0.0f;
-			const Vec3 b = in.screenPos - Vec3{0, in.dispH * 0.5f, 0} - in.anchorPos;
+			const float textH = sh.mode == 13 || sh.mode == 14 ? 40.0f * 1.2f * 2.0f * cineR * atanf(w * 0.5f / cineR) / 234.0f : 0.0f; // (1.14)
+			in.textInView = textH > 0.0f;
+			const Vec3 b = in.screenPos - Vec3{0, in.dispH * 0.5f + textH, 0} - in.anchorPos;
 			in.cinemaBottom = atan2f(b.y, sqrtf(b.x * b.x + b.z * b.z));
 		}
 		in.aimValid = sh.hands;
@@ -2094,7 +2118,8 @@ int main(int argc, char **argv) {
 		}
 		ui.update(in, uo, st);
 		ui.update(in, uo, st);
-		for (int k = 0; cineShot && k < 8; k++) // (mode cinéma : les fenêtres descendent en une ou deux images)
+		in.dt = 0.1f;
+		for (int k = 0; cineShot && k < 40; k++) // (mode cinéma : les fenêtres descendent)
 			ui.update(in, uo, st);
 		if (getenv("LOLVR_SHOT_MODAL")) { // (1.5 : un menu du jeu seul par-dessus — la défaite)
 			in.gameModal = true;
@@ -2140,9 +2165,22 @@ int main(int argc, char **argv) {
 			st.cinemaHalfH = in.dispH * 0.5f;
 			st.cinemaRect[0] = rect[0]; st.cinemaRect[1] = rect[1]; st.cinemaRect[2] = rect[0] + rect[2]; st.cinemaRect[3] = rect[1] + rect[3];
 			st.cinemaScreenAlpha = 1.0f;
-			// (avec une cinématique de boutique : la zone de texte et ses réponses collée dessous)
-			st.cinemaBandFrac = sh.mode == 13 ? 0.28f : 0.0f;
-			st.cinemaBandRect[0] = 0.0f; st.cinemaBandRect[1] = 126.0f / 200.0f; st.cinemaBandRect[2] = 1.0f; st.cinemaBandRect[3] = 1.0f;
+						if (in.textInView) { // (1.14) la fenêtre des textes, sous l'image et courbée comme elle (screen_layout.cpp)
+				SceneState::Panel &tp = st.panels[SceneState::kMaxPanels - 2];
+				tp = SceneState::Panel();
+				tp.visible = true;
+				tp.right = {1, 0, 0};
+				tp.up = {0, 1, 0};
+				tp.halfW = cineR * st.cinemaHalfAngle;
+				tp.halfH = 40.0f * 1.2f * tp.halfW / 234.0f;
+				tp.center = in.screenPos - Vec3{0, in.dispH * 0.5f + 0.012f + tp.halfH, 0};
+				tp.curveR = cineR;
+				tp.u0 = 83.0f / 320.0f; tp.u1 = 317.0f / 320.0f; tp.v0 = 122.0f / 200.0f; tp.v1 = 162.0f / 200.0f;
+				tp.border = 0.003f;
+			} else {
+				st.panels[SceneState::kMaxPanels - 2] = SceneState::Panel();
+			}
+			st.cinemaBandFrac = 0.0f;
 			st.cinemaVoid = {0.006f, 0.004f, 0.003f};
 			st.cinemaEdge[0] = {0.30f, 0.12f, 0.04f}; st.cinemaEdge[1] = {0.05f, 0.10f, 0.30f};
 			st.cinemaEdge[2] = {0.20f, 0.20f, 0.20f}; st.cinemaEdge[3] = {0.04f, 0.25f, 0.06f};

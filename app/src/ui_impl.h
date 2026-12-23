@@ -713,7 +713,8 @@ struct Ui::Impl {
 	static const int kWristMenuTarget = 101, kWristNoticeTarget = 102;
 	int cinemaSize = 0;     // 0 moyen, 1 grand, 2 petit, 3 sans
 	float cinePitch = 0.0f;  // mode cinéma : la descente des fenêtres du jeu (radians)
-	float cineOffA[kUiPanelCount] = {0}, cineOffB[kUiPanelCount] = {0}; // (ce qui a été ajouté à chacune)
+	float cineOffB[kUiPanelCount] = {0}; // (de combien chacune est descendue, sous les textes d'une scène)
+	bool cineDown[kUiPanelCount] = {false};
 	Vec3 shownC[kUiPanelCount]; // (où chaque fenêtre est montrée, la dernière image)
 	bool cinemaIntro = false; // l'intro et les menus d'avant la partie dans le noir aussi
 	// (dessous, sans bouton, les remerciements)

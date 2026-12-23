@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.14.0] — The windows view, and texts under the picture
+
+- Scenes: the text window sits under the picture instead of on it. It is curved like the picture, as wide, and only as
+  tall as its lines. EXIT is always free. Wide scenes get the same width.
+- During a scene, the bag and the characters move down just enough to leave room for the text, then come back.
+- Windows view (classic and mixed reality): the bag of the immersive mode (48 slots, opens in full, sorting), and the
+  texts in their own window under the picture.
+- If you had moved the text window of the scenes, it starts again from its new place.
+
 ## [1.13.0] — A clearer start, consistent modes
 
 - First launch: the game starts on the classic big screen, and the window that asks for the mode and the language

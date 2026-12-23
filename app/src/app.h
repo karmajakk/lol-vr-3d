@@ -399,8 +399,10 @@ struct App {
 	float bandRect[4] = {83, 122, 234, 20}; // ce qu'elle montre de l'image du jeu (x, y, largeur, hauteur)
 	// (1.12) Les textes du jeu dans leur propre fenêtre (placeText, screen_layout.cpp)
 	double textSeenAt = -10.0, textPressAt = -1.0;
-	int textWhere = 0;                   // 0 le donjon, 1 une scène
-	float textOff[2][2] = {{0, 0}, {0, 0}}; // déplacée par le joueur, de sa place d'origine (mètres)
+	int textWhere = 0;                   // 0 le donjon, 1 une scène, 2 la vue Fenêtres
+	float textRows = 0.0f, textRowsMax = 0.0f, textReserve = 0.0f; // (1.14) sa hauteur en pixels du jeu, la plus grande de la scène ; la place gardée sous l'image (mètres)
+	double textRowsAt = 0.0;
+	float textOff[3][2] = {{0, 0}, {0, 0}, {0, 0}}; // déplacée par le joueur, de sa place d'origine (mètres)
 	float textGrab[2] = {0, 0}, textPressU = 0, textPressV = 0;
 	bool textDragging = false;
 	bool bandShown = false;              // la bande (messages, conversation) : fenêtre sous le cadre de l'écran
@@ -792,6 +794,7 @@ void dragScreen(App &app, Vec3 center, float zoom);
 void resizeScreen(App &app, float zoom);
 bool usesPassthrough(int env);
 bool screenFrameless(const App &app);
+bool windowsView(const App &app);
 void setEnvironment(App &app, int env, XrTime time);
 void setViewMode(App &app, int mode, XrTime time);
 int vrModeOf(const App &app);

@@ -1108,6 +1108,21 @@ void Scene::prepare(const SceneState &s) {
 				const Vec3 a = pn.center + r * (2.0f * fa - 1.0f), z = pn.center + r * (2.0f * fb - 1.0f);
 				panel.quad(a - u, z - u, z + u, a + u, mat(kTexWhite), pn.u0 + (pn.u1 - pn.u0) * fa, pn.bands[k][2], pn.u0 + (pn.u1 - pn.u0) * fb, pn.v0);
 			}
+		} else if (pn.curveR > 0.05f) {
+			// (l'axe du cylindre est devant le panneau, du côté du joueur)
+			const Vec3 n = cross(pn.right, pn.up);
+			const float R = pn.curveR, W = pn.halfW + b;
+			const int N = 28;
+			auto at = [&](float k) {
+				const float a = (2.0f * k - 1.0f) * W / R;
+				return pn.center + pn.right * (R * sinf(a)) + n * (R * (1.0f - cosf(a)));
+			};
+			for (int k = 0; k < N; k++) {
+				const float fa = (float)k / N, fb = (float)(k + 1) / N;
+				const Vec3 p0 = at(fa), p1 = at(fb);
+				const float ua = pn.u0 - du + (pn.u1 - pn.u0 + 2.0f * du) * fa, ub = pn.u0 - du + (pn.u1 - pn.u0 + 2.0f * du) * fb;
+				panel.quad(p0 - u, p1 - u, p1 + u, p0 + u, mat(kTexWhite), ua, pn.v1 + dv, ub, pn.v0 - dv);
+			}
 		} else {
 			panel.quad(pn.center - r - u, pn.center + r - u, pn.center + r + u, pn.center - r + u, mat(kTexWhite),
 			           pn.u0 - du, pn.v1 + dv, pn.u1 + du, pn.v0 - dv);

@@ -394,7 +394,9 @@ void Ui::Frame::dragHeld() {
 				const UiPlacement before = pl;
 				Vec3 v = c - in.anchorPos;
 				pl.c = clampf(length(v), 0.20f, 6.0f);
-				pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)), -1.35f, 1.35f);
+				// (1.14 : prise pendant une scène, où elle est descendue : sa vraie place est plus haut d'autant)
+				const float lowered = d->grouped() && Impl::isBlock(d->drag) && d->drag != kPanelParty ? 0.0f : d->cineOffB[d->drag];
+				pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)) + lowered, -1.35f, 1.35f);
 				pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - 0.0f);
 				pl.scale = clampf(pl.scale * expf(in.stickX * 0.9f * in.dt), 0.0004f, 0.02f);
 				// (1.10) Tournée vers les yeux d'où ils sont maintenant : elle regardait la place du dernier
@@ -435,50 +437,23 @@ void Ui::Frame::place() {
 			placement[i].eye = {0, 0, 0};
 	}
 	// Poignées : une par panneau, puis celle de l'écran.
-	// Mode cinéma : les fenêtres du jeu suivent l'écran courbe (même lacet) et passent sous son bord du
-	// bas si elles le chevauchent (toutes ensemble : leur disposition ne change pas).
-	// (la descente est mesurée sur les fenêtres telles qu'elles sont posées, à la fin de l'étape 2)
-	if (!in.cinemaOn)
-		d->cinePitch = 0.0f;
-	const float cineYaw = in.cinemaOn ? in.cinemaYaw : 0.0f, cinePitch = d->cinePitch;
-	// Les fenêtres posées à côté de l'image (plus haut que son centre) s'écartent sur le côté ; celles
-	// d'en dessous descendent ensemble.
-	bool cineDown[kUiPanelCount] = {false};
-	float cineScreenYaw = 0.0f, cineScreenElev = 0.0f, cineHalfYaw = 0.0f;
-	if (in.cinemaOn) {
+	// (1.14) Pendant une scène, les textes sont sous l'image : le groupe et l'inventaire descendent juste assez pour
+	// passer dessous, tout droit et en douceur, et remontent à la fin. Rien d'autre ne bouge. (La descente est
+	// mesurée sur les fenêtres telles qu'elles sont posées, à la fin de cette étape.)
+	const float cinePitch = d->cinePitch;
+	if (in.cinemaOn && in.textInView) {
 		const Vec3 v = in.screenPos - in.anchorPos;
-		const float hd = sqrtf(v.x * v.x + v.z * v.z);
-		cineScreenYaw = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw);
-		cineScreenElev = atan2f(v.y, hd);
-		cineHalfYaw = atan2f(in.dispW * 0.5f, fmaxf(hd, 0.3f));
+		const float hd = fmaxf(sqrtf(v.x * v.x + v.z * v.z), 0.3f);
+		const float yaw = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw), elev = atan2f(v.y, hd), half = atan2f(in.dispW * 0.5f, hd);
+		for (int i = 0; i < kUiPanelCount; i++)
+			d->cineDown[i] = (i == kPanelParty || i == kPanelInventory) && placement[i].b < elev && fabsf(wrapAngle(placement[i].a - yaw)) < half + 0.25f;
 	}
 	for (int i = 0; i < kUiPanelCount; i++) {
 		const UiPlacement &pl = placement[i];
 		Quad &q = content[i];
-		// (les fenêtres restent où elles sont pendant une scène : elles tournaient avec l'écran courbe et
-		// descendaient sous son bord, puis revenaient à la fin — l'interface bougeait à chaque scène)
-		const bool cineMoved = false && in.cinemaOn && i < kPanelKeyboard;
-		float cineA = 0.0f, cineB = 0.0f;
-		if (cineMoved && cineCustom) {
-			cineA = cineYaw; // (réglée à la main : seulement tournée avec l'écran)
-		} else if (cineMoved) {
-			cineA = cineYaw;
-			cineDown[i] = pl.b < cineScreenElev;
-			if (cineDown[i]) {
-				cineB = cinePitch;
-			} else {
-				// À côté : écartée juste assez pour ne pas toucher l'image.
-				const int ci = d->compOf(i);
-				const float sw = ci >= 0 && d->comp[ci].w ? (float)d->comp[ci].w : kSources[i].w;
-				const float half = atanf(sw * pl.scale * 0.5f / fmaxf(pl.c, 0.2f));
-				const float off = wrapAngle(pl.a + cineYaw - cineScreenYaw), need = cineHalfYaw + 0.03f + half;
-				if (fabsf(off) < need)
-					cineA += (off < 0.0f ? -need : need) - off;
-			}
-		}
-		d->cineOffA[i] = cineA;
+		const float cineB = cinePitch > 0.0005f && d->cineDown[i] ? cinePitch : 0.0f;
 		d->cineOffB[i] = cineB;
-		q.c = in.anchorPos + directionFor(in.anchorYaw + pl.a + cineA, pl.b - cineB) * pl.c;
+		q.c = in.anchorPos + directionFor(in.anchorYaw + pl.a, pl.b - cineB) * pl.c;
 		float scale = pl.scale;
 		const int ci = d->compOf(i);
 		float sw = ci >= 0 && d->comp[ci].w ? (float)d->comp[ci].w : kSources[i].w, sh = ci >= 0 && d->comp[ci].h ? (float)d->comp[ci].h : kSources[i].h;
@@ -953,24 +928,26 @@ void Ui::Frame::place() {
 
 	for (int i = 0; i < kUiPanelCount; i++)
 		d->shownC[i] = content[i].c;
-	// Mode cinéma : le haut des fenêtres du jeu (sans la descente) ; elles descendent juste assez pour
-	// passer sous le bord du bas de l'écran courbe.
-	if (in.cinemaOn && !cineCustom) {
+	// (1.14) Le haut du groupe et de l'inventaire (ouvert : sa rangée du bas seulement), et de combien descendre.
+	float cineWant = 0.0f;
+	if (in.cinemaOn && in.textInView) {
 		float top = -10.0f;
-		for (int i = 0; i < kPanelKeyboard; i++) {
-			if (!visible[i] || (!cineDown[i] && !(d->grouped() && Impl::isBlock(i) && cineDown[kPanelParty])))
+		for (int i : {(int)kPanelParty, (int)kPanelInventory}) {
+			if (!visible[i] || !d->cineDown[i == kPanelInventory && d->grouped() ? kPanelParty : i])
 				continue;
 			const Quad &q = content[i];
+			const float up = i == kPanelInventory && in.invRgb && d->invExpanded ? -q.hh * 2.0f / 3.0f : q.hh;
 			for (int sx = -1; sx <= 1; sx++) { // (le haut d'une fenêtre plate sous les yeux : ses coins paraissent plus hauts)
-				const Vec3 p = q.c + q.u * q.hh + q.r * (q.hw * (float)sx) - in.anchorPos;
+				const Vec3 p = q.c + q.u * up + q.r * (q.hw * (float)sx) - in.anchorPos;
 				const float len = length(p);
 				if (len > 1e-3f)
 					top = fmaxf(top, asinf(clampf(p.y / len, -1.0f, 1.0f)));
 			}
 		}
 		if (top > -9.0f)
-			d->cinePitch = fmaxf(0.0f, top + d->cinePitch - (in.cinemaBottom - 0.04f));
+			cineWant = clampf(top + d->cinePitch - (in.cinemaBottom - 0.02f), 0.0f, 0.60f);
 	}
+	d->cinePitch += (cineWant - d->cinePitch) * clampf(in.dt * 5.0f, 0.0f, 1.0f);
 
 }
 

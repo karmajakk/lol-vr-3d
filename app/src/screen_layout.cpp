@@ -81,11 +81,13 @@ Vec3 viewCenter(const App &app) {
 float cinemaRadius(const App &app) { return app.cinemaR; }
 
 // (1.12) Les textes du jeu — la ligne de messages, la boîte d'une conversation, les choix — dans leur propre
-// fenêtre, seulement quand il y en a : au bas de l'écran pendant une scène, juste au-dessus de l'inventaire dans le
+// fenêtre, seulement quand il y en a : sous l'écran pendant une scène (1.14 : courbée comme lui, de toute sa largeur,
+// aussi haute que ses lignes ; avant, sur le bas de l'image, où elle pouvait cacher EXIT), juste au-dessus de l'inventaire dans le
 // donjon. Un clic bref va au jeu ; la gâchette tenue la déplace, et sa place est retenue, une par situation.
 static void placeText(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &out) {
 	const double now = in.time;
-	const int where = app.cinema > 0.5f ? 1 : 0; // 0 le donjon, 1 une scène
+	const bool windows = windowsView(app); // (1.14) la vue Fenêtres : sous l'image, à plat
+	const int where = windows ? 2 : app.cinema > 0.5f ? 1 : 0; // 0 le donjon, 1 une scène, 2 la vue Fenêtres
 	bool wanted = app.screenPlaced && app.gameStarted && (app.inDungeon || app.bandShown) && !app.charSheet && !app.menuAlone && !app.gameMenuOpen &&
 	              !app.automapOpen && !app.chooserOpen && app.placeLeavingStep == 0;
 	float bx = kBandX, by = kBandY, bw = kBandW, bh = kBandH;
@@ -108,19 +110,48 @@ static void placeText(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOut
 		app.textWhere = where;
 		app.textPressAt = -1.0;
 		app.textDragging = false;
+		app.textRows = 0.0f;
 		return;
 	}
-	Vec3 r, u, n, c;
-	float px; // mètres par pixel du jeu
-	if (where == 1) {
-		// (au bas de l'image, au milieu : 62 % de sa largeur, le bouton EXIT à droite reste libre)
+	if (where != 0) {
+		// (la hauteur suit les lignes : elle grandit tout de suite, elle rapetisse quand le texte plus court est là
+		// depuis un tiers de seconde — entre deux répliques, la boîte se vide un instant)
+		const int row = lolvr::lastTextRow(app.frame.rgba, app.frame.width, app.frame.height, (int)bx + 5, (int)by + 3, (int)(bx + bw) - 5, (int)(by + bh) - 5); // (sans les lignes claires de son cadre)
+		const float want = (float)row + 9.0f > bh - 8.0f ? bh : fmaxf((float)row + 9.0f, 14.0f); // (presque pleine : entière, avec ses boutons)
+		if (row >= 0 && want >= app.textRows - 0.5f) {
+			app.textRows = want;
+			app.textRowsAt = now;
+		} else if (row >= 0 && now - app.textRowsAt > 0.33) {
+			app.textRows = want;
+		}
+		if (row < 0 && now - app.textRowsAt > 1.0)
+			app.textRows = 0.0f;
+		// (rien d'écrit encore ; ou l'image encore noire, le jeu n'a pas dessiné sa boîte : c'est encore son interface)
+		if (app.textRows <= 0.0f || (app.cropLuma < 0.03f && app.textRows > 44.0f)) {
+			app.textPressAt = -1.0;
+			app.textDragging = false;
+			return;
+		}
+		bh = fminf(bh, app.textRows);
+		app.textRowsMax = fmaxf(app.textRowsMax, bh);
+	}
+	// base : le milieu du haut de la fenêtre (une scène, la vue Fenêtres), ou son milieu (le donjon)
+	Vec3 r, u, n, base;
+	float px, drop = 0.0f, R = 0.0f; // mètres par pixel du jeu ; de base au milieu ; le rayon de l'écran courbe
+	if (where != 0) {
 		const Quat rot = screenRot(app);
 		r = rotate(rot, {1, 0, 0});
 		u = rotate(rot, {0, 1, 0});
 		n = rotate(rot, {0, 0, 1});
-		px = 0.62f * app.dispW / 235.0f;
-		c = viewCenter(app) - u * (app.dispH * 0.5f - bh * px * 1.2f * 0.5f - 0.015f * app.dispW) +
-		    n * (cinemaRadius(app) * (1.03f - cosf(0.62f * atanf(app.dispW * 0.5f / cinemaRadius(app))))); // (devant l'écran courbe, ses bords compris)
+		if (where == 1) {
+			R = cinemaRadius(app);
+			px = 2.0f * R * atanf(app.dispW * 0.5f / R) / bw;
+			base = viewCenter(app) - u * (app.dispH * 0.5f + 0.012f);
+		} else {
+			px = app.dispW / bw;
+			base = viewCenter(app) - u * (app.dispH * 0.5f + app.dispW * (screenFrameless(app) ? 0.008f : lolvr::kFrameRim + 0.008f)) + n * 0.03f;
+		}
+		drop = bh * px * 1.2f * 0.5f;
 	} else {
 		if (!out.partyBlockValid || out.partyBlockPixel <= 0.0f)
 			return;
@@ -128,20 +159,27 @@ static void placeText(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOut
 		r = out.partyBlockRight;
 		u = out.partyBlockUp;
 		n = cross(r, u);
-		c = out.textTop + u * (0.022f + bh * px * 1.2f * 0.5f) + n * 0.004f;
+		base = out.textTop + u * (0.022f + bh * px * 1.2f * 0.5f) + n * 0.004f;
 	}
 	const float halfW = bw * px * 0.5f, halfH = bh * px * 1.2f * 0.5f;
-	const Vec3 base = c;
 	float *off = app.textOff[where];
 	// Le doigt : sur la fenêtre (rien de plus près devant), un clic bref ou un déplacement
-	float t = -1.0f, ax = 0.0f, ay = 0.0f; // où il touche son plan, depuis sa place d'origine
+	float t = -1.0f, ax = 0.0f, ay = 0.0f; // où il touche son plan (ou son cylindre), depuis sa place d'origine
 	if (in.aimValid) {
-		const float den = dot(in.dir, n);
-		if (fabsf(den) > 1e-4f)
-			t = dot(base - in.tip, n) / den;
-		const Vec3 h = in.tip + in.dir * t - base;
-		ax = dot(h, r);
-		ay = dot(h, u);
+		if (R > 0.0f) {
+			const Vec3 o = in.tip - (base + n * R);
+			const float ox = dot(o, r), oz = dot(o, n), dx = dot(in.dir, r), dz = dot(in.dir, n);
+			const float qa = dx * dx + dz * dz, qb = ox * dx + oz * dz, qc = ox * ox + oz * oz - R * R, disc = qb * qb - qa * qc;
+			if (qa > 1e-6f && disc > 0.0f)
+				t = (-qb + sqrtf(disc)) / qa; // (le joueur est dedans : le mur d'en face)
+			ax = R * atan2f(ox + dx * t, -(oz + dz * t));
+		} else {
+			const float den = dot(in.dir, n);
+			if (fabsf(den) > 1e-4f)
+				t = dot(base - in.tip, n) / den;
+			ax = dot(in.tip + in.dir * t - base, r);
+		}
+		ay = dot(in.tip + in.dir * t - base, u) + drop;
 	}
 	if (app.textPressAt >= 0.0 && t > 0.0f && in.triggerDown) {
 		const float mx = ax - app.textGrab[0], my = ay - app.textGrab[1];
@@ -152,7 +190,15 @@ static void placeText(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOut
 			off[1] = clampf(my, -0.6f, 1.2f);
 		}
 	}
-	c = base + r * off[0] + u * off[1];
+	Vec3 c;
+	if (R > 0.0f) {
+		const float a0 = off[0] / R; // (de côté, elle glisse le long de l'écran courbe)
+		c = base + r * (R * sinf(a0)) + n * (R * (1.0f - cosf(a0))) + u * (off[1] - drop);
+		r = r * cosf(a0) + n * sinf(a0);
+		n = cross(r, u);
+	} else {
+		c = base + r * off[0] + u * (off[1] - drop);
+	}
 	lolvr::SceneState::Panel &p = app.ss.panels[lolvr::SceneState::kMaxPanels - 2];
 	p = lolvr::SceneState::Panel();
 	p.visible = true;
@@ -166,7 +212,8 @@ static void placeText(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOut
 	p.u1 = (bx + bw) / 320.0f;
 	p.v1 = (by + bh) / 200.0f;
 	p.border = 0.003f;
-	p.layer = 1;
+	p.layer = where == 2 ? 3 : 1;
+	p.curveR = R;
 	p.edgeBrown = 1.0f;
 	const float hx = (ax - off[0]) / halfW, hy = (ay - off[1]) / halfH;
 	const bool over = t > 0.0f && fabsf(hx) <= 1.0f && fabsf(hy) <= 1.0f && !(out.dragging && !app.textDragging) &&
@@ -395,7 +442,7 @@ void updateLayout(App &app, double now) {
 				cw = mw;
 				ch = mh;
 			}
-		} else if (app.dungeonMode && app.level.scenePicture && sr && !app.charSheet) {
+		} else if ((app.dungeonMode || windowsView(app)) && app.level.scenePicture && sr && !app.charSheet) {
 			const float rx = (float)(sr & 511), rw = (float)((sr >> 16) & 511), rh = (float)((sr >> 25) & 127) * 2.0f;
 			if (rw > kViewW + 1.0f && rx + rw <= 320.0f && rh >= 60.0f) {
 				cx = rx;
@@ -406,7 +453,7 @@ void updateLayout(App &app, double now) {
 		app.cropX = cx; app.cropY = cy; app.cropW = cw; app.cropH = ch;
 		// Mode immersif, boutique ou rencontre : la ligne de messages (les choix à faire) est collée
 		// sous la scène, à sa largeur.
-		const bool band = app.dungeonMode && (app.level.sceneBusy || app.level.textRect != 0 || app.cutscene || app.noteShown) && !app.charSheet && !app.menuAlone;
+		const bool band = (app.dungeonMode || windowsView(app)) && (app.level.sceneBusy || app.level.textRect != 0 || app.cutscene || app.noteShown) && !app.charSheet && !app.menuAlone;
 		// Une conversation ou la remarque d'un personnage : toute la zone de texte, avec le portrait de
 		// celui qui parle (le moteur dit où elle est). La bande est une fenêtre à part, sous le cadre :
 		// collée dans le cadre, elle bouchait la vue.

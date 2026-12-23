@@ -363,7 +363,9 @@ void Ui::placeParty(const UiFrameInput &in) {
 		const float s = 0.0026f, hh = (float)(d->partyLine() + 35) * 1.2f * s * 0.5f, inv = 235.0f / 176.0f * s * 1.2f;
 		const float stackH = 2.0f * hh + 22.0f * inv, left = 112.0f * stackH / (244.0f * 1.2f), right = 32.0f * stackH / (122.0f * 1.2f);
 		const float frameBelow = kFrameRim * viewW + 0.015f; // (le cadre doré déborde sous l'image)
-		set(kPanelParty, (left - right) * 0.5f, bottom - frameBelow - 22.0f * inv - 2.0f * hh + hh, s);
+		// (1.14) La vue Fenêtres : de la place, sous l'image, pour la fenêtre des textes (une ligne)
+		const float textRoom = d->textInView && !d->dungeonMode ? 20.0f * 1.2f * viewW / 234.0f + 0.012f : 0.0f;
+		set(kPanelParty, (left - right) * 0.5f, bottom - frameBelow - textRoom - 22.0f * inv - 2.0f * hh + hh, s);
 	}
 	// À côté des personnages : l'atlas.
 	d->placeAtlas(placement);

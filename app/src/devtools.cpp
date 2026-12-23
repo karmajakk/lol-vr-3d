@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(accueil113|Menus|1.13 : « Tout recommencer à neuf »|L'intro est sur le grand écran de la bibliothèque, la fenêtre du choix flotte devant, avec les notes Oui / Non. Le faisceau se voit.
+static const char *const kChecklist = R"(texte114|Interface|1.14 : une conversation avec des choix (Buck, l'auberge, le roi)|Le texte est sous l'image, courbé, de toute sa largeur, sans grand vide. Les choix se cliquent au bon endroit, EXIT est libre.
+sac114|Interface|1.14 : l'inventaire pendant une scène|Il descend doucement sous le texte, puis revient. La descente te convient.
+fenetres114|Interface|1.14 : la vue fenêtres, en classique puis en réalité mixte|L'inventaire est celui de l'immersif (rangées, ouverture, tri), et les textes paraissent sous l'image.
+grand114|Interface|1.14 : passer de la vue fenêtres au grand écran (L3), aller et retour|Les flèches de l'inventaire du jeu répondent en grand écran, et rien ne manque dans le sac.
+accueil113|Menus|1.13 : « Tout recommencer à neuf »|L'intro est sur le grand écran de la bibliothèque, la fenêtre du choix flotte devant, avec les notes Oui / Non. Le faisceau se voit.
 menus113|Menus|1.13 : dans chaque mode et chaque vue, ouvrir l'engrenage puis les réglages VR|Au bras en immersif et en vue fenêtres, dans l'image en grand écran, dans le moniteur du PC 486. Jamais dans le vide.
 mixte113|Général|1.13 : la réalité mixte|Pas de gants par-dessus tes mains, pas de cadre doré, le faisceau est là.
 cadre113|Interface|1.13 : le grand écran classique|Le cadre est fin, l'or ressort sur la bande sombre.

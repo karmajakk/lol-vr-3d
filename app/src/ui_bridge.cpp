@@ -241,12 +241,13 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	in.triggerPressed = pointer && triggerPressed;
 	in.holdToMove = true;
-	in.textInView = app.dungeonMode && app.hudMode != 1; // (1.12 ; la barre du bas du jeu garde sa ligne)
+	const bool windows = windowsView(app); // (1.14)
+	in.textInView = (app.dungeonMode && app.hudMode != 1) || windows; // (1.12 ; la barre du bas du jeu garde sa ligne)
 	{
 		const uint32_t sr = app.level.sceneRect;
-		in.spellsCovered = app.dungeonMode && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)(sr & 511) < 112;
+		in.spellsCovered = (app.dungeonMode || windows) && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)(sr & 511) < 112;
 		// (0.98) Les textes coupés : l'image de la scène descend jusqu'à la ligne de messages.
-		in.sceneOverLine = app.dungeonMode && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)((sr >> 9) & 127) + (int)((sr >> 25) & 127) * 2 > 121;
+		in.sceneOverLine = (app.dungeonMode || windows) && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)((sr >> 9) & 127) + (int)((sr >> 25) & 127) * 2 > 121;
 		in.sceneOverColumn = app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)(sr & 511) + (int)((sr >> 16) & 511) > 288 && (int)((sr >> 9) & 127) < 122;
 	}
 	in.stickX = rightStick.x;
@@ -300,11 +301,11 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	app.ui.setMapWrist(app.mapClassic ? 0 : app.mapWrist);
 	app.ui.setLeftHanded(app.leftHanded);
 	app.ui.setComfort(app.comfort);
-	if (!app.dungeonMode) {
-		// (classique, réalité mixte : l'inventaire d'origine du jeu, ses flèches comprises — avant, il restait
+	if (!app.dungeonMode && !windows) {
+		// (grand écran, PC 486 : l'inventaire d'origine du jeu, ses flèches comprises — avant, il restait
 		// dans celui du mode immersif, 48 places, quand on venait de ce mode : ses flèches ne répondaient plus)
 		CoreHost::get().inventoryDisable();
-	} else if (app.hudMode == 1) {
+	} else if (app.dungeonMode && app.hudMode == 1) {
 		CoreHost::get().inventoryDisable(); // la ligne d'objets du jeu, avec ses flèches
 	} else {
 		CoreHost::get().inventoryEnable();
@@ -383,7 +384,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.helpOpen = app.helpOpen;
 	in.heldButtons = app.heldButtons;
 	in.compassBlank = app.split && app.charSheet;
-	in.textBoxActive = (app.bandShown && app.level.textRect != 0) || app.cutscene || (app.dungeonMode && app.level.sceneBusy && !app.charSheet) || app.atlasLive;
+	in.textBoxActive = (app.bandShown && app.level.textRect != 0) || app.cutscene || ((app.dungeonMode || windows) && app.level.sceneBusy && !app.charSheet) || app.atlasLive;
 	// (0.92 : l'atlas du jeu ouvert — les autres cartes, au poignet — : les fenêtres gardent l'image d'avant,
 	// sinon elles prenaient sa couleur de parchemin)
 	in.mapOver = app.automapOpen;
@@ -426,8 +427,18 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		while (dy > 3.14159265f) dy -= 6.2831853f;
 		while (dy < -3.14159265f) dy += 6.2831853f;
 		in.cinemaYaw = dy;
-		const Vec3 b = app.cinemaCenter - Vec3{0, app.dispH * 0.5f, 0} - app.anchorPos;
+		// (1.14) les textes sont sous l'image : les fenêtres descendent d'autant (la plus haute de cette scène, une
+		// ligne au moins), en douceur
+		{
+			const float R = cinemaRadius(app), px = 2.0f * R * atanf(app.dispW * 0.5f / R) / 234.0f;
+			const float want = fmaxf(app.textRowsMax, 20.0f) * px * 1.2f + 0.02f;
+			app.textReserve += (want - app.textReserve) * (app.textReserve <= 0.0f ? 1.0f : clampf(dt * 5.0f, 0.0f, 1.0f));
+		}
+		const Vec3 b = app.cinemaCenter - Vec3{0, app.dispH * 0.5f + (in.textInView ? app.textReserve : 0.0f), 0} - app.anchorPos;
 		in.cinemaBottom = atan2f(b.y, sqrtf(b.x * b.x + b.z * b.z));
+	} else {
+		app.textRowsMax = 0.0f;
+		app.textReserve = 0.0f;
 	}
 	in.time = now;
 	app.ui.setInfo(app.imageInfo[0], app.imageInfo[1]);
