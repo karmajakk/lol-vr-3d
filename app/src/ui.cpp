@@ -158,6 +158,7 @@ void Ui::setComfort(const UiComfort &c) {
 	UiComfort &o = d->comfort;
 	if (c.vignette != o.vignette || c.step != o.step || c.haptics != o.haptics || c.brightness != o.brightness || c.presencePause != o.presencePause ||
 	    c.spatialAudio != o.spatialAudio || c.spriteRelief != o.spriteRelief || c.tips != o.tips) {
+		d->chooserDirty = d->chooserDirty || c.tips != o.tips;
 		o = c;
 		d->menuDirty = true;
 	}
@@ -346,7 +347,7 @@ void Ui::placeParty(const UiFrameInput &in) {
 		// personnages (la ligne de messages au-dessus) et, à leur droite, l'inventaire (ses onglets
 		// au-dessus), le bas au même niveau.
 		const float s = 0.0026f, hh = (float)(d->partyLine() + 35) * 1.2f * s * 0.5f, pw = 235.0f * s, iw = 176.0f * s, gap = 0.04f;
-		const float frame = 0.092f * viewW, top = viewY + viewH * 0.5f, frameBelow = frame + 0.015f;
+		const float frame = kFrameRim * viewW, top = viewY + viewH * 0.5f, frameBelow = frame + 0.015f;
 		const float py = bottom - frameBelow - hh, total = pw + gap + iw;
 		set(kPanelParty, -total * 0.5f + pw * 0.5f, py, s);
 		set(kPanelInventory, total * 0.5f - iw * 0.5f, py - hh + 22.0f * 1.2f * s * 0.5f, s);
@@ -361,7 +362,7 @@ void Ui::placeParty(const UiFrameInput &in) {
 		// (l'inventaire et ses onglets au-dessus : le haut des onglets un peu sous la vue)
 		const float s = 0.0026f, hh = (float)(d->partyLine() + 35) * 1.2f * s * 0.5f, inv = 235.0f / 176.0f * s * 1.2f;
 		const float stackH = 2.0f * hh + 22.0f * inv, left = 112.0f * stackH / (244.0f * 1.2f), right = 32.0f * stackH / (122.0f * 1.2f);
-		const float frameBelow = 0.092f * viewW + 0.015f; // (le cadre doré déborde sous l'image)
+		const float frameBelow = kFrameRim * viewW + 0.015f; // (le cadre doré déborde sous l'image)
 		set(kPanelParty, (left - right) * 0.5f, bottom - frameBelow - 22.0f * inv - 2.0f * hh + hh, s);
 	}
 	// À côté des personnages : l'atlas.
@@ -417,7 +418,7 @@ void Ui::resetLayout(const UiFrameInput &in) {
 	// et plus rien ne la lie à l'écran. Unités de travail : fractions de la largeur de l'image entière.
 	const float fullW = in.fullW > 0.05f ? in.fullW : 0.05f;
 	const float viewH = kSplitViewHeight, viewW = viewH * 176.0f / 144.0f, viewY = kSplitViewLift;
-	const float frame = 0.092f * viewW, top = viewY + viewH * 0.5f;
+	const float frame = kFrameRim * viewW, top = viewY + viewH * 0.5f;
 	auto set = [&](int id, float x, float y, float scale) {
 		Vec3 c = in.basePos + rotate(in.screenRot, Vec3{x, y, 0.0f} * fullW);
 		Vec3 v = c - in.anchorPos;

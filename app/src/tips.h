@@ -39,6 +39,7 @@ enum TipId {
 	kTipForest,     // la première sortie dans une forêt : les ennemis, les coups, la magie
 	kTipFallen,     // un personnage à terre : le sommeil n'y suffit pas (le jeu attend)
 	kTipBehind,     // un premier coup dans le dos : l'éclair rouge (le jeu attend)
+	kTipCompass,    // (1.13) la boussole trouvée : ce qu'elle montre
 	kTipCount,
 	kTipMenuLater = 100 // (1.10) pas une astuce : « le menu revient après la scène »
 };

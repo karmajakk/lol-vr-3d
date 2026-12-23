@@ -74,26 +74,25 @@ void buildScreenFrame(MeshBuilder &mb, float aspect) {
 	mb.resetTransform();
 	const float w = 1.0f, h = aspect;
 	// Le bord intérieur part exactement du bord de l'image : aucun pixel du jeu n'est caché.
-	const ProfilePoint prof[] = {{0.000f, -0.002f}, {0.000f, 0.008f}, {0.005f, 0.020f}, {0.014f, 0.030f}, {0.042f, 0.036f},
-	                             {0.064f, 0.052f}, {0.080f, 0.042f}, {0.092f, 0.012f}, {0.092f, -0.022f}};
-	mb.frame(w, h, prof, 9, mat(kTexGold, {1, 1, 1}), 4.2f);
+	// (1.13) Deux fois moins large qu'avant (4,6 % de l'image au lieu de 9,2 %), pour l'accompagner sans l'écraser : une
+	// gorge sombre contre l'image, un filet d'or fin, une bande de bois, puis la baguette d'or du bord. L'or paraît plus
+	// clair à côté du sombre. Quatre petites rosaces aux coins, plus de fleurons ni de volutes.
+	const Material dark = mat(kTexWood, {0.46f, 0.22f, 0.17f}, 3.0f), gold = mat(kTexGold, {1.12f, 1.08f, 1.0f});
+	const ProfilePoint inner[] = {{0.000f, -0.002f}, {0.000f, 0.006f}, {0.004f, 0.009f}};
+	const ProfilePoint bead[] = {{0.004f, 0.009f}, {0.006f, 0.015f}, {0.010f, 0.017f}, {0.014f, 0.014f}, {0.015f, 0.010f}};
+	const ProfilePoint band[] = {{0.015f, 0.010f}, {0.022f, 0.008f}, {0.030f, 0.012f}};
+	const ProfilePoint edge[] = {{0.030f, 0.012f}, {0.031f, 0.021f}, {0.036f, 0.026f}, {0.042f, 0.023f}, {0.046f, 0.012f}, {0.046f, -0.016f}};
+	mb.frame(w, h, inner, 3, dark, 4.2f);
+	mb.frame(w, h, bead, 5, gold, 4.2f);
+	mb.frame(w, h, band, 3, dark, 4.2f);
+	mb.frame(w, h, edge, 6, gold, 4.2f);
 	// Dos du cadre
-	mb.box({0, 0, -0.016f}, {w * 0.5f + 0.092f, h * 0.5f + 0.092f, 0.006f}, mat(kTexWood, {0.5f, 0.45f, 0.42f}, 2.0f), 16);
-	// Ornements d'angle et fleuron
-	const Vec3 ruby{0.85f, 0.10f, 0.12f}, sapphire{0.15f, 0.30f, 0.90f};
+	mb.box({0, 0, -0.012f}, {w * 0.5f + 0.046f, h * 0.5f + 0.046f, 0.005f}, mat(kTexWood, {0.5f, 0.45f, 0.42f}, 2.0f), 16);
+	// Rosaces d'angle
+	const Vec3 sapphire{0.15f, 0.30f, 0.90f};
 	for (int i = 0; i < 4; i++) {
 		float sx = (i & 1) ? 1.0f : -1.0f, sy = (i & 2) ? 1.0f : -1.0f;
-		rosette(mb, {sx * (w * 0.5f + 0.046f), sy * (h * 0.5f + 0.046f), 0.040f}, 0.040f, sapphire, 0.55f);
-	}
-	rosette(mb, {0, h * 0.5f + 0.060f, 0.046f}, 0.050f, ruby, 0.65f);
-	rosette(mb, {0, -(h * 0.5f + 0.050f), 0.044f}, 0.030f, ruby, 0.55f);
-	for (float sx : {-1.0f, 1.0f})
-		rosette(mb, {sx * (w * 0.5f + 0.050f), 0, 0.044f}, 0.030f, ruby, 0.55f);
-	// Petites volutes de part et d'autre du fleuron
-	for (float sx : {-1.0f, 1.0f}) {
-		Vec3 a{sx * 0.055f, h * 0.5f + 0.092f, 0.02f}, b{sx * 0.16f, h * 0.5f + 0.118f, 0.02f}, c{sx * 0.25f, h * 0.5f + 0.094f, 0.02f};
-		mb.rod(a, b, 0.012f, 0.009f, 6, mat(kTexMetal, kBrass, 6.0f));
-		mb.rod(b, c, 0.009f, 0.005f, 6, mat(kTexMetal, kBrass, 6.0f));
+		rosette(mb, {sx * (w * 0.5f + 0.024f), sy * (h * 0.5f + 0.024f), 0.018f}, 0.020f, sapphire, 0.45f);
 	}
 }
 

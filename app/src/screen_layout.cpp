@@ -243,7 +243,7 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	Vec3 r = rotate(rot, {1, 0, 0}), u = rotate(rot, {0, 1, 0}), n = rotate(rot, {0, 0, 1});
 	float halfW = bw * px * 0.5f, halfH = bh * px * 1.2f * 0.5f;
 	// Sous le cadre doré (il déborde de 9 % de la largeur sous l'image), un peu en avant.
-	Vec3 c = viewCenter(app) - u * (app.dispH * 0.5f + app.dispW * 0.105f + halfH + 0.012f) + n * 0.03f;
+	Vec3 c = viewCenter(app) - u * (app.dispH * 0.5f + app.dispW * (lolvr::kFrameRim + 0.013f) + halfH + 0.012f) + n * 0.03f;
 	float pxUsed = px;
 	if (out.partyBlockValid && out.partyBlockPixel > 0.0f) {
 		// Le bloc des personnages (la ligne de messages, les portraits) est là : la bande s'y pose,
@@ -452,8 +452,8 @@ void updateLayout(App &app, double now) {
 		app.viewLift = 0.0f;
 	}
 	if (cinemaSized && app.dispW > 1e-3f) {
-		// Largeur apparente : 55° (moyen), 68° (grand), 44° (petit). Tout est proportionnel à w.
-		static const float kAngle[3] = {60.0f, 72.0f, 48.0f};
+		// Largeur apparente : moyen, grand, petit. Tout est proportionnel à w. (1.13 : un peu plus petit, 60, 72, 48 avant)
+		static const float kAngle[3] = {53.0f, 66.0f, 43.0f};
 		const float a = kAngle[app.cinemaSize >= 0 && app.cinemaSize < 3 ? app.cinemaSize : 0] * 3.14159265f / 180.0f;
 		float want = 2.0f * cinemaRadius(app) * tanf(a * 0.5f) * app.cinemaZoom;
 		// (1.4) Un parchemin, une note qu'on lit : moitié moins grand que l'écran du cinéma.

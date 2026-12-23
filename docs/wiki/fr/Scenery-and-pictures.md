@@ -7,7 +7,7 @@ En plus du mode immersif (le donjon en 3D seulement), « Réglages VR » propose
 - **Classique** : une bibliothèque médiévale, une pièce fermée avec une cheminée, une fenêtre, des étagères, des tableaux, des bannières et des reliques sur des socles. La vue par la fenêtre, la lumière, un tableau, les bannières et l'ambiance changent avec la région du jeu.
 - **Réalité mixte** : ta vraie pièce.
 
-Dans les deux, trois vues, à changer d'un clic court sur le joystick gauche (L3) : le **grand écran** (le jeu dans son cadre doré), les **fenêtres** (l'interface répartie autour de la vue du jeu) et le **PC 486** (le jeu sur un écran bombé des années 90 posé sur un PC 486).
+Dans les deux, trois vues, à changer d'un clic court sur le joystick gauche (L3) : le **grand écran** (le jeu dans son cadre doré), les **fenêtres** (l'interface répartie autour de la vue du jeu) et le **PC 486** (le jeu sur un écran bombé des années 90 posé sur un PC 486). Le menu du jeu et les réglages VR s'ouvrent au bras dans la vue fenêtres, dans l'image sur le grand écran, dans le moniteur sur le PC 486. En réalité mixte, l'image n'a pas de cadre doré et tu vois tes vraies mains.
 
 Tout est généré par le code : aucune image ni aucun son n'est livré avec l'application.
 

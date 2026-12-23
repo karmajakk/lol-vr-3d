@@ -124,7 +124,10 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 	return w;
 }
 
-enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionTipsAgain, kUiActionFirstTime };
+// (1.13) La largeur du cadre doré autour de l'image, en part de la largeur de l'image (avant : 0,092).
+const float kFrameRim = 0.046f;
+
+enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionTipsAgain, kUiActionFirstTime, kUiActionChooseTips };
 
 // Les réglages de confort (sous-menu « Confort » des réglages VR). Tous désactivés par défaut, sauf la
 // pause au retrait du casque.
@@ -309,6 +312,7 @@ struct UiFrameInput {
 struct UiFrameOutput {
 	// Pointeur de la souris du jeu
 	bool pointerValid = false;
+	bool tipsOn = true; // (1.13) kUiActionChooseTips : les notes d'aide, oui ou non
 	int language = -1; // kUiActionChooseLanguage : la langue choisie (UiLanguage)
 	float gu = 0, gv = 0; // 0..1 dans l'image du jeu
 	bool buttonsToGame = false; // les clics de cette image vont au jeu

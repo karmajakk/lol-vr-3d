@@ -340,7 +340,19 @@ void Ui::Impl::renderChooser() {
 		cv.gcenter(latin1(names[b]), x0 + (on ? 1 : 0), x1 + (on ? 1 : 0), kLangY0 + 9 + (on ? 1 : 0), 2, on ? kBlue : kGold);
 		drawFlag(cv, b, (x0 + x1) / 2 - 48 + (on ? 1 : 0), kLangY0 + 33 + (on ? 1 : 0), 96, 64);
 	}
-	int y = 426;
+	// (1.13) Les notes d'aide pendant la partie
+	{
+		const std::string q = latin1(tr(language, "Show short help notes while playing?", "Afficher de courtes notes d'aide en jeu ?", "Kurze Hilfenotizen im Spiel zeigen?"));
+		cv.gtext(q, 24, kNotesY0 + (kNotesY1 - kNotesY0 - Canvas::textH(Canvas::fit(q, kNotesX[0][0] - 36, 2))) / 2, Canvas::fit(q, kNotesX[0][0] - 36, 2), kWhite);
+		static const char *const yes[3][2] = {{"Yes", "No"}, {"Oui", "Non"}, {"Ja", "Nein"}};
+		for (int b = 0; b < 2; b++) {
+			const bool on = comfort.tips == (b == 0);
+			const int x0 = kNotesX[b][0], x1 = kNotesX[b][1], o = on ? 1 : 0;
+			cv.bevel(x0, kNotesY0, x1, kNotesY1, 3, !on);
+			cv.gcenter(latin1(yes[lang][b]), x0 + o, x1 + o, kNotesY0 + (kNotesY1 - kNotesY0 - Canvas::textH(2)) / 2 + o, 2, on ? kBlue : kGold);
+		}
+	}
+	int y = 470;
 	for (const std::string &l : Canvas::wrap(latin1(tr(language, "You can change this later: the gear on your left wrist opens the game menu, then \"VR controls\".",
 	                                                   "Tu pourras changer plus tard : l'engrenage sur ton poignet gauche ouvre le menu du jeu, puis \"Réglages VR\".",
 	                                                   "Du kannst das später ändern: Das Zahnrad an deinem linken Handgelenk öffnet das Spielmenü, dann \"VR-Optionen\".")),
@@ -363,7 +375,7 @@ void Ui::Impl::renderChooser() {
 	const std::string legal = latin1(legalTitle(language)) + " : " + latin1(requirementsText(language));
 	for (const std::string &l : Canvas::wrap(legal, kHelpW - 48, 1)) {
 		cv.gcenter(l, 0, kHelpW, y, 1, kGold);
-		y += 12;
+		y += 15;
 	}
 	upload(chooserTex, cv.px, kHelpW, kChooserH, "choix");
 	chooserDirty = false;
@@ -1119,6 +1131,15 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		       (onArm ? tr(L, "Click it on your ", "Clique-la sur ton ", "Klicke sie an deinem ") + other + tr(L, " to see its level", " pour voir son niveau", " an, um den Stand zu sehen") :
 		                std::string(tr(L, "Click it to see its level", "Clique-la pour voir son niveau", "Klicke sie an, um den Stand zu sehen"))) +
 		       tr(L, ", with an oil flask in hand to fill it.", ", une fiole d'huile en main pour la remplir.", ", mit einer Ölflasche in der Hand zum Auffüllen.");
+	case kTipCompass:
+		if (onArm)
+			return tr(L, "A compass! It now sits on your ", "Une boussole ! Elle est maintenant sur ton ", "Ein Kompass! Er sitzt jetzt an deinem ") + other +
+			       tr(L, " and always shows which way your party is facing. Glance at it before you follow a direction.",
+			          " et montre toujours la direction que regarde ton groupe. Regarde-la avant de suivre une direction.",
+			          " und zeigt immer, wohin deine Gruppe blickt. Schau darauf, bevor du einer Richtung folgst.");
+		return tr(L, "A compass! At the top right of the view, it always shows which way your party is facing.",
+		          "Une boussole ! En haut à droite de la vue, elle montre toujours la direction que regarde ton groupe.",
+		          "Ein Kompass! Oben rechts neben der Ansicht zeigt er immer, wohin deine Gruppe blickt.");
 	case kTipWall:
 		return tr(L, "Levers and hidden buttons: stand right in front, facing them, then aim and click.", "Leviers et boutons cachés : place-toi juste devant, face à eux, puis vise et clique.",
 		          "Hebel und versteckte Knöpfe: Stell dich direkt davor, ihnen zugewandt, dann ziele und klicke.");
@@ -1171,7 +1192,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 	const int L = language;
 	const std::string text = tipText(L, tip, draft, leftHanded, dungeonMode, many, onArm);
-	const std::string key = std::to_string(tip) + (leftHanded ? "g" : "d") + (zzzPx.empty() ? "" : "z") + (btnBg.empty() ? "" : "b") + ((tip == kTipAtlas || tip == kTipAtlasUse || tip == kTipLantern) ? std::to_string(stripStamp) : std::string()) + text;
+	const std::string key = std::to_string(tip) + (leftHanded ? "g" : "d") + (zzzPx.empty() ? "" : "z") + (btnBg.empty() ? "" : "b") + ((tip == kTipAtlas || tip == kTipAtlasUse || tip == kTipLantern || tip == kTipCompass) ? std::to_string(stripStamp) : std::string()) + text;
 	if (tipTex && key == tipKey)
 		return;
 	tipKey = key;
@@ -1221,10 +1242,10 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 		cv.icon(zzzPx, 20, 20, ix, iy, ico);
 	else if (tip == kTipComfort || tip == kTipMenuLater)
 		cv.icon(wristButton(0).px, kGearSize, kGearSize, ix, iy, ico);
-	else if ((tip == kTipAtlas || tip == kTipAtlasUse || tip == kTipLantern) && stripPx.size() == (size_t)kStripW * kStripCell * 4) {
+	else if ((tip == kTipAtlas || tip == kTipAtlasUse || tip == kTipLantern || tip == kTipCompass) && stripPx.size() == (size_t)kStripW * kStripCell * 4) {
 		std::vector<uint8_t> cell((size_t)kStripCell * kStripCell * 4);
 		for (int v = 0; v < kStripCell; v++)
-			memcpy(&cell[(size_t)v * kStripCell * 4], &stripPx[((size_t)v * kStripW + (tip != kTipLantern ? kIconAtlas : kIconLamp) * kStripCell) * 4], (size_t)kStripCell * 4);
+			memcpy(&cell[(size_t)v * kStripCell * 4], &stripPx[((size_t)v * kStripW + (tip == kTipCompass ? kIconCompass : tip == kTipLantern ? kIconLamp : kIconAtlas) * kStripCell) * 4], (size_t)kStripCell * 4);
 		cv.icon(cell, kStripCell, kStripCell, ix, iy, ico);
 	} else if (tip == kTipInventory) { // quatre cases pleines, et l'onglet
 		cv.rect(ix, iy + 14, ix + 8, iy + 42, kGold);

@@ -222,11 +222,12 @@ struct App {
 	lolvr::Dungeon dungeon;
 	bool dungeonOk = false;
 	char tileset[16] = {0};         // région du niveau (« KEEP », « FOREST1 »...)
-	int dungeonMode = 1;            // 0 vue classique, 1 mode immersif (l'écran du jeu seulement quand il le faut)
+	int dungeonMode = 0;            // 0 vue classique, 1 mode immersif (l'écran du jeu seulement quand il le faut)
 	int classicEnv = lolvr::kEnvLibrary; // décor de la vue classique (le mode immersif n'en a qu'un)
 	bool viewChosen = false;        // le joueur a choisi sa vue au premier lancement
 	bool chooserOpen = false;       // la fenêtre du choix de la vue est ouverte
 	bool chooserPlaced = false;
+	bool environmentReset = false;  // (1.13) « Tout recommencer à neuf » : revenir à la bibliothèque à la prochaine image
 	bool screenShown = true;        // le grand écran est affiché
 	double screenNeededAt = 0;
 	double charSceneSince = -1.0; // (une scène d'un personnage devant le donjon : depuis quand)
@@ -251,7 +252,7 @@ struct App {
 	// ligne des yeux des personnages (38 % du haut de l'image) à hauteur des yeux.
 	bool cinemaArmed = true, prevGameStarted = false;
 	Vec3 cinemaHead = {0, 1.6f, 0}, cinemaCenter = {0, 1.6f, -1.5f};
-	float cinemaYaw = 0.0f, cinemaR = 1.5f;
+	float cinemaYaw = 0.0f, cinemaR = 2.5f; // (1.13 : 1,5 m avant, trop près du visage)
 	// Réglés à la main (poignée, coins, joystick) et gardés : la taille (facteur), la hauteur (en plus
 	// de la ligne des yeux). La distance est cinemaR.
 	float cinemaZoom = 1.0f, cinemaLift = 0.0f;
@@ -408,7 +409,7 @@ struct App {
 
 	// Interface détachée : l'écran ne garde que la vue du donjon, le reste part sur des panneaux.
 	lolvr::Ui ui;
-	bool detached = true;        // choix du joueur
+	bool detached = false;       // choix du joueur
 	int hudMode = 0;             // mode immersif : 0 tout regroupé, 1 la barre du bas du jeu, 2 des fenêtres séparées
 	bool split = false;          // en vigueur en ce moment
 	bool splitWanted = false;
@@ -556,6 +557,11 @@ struct App {
 	int previewPic = -1;       // l'image du lieu (rang dans placeTypes)
 	double previewSince = 0.0;
 	GLuint previewTex = 0;
+	// (1.13) La vue du jeu d'avant le menu, vue Fenêtres : elle reste à sa place pendant que le menu est au bras.
+	std::vector<uint8_t> keepView, keepViewOld;
+	int keepW = 0, keepH = 0;
+	GLuint keepTex = 0;
+	bool keepShown = false;
 	GLuint barrierTex = 0; int barrierTexBlock = -1, barrierTexLevel = -1; // la barrière de Scotia vue à un pas (128 x 96), pour la montrer pareille de plus loin
 	int previewTexPic = -1;
 	uint32_t previewTexSerial = 0;
@@ -785,6 +791,7 @@ void placeScreen(App &app, bool newAnchor);
 void dragScreen(App &app, Vec3 center, float zoom);
 void resizeScreen(App &app, float zoom);
 bool usesPassthrough(int env);
+bool screenFrameless(const App &app);
 void setEnvironment(App &app, int env, XrTime time);
 void setViewMode(App &app, int mode, XrTime time);
 int vrModeOf(const App &app);

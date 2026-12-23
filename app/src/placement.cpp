@@ -130,7 +130,7 @@ void placeScreen(App &app, bool newAnchor) {
 			lift = 0.0f;
 			dw = w;
 		}
-		float rim = 0.095f * dw;
+		float rim = (lolvr::isCrtEnv(app.environment) ? 0.095f : lolvr::kFrameRim) * dw;
 		float below = h * 0.5f - lift + rim + 0.03f; // du centre au bas du cadre, plus un doigt d'air
 		float above = h * 0.5f + lift + rim + 0.15f; // du centre au haut du cadre et à sa poignée
 		float lo = app.floorY + below, hi = app.floorY + lolvr::kRoomHeight - above;
@@ -212,6 +212,9 @@ void setViewMode(App &app, int mode, XrTime time) {
 		setEnvironment(app, immersive ? lolvr::kEnvLibrary : app.classicEnv, time);
 	app.settingsDirty = true;
 }
+
+// L'écran sans son cadre doré : un menu du jeu montré seul ; (1.13) la réalité mixte, où l'image flotte dans la pièce.
+bool screenFrameless(const App &app) { return (app.menuAlone && app.split) || app.environment == lolvr::kEnvPassthroughFrame; }
 
 int vrModeOf(const App &app) { return app.dungeonMode ? kVrImmersive : usesPassthrough(app.classicEnv) ? kVrMixed : kVrClassic; }
 

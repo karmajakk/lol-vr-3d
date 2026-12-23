@@ -3,6 +3,19 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.13.0] — A clearer start, consistent modes
+
+- First launch: the game starts on the classic big screen, and the window that asks for the mode and the language
+  floats in front of it. It also asks whether you want the short help notes. Those who already chose keep their mode.
+- The game menu and the VR controls open in the same place, whichever you call: on the arm in immersive mode and in
+  the windows view (classic or mixed reality), in the picture on the big screen, in the monitor on the 486 PC.
+- Windows view: the last picture of the dungeon stays in place while the menu is on your arm.
+- Mixed reality: no more 3D gloves over your own hands (the beam stays), no more golden frame around the picture.
+- The golden frame is half as wide, with a dark band between two thin gold lines.
+- Scenes: the curved screen is 2.5 m away instead of 1.5 m, and a little smaller. If you had moved it, it stays where
+  you put it.
+- A new note when the party finds the compass.
+
 ## [1.12.2] — Doors, notes and the pointer
 
 - Doors that open in front of you: the moving picture is now laid exactly on the still one (same plane, same columns,

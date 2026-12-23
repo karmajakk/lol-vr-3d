@@ -14,7 +14,7 @@ static const double kBetween = 5.0;    // un répit entre deux notes
 static const double kLeverFor = 20.0;  // le levier vient d'être actionné
 // (1.12.2) Celles qui ne partent que d'un clic sur elles : placer ses fenêtres.
 static bool needsClick(int tip) { return tip == kTipMenuWin || tip == kTipWindows; }
-static const int kOrder[kTipCount] = {kTipFallen, kTipBehind, kTipAttack, kTipMenuWin, kTipAtlasUse, kTipGrips, kTipForest, kTipSpell, kTipPotion, kTipRest,
+static const int kOrder[kTipCount] = {kTipFallen, kTipBehind, kTipAttack, kTipMenuWin, kTipAtlasUse, kTipCompass, kTipGrips, kTipForest, kTipSpell, kTipPotion, kTipRest,
                                       kTipDoor, kTipSort, kTipWall, kTipLantern, kTipAtlas, kTipFloppy, kTipComfort, kTipInventory, kTipWindows};
 
 void Tips::reset() {
@@ -69,6 +69,7 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	ready[kTipWindows] = !fight && in.windowsShown;
 	ready[kTipSort] = !fight && in.sortShown && used >= 3;
 	ready[kTipLantern] = !fight && in.lanternIconShown && (l.partyHas & 4);
+	ready[kTipCompass] = !fight && in.atlasIconShown && (l.partyHas & 1);
 	ready[kTipWall] = !fight && in.now - leverAt < (current == kTipWall ? 1e9 : kLeverFor);
 	ready[kTipComfort] = !fight;
 	// (1.11)
@@ -85,7 +86,7 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	// Les notes sans urgence (la disquette, le confort, le sac, les fenêtres) laissent leur place à celles qui
 	// parlent de ce que l'on a devant soi ; elles reviennent ensuite.
 	bool here = false;
-	static const int kHere[] = {kTipGrips, kTipForest, kTipDoor, kTipAtlas, kTipAtlasUse, kTipLantern, kTipRest};
+	static const int kHere[] = {kTipCompass, kTipGrips, kTipForest, kTipDoor, kTipAtlas, kTipAtlasUse, kTipLantern, kTipRest};
 	for (int i : kHere)
 		here = here || (ready[i] && !(seen & (1u << i)));
 	if (here)
@@ -148,7 +149,7 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	if (current < 0)
 		for (int k = 0; k < kTipCount && current < 0; k++) {
 			const int i = kOrder[k];
-			const double hold = i == kTipFloppy || i == kTipWindows || i == kTipComfort ? 4.0 : i == kTipAtlas || i == kTipLantern || i == kTipForest ? 1.5 : i == kTipGrips ? 1.0 : i == kTipMenuWin ? 0.6 : 0.3; // (le temps d'arriver)
+			const double hold = i == kTipFloppy || i == kTipWindows || i == kTipComfort ? 4.0 : i == kTipAtlas || i == kTipLantern || i == kTipCompass || i == kTipForest ? 1.5 : i == kTipGrips ? 1.0 : i == kTipMenuWin ? 0.6 : 0.3; // (le temps d'arriver)
 			// (1.11 : les trois qui figent le jeu n'attendent que deux secondes après une autre)
 			if (!calmFor(i) || in.now < nextAt - (freezing(i) ? 3.0 : 0.0))
 				continue;

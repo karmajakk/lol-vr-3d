@@ -101,7 +101,7 @@ struct SceneState {
 	bool screenVisible = true; // le grand écran (et son cadre) est affiché
 	Mat4 dungeonModel = identity(); // repère du niveau -> monde
 	float dungeonLight = 1.0f;
-	bool screenFrameless = false; // l'écran sans son cadre (le menu du jeu seul)
+	bool screenFrameless = false; // l'écran sans son cadre (le menu du jeu seul ; 1.13 : la réalité mixte)
 	float dungeonReach = 11.0f; // jusqu'où porte la lumière (la lanterne)
 	float dungeonTint[10] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0}; // un sort qui change les couleurs de toute la vue (matrice, part)
 

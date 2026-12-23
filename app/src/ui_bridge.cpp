@@ -419,7 +419,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.curveRadius = app.cinema > 0.0f ? cinemaRadius(app) : 0.0f;
 	in.screenLocked = false; // (l'écran du mode cinéma se déplace et se redimensionne aussi)
 	in.screenOnWrist = app.menuOnWrist;
-	in.screenFrameless = app.menuAlone && app.split;
+	in.screenFrameless = screenFrameless(app);
 	in.cinemaOn = (app.cinemaWanted || app.cinema > 0.0f) && app.gameStarted;
 	if (in.cinemaOn) {
 		float dy = app.cinemaYaw - app.screenYaw;
@@ -710,7 +710,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.cinemaSize = (app.cinemaSize + 1) % 4;
 		// (une taille choisie : l'écran revient à sa place et à sa taille d'origine)
 		app.cinemaZoom = 1.0f;
-		app.cinemaR = 1.5f;
+		app.cinemaR = 2.5f;
 		app.cinemaLift = 0.0f;
 		app.cinemaYawOff = 0.0f;
 		app.cinemaYSet = false;
@@ -743,8 +743,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	case lolvr::kUiActionChooseClassic:
 	case lolvr::kUiActionChooseMixed:
 	case lolvr::kUiActionChooseImmersive:
-		// (0.81 : le noir jusqu'à ce choix ; puis la bibliothèque, ta pièce, ou le noir de l'immersif — l'intro
-		// et les menus d'avant la partie y restent dans le noir)
+		// (la bibliothèque, ta pièce, ou le noir de l'immersif, où l'intro et les menus d'avant la partie restent)
 		if (out.action == lolvr::kUiActionChooseImmersive) {
 			setViewMode(app, 1, time);
 			app.cinemaIntro = true;
@@ -766,6 +765,11 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 				CoreHost::get().setGameLanguage(out.language);
 			app.settingsDirty = true;
 		}
+		pulse(app, kRight, 0.2f, 0.02f);
+		break;
+	case lolvr::kUiActionChooseTips:
+		app.comfort.tips = out.tipsOn;
+		app.settingsDirty = true;
 		pulse(app, kRight, 0.2f, 0.02f);
 		break;
 	case lolvr::kUiActionGameMenu:

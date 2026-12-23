@@ -44,6 +44,7 @@ struct Ui::Frame {
 	// 0. préparation
 	bool visible[kUiPanelCount];
 	bool wristIcons = false, gearLeft = false, gearButtonsValid = false;
+	bool menuInScreen = false; // (1.13)
 	bool helpWrist = false, noticeWrist = false, menuWrist = false, atlasWrist = false;
 	Vec3 screenR, screenU, screenN;
 	Quat screenInv;
@@ -95,6 +96,7 @@ struct Ui::Frame {
 	void addProfile(const std::string &name, const uint8_t *fns) { ui.addProfile(name, fns); }
 	void selectProfile(const std::string &name) { ui.selectProfile(name); }
 	void onWrist(Quad &q, float hw, float hh, bool map = false);
+	void onScreen(Quad &q, float w, float h); // (1.13)
 	bool handleShown(int i);
 	const Quad &targetQuad(int target);
 	float targetMargin(int target);
@@ -121,6 +123,17 @@ void Ui::Frame::onWrist(Quad &q, float hw, float hh, bool map) {
 	q.c = w.c;
 }
 
+// (1.13) Une page (w x h pixels) posée dans l'écran du jeu, aussi grande qu'il le permet, juste devant sa vitre (celle
+// du moniteur est bombée).
+void Ui::Frame::onScreen(Quad &q, float w, float h) {
+	const float k = 0.97f * fminf(in.dispW / w, in.dispH / h) * 0.5f;
+	q.hw = w * k;
+	q.hh = h * k;
+	q.r = screenR;
+	q.u = screenU;
+	q.c = in.screenPos + screenN * (in.crt ? 0.034f * in.dispW : 0.012f);
+}
+
 bool Ui::Frame::handleShown(int i) {
 	if (in.holdToMove)
 		return false;
@@ -128,7 +141,7 @@ bool Ui::Frame::handleShown(int i) {
 		return !in.screenHidden && !in.screenLocked && !in.screenOnWrist;
 	if (d->grouped() && i != kPanelParty && Impl::isBlock(i))
 		return false;
-	if ((i == kPanelAtlas && atlasWrist) || (i == kPanelHelp && helpWrist)) // (0.94 : au poignet, elle suit la main)
+	if ((i == kPanelAtlas && atlasWrist) || (i == kPanelHelp && (helpWrist || menuInScreen))) // (0.94 : au poignet, elle suit la main)
 		return false;
 	return visible[i];
 }
@@ -270,7 +283,8 @@ void Ui::Frame::prepare() {
 	d->readStrip(in);
 	// (0.98) Sur les bras : en mode immersif, et en réalité mixte vue Fenêtres (l'engrenage, la disquette et
 	// le ZZZ seulement) ; rien en mode classique ni en réalité mixte PC 486 ou grand écran (tout est à l'écran).
-	const bool armsOn = d->dungeonMode || (d->vrMode == 2 && d->classicView == 1);
+	// (1.13 : la vue Fenêtres aussi en classique, comme en réalité mixte)
+	const bool armsOn = d->dungeonMode || d->classicView == 1;
 	// (1.5) Aussi en mode classique, l'interface séparée du jeu : la colonne (boussole, atlas, lanterne, bourse)
 	// sur le bras, comme en immersif.
 	// (1.6) Aussi avec la carte classique : l'atlas du bras ouvre alors la carte du jeu (son clic, comme
@@ -330,6 +344,9 @@ void Ui::Frame::prepare() {
 	helpWrist = d->wristHave && in.helpOpen && !in.chooserOpen;
 	noticeWrist = d->wristHave && d->noticeOpen && (d->noticeKind == 1 || d->noticeKind == 2);
 	menuWrist = d->wristHave && d->menuOpen;
+	// (1.13) Sans fenêtres aux bras (le grand écran, le PC 486), ces mêmes menus se posent dans l'écran, à sa taille,
+	// comme le menu du jeu ; avant, ils flottaient dans le vide devant le joueur.
+	menuInScreen = !armsOn && placed && !in.chooserOpen && !in.screenHidden && in.dispW > 0.05f && in.dispH > 0.05f;
 	// (0.94) La carte au-dessus du poignet : quand la manette est suivie, et pas sous un menu (il prend sa place).
 	atlasWrist = d->mapWrist != 0 && armsOn;
 	if (atlasWrist && !mapHandValid) // (1.0 : sur l'autre bras que les menus, elle reste avec eux)
@@ -514,6 +531,10 @@ void Ui::Frame::place() {
 	// (0.96) L'aide des manettes au poignet, à l'échelle des menus.
 	if (helpWrist && visible[kPanelHelp]) {
 		onWrist(content[kPanelHelp], (float)kHelpW * d->wristMenuScale * 0.5f, (float)kHelpH * d->wristMenuScale * 0.5f);
+		panelDist[kPanelHelp] = length(content[kPanelHelp].c - in.anchorPos);
+	}
+	if (menuInScreen && in.helpOpen && visible[kPanelHelp]) {
+		onScreen(content[kPanelHelp], (float)kHelpW, (float)kHelpH);
 		panelDist[kPanelHelp] = length(content[kPanelHelp].c - in.anchorPos);
 	}
 	// Collé : l'inventaire prolonge le bloc des personnages, juste dessous, dans le même plan et à la
@@ -819,6 +840,10 @@ void Ui::Frame::place() {
 		menuQ.hw = kMenuW * kMenuScale * 0.5f;
 		menuQ.hh = d->menuH() * kMenuScale * 0.5f;
 	}
+	if (menuInScreen && d->menuOpen)
+		onScreen(menuQ, (float)kMenuW, (float)d->menuH());
+	if (menuInScreen && d->noticeOpen && (d->noticeKind == 1 || d->noticeKind == 2))
+		onScreen(noticeQ, (float)kNoticeW, (float)d->noticeH());
 	d->menuHot = -1;
 
 	// Coins : une zone de prise juste à l'extérieur de chaque fenêtre (sur le cadre, pour l'écran).
@@ -891,7 +916,7 @@ void Ui::Frame::place() {
 	for (int i = 0; i < kUiPanelCount; i++)
 		cornerMargin[i] = clampf(0.012f * panelDist[i], 0.004f, 0.012f) + 0.004f;
 	// (0.96-0.98 : sans cadre — au poignet, le cinéma, un menu montré seul — l'équerre tout contre le coin)
-	cornerMargin[kUiPanelCount] = in.screenOnWrist || in.cinemaOn || in.screenFrameless ? 0.006f : 0.095f * in.dispW;
+	cornerMargin[kUiPanelCount] = in.screenOnWrist || in.cinemaOn || in.screenFrameless ? 0.006f : (in.crt ? 0.095f : kFrameRim + 0.003f) * in.dispW;
 	// (le grand bloc s'agrandit par les coins de son cadre, autour des personnages)
 	if (frameVis)
 		cornerMargin[kPanelParty] = clampf(0.012f * panelDist[kPanelParty], 0.004f, 0.012f) + blockThin + 0.004f;
@@ -1324,7 +1349,7 @@ void Ui::Frame::click() {
 	}
 	// Ce qu'une gâchette maintenue déplacerait (voir update).
 	d->lastHoldable = false;
-	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelAtlas && atlasWrist) && !(hitIndex == kPanelHelp && helpWrist)) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked && !in.screenOnWrist))) {
+	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelAtlas && atlasWrist) && !(hitIndex == kPanelHelp && (helpWrist || menuInScreen))) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked && !in.screenOnWrist))) {
 		const Vec3 p = in.tip + in.dir * bestT;
 		d->lastHoldable = true;
 		d->lastHoldTarget = hitKind == kHitScreen ? Impl::kScreenTarget : hitIndex;
@@ -1693,7 +1718,15 @@ void Ui::Frame::click() {
 			for (int b = 0; b < 3; b++)
 				if (px >= kLangX[b][0] && px < kLangX[b][1] && py >= kLangY0 && py < kLangY1)
 					d->chooserHot = 10 + b;
-			if (in.triggerPressed && d->chooserHot >= 10) {
+			// (1.13) Les notes d'aide : 20 oui, 21 non
+			for (int b = 0; b < 2; b++)
+				if (px >= kNotesX[b][0] && px < kNotesX[b][1] && py >= kNotesY0 && py < kNotesY1)
+					d->chooserHot = 20 + b;
+			if (in.triggerPressed && d->chooserHot >= 20) {
+				out.action = kUiActionChooseTips;
+				out.tipsOn = d->chooserHot == 20;
+				out.clicked = true;
+			} else if (in.triggerPressed && d->chooserHot >= 10) {
 				out.action = kUiActionChooseLanguage;
 				out.language = d->chooserHot - 10;
 				out.clicked = true;
@@ -1945,12 +1978,12 @@ void Ui::Frame::draw() {
 				p.texH = kChooserH;
 				if (d->chooserHot >= 0) {
 					p.hotOutline = true;
-					const bool lg = d->chooserHot >= 10;
-					const int *xs = lg ? kLangX[d->chooserHot - 10] : kChooseX[d->chooserHot];
+					const bool notes = d->chooserHot >= 20, lg = !notes && d->chooserHot >= 10;
+					const int *xs = notes ? kNotesX[d->chooserHot - 20] : lg ? kLangX[d->chooserHot - 10] : kChooseX[d->chooserHot];
 					p.hot[0] = (float)xs[0] / (float)kHelpW;
-					p.hot[1] = (float)(lg ? kLangY0 : kChooseY0) / (float)kChooserH;
+					p.hot[1] = (float)(notes ? kNotesY0 : lg ? kLangY0 : kChooseY0) / (float)kChooserH;
 					p.hot[2] = (float)xs[1] / (float)kHelpW;
-					p.hot[3] = (float)(lg ? kLangY1 : kChooseY1) / (float)kChooserH;
+					p.hot[3] = (float)(notes ? kNotesY1 : lg ? kLangY1 : kChooseY1) / (float)kChooserH;
 				}
 			} else if (i == kPanelHelp) {
 				p.texture = d->helpMode == 1 && d->editTex ? d->editTex : d->helpTex;
@@ -2190,7 +2223,7 @@ void Ui::Frame::draw() {
 		float len = fminf(clampf(0.075f * dist, 0.03f, 0.26f), fmaxf(0.35f * small, 0.008f));
 		float th = fmaxf(fminf(clampf(0.008f * dist, 0.003f, 0.03f), len * 0.12f), 0.0012f);
 		// Devant le cadre en relief de l'écran ; à fleur des autres fenêtres.
-		float lift = shown == Impl::kScreenTarget && !(in.screenOnWrist || in.cinemaOn || in.screenFrameless) ? 0.07f * in.dispW : 0.003f;
+		float lift = shown == Impl::kScreenTarget && !(in.screenOnWrist || in.cinemaOn || in.screenFrameless) ? (in.crt ? 0.07f : kFrameRim) * in.dispW : 0.003f;
 		Vec3 corner = q.c + q.r * (sx * (q.hw + m)) + q.u * (sy * (q.hh + m)) + cross(q.r, q.u) * lift;
 		Vec3 armR = q.r;
 		if (shown == Impl::kScreenTarget && in.curveRadius > 0.05f && !in.crt) {

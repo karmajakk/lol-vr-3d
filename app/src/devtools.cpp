@@ -8,7 +8,13 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(porte1122|Donjon|1.12.2 : ouvrir plusieurs portes du château (boutiques, trône, bureau)|L'image ne bouge plus d'un cran quand la porte commence à s'ouvrir.
+static const char *const kChecklist = R"(accueil113|Menus|1.13 : « Tout recommencer à neuf »|L'intro est sur le grand écran de la bibliothèque, la fenêtre du choix flotte devant, avec les notes Oui / Non. Le faisceau se voit.
+menus113|Menus|1.13 : dans chaque mode et chaque vue, ouvrir l'engrenage puis les réglages VR|Au bras en immersif et en vue fenêtres, dans l'image en grand écran, dans le moniteur du PC 486. Jamais dans le vide.
+mixte113|Général|1.13 : la réalité mixte|Pas de gants par-dessus tes mains, pas de cadre doré, le faisceau est là.
+cadre113|Interface|1.13 : le grand écran classique|Le cadre est fin, l'or ressort sur la bande sombre.
+scene113|Interface|1.13 : une scène en immersif|L'image est plus loin et un peu plus petite. La distance te convient.
+boussole113|Astuces|1.13 : recevoir la boussole|Une note dit où elle est et ce qu'elle montre.
+porte1122|Donjon|1.12.2 : ouvrir plusieurs portes du château (boutiques, trône, bureau)|L'image ne bouge plus d'un cran quand la porte commence à s'ouvrir.
 herse1122|Donjon|1.12.2 : sortir du château par la grille de fer|La grille levée, la vue s'éteint aussitôt : plus de trou noir dans le mur.
 note1122|Astuces|1.12.2 : « Revoir les astuces », puis avancer devant une porte sans fermer la note|Elle part, et ne revient pas à la porte suivante.
 fenetre1122|Astuces|1.12.2 : la note qui parle de placer les fenêtres|Elle reste jusqu'à ce que tu cliques dessus.

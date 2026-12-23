@@ -225,7 +225,9 @@ void updateGameEvents(App &app, double now) {
 	// (1.9.3) La fenêtre du menu est annoncée, mais l'image du jeu ne la montre pas (de la liste des parties au
 	// nom de la sauvegarde, le jeu redessine son écran entre les deux) : on attend, au lieu de découper un
 	// morceau du donjon dans le cadre du menu.
-	if (app.dungeonMode && gs.menuOpen && !gs.deathMenu && app.level.menuRect != 0 && !lolvr::menuDrawn(app.frame.rgba, app.frame.width, app.frame.height, app.level.menuRect)) {
+	// (1.13) En immersif et dans la vue Fenêtres (classique ou réalité mixte), le menu du jeu se montre seul, au bras.
+	const bool alone = app.dungeonMode || classicViewOf(app) == 1;
+	if (alone && gs.menuOpen && !gs.deathMenu && app.level.menuRect != 0 && !lolvr::menuDrawn(app.frame.rgba, app.frame.width, app.frame.height, app.level.menuRect)) {
 		if (app.menuUndrawnSince < 0.0)
 			app.menuUndrawnSince = now;
 		if (now - app.menuUndrawnSince < 0.3)
@@ -233,13 +235,13 @@ void updateGameEvents(App &app, double now) {
 	} else {
 		app.menuUndrawnSince = -1.0;
 	}
-	const bool menuPending = app.dungeonMode && gs.menuOpen && app.level.menuRect == 0 && !gs.automapOpen && !gs.deathMenu &&
+	const bool menuPending = alone && gs.menuOpen && app.level.menuRect == 0 && !gs.automapOpen && !gs.deathMenu &&
 	                         now - app.menuOpenSince < 0.3;
 	bool wanted = app.gameStarted && gs.controlMode == 0 && !gs.automapOpen && (!gs.menuOpen || menuPending);
 	app.charSheet = gs.charSheet;
 	app.inDungeon = wanted && !gs.charSheet;
 	// Mode immersif : le menu du jeu (la disquette) se montre seul, sans le reste de l'image ni le cadre.
-	app.menuAlone = app.dungeonMode && gs.menuOpen && app.level.menuRect != 0 && !gs.automapOpen;
+	app.menuAlone = (app.dungeonMode || (alone && app.gameStarted)) && gs.menuOpen && app.level.menuRect != 0 && !gs.automapOpen;
 	// (1.4) D'une fenêtre du menu à la suivante (Charger : le menu se ferme, la liste s'ouvre), le jeu montre
 	// une image de son écran entre les deux : la fenêtre gardait la sienne un instant. Jusqu'à 0,25 s, la
 	// dernière image du menu reste, à sa place, jusqu'à la suivante.
@@ -249,7 +251,7 @@ void updateGameEvents(App &app, double now) {
 		if (app.menuBridging)
 			app.frameDirty = true; // (1.9.3 : l'image de cette fenêtre-ci ; celle d'avant restait, découpée autrement)
 		app.menuBridging = false;
-	} else if (app.menuBridgeRect != 0 && now < app.menuBridgeUntil && app.dungeonMode && !gs.automapOpen && !app.menuOverPlace &&
+	} else if (app.menuBridgeRect != 0 && now < app.menuBridgeUntil && alone && !gs.automapOpen && !app.menuOverPlace &&
 	           // (1.10.1 : pas devant un lieu : son image prenait la place du menu, au poignet, un quart de seconde)
 	           !(app.ui.settingsOpen() || app.helpOpen || app.devReportOpen)) {
 		// (1.5 : pas vers les réglages VR — « Contrôles VR » — : le menu du jeu restait un quart de seconde
@@ -277,8 +279,7 @@ void updateGameEvents(App &app, double now) {
 	// menu) : devant les yeux, pas au poignet.
 	// (1.10.2 : sauf celle où l'on écrit le nom d'une sauvegarde, qui suit la liste, au poignet comme elle)
 	const bool menuSmall = !gs.nameEntry && app.level.menuRect != 0 && (int)((app.level.menuRect >> 25) & 127) * 2 < 80;
-	app.menuOnWrist = app.menuAlone && app.split && app.splitWanted && !gs.deathMenu && !app.afterDeath && !menuSmall && app.aimValid[app.leftHanded ? kRight : kLeft] &&
-	                  (app.dungeonMode || (vrModeOf(app) == kVrMixed && classicViewOf(app) == 1));
+	app.menuOnWrist = app.menuAlone && app.split && app.splitWanted && !gs.deathMenu && !app.afterDeath && !menuSmall && app.aimValid[app.leftHanded ? kRight : kLeft];
 	wanted = wanted || app.menuAlone || app.atlasLive;
 	// Une scène qui prend la main (rencontre, cinématique) : en mode immersif, elle reste dans le
 	// cadre de la vue, avec sa zone de texte dessous et la fenêtre des personnages à côté (leurs

@@ -7,7 +7,7 @@ Neben dem immersiven Modus (nur der 3D-Dungeon) bieten die „VR-Optionen“ zwe
 - **Klassisch**: eine mittelalterliche Bibliothek, ein geschlossener Raum mit Kamin, Fenster, Regalen, Gemälden, Bannern und Reliquien auf Sockeln. Der Blick aus dem Fenster, das Licht, ein Gemälde, die Banner und die Stimmung wechseln mit der Gegend im Spiel.
 - **Mixed Reality**: dein echtes Zimmer.
 
-In beiden gibt es drei Ansichten, umschaltbar mit einem kurzen Klick auf den linken Stick (L3): das **Großbild** (das Spiel in seinem goldenen Rahmen), die **Fenster** (die Oberfläche um die Spielansicht verteilt) und den **486er-PC** (das Spiel auf einem gewölbten 90er-Jahre-Bildschirm auf einem 486er-PC).
+In beiden gibt es drei Ansichten, umschaltbar mit einem kurzen Klick auf den linken Stick (L3): das **Großbild** (das Spiel in seinem goldenen Rahmen), die **Fenster** (die Oberfläche um die Spielansicht verteilt) und den **486er-PC** (das Spiel auf einem gewölbten 90er-Jahre-Bildschirm auf einem 486er-PC). Spielmenü und VR-Optionen öffnen sich in der Fensteransicht am Arm, auf dem Großbild im Bild, beim 486er-PC im Monitor. In Mixed Reality hat das Bild keinen goldenen Rahmen, und du siehst deine eigenen Hände.
 
 Alles wird vom Code erzeugt: Mit der App wird keine Bild- oder Tondatei ausgeliefert.
 

@@ -283,6 +283,9 @@ int main(int argc, char **argv) {
 		{"poignets", kEnvLibrary, kThemeKeep, seat, 0, -38, 0.75f, true, 0.0f, 0.0f, 19},
 		{"menu_poignet", kEnvLibrary, kThemeKeep, seat, 12, -8, 0.9f, true, 0.0f, 0.0f, 20},
 		{"poignets_gaucher", kEnvLibrary, kThemeKeep, seat, 0, -38, 0.75f, true, 0.0f, 0.0f, 21},
+		{"menu_ecran", kEnvLibrary, kThemeKeep, seat, 0, 2, 1.15f, true, 0.0f, 0.0f, 23}, // (1.13)
+		{"menu_486", kEnvPassthroughCrt, kThemeKeep, seat, 0, -8, 0.6f, true, 0.0f, 0.0f, 23},
+		{"choix", kEnvLibrary, kThemeKeep, seat, 0, 0, 1.0f, false, 0.0f, 0.0f, 24},
 		{"parchemin", kEnvLibrary, kThemeKeep, seat, 0, -12, 0.9f, false, 0.0f, 0.0f, 22},
 	};
 
@@ -1838,7 +1841,7 @@ int main(int argc, char **argv) {
 			continue;
 		st.environment = sh.env;
 		st.theme = sh.theme;
-		const bool split = sh.mode == 1 || (sh.mode >= 3 && sh.mode != 6 && (sh.mode < 11 || sh.mode >= 13));
+		const bool split = sh.mode == 1 || (sh.mode >= 3 && sh.mode != 6 && (sh.mode < 11 || sh.mode >= 13) && sh.mode < 23);
 		const bool cineShot = sh.mode >= 11 && sh.mode <= 14;
 		// Écran : image entière (4:3), ou vue du donjon seule à la même hauteur.
 		float fullW = 2.4f;
@@ -2023,7 +2026,18 @@ int main(int argc, char **argv) {
 			in.headDir = {0, 0, -1};
 		}
 		static std::vector<uint8_t> shotInv((size_t)176 * 132 * 3);
-		if (sh.mode >= 8) {
+		ui.setVrState(isLibraryEnv(sh.env) ? 1 : 2, isCrtEnv(sh.env) ? 2 : split ? 1 : 0);
+		if (sh.mode == 23) { // (1.13) les réglages VR dans l'écran
+			ui.setDungeonOption(0);
+			ui.setLanguage(kLangFrench);
+			in.headPos = sh.eye;
+			in.headDir = {0, 0, -1};
+			ui.openMenu();
+		}
+		in.chooserOpen = sh.mode == 24;
+		if (sh.mode == 24)
+			ui.setLanguage(kLangFrench);
+		if (sh.mode >= 8 && sh.mode < 23) {
 			// Les fenêtres séparées, puis le grand bloc fermé et ouvert (des cases en damier pour l'inventaire)
 			for (int y = 0; y < 132; y++)
 				for (int x = 0; x < 176; x++) {

@@ -117,7 +117,8 @@ void loadSettings(App &app, int &environment) {
 			float z = 1.0f, r = 1.5f, l = 0.0f;
 			if (sscanf(rest, "%f %f %f", &z, &r, &l) == 3) {
 				app.cinemaZoom = clampf(z, 0.4f, 2.5f);
-				app.cinemaR = clampf(r, 0.6f, 4.0f);
+				// (1.13 : 1,5 m était la distance d'origine, trop proche : qui ne l'avait pas changée a la nouvelle)
+				app.cinemaR = fabsf(r - 1.5f) < 0.0005f ? 2.5f : clampf(r, 0.6f, 4.0f);
 				app.cinemaLift = clampf(l, -1.5f, 1.5f);
 			}
 		} else if (!strcmp(name, "cinema_place")) {
@@ -335,6 +336,8 @@ void resetSettings(App &app) {
 	app.gearNudgeAt = 0;
 	app.viewChosen = false;
 	app.chooserOpen = true;
+	app.chooserPlaced = false;
+	app.environmentReset = true;
 	app.helpOpen = false;
 	app.screenPlaced = false; // (l'écran et les fenêtres à leur place d'origine)
 	app.settingsDirty = true;

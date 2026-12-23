@@ -143,6 +143,14 @@ void uploadFrame(App &app) {
 		app.guardHasFrame = true;
 	}
 
+	if (!app.dungeonMode && app.split && app.inDungeon && !app.menuAlone) {
+		// (l'avant-dernière : la dernière peut déjà montrer le menu)
+		app.keepViewOld.swap(app.keepView);
+		app.keepView = app.frame.rgba;
+		app.keepW = app.frame.width;
+		app.keepH = app.frame.height;
+	}
+
 	// Couleur moyenne de l'image : l'écran éclaire doucement les gants et la pièce.
 	const uint8_t *px = app.frame.rgba.data();
 	const size_t count = (size_t)app.frame.width * (size_t)app.frame.height;
@@ -215,7 +223,7 @@ bool renderQuad(App &app) {
 	}
 	// (un menu montré seul, sans cadre — la boîte de la défaite — : sans marge, sinon ses bords noirs
 	// faisaient deux bandes dessus et dessous)
-	const bool frameless = app.menuAlone && app.split;
+	const bool frameless = screenFrameless(app);
 	const int mX = frameless ? 0 : kQuadMarginX, mY = frameless ? 0 : kQuadMarginY;
 	int vx = mX, vy = mY;
 	app.quadRectW = vw + 2 * mX;
@@ -258,8 +266,9 @@ bool renderQuad(App &app) {
 
 void fillSceneState(App &app, double now, bool focused) {
 	SceneState &s = app.ss;
-	// (premier lancement : le noir autour de l'écran, ni bibliothèque ni pièce, jusqu'au choix de la vue)
-	s.environment = app.viewChosen ? app.environment : 99;
+	// (1.13 : au premier lancement, la bibliothèque et l'intro sur son grand écran, la fenêtre du choix devant ; avant,
+	// le noir jusqu'au choix)
+	s.environment = app.environment;
 	s.theme = app.shownTheme;
 	s.time = now - app.startTime;
 	s.screenPos = viewCenter(app);
@@ -437,6 +446,40 @@ void fillSceneState(App &app, double now, bool focused) {
 			p.layer = -1;
 		}
 	}
+	if (!app.dungeonMode) {
+		lolvr::SceneState::Panel &p = s.panels[lolvr::SceneState::kMaxPanels - 3];
+		p = lolvr::SceneState::Panel();
+		const bool keep = app.menuOnWrist && !app.keepViewOld.empty() && app.keepViewOld.size() == (size_t)app.keepW * app.keepH * 4;
+		if (keep && !app.keepShown) {
+			if (!app.keepTex)
+				glGenTextures(1, &app.keepTex);
+			glBindTexture(GL_TEXTURE_2D, app.keepTex);
+			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+			glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, app.keepW, app.keepH, 0, GL_RGBA, GL_UNSIGNED_BYTE, app.keepViewOld.data());
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			glBindTexture(GL_TEXTURE_2D, 0);
+		}
+		app.keepShown = keep;
+		if (keep) {
+			const float w = screenWidth(app), h = w * lolvr::kSplitViewHeight;
+			const Quat rot = quatYaw(app.screenYaw);
+			p.visible = true;
+			p.texture = app.keepTex;
+			p.texW = app.keepW;
+			p.texH = app.keepH;
+			p.center = app.screenPos + Vec3{0, w * lolvr::kSplitViewLift, 0};
+			p.right = rotate(rot, {1, 0, 0});
+			p.up = {0, 1, 0};
+			p.halfH = h * 0.5f;
+			p.halfW = h * 176.0f / (120.0f * 1.2f) * 0.5f;
+			p.u0 = 112.0f / 320.0f; p.v0 = 0.0f; p.u1 = 288.0f / 320.0f; p.v1 = 120.0f / 200.0f;
+			p.border = 0.012f;
+			p.layer = -1;
+		}
+	}
 	// Mode cinéma : l'écran plat (calque quad) laisse la place à l'écran courbe.
 	s.screenVisible = app.screenShown && app.cinema <= 0.0f;
 	s.cinema = app.cinema * app.cinema * (3.0f - 2.0f * app.cinema);
@@ -500,7 +543,7 @@ void fillSceneState(App &app, double now, bool focused) {
 		// Le fond : un noir teinté des couleurs de la scène, à peine.
 		s.cinemaVoid = mean * (0.035f * s.cinemaScreenAlpha);
 	}
-	s.screenFrameless = app.menuAlone && app.split;
+	s.screenFrameless = screenFrameless(app);
 	for (int h = 0; h < 2; h++) {
 		lolvr::HandState &hand = s.hands[h];
 		bool pointing = h == app.activeHand;
@@ -552,6 +595,10 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 				app.chooserOpen = true;
 				app.helpOpen = false;
 			}
+		}
+		if (app.environmentReset && app.headValid) {
+			app.environmentReset = false;
+			setEnvironment(app, app.classicEnv, time);
 		}
 		if (app.headValid && !app.screenPlaced) {
 			updateFloor(app, time);
