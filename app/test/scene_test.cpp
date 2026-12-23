@@ -1065,6 +1065,26 @@ int main(int argc, char **argv) {
 				int c0 = 0, c1 = 0, f = 0;
 				check(footOpening(foot, c0, c1, f) && c0 == 28 && c1 == 100 && f == 81, "porte peinte : ses colonnes et son pied");
 			}
+			{ // (1.12.1) Un mur de côté cliqué, puis le retour : aussi quand la première touche s'est perdue
+				bool good = true;
+				for (int side = -1; side <= 1; side += 2)
+					for (int start = 0; start < 4; start++) {
+						int dir = start;
+						float facing = 2.0f;
+						const float front = 2.0f;
+						auto turn = [&](int s) { dir = (dir + s) & 3; facing -= (float)s * 1.5707963f; }; // (dungeon_view.cpp)
+						good = good && quartersToFront(facing, front) == 0;
+						turn(side);
+						for (int k = 0; k < 3; k++) { // (deux perdues)
+							const int back = quartersToFront(facing, front);
+							good = good && back == -side;
+							if (k == 2)
+								turn(back);
+						}
+						good = good && dir == start && quartersToFront(facing, front) == 0;
+					}
+				check(good, "boussole (1.12.1) : après un mur de côté, le groupe revient droit devant");
+			}
 			{ // (1.12) Y a-t-il du texte ? la ligne de messages vide, écrite, puis à demi éteinte
 				std::vector<uint8_t> f((size_t)320 * 200 * 4);
 				for (size_t i = 0; i < f.size(); i += 4) { f[i] = 66; f[i + 1] = 44; f[i + 2] = 33; }

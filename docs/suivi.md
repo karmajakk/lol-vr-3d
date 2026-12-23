@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.12.0, 23 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.12.1, 23 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -10,6 +10,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.10.1 (publiée) | Les lieux et les images : réponses à la liste de 27 points du 22 décembre 2026 |
 | 1.10.2 (publiée) | Fenêtres et confort : vibration de l'atlas, nom de sauvegarde au poignet, clavier, onglet de l'inventaire, nouvelle partie comme à l'installation, ZZZ plus tôt, trou vide, ordre des sauvegardes, livre de sorts invisible |
 | 1.11.0 (publiée) | Tutoriels, dans l'esprit du manuel (nos mots) : engrenage, première porte, atlas, forêt, Timothy, personnage tombé, coup dans le dos |
+| 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
 | 1.12.0 (publiée) | Les textes du jeu dans la vue ; la voix du titre |
 | Après l'annonce : monde | Marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
@@ -72,7 +73,6 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 | Bogue | État | Ce qu'il manque |
 |---|---|---|
-| Position que le jeu croit et direction réelle (forêt du Sud, 22 décembre) | Pas d'explication : le rapport « north? » n'est pas arrivé | Le rapport, renommé sans « ? » |
 | Ligne mince à la place de Lyle | Jamais reproduit sur PC | Un rapport pendant que la ligne est visible |
 | Sortie du manoir de Roland | À reproduire | Une sauvegarde juste avant |
 | Portes du château | À reproduire | Une sauvegarde juste avant |

@@ -1,5 +1,6 @@
 // lol-vr-3d — input.cpp (voir app.h)
 #include "app.h"
+#include "frame_checks.h"
 
 namespace lolvrapp {
 
@@ -331,23 +332,22 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			// Puis se retourner : sans ça, le groupe restait tourné vers ce mur, le monde immobile,
 			// et « devant » n'était plus devant le joueur (marcher menait au mur ; après un repos
 			// réveillé par un tel clic, par exemple) jusqu'au recentrage.
-			app.returnFace = app.pendingFrom;
 			app.returnAt = now + 0.45;
 		}
 	}
-	if (app.returnFace >= 0) {
-		const int pd = app.level.direction & 3, diff = (app.returnFace - pd) & 3;
-		if (diff == 0 || now > app.returnAt + 3.0) {
-			app.returnFace = -1;
-		} else if (now >= app.returnAt && app.alignTurn == 0 && !app.level.sceneBusy && (diff == 1 || diff == 3)) {
-			const bool leftTurn = diff == 3;
-			typeKey(app, leftTurn ? RETROK_HOME : RETROK_PAGEUP, 0, now);
-			app.alignTurn = leftTurn ? 1 : -1;
-			app.alignExpect = app.returnFace;
-			app.alignUntil = now + 1.0;
-			app.moveBlockUntil = now + 0.30;
-			app.returnFace = -1;
-		}
+	// (1.12.1) Le retour se vérifie au lieu de se demander une seule fois : la touche perdue (un menu ouvert, un clic au
+	// même instant) ou le clic abandonné laissait le groupe tourné vers le mur, la boussole d'un quart de tour à côté
+	// de ce qu'on voyait, jusqu'au recentrage. Tant qu'il n'est pas droit devant le joueur, au calme, il y revient.
+	const int back = app.dungeonVisible ? lolvr::quartersToFront(app.dunYaw, app.anchorYaw) : 0;
+	if (back != 0 && app.gameStarted && app.inDungeon && now >= app.returnAt && app.pendingFace < 0 && app.alignTurn == 0 && !app.level.sceneBusy && !app.gameMenuOpen &&
+	    !app.automapOpen && !app.charSheet && app.turnFade <= 0.0f && now >= app.synthClickUntil && (int)(app.level.direction & 3) == app.shownDir) {
+		const bool leftTurn = back < 0;
+		typeKey(app, leftTurn ? RETROK_HOME : RETROK_PAGEUP, 0, now);
+		app.alignTurn = leftTurn ? 1 : -1;
+		app.alignExpect = (app.shownDir + (leftTurn ? 3 : 1)) & 3;
+		app.alignUntil = now + 1.0;
+		app.moveBlockUntil = now + 0.30;
+		app.returnAt = now + 1.3; // (perdue : une autre)
 	}
 	if (now < app.synthClickUntil) {
 		// Bouton de magie : un clic bref sur le bouton du personnage, à la place du pointeur.

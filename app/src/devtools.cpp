@@ -8,7 +8,8 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(texte112|Interface|1.12 : dans la forêt, cliquer un trou d'arbre vide|Le texte paraît juste au-dessus de l'inventaire, puis disparaît. Plus de ligne vide au-dessus des portraits.
+static const char *const kChecklist = R"(boussole1121|Général|1.12.1 : dans la forêt, cliquer un mur de côté, puis tout de suite ZZZ ou l'engrenage, plusieurs fois|Une à deux secondes après, la boussole montre de nouveau la direction que tu regardes.
+texte112|Interface|1.12 : dans la forêt, cliquer un trou d'arbre vide|Le texte paraît juste au-dessus de l'inventaire, puis disparaît. Plus de ligne vide au-dessus des portraits.
 scene112|Interface|1.12 : une conversation avec des choix (Buck, l'auberge)|La boîte est au bas de l'image, on lit tout, les choix se cliquent, et EXIT reste libre.
 place112|Interface|1.12 : gâchette tenue sur la fenêtre du texte, la déplacer, puis relancer l'application|Elle suit la main et garde sa place, une pour les scènes, une pour le donjon.
 bloc112|Interface|1.12 : regarder les portraits, l'inventaire, la colonne et le livre de sorts|Tout est aligné, sans trou entre l'inventaire et les portraits.

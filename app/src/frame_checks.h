@@ -70,4 +70,14 @@ inline bool textIn(const std::vector<uint8_t> &rgba, int w, int h, int x0, int y
 	return false;
 }
 
+// (1.12.1) De combien de quarts de tour (vers la droite : +) le groupe doit tourner pour regarder de nouveau droit
+// devant le joueur. Un mur de côté cliqué le tourne sans bouger le monde : partyYaw suit, frontYaw reste.
+inline int quartersToFront(float partyFacing, float front) {
+	float a = partyFacing - front;
+	while (a > 3.14159265f) a -= 6.2831853f;
+	while (a < -3.14159265f) a += 6.2831853f;
+	const float q = a / 1.5707963f;
+	return (int)(q < 0.0f ? q - 0.5f : q + 0.5f);
+}
+
 } // namespace lolvr

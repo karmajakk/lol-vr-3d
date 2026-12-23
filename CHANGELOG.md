@@ -3,6 +3,12 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.12.1] — The compass and the view
+
+- Clicking a wall at your side turns the party to it, then back. If that turn back was lost (a menu, another click at
+  the same moment), the party stayed a quarter turn off: the compass, the clicks and the wall "ahead" no longer
+  matched what you saw, until the view was recentered. It is now checked and sent again.
+
 ## [1.12.0] — The game's texts in the view
 
 - Immersive mode: messages, conversations and choices have their own window, shown only when there is something to
