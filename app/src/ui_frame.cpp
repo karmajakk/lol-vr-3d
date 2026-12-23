@@ -1052,6 +1052,8 @@ void Ui::Frame::aim() {
 				bestT = t; hitKind = kHitButton; hitIndex = b; hx = x; hy = y;
 			}
 		}
+		// (1.10.1 : où le rayon touche l'écran courbe du cinéma, déplié, pour ses coins)
+		float curvedA = 0.0f, curvedT = -1.0f, curvedX = 0.0f, curvedY = 0.0f;
 		// L'écran principal (la dalle du moniteur cathodique est bombée : on affine le point d'impact)
 		if (!in.screenHidden) {
 			Vec3 origin = rotate(screenInv, in.tip - in.screenPos);
@@ -1060,6 +1062,7 @@ void Ui::Frame::aim() {
 			if (R > 0.05f && !in.crt && dir.z < -1e-4f) {
 				// Mode cinéma : l'écran courbe, un cylindre vertical d'axe (0, y, R), le joueur dedans.
 				const float A = atanf(in.dispW * 0.5f / R);
+				curvedA = A;
 				const float ox = origin.x, oz = origin.z - R;
 				const float a2 = dir.x * dir.x + dir.z * dir.z, b = 2.0f * (ox * dir.x + oz * dir.z), c = ox * ox + oz * oz - R * R;
 				const float disc = b * b - 4.0f * a2 * c;
@@ -1068,6 +1071,9 @@ void Ui::Frame::aim() {
 					const Vec3 hit = origin + dir * t;
 					if (t > 0.0f) {
 						const float ang = atan2f(hit.x, R - hit.z);
+						curvedT = t;
+						curvedX = ang * R;
+						curvedY = hit.y;
 						float u = (ang / A + 1.0f) * 0.5f, v = 0.5f - hit.y / in.dispH;
 						float e = fmaxf((fabsf(ang) - A) * R, fmaxf(-v, v - 1.0f) * in.dispH);
 						screenU01 = clampf(u, 0.0f, 1.0f);
@@ -1118,7 +1124,15 @@ void Ui::Frame::aim() {
 					continue; // (les coins du bloc sont ceux de son cadre)
 				const Quad &q = i < kUiPanelCount ? targetQuad(i) : screenQuad;
 				float t, x, y;
-				if (!rayQuad(in.tip, in.dir, q, t, x, y) || (fabsf(x) <= 1.0f && fabsf(y) <= 1.0f))
+				if (!rayQuad(in.tip, in.dir, q, t, x, y))
+					continue;
+				// (1.10.1) L'écran courbe : ses coins sont en avant du plan, vus plus loin du centre ; on vise sur
+				// la courbe (l'équerre tombait sur l'image, à côté du vrai coin).
+				const bool curved = i == kUiPanelCount && curvedA > 0.0f;
+				if (curved && curvedT <= 0.0f)
+					continue;
+				const float cx = curved ? curvedX / (curvedA * in.curveRadius) : x, cy = curved ? curvedY / q.hh : y;
+				if (fabsf(cx) <= 1.0f && fabsf(cy) <= 1.0f)
 					continue; // à l'intérieur, les clics sont pour le jeu
 				if (openInv && ((i == kPanelInventory && y < 0.0f) || (i == kPanelParty && y > 0.0f)))
 					continue; // (1.10 : inventaire ouvert, le haut du bloc est le sien)
@@ -1126,6 +1140,11 @@ void Ui::Frame::aim() {
 				const float small = fminf(q.hw, q.hh);
 				float m = targetMargin(i < kUiPanelCount ? i : Impl::kScreenTarget);
 				float px = fabsf(x) * q.hw - (q.hw + m), py = fabsf(y) * q.hh - (q.hh + m);
+				if (curved) {
+					px = fabsf(curvedX) - (curvedA * in.curveRadius + m);
+					py = fabsf(curvedY) - (q.hh + m);
+					t = curvedT;
+				}
 				float e = sqrtf(px * px + py * py);
 				// (1.10 : la carte au poignet, tout près, avait moins de 1,5 cm à viser)
 				const float reach = i == kPanelAtlas && atlasWrist ? 0.035f : fminf(0.045f * t, 0.5f * small + 0.012f);
@@ -2136,12 +2155,19 @@ void Ui::Frame::draw() {
 		// Devant le cadre en relief de l'écran ; à fleur des autres fenêtres.
 		float lift = shown == Impl::kScreenTarget && !(in.screenOnWrist || in.cinemaOn || in.screenFrameless) ? 0.07f * in.dispW : 0.003f;
 		Vec3 corner = q.c + q.r * (sx * (q.hw + m)) + q.u * (sy * (q.hh + m)) + cross(q.r, q.u) * lift;
+		Vec3 armR = q.r;
+		if (shown == Impl::kScreenTarget && in.curveRadius > 0.05f && !in.crt) {
+			// (1.10.1) Au vrai coin de l'écran courbe, couchée sur sa courbe.
+			const float R = in.curveRadius, a = sx * (atanf(in.dispW * 0.5f / R) + m / R);
+			corner = rotate(in.screenRot, cinemaPoint(R, a, sy * (q.hh + m)) + Vec3{-sinf(a), 0, cosf(a)} * 0.003f) + in.screenPos;
+			armR = rotate(in.screenRot, Vec3{cosf(a), 0, sinf(a)});
+		}
 		for (int k = 0; k < 2 && nh < SceneState::kMaxHandles; k++) {
 			SceneState::Handle &h = scene.handles[nh++];
 			h.visible = true;
-			h.right = q.r;
+			h.right = armR;
 			h.up = q.u;
-			h.center = k == 0 ? corner - q.r * (sx * (len * 0.5f - th)) : corner - q.u * (sy * (len * 0.5f - th));
+			h.center = k == 0 ? corner - armR * (sx * (len * 0.5f - th)) : corner - q.u * (sy * (len * 0.5f - th));
 			h.halfW = k == 0 ? len * 0.5f : th;
 			h.halfH = k == 0 ? th : len * 0.5f;
 			h.glow = d->resize != -1 ? 1.0f : 0.7f;

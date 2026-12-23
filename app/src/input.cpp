@@ -227,8 +227,31 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	// (0.92) La fenêtre d'un lieu, face à son image depuis la case d'avant (l'auberge, la hutte de Buck…) :
 	// un clic sur l'image fait avancer le groupe dans le lieu, puis le même clic est rejoué dans le jeu dès
 	// qu'il montre le lieu à son tour — sur la porte, on entre d'un seul clic.
+	// (1.10.1) Ce pas-là part maintenant de lui-même, dès que la fenêtre s'ouvre : dans le jeu, c'est sur la case
+	// du lieu que la voix part (« Uh oh! », devant le manoir) ; avant, elle attendait un clic, puis le pas.
+	if (!app.facePlace) {
+		app.placeFacedAt = -1.0;
+		if (!app.atHold && !app.gameMenuOpen && !app.menuOverPlace && app.inDungeon && !app.level.sceneBusy && now - app.placeStepAt > 1.5)
+			app.placeStepKey = -1;
+	} else if (app.previewOn && app.inDungeon && !app.gameMenuOpen) {
+		const int key = (int)app.level.block * 4 + (app.level.direction & 3);
+		if (app.placeFacedAt < 0.0)
+			app.placeFacedAt = now;
+		// (niveaux 2 et 3 : l'auberge, Buck, le manoir, les marinas. À Yvel, le pas entre tout de suite dans le
+		// lieu, ou dans sa scène : il reste au joueur.)
+		if ((app.level.level == 2 || app.level.level == 3) && key != app.placeStepKey && now - app.placeFacedAt > 0.2 && !app.level.sceneBusy && app.alignTurn == 0) {
+			typeKey(app, RETROK_UP, 0, now);
+			app.placeStepKey = key;
+			app.placeStepAt = now;
+			app.placeStickWait = true;
+		}
+	}
 	if (clicked[hand] && toGame && app.facePlace && app.previewOn && ui.pointerValid && app.inDungeon) {
-		typeKey(app, RETROK_UP, 0, now);
+		if (now - app.placeStepAt > 1.0) // (le pas déjà parti : seulement le clic, à rejouer)
+			typeKey(app, RETROK_UP, 0, now);
+		app.placeStepAt = now;
+		app.placeStepKey = (int)app.level.block * 4 + (app.level.direction & 3);
+		app.placeStickWait = true;
 		app.placeClickPending = true;
 		app.placeClickAtHold = false;
 		app.placeClickU = ui.gu;
@@ -269,6 +292,27 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			typeKey(app, RETROK_UP, 0, now);
 			app.placeAutoEnter = false;
 			app.placeClickPending = false; // (le clic qui y menait n'a plus à être rejoué)
+		}
+	}
+	// (1.10.1) L'engrenage devant un lieu : le jeu n'y ouvre pas son menu ; un pas en arrière, puis le menu.
+	if (app.menuAfterStep > 0.0) {
+		if (now - app.menuAfterStep > 2.0 || app.gameMenuOpen) {
+			app.menuAfterStep = -1.0;
+		} else if (!app.atHold && !app.level.sceneBusy && now - app.menuAfterStep > 0.3) {
+			app.menuAfterStep = -1.0;
+			gameMenuButton(app, now);
+		}
+	}
+	// (1.10.1) L'auberge, avant d'avoir trouvé Timothy : dans le jeu, sa réplique (« Ah hah! This is the Grey
+	// Eagle. ») ne part qu'à un clic sur l'image ; ce clic se fait seul en y arrivant, hors de la porte.
+	if (app.placeHail) {
+		if (!app.atHold || app.placeClickPending || clicked[hand]) {
+			app.placeHail = false;
+		} else if (app.holdPlaceShown && app.level.sceneBusy && now - app.holdEnteredAt > 0.2 && now >= app.synthClickUntil) {
+			app.synthU = 0.80f;
+			app.synthV = 0.15f;
+			app.synthClickUntil = now + 0.16;
+			app.placeHail = false;
 		}
 	}
 	if (app.holdTrigger) {
@@ -403,7 +447,9 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		}
 		app.moveDir = dir;
 		bool moveOk = now >= app.moveBlockUntil && app.alignTurn == 0;
-		setKey(app.kUp, dir == 1 && moveOk, RETROK_UP);
+		if (!pushed)
+			app.placeStickWait = false;
+		setKey(app.kUp, dir == 1 && moveOk && !app.placeStickWait, RETROK_UP);
 		setKey(app.kDown, dir == 2 && moveOk, RETROK_DOWN);
 		setKey(app.kSlideL, dir == 3 && moveOk, RETROK_LEFT);
 		setKey(app.kSlideR, dir == 4 && moveOk, RETROK_RIGHT);

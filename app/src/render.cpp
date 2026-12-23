@@ -73,7 +73,7 @@ void uploadFrame(App &app) {
 	// noir jusqu'à la 3D (plus bas). Remplace le noir de 0.82-0.90 (« cineStale »).
 	// (1.9.3 : une fois la partie commencée seulement. Avant — le menu principal, le choix du personnage —,
 	// l'écran suit les fondus du jeu jusqu'au noir : il restait près d'une seconde sur l'image à demi éteinte.)
-	if (app.dungeonMode && app.gameStarted && app.cinemaLive && !app.forceCinema && !app.atlasLive && !app.previewOn) {
+	if (app.dungeonMode && app.gameStarted && app.cinemaLive && !app.forceCinema && !app.atlasLive && !app.previewOn && !(app.noteShown && !app.noteReady)) {
 		const double t = nowSeconds();
 		const bool dark = app.cropLuma < 0.03f;
 		const bool palMoving = t - app.palChangedAt < 0.09;
@@ -99,7 +99,7 @@ void uploadFrame(App &app) {
 		app.fadeHold = false;
 		app.fadeLastLuma = -1.0f;
 	}
-	const bool cineNow = !app.fadeHold && app.cinemaLive && app.clock >= app.cineFreezeUntil && !(app.dungeonMode && app.frameIsDungeon && !app.forceCinema && !app.atlasLive) &&
+	const bool cineNow = !app.fadeHold && !(app.dungeonMode && app.noteShown && !app.noteReady) && app.cinemaLive && app.clock >= app.cineFreezeUntil && !(app.dungeonMode && app.frameIsDungeon && !app.forceCinema && !app.atlasLive) &&
 	                     (!app.gameStarted || (app.level.sceneCinema && app.level.scenePicture && (app.level.sceneBusy || app.cutscene)) ||
 	                      app.cropLuma < 0.03f ||
 	                      // (une lettre, un parchemin : sans image de scène, mais c'est elle qu'on montre ; l'écran

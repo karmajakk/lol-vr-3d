@@ -427,6 +427,15 @@ void updateScreenShown(App &app, double now) {
 	// (une note qu'on lit : le jeu montre son parchemin et son texte sur sa vue, sans scène ; en mode
 	// cinéma, sur fond noir, jusqu'à ce que la vue revienne)
 	const bool noteScene = app.dungeonMode && app.noteShown && app.inDungeon;
+	if (!app.noteShown) {
+		app.noteBeforeHash = app.level.viewHash;
+		app.noteSince = -1.0;
+		app.noteReady = false;
+	} else if (!app.noteReady) {
+		if (app.noteSince < 0.0)
+			app.noteSince = now;
+		app.noteReady = (app.level.viewHash != app.noteBeforeHash && app.cropLuma >= 0.03f && now - app.palChangedAt >= 0.09) || now - app.noteSince > 2.0;
+	}
 	// (la carte « classique » : la page de la carte du jeu, en mode cinéma, comme une scène)
 	const bool mapScene = app.dungeonMode && app.mapClassic && app.automapOpen && app.gameStarted;
 	const bool sceneAny = ((app.level.scenePicture || holdScene || noteScene) && (app.level.sceneBusy || app.cutscene || (app.dungeonMode && (app.level.animBusy || app.noteShown || (app.doorAnim && app.level.sceneCinema))))) || mapScene;
@@ -608,7 +617,13 @@ void updateScreenShown(App &app, double now) {
 	// sortie d'un lieu par EXIT, l'auberge, le laissait un instant à l'écran ; tout de suite le donjon en 3D)
 	const bool showsDungeon = app.dungeonMode && app.frameIsDungeon && app.cinemaScreen > 0.0f && !app.cinemaTexFresh &&
 	                          !app.previewOn && !app.level.sceneBusy && !mapScene && !noteScene && !app.forceCinema && !app.atlasLive;
-	if (leavingPlace || showsDungeon) {
+	if (app.placeLeavingStep > 0) {
+		// (1.10.1) la sortie de la marina : le noir jusqu'à ce que le groupe lui tourne le dos
+		app.exitHold = true;
+		app.exitHoldSince = now;
+		app.exitSettledSince = -1.0;
+		app.doorSceneBlock = -1;
+	} else if (leavingPlace || showsDungeon) {
 		app.exitHold = false;
 		app.cinema = 0.0f;
 		app.cinemaScreen = 0.0f;
@@ -693,6 +708,10 @@ void updateScreenShown(App &app, double now) {
 		// L'écran courbe n'apparaît qu'avec une image : le noir que le jeu montre avant sa scène (le bureau
 		// du writ, presque une seconde) reste le noir tout autour, sans écran noir au milieu. (1,5 s au plus)
 		bool screenOn = picture;
+		// (1.10.1) Une note : l'écran attend son parchemin. La première lecture d'une partie charge son image
+		// (0,4 s), et l'écran montrait pendant ce temps la vue du jeu d'avant, panneaux compris.
+		if (noteScene && !app.noteReady)
+			screenOn = false;
 		// (le début de la partie : le garde debout dans le couloir, puis son gros plan, faisaient deux
 		// images à la suite ; le noir jusqu'au gros plan, une seule scène)
 		if (app.forceCinema && !app.level.sceneCinema)

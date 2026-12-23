@@ -1,14 +1,16 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.10.0, 22 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.10.1, 23 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
 
 | Version | Contenu |
 |---|---|
-| **Gel, repris** | La 1.10.0 (interface et boutons) est publiée à la demande du mainteneur le 22 décembre 2026. Ensuite, corrections de bogues seulement jusqu'à l'annonce, pendant sa partie complète |
-| Prochaine version (idée du 22 décembre 2026) | Astuce « changer de personnage » dès que Timothy se joint au groupe. Elle existe (`kTipGrips`), mais n'attend que le premier combat à plusieurs : la montrer à l'arrivée du deuxième personnage, une fois la scène finie |
+| 1.10.1 (publiée) | Les lieux et les images : réponses à la liste de 27 points du 22 décembre 2026 |
+| 1.10.2 | Fenêtres et confort : vibration de l'atlas, nom de sauvegarde au poignet, clavier, onglet de l'inventaire, nouvelle partie comme à l'installation, ZZZ plus tôt, trou vide, ordre des sauvegardes, livre de sorts invisible |
+| 1.11 | Tutoriels, dans l'esprit du manuel (nos mots) : engrenage, première porte, atlas, forêt, Timothy, personnage tombé, coup dans le dos |
+| 1.12 | Les textes du jeu dans la vue ; la voix du titre |
 | Après l'annonce : monde | Voix du titre à l'arrivée au menu principal ; marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : textes | Les textes du jeu dans la vue, en bas ; deux places retenues (scène, exploration) ; rien quand il n'y a pas de texte |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
@@ -32,6 +34,15 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
   L3 garde son rappel d'avant, que ce bouton remet aussi ; « inventaire plein » = la rangée visible est pleine (dans
   l'interface en fenêtres) ; un combat commence au premier coup donné ou reçu, pour ne jamais dire d'attaquer un ami ;
   la potion = tout objet en main qui s'utilise. La règle est dans `app/src/tips.cpp`.
+
+**Liste du 22 décembre 2026 (27 points)**
+
+- Lieux : dans le jeu, la voix du manoir part en arrivant sur sa case ; à l'auberge, à un clic. Les deux sont
+  automatiques ; on entre ensuite d'un clic ou d'un pas. Seulement aux niveaux 2 et 3 (à Yvel, le pas entre déjà).
+- La cloche de Buck fait entrer : c'est le jeu d'origine, on le garde.
+- Un trou vide dans un arbre : le jeu ne répond rien ; le mod affiche « il n'y a rien ».
+- Trois notes figent le jeu : attaque, coup dans le dos, personnage tombé.
+- « Nouvelle partie comme à l'installation » : astuces et réglages VR remis à zéro, sauvegardes intactes.
 
 **Autres**
 
@@ -57,6 +68,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 | Bogue | État | Ce qu'il manque |
 |---|---|---|
+| Position que le jeu croit et direction réelle (forêt du Sud, 22 décembre) | Pas d'explication : le rapport « north? » n'est pas arrivé | Le rapport, renommé sans « ? » |
 | Ligne mince à la place de Lyle | Jamais reproduit sur PC | Un rapport pendant que la ligne est visible |
 | Sortie du manoir de Roland | À reproduire | Une sauvegarde juste avant |
 | Portes du château | À reproduire | Une sauvegarde juste avant |

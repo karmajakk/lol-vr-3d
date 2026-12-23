@@ -8,7 +8,15 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(niveau110|Combat|1.10 : lancer un sort au niveau 2 ou plus, puis rouvrir avec B|Le menu s'ouvre sur ce niveau. B le relance. Y referme sans lancer.
+static const char *const kChecklist = R"(manoir1101|Lieux|1.10.1 : arriver devant le manoir de Roland|La réplique part toute seule dès que l'image paraît. Un clic ou un pas fait entrer.
+auberge1101|Lieux|1.10.1 : une nouvelle partie, arriver devant l'auberge avant d'avoir Timothy|La réplique part toute seule. Un clic sur la porte entre sans attendre.
+marina1101|Lieux|1.10.1 : entrer à la marina, puis sortir par EXIT|Un court noir, puis la forêt : tu tournes le dos à la marina.
+engrenage1101|Lieux|1.10.1 : devant l'image d'un lieu, l'engrenage, puis Reprendre|Le menu s'ouvre. En le fermant, l'image du lieu revient devant toi, jamais au poignet.
+choisi1101|Interface|1.10.1 : à deux personnages, choisir l'un puis l'autre|Les deux restent visibles, le choisi a un bord bleu pâle.
+parchemin1101|Interface|1.10.1 : lancer le jeu, charger une partie, lire un parchemin|Le parchemin paraît sans montrer d'abord la vue du jeu.
+musique1101|Manoir de Roland|1.10.1 : rester plus de deux minutes dans le manoir|La musique s'éteint peu à peu, puis recommence.
+equerre1101|Interface|1.10.1 : pendant une scène, viser les coins de l'écran|L'équerre dorée est au coin exact, pas sur l'image.
+niveau110|Combat|1.10 : lancer un sort au niveau 2 ou plus, puis rouvrir avec B|Le menu s'ouvre sur ce niveau. B le relance. Y referme sans lancer.
 l3carte110|Boutons|1.10 : immersif, clic du joystick gauche|La carte s'ouvre, puis se referme. X passe toujours au sort suivant.
 boutonmenu110|Boutons|1.10 : bouton menu, court, puis tenu 2 s ; et court dans une boutique|Court : le menu du jeu, et encore pour le fermer. Tenu : le menu de ScummVM. En boutique : une note dit que le menu revient.
 r3110|Boutons|1.10 : profil où R3 fait autre chose, tenir R3 une seconde|La vue se recentre.

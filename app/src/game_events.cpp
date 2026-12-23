@@ -133,6 +133,10 @@ void updateGameEvents(App &app, double now) {
 	if (!gs.automapOpen)
 		app.atlasPageSentAt = 0.0;
 	app.atlasLive = app.dungeonMode && gs.automapOpen && (app.atlasLive || app.atlasBrowse != 0);
+	if (gs.menuOpen && !app.gameMenuOpen && app.previewOn) {
+		app.menuOverPlace = true; // (1.10.1 : l'image du lieu s'efface avec, pas une image plus tard)
+		app.previewOn = false;
+	}
 	app.gameMenuOpen = gs.menuOpen;
 	// (1.6.2) Un chargement qui peut s'annuler : le bouton du poignet, 15 s à partir de maintenant
 	app.undoAvailable = gs.undoAvailable;
@@ -243,7 +247,8 @@ void updateGameEvents(App &app, double now) {
 		if (app.menuBridging)
 			app.frameDirty = true; // (1.9.3 : l'image de cette fenêtre-ci ; celle d'avant restait, découpée autrement)
 		app.menuBridging = false;
-	} else if (app.menuBridgeRect != 0 && now < app.menuBridgeUntil && app.dungeonMode && !gs.automapOpen &&
+	} else if (app.menuBridgeRect != 0 && now < app.menuBridgeUntil && app.dungeonMode && !gs.automapOpen && !app.menuOverPlace &&
+	           // (1.10.1 : pas devant un lieu : son image prenait la place du menu, au poignet, un quart de seconde)
 	           !(app.ui.settingsOpen() || app.helpOpen || app.devReportOpen)) {
 		// (1.5 : pas vers les réglages VR — « Contrôles VR » — : le menu du jeu restait un quart de seconde
 		// par-dessus, les deux fenêtres se mêlaient)

@@ -261,6 +261,11 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 			int e = x;
 			while (e < W && px(e, 22)[0] + px(e, 22)[1] + px(e, 22)[2] < 30)
 				e++;
+			// (1.10.1) Le personnage choisi : son bord est bleu pâle (couleur 212), pas noir. À deux, sa case
+			// n'était pas trouvée, celle de l'autre oui : la sienne devenait transparente.
+			if (e == x)
+				while (e < W && abs(px(e, 22)[0] - px(x, 22)[0]) + abs(px(e, 22)[1] - px(x, 22)[1]) + abs(px(e, 22)[2] - px(x, 22)[2]) < 12)
+					e++;
 			if (e - x >= 60 && e - x <= 70) {
 				if (nb < 4)
 					bx[nb] = x;

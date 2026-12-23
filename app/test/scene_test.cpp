@@ -330,6 +330,21 @@ int main(int argc, char **argv) {
 			ui.update(in, o, tmp);
 			check(o.pointerValid && fabsf(o.gu * 320 - (112 + 176 * 0.75f)) < 1.5f && fabsf(o.gv * 200 - 30) < 1.5f && length(o.hit - target) < 0.01f,
 			      "mode cinéma : un point de l'écran courbe donne le bon pixel");
+			// (1.10.1) L'équerre au vrai coin de l'écran courbe : visé, elle y est (elle tombait sur l'image).
+			in.screenLocked = false;
+			in.cinemaOn = true;
+			const float mg = 0.006f;
+			const Vec3 cornerAt = in.screenPos + rotate(in.screenRot, cinemaPoint(R, A + mg / R, -(in.dispH * 0.5f + mg)));
+			aimAt(cornerAt);
+			ui.update(in, o, tmp);
+			bool atCorner = false;
+			for (const SceneState::Handle &h : tmp.handles)
+				if (h.visible && h.halfW > h.halfH) {
+					const Vec3 end = h.center + h.right * (h.halfW - h.halfH);
+					atCorner = atCorner || length(end - cornerAt) < 0.012f;
+				}
+			check(atCorner, "mode cinéma : l'équerre au vrai coin de l'écran courbe");
+			in.cinemaOn = false;
 			in.curveRadius = 0.0f;
 			in.screenLocked = false;
 			aimAt(in.screenPos);

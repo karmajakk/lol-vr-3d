@@ -518,8 +518,11 @@ void updateDungeon(App &app, float dt) {
 			// l'on attendait devant sa porte avant de cliquer)
 			// (1.9.3 : pas quand c'est un clic sur son image qui y mène : le jeu décide, sur la porte il entre,
 			// ailleurs il répond. Avant, on entrait où que l'on ait cliqué.)
-			app.placeAutoEnter = !app.placeClickPending;
-			app.placeAutoEnterUntil = nowSeconds() + 4.0;
+			// (1.10.1 : ni quand on y marche. Le jeu dit sa réplique devant le lieu — le manoir —, et on entre
+			// ensuite, d'un clic sur la porte ou d'un pas ; entrer tout de suite la coupait.)
+			app.placeAutoEnter = false;
+			app.placeStickWait = true;
+			app.placeHail = l.level == 3 && l.block == 688 && app.characters == 1 && !app.placeClickPending;
 			// (0.81 : le noir d'un coup, sans fondu : en fondu, l'image du lieu sur le mur, en gros, se mêlait
 			// un instant à celle de l'écran de la scène, plus petite — comme une mise au point de caméra)
 			app.cinema = 1.0f;
@@ -559,8 +562,43 @@ void updateDungeon(App &app, float dt) {
 		}
 		// (1.6) Le menu du jeu ouvert (l'engrenage) : pas de fenêtre du lieu ; c'est le menu que l'écran
 		// montre (au poignet, on voyait l'image de l'auberge dans un cadre noir au lieu du menu)
-		if (app.gameMenuOpen)
+		if (app.gameMenuOpen) {
+			app.menuOverPlace = app.menuOverPlace || facePic >= 0 || (hold && app.holdPlaceShown);
 			facePic = -1;
+		} else {
+			app.menuOverPlace = false;
+		}
+		// (1.10.1) Ressorti de l'intérieur (la marina) : le jeu remet devant sa porte, tourné vers elle. Le pas en
+		// arrière et le demi-tour se font dans le noir : on se retrouve dos au lieu, comme à l'auberge.
+		{
+			const double t = nowSeconds();
+			if (l.sceneBusy && l.scenePicture && l.viewPlace < 0 && app.gameStarted)
+				app.placeInsideAt = t;
+			if (app.placeLeavingStep == 0 && hold && app.holdPlaceShown && app.placeInsideAt > app.holdEnteredAt && t - app.placeInsideAt < 3.0 && !app.placeHail) {
+				app.placeLeavingStep = 1;
+				app.placeLeavingAt = t;
+				app.placeLeavingBlock = (int)l.block;
+				app.cinema = 1.0f;
+				app.cinemaScreen = 0.0f;
+				app.previewOn = false;
+			}
+			if (app.placeLeavingStep > 0) {
+				if (t - app.placeLeavingAt > 3.0 || app.shownLevel != l.level || !app.gameStarted) {
+					app.placeLeavingStep = 0;
+				} else if (app.placeLeavingStep == 1 && t - app.placeLeavingAt > 0.25 && l.sceneBusy) {
+					typeKey(app, RETROK_DOWN, 0, t);
+					app.placeLeavingStep = 2;
+				} else if (app.placeLeavingStep <= 2 && (int)l.block != app.placeLeavingBlock && !l.sceneBusy) {
+					app.placeLeavingBlock = l.direction & 3;
+					CoreHost::get().turnAround();
+					app.placeLeavingStep = 3;
+				} else if (app.placeLeavingStep == 3 && (l.direction & 3) != app.placeLeavingBlock) {
+					app.placeLeavingStep = 0;
+				}
+				app.placeInsideAt = -10.0;
+				facePic = -1;
+			}
+		}
 		if (facePic >= 0) {
 			if (!app.facePlace || !app.previewOn || app.previewPic != facePic) {
 				app.placeSnapAt = nowSeconds(); // (l'écran d'un coup, déjà allumé)

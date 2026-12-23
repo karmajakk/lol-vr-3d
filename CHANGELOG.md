@@ -3,6 +3,20 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.10.1] — Places and pictures
+
+- Inn, Buck's hut, Roland's manor, marinas: as soon as the picture opens, the party stands before the place, as in
+  the original. The manor's line plays right away, without a click; a click or a step then enters, without the
+  delay of the step. At the inn, before Timothy is found, its line plays by itself too.
+- Walking into a place no longer enters it at once: that cut its line. Let the stick go, then step again or click.
+- Leaving a marina: your back to it, like the inn. The game put you before its door again.
+- The gear before a place: a step back, then the game menu. Closing the menu no longer shows the place on the wrist
+  for an instant.
+- With two characters, the chosen one no longer disappears from the character window.
+- First scroll of a game: the screen waits for the parchment. It showed the game's view while the picture loaded.
+- Roland's manor: its music starts again when it ends. It played once, mostly in the first 30 seconds.
+- The corner bracket of the curved screen sits on its real corner.
+
 ## [1.10.0] — Interface and buttons
 
 - Spells: the levels open on the last one this character cast (always the first before): B, B to cast it again.

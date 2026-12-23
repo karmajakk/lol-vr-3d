@@ -120,6 +120,11 @@ void gameMenuButton(App &app, double now) {
 	// La disquette du poignet : le bouton des options du jeu (11..32, 179..199), ou referme le menu.
 	if (app.gameMenuOpen) {
 		typeKey(app, RETROK_ESCAPE, 0, now);
+	} else if (app.gameStarted && app.inDungeon && app.level.sceneBusy && app.atHold && app.holdPlaceShown && app.placeLeavingStep == 0) {
+		// (1.10.1) Devant un lieu (l'auberge, le manoir) : un pas en arrière d'abord (voir menuAfterStep).
+		typeKey(app, RETROK_DOWN, 0, now);
+		app.placeHail = false;
+		app.menuAfterStep = now;
 	} else if (app.gameStarted && app.inDungeon && app.level.sceneBusy) {
 		// Une boutique, un dialogue : le menu du jeu ne s'y ouvre pas (la disquette, elle, y sauvegarde).
 		app.menuLaterUntil = now + 4.0; // (1.10 : une note le dit)
@@ -352,7 +357,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	// (0.89 : l'engrenage grisé là où le menu du jeu ne s'ouvre pas — une scène, une boutique, l'intro ;
 	// voir kUiActionGameMenu)
-	in.gearOk = app.gameMenuOpen || (app.gameStarted && (app.inDungeon || app.charSheet) && !(app.inDungeon && app.level.sceneBusy));
+	in.gearOk = app.gameMenuOpen || (app.gameStarted && (app.inDungeon || app.charSheet) && !(app.inDungeon && app.level.sceneBusy && !(app.atHold && app.holdPlaceShown)));
 	if (in.wristValid) {
 		in.wristPos = toVec3(app.aimPose[kLeft].position);
 		in.wristRot = toQuat(app.aimPose[kLeft].orientation);

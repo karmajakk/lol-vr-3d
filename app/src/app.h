@@ -569,6 +569,22 @@ struct App {
 	double menuOpenSince = -1.0;    // (1.5) le menu du jeu ouvert depuis (sa fenêtre arrive un peu après)
 	bool placeAutoEnter = false;    // (1.4) un pas sur la case d'un lieu : on y entre dès que le jeu le montre
 	double placeAutoEnterUntil = 0.0;
+	// (1.10.1) Face à l'image d'un lieu : le pas qui y mène se fait seul, une fois par arrivée (la voix du jeu
+	// part sur cette case) ; on y entre ensuite d'un clic ou d'un pas.
+	int placeStepKey = -1;          // la case et la direction d'où ce pas est déjà parti
+	double placeFacedAt = -1.0, placeStepAt = -10.0;
+	bool placeStickWait = false;    // le joystick tenu en y arrivant n'y fait pas entrer : à relâcher d'abord
+	bool placeHail = false;         // devant l'auberge, avant Timothy : le clic qui fait dire la réplique, à faire
+	double menuAfterStep = -1.0;    // l'engrenage cliqué devant un lieu : le menu après le pas en arrière
+	bool menuOverPlace = false;     // le menu du jeu ouvert devant un lieu : à sa fermeture, le lieu tout de suite
+	// Ressortir de l'intérieur (la marina) : le jeu remet devant sa porte, tourné vers elle ; un pas en arrière et
+	// un demi-tour, dans le noir.
+	double placeInsideAt = -10.0, placeLeavingAt = -1.0;
+	int placeLeavingStep = 0, placeLeavingBlock = -1;
+	// Une note qu'on lit : la dernière image du donjon d'avant, tant que son parchemin n'est pas là.
+	uint32_t noteBeforeHash = 0;
+	double noteSince = -1.0;
+	bool noteReady = false;
 	bool placeClickAtHold = false;  // (0.98) … cliqué déjà sur sa case, avant l'image du jeu : rejoué dès qu'elle est là
 	float placeClickU = 0, placeClickV = 0;
 	double placeClickUntil = 0;
