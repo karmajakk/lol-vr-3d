@@ -8,9 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(texte114|Interface|1.14 : une conversation avec des choix (Buck, l'auberge, le roi)|Le texte est sous l'image, courbé, de toute sa largeur, sans grand vide. Les choix se cliquent au bon endroit, EXIT est libre.
-sac114|Interface|1.14 : l'inventaire pendant une scène|Il descend doucement sous le texte, puis revient. La descente te convient.
-fenetres114|Interface|1.14 : la vue fenêtres, en classique puis en réalité mixte|L'inventaire est celui de l'immersif (rangées, ouverture, tri), et les textes paraissent sous l'image.
+static const char *const kChecklist = R"(texte115|Interface|1.15 : une conversation avec des choix (Buck, l'auberge, le roi), en 4:3 puis en scène large|La boîte descend sur les portraits, toujours de la même largeur, sans vignette en double. Les choix se cliquent au bon endroit.
+ligne115|Interface|1.15 : dans le donjon, la ligne de messages|Elle est toujours là, entre l'inventaire et les portraits, et se remplit quand le jeu parle.
+fixe115|Interface|1.15 : l'inventaire et les personnages pendant une scène|Ils ne bougent pas. S'ils cachent EXIT, tu peux les déplacer.
+clavier115|Interface|1.15 : sauvegarder depuis le menu au bras|Le clavier est juste au-dessus du menu et le suit. L'autre main tape, du rayon ou du doigt.
+fenetres114|Interface|1.14 : la vue fenêtres, en classique puis en réalité mixte|L'inventaire est celui de l'immersif (rangées, ouverture, tri).
 grand114|Interface|1.14 : passer de la vue fenêtres au grand écran (L3), aller et retour|Les flèches de l'inventaire du jeu répondent en grand écran, et rien ne manque dans le sac.
 accueil113|Menus|1.13 : « Tout recommencer à neuf »|L'intro est sur le grand écran de la bibliothèque, la fenêtre du choix flotte devant, avec les notes Oui / Non. Le faisceau se voit.
 menus113|Menus|1.13 : dans chaque mode et chaque vue, ouvrir l'engrenage puis les réglages VR|Au bras en immersif et en vue fenêtres, dans l'image en grand écran, dans le moniteur du PC 486. Jamais dans le vide.
@@ -24,9 +26,6 @@ fenetre1122|Astuces|1.12.2 : la note qui parle de placer les fenêtres|Elle rest
 tri1122|Astuces|1.12.2 : ouvrir tout le sac, puis l'atlas, la première fois|La note du tri est à côté du sac, avec le vrai onglet. Celle de l'atlas est devant lui.
 rayon1122|Interface|1.12.2 : une scène en réalité mixte, viser l'image|Le faisceau du doigt se voit aussi dans le noir.
 boussole1121|Général|1.12.1 : dans la forêt, cliquer un mur de côté, puis tout de suite ZZZ ou l'engrenage, plusieurs fois|Une à deux secondes après, la boussole montre de nouveau la direction que tu regardes.
-texte112|Interface|1.12 : dans la forêt, cliquer un trou d'arbre vide|Le texte paraît juste au-dessus de l'inventaire, puis disparaît. Plus de ligne vide au-dessus des portraits.
-scene112|Interface|1.12 : une conversation avec des choix (Buck, l'auberge)|La boîte est au bas de l'image, on lit tout, les choix se cliquent, et EXIT reste libre.
-place112|Interface|1.12 : gâchette tenue sur la fenêtre du texte, la déplacer, puis relancer l'application|Elle suit la main et garde sa place, une pour les scènes, une pour le donjon.
 bloc112|Interface|1.12 : regarder les portraits, l'inventaire, la colonne et le livre de sorts|Tout est aligné, sans trou entre l'inventaire et les portraits.
 titre112|Menus|1.12 : lancer le jeu, passer l'introduction|Une voix dit le titre à l'arrivée au menu principal, une seule fois.
 menu111|Astuces|1.11 : « Tout recommencer à neuf », puis ouvrir l'engrenage la première fois|Une note explique les coins dorés et la barre. Elle se lit sans cacher le menu.

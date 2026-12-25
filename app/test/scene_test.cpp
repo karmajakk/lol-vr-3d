@@ -540,7 +540,6 @@ int main(int argc, char **argv) {
 				const SceneState::Panel outside = panel(1);
 				in.cinemaOn = true;
 				in.cinemaYaw = 0.3f;
-				in.cinemaBottom = 1.5f; // (rien à faire passer dessous)
 				in.time += 1.0;
 				ui.update(in, o, tmp);
 				ui.update(in, o, tmp);
@@ -550,26 +549,6 @@ int main(int argc, char **argv) {
 				ui.update(in, o, tmp);
 				check(length(panel(1).center - outside.center) < 0.01f, "après la scène, les fenêtres n'ont pas bougé");
 				ui.cineCustom = false;
-				ui.update(in, o, tmp);
-				// (1.14) les textes sous l'image : le groupe et l'inventaire passent dessous, puis reviennent
-				const UiFrameInput was = in;
-				in.textInView = true;
-				in.roomClamp = false;
-				in.dt = 0.05f;
-				ui.update(in, o, tmp);
-				const SceneState::Panel up = panel(1);
-				in.cinemaOn = true;
-				in.cinemaBottom = asinf((up.center.y - in.anchorPos.y) / length(up.center - in.anchorPos)) - 0.15f;
-				for (int k = 0; k < 80; k++)
-					ui.update(in, o, tmp);
-				const SceneState::Panel down = panel(1);
-				const float top = asinf((down.center.y + down.up.y * down.halfH - in.anchorPos.y) / length(down.center + down.up * down.halfH - in.anchorPos));
-				check(top < in.cinemaBottom && top > in.cinemaBottom - 0.10f && fabsf(down.center.x - up.center.x) < 0.02f, "scène (1.14) : l'inventaire passe sous les textes, tout droit");
-				in.cinemaOn = false;
-				for (int k = 0; k < 80; k++)
-					ui.update(in, o, tmp);
-				check(length(panel(1).center - up.center) < 0.01f, "scène (1.14) : finie, il est revenu à sa place");
-				in = was;
 				ui.update(in, o, tmp);
 			}
 			// (1.3) Les onglets sur les côtés de l'inventaire : à gauche ouvrir / fermer, à droite ▲ ▼ ou le tri.
@@ -687,17 +666,27 @@ int main(int argc, char **argv) {
 					ui.update(in, o, tmp);
 				}
 				ui.setInventoryExpanded(false);
-				{ // (1.12) les textes dans leur fenêtre : le bloc n'a plus la ligne de messages, les autres gardent leur place
+				{ // (1.15) la ligne de messages est de nouveau dans le bloc ; le clavier d'une sauvegarde, au-dessus du menu au bras
 					const SceneState::Panel p0 = panel(0);
-					in.textInView = true;
+					check(fabsf(p0.halfH / p0.halfW - 57.0f * 1.2f / 235.0f) < 0.01f && o.partyBlockLiveLine, "textes (1.15) : la ligne de messages est dans le bloc des personnages");
+					aimAt(p0.center + p0.up * (p0.halfH * (1.0f - 22.0f / 57.0f)));
 					ui.update(in, o, tmp);
-					const SceneState::Panel p1 = panel(0), iv = panel(1);
-					check(fabsf(p1.halfH / p1.halfW - 35.0f * 1.2f / 235.0f) < 0.01f && fabsf(p1.halfW - p0.halfW) < 0.001f, "textes (1.12) : le bloc sans la ligne de messages");
-					check(fabsf(dot(o.textTop - iv.center, iv.up) - iv.halfH) < 0.001f, "textes (1.12) : leur place, au haut de l'inventaire");
-					aimAt(p1.center);
+					check(o.pointerValid && fabsf(o.gv * 200.0f - 132.0f) < 1.5f, "textes (1.15) : un clic sur la ligne va à la ligne du jeu");
+					const UiFrameInput was = in;
+					in.keyboardOpen = in.screenOnWrist = true;
+					in.dispW = 0.24f; in.dispH = 0.18f;
+					in.screenPos = in.anchorPos + Vec3{-0.15f, -0.25f, -0.35f};
 					ui.update(in, o, tmp);
-					check(o.pointerValid && fabsf(o.gv * 200.0f - 160.5f) < 1.5f, "textes (1.12) : un portrait visé reste ce portrait dans le jeu");
-					in.textInView = false;
+					ui.update(in, o, tmp);
+					bool above = false;
+					for (const SceneState::Panel &b : tmp.panels)
+						if (b.visible && fabsf(b.halfW - 0.24f * 0.65f) < 1e-4f) {
+							const Vec3 v = b.center - in.screenPos;
+							above = fabsf(dot(v, b.right)) < 0.001f && dot(v, b.up) - b.halfH > 0.09f && dot(v, b.up) - b.halfH < 0.12f;
+						}
+					check(above, "clavier (1.15) : juste au-dessus du menu au bras");
+					in = was;
+					ui.update(in, o, tmp);
 					ui.update(in, o, tmp);
 				}
 				{ // (1.10.2) le livre de sorts que le jeu ne montre pas encore : sa place n'arrête pas le pointeur
@@ -1130,15 +1119,6 @@ int main(int argc, char **argv) {
 						good = good && dir == start && quartersToFront(facing, front) == 0;
 					}
 				check(good, "boussole (1.12.1) : après un mur de côté, le groupe revient droit devant");
-			}
-			{ // (1.12) Y a-t-il du texte ? la ligne de messages vide, écrite, puis à demi éteinte
-				std::vector<uint8_t> f((size_t)320 * 200 * 4);
-				for (size_t i = 0; i < f.size(); i += 4) { f[i] = 66; f[i + 1] = 44; f[i + 2] = 33; }
-				check(!textIn(f, 320, 200, 85, 124, 315, 141), "textes (1.12) : ligne vide, rien à montrer");
-				for (int x = 90; x < 130; x += 2)
-					for (int k = 0; k < 3; k++) f[((size_t)126 * 320 + x) * 4 + k] = 110;
-				check(textIn(f, 320, 200, 85, 124, 315, 141), "textes (1.12) : du texte, même à demi éteint");
-				check(lastTextRow(f, 320, 200, 85, 124, 315, 141) == 2 && lastTextRow(f, 320, 200, 85, 127, 315, 141) == -1, "textes (1.14) : la dernière ligne écrite");
 			}
 			{ // (1.9) La règle des astuces (tips.h), sans dessin
 				LevelSnapshot lv;
@@ -1924,12 +1904,7 @@ int main(int argc, char **argv) {
 			in.screenPos = seat + Vec3{0, -0.12f * in.dispH, -cineR};
 			in.curveRadius = cineR;
 			in.cinemaOn = split;
-			in.roomClamp = false; // (ici les fenêtres sont à 2,2 m : le plancher les arrêterait)
 			in.cinemaYaw = 0.0f;
-			const float textH = sh.mode == 13 || sh.mode == 14 ? 40.0f * 1.2f * 2.0f * cineR * atanf(w * 0.5f / cineR) / 234.0f : 0.0f; // (1.14)
-			in.textInView = textH > 0.0f;
-			const Vec3 b = in.screenPos - Vec3{0, in.dispH * 0.5f + textH, 0} - in.anchorPos;
-			in.cinemaBottom = atan2f(b.y, sqrtf(b.x * b.x + b.z * b.z));
 		}
 		in.aimValid = sh.hands;
 		if (sh.hands) {
@@ -2167,21 +2142,7 @@ int main(int argc, char **argv) {
 			st.cinemaHalfH = in.dispH * 0.5f;
 			st.cinemaRect[0] = rect[0]; st.cinemaRect[1] = rect[1]; st.cinemaRect[2] = rect[0] + rect[2]; st.cinemaRect[3] = rect[1] + rect[3];
 			st.cinemaScreenAlpha = 1.0f;
-						if (in.textInView) { // (1.14) la fenêtre des textes, sous l'image et courbée comme elle (screen_layout.cpp)
-				SceneState::Panel &tp = st.panels[SceneState::kMaxPanels - 2];
-				tp = SceneState::Panel();
-				tp.visible = true;
-				tp.right = {1, 0, 0};
-				tp.up = {0, 1, 0};
-				tp.halfW = cineR * st.cinemaHalfAngle;
-				tp.halfH = 40.0f * 1.2f * tp.halfW / 234.0f;
-				tp.center = in.screenPos - Vec3{0, in.dispH * 0.5f + 0.012f + tp.halfH, 0};
-				tp.curveR = cineR;
-				tp.u0 = 83.0f / 320.0f; tp.u1 = 317.0f / 320.0f; tp.v0 = 122.0f / 200.0f; tp.v1 = 162.0f / 200.0f;
-				tp.border = 0.003f;
-			} else {
-				st.panels[SceneState::kMaxPanels - 2] = SceneState::Panel();
-			}
+			st.panels[SceneState::kMaxPanels - 2] = SceneState::Panel();
 			st.cinemaBandFrac = 0.0f;
 			st.cinemaVoid = {0.006f, 0.004f, 0.003f};
 			st.cinemaEdge[0] = {0.30f, 0.12f, 0.04f}; st.cinemaEdge[1] = {0.05f, 0.10f, 0.30f};

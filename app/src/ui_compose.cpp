@@ -45,7 +45,7 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 	Composite &c = comp[which];
 	const int n = in.characters < 0 ? 0 : in.characters > 4 ? 4 : in.characters;
 	const bool blank = in.compassBlank;
-	const int key = (which == kCompInv ? 1 : which == kCompParty ? n * 2 + (blank ? 1 : 0) : (spellsCollapsed ? 1 : 0) + language * 2 + (spellTabHot ? 4 : 0) + (blank ? 8 : 0)) + (in.textBoxActive ? 64 : 0) + (in.spellsCovered ? 128 : 0) + (classicBar() ? 256 : 0) + (in.gameModal ? 512 : 0) + (in.sceneOverLine ? 8192 : 0) + (textInView ? 16384 : 0) +
+	const int key = (which == kCompInv ? 1 : which == kCompParty ? n * 2 + (blank ? 1 : 0) : (spellsCollapsed ? 1 : 0) + language * 2 + (spellTabHot ? 4 : 0) + (blank ? 8 : 0)) + (in.textBoxActive ? 64 : 0) + (in.spellsCovered ? 128 : 0) + (classicBar() ? 256 : 0) + (in.gameModal ? 512 : 0) + (in.sceneOverLine ? 8192 : 0) +
 	                (which == kCompColumn ? (blank ? 4096 : 0) : 0);
 	if (c.tex && in.gameSerial == c.serial && key == c.key && !in.mapOver)
 		return;
@@ -100,14 +100,11 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 		// Comme dans le jeu : la ligne de messages, et dessous les personnages côte à côte (le jeu les
 		// place lui-même, au milieu, symétriques). La fenêtre se pose sur l'inventaire. Le repos (ZZZ)
 		// est sur la paume droite, la disquette sur la main gauche.
-		// (1.12 : la ligne de messages a sa propre fenêtre, dans la vue, quand il y a du texte : voir placeText)
 		(void)n;
-		const int line = partyLine();
-		if (line)
-			c.pieces.push_back({0, 0, 235, line, 83, 121, 235, line});
-		c.pieces.push_back({0, line, 235, 35, 83, 143, 235, 35});
+		c.pieces.push_back({0, 0, 235, 22, 83, 121, 235, 22});
+		c.pieces.push_back({0, 22, 235, 35, 83, 143, 235, 35});
 		c.w = 235;
-		c.h = line + 35;
+		c.h = 57;
 	} else if (which == kCompColumn) {
 		// La colonne de la boussole détachée, telle quelle.
 		c.pieces.push_back({0, 0, 32, 122, 288, 0, 32, 122});
@@ -256,19 +253,18 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 	// calculée comme le jeu (calcCharPortraitXpos : 66 de large, réparties sur 235).
 	if (which == kCompParty)
 		partyCut = false;
-	if (which == kCompParty && !classicBar() && n > 0 && c.h == partyLine() + 35) {
-		const int L = partyLine(); // (la première ligne des cases)
+	if (which == kCompParty && !classicBar() && n > 0 && c.h == 57) {
 		const int W = std::min(c.w, c.texW), H = std::min(c.h, c.texH);
 		auto px = [&](int x, int y) { return &c.px[((size_t)y * c.texW + x) * 4]; };
 		int bx[4], nb = 0;
 		for (int x = 0; x < W && nb <= 4;) {
 			int e = x;
-			while (e < W && px(e, L)[0] + px(e, L)[1] + px(e, L)[2] < 30)
+			while (e < W && px(e, 22)[0] + px(e, 22)[1] + px(e, 22)[2] < 30)
 				e++;
 			// (1.10.1) Le personnage choisi : son bord est bleu pâle (couleur 212), pas noir. À deux, sa case
 			// n'était pas trouvée, celle de l'autre oui : la sienne devenait transparente.
 			if (e == x)
-				while (e < W && abs(px(e, L)[0] - px(x, L)[0]) + abs(px(e, L)[1] - px(x, L)[1]) + abs(px(e, L)[2] - px(x, L)[2]) < 12)
+				while (e < W && abs(px(e, 22)[0] - px(x, 22)[0]) + abs(px(e, 22)[1] - px(x, 22)[1]) + abs(px(e, 22)[2] - px(x, 22)[2]) < 12)
 					e++;
 			if (e - x >= 60 && e - x <= 70) {
 				if (nb < 4)
@@ -289,9 +285,9 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 			nb = n;
 		}
 		auto keep = [&](int x, int y) {
-			if (y <= L - 2)
+			if (y <= 20)
 				return true; // (la ligne de messages, avec son liseré)
-			if (y < L || y > L + 33)
+			if (y < 22 || y > 55)
 				return false;
 			for (int i = 0; i < nb; i++)
 				if (x >= bx[i] && x < bx[i] + 66)
@@ -314,10 +310,10 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 					memcpy(px(x, y), px(near, y), 3);
 			}
 		}
-		for (int y = L ? L - 1 : 0; y < H; y++) // (les lignes sans case : celle d'à côté)
-			if (y == L - 1 || y > L + 33)
+		for (int y = 21; y < H; y++) // (les lignes sans case : celle d'à côté)
+			if (y == 21 || y > 55)
 				for (int x = 0; x < W; x++)
-					memcpy(px(x, y), px(x, y == L - 1 ? L : L + 33), 3);
+					memcpy(px(x, y), px(x, y == 21 ? 22 : 55), 3);
 		partyCut = true;
 	}
 	// Le bandeau du livre de sorts : un clic l'ouvre ou le replie.
@@ -390,7 +386,7 @@ void Ui::Impl::placeAtlas(UiPlacement *placement) {
 		const UiPlacement &p = placement[kPanelParty];
 		UiPlacement &a = placement[kPanelAtlas];
 		const float dist = p.c >= 0.2f ? p.c : 1.0f;
-		const float pw = 235.0f * p.scale * 0.5f, ph = (float)(partyLine() + 35) * 1.2f * p.scale * 0.5f, colW = 32.0f * p.scale;
+		const float pw = 235.0f * p.scale * 0.5f, ph = 57.0f * 1.2f * p.scale * 0.5f, colW = 32.0f * p.scale;
 		a.scale = clampf(p.scale * (0.0008f / 0.0034f), 0.0004f, 0.02f);
 		const float aw = kAtlasW * a.scale * 0.5f, ah = kAtlasH * 1.2f * a.scale * 0.5f;
 		a.c = dist;

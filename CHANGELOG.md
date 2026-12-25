@@ -3,6 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.15.0] — The game's texts back in their place
+
+- Immersive mode and windows view: the message line is always there again, above the portraits, and the text box of a
+  conversation comes down over them, as in the original game. The separate text window (1.12 to 1.14) is gone: the
+  speaker's portrait showed twice, and its size changed from one scene to the next.
+- The bag and the characters no longer move during scenes. If they cover part of the picture, move them.
+- Saving from the menu on your arm: the keyboard opens just above that menu and follows it.
+
 ## [1.14.1] — Fewer notes
 
 - Four notes are gone, because the game's manual says nothing about them: levers and hidden buttons, the first door,

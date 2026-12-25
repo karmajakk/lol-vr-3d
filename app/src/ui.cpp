@@ -346,7 +346,7 @@ void Ui::placeParty(const UiFrameInput &in) {
 		// colonne de la boussole à sa droite (le haut au niveau du haut de la vue) ; sous la vue, les
 		// personnages (la ligne de messages au-dessus) et, à leur droite, l'inventaire (ses onglets
 		// au-dessus), le bas au même niveau.
-		const float s = 0.0026f, hh = (float)(d->partyLine() + 35) * 1.2f * s * 0.5f, pw = 235.0f * s, iw = 176.0f * s, gap = 0.04f;
+		const float s = 0.0026f, hh = 57.0f * 1.2f * s * 0.5f, pw = 235.0f * s, iw = 176.0f * s, gap = 0.04f;
 		const float frame = kFrameRim * viewW, top = viewY + viewH * 0.5f, frameBelow = frame + 0.015f;
 		const float py = bottom - frameBelow - hh, total = pw + gap + iw;
 		set(kPanelParty, -total * 0.5f + pw * 0.5f, py, s);
@@ -360,12 +360,10 @@ void Ui::placeParty(const UiFrameInput &in) {
 		// au milieu les messages, les personnages et l'inventaire, à droite la colonne de la boussole
 		// (posés autour des personnages à chaque image). Le bloc entier est centré.
 		// (l'inventaire et ses onglets au-dessus : le haut des onglets un peu sous la vue)
-		const float s = 0.0026f, hh = (float)(d->partyLine() + 35) * 1.2f * s * 0.5f, inv = 235.0f / 176.0f * s * 1.2f;
+		const float s = 0.0026f, hh = 57.0f * 1.2f * s * 0.5f, inv = 235.0f / 176.0f * s * 1.2f;
 		const float stackH = 2.0f * hh + 22.0f * inv, left = 112.0f * stackH / (244.0f * 1.2f), right = 32.0f * stackH / (122.0f * 1.2f);
 		const float frameBelow = kFrameRim * viewW + 0.015f; // (le cadre doré déborde sous l'image)
-		// (1.14) La vue Fenêtres : de la place, sous l'image, pour la fenêtre des textes (une ligne)
-		const float textRoom = d->textInView && !d->dungeonMode ? 20.0f * 1.2f * viewW / 234.0f + 0.012f : 0.0f;
-		set(kPanelParty, (left - right) * 0.5f, bottom - frameBelow - textRoom - 22.0f * inv - 2.0f * hh + hh, s);
+		set(kPanelParty, (left - right) * 0.5f, bottom - frameBelow - 22.0f * inv - 2.0f * hh + hh, s);
 	}
 	// À côté des personnages : l'atlas.
 	d->placeAtlas(placement);
@@ -413,7 +411,6 @@ UiPlacement Ui::defaultHelpPlacement(float yaw) {
 }
 
 void Ui::resetLayout(const UiFrameInput &in) {
-	d->textInView = in.textInView;
 	cineCustom = false; // (la disposition des scènes repart de l'automatique)
 	// Au départ, tout est dans le plan de l'écran, autour de la vue du donjon. Chaque fenêtre est
 	// ensuite indépendante : sa position est notée par rapport au joueur (lacet, tangage, distance),

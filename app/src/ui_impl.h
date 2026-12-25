@@ -712,9 +712,6 @@ struct Ui::Impl {
 	// (0.96) Les coins des menus au poignet : des cibles comme l'écran
 	static const int kWristMenuTarget = 101, kWristNoticeTarget = 102;
 	int cinemaSize = 0;     // 0 moyen, 1 grand, 2 petit, 3 sans
-	float cinePitch = 0.0f;  // mode cinéma : la descente des fenêtres du jeu (radians)
-	float cineOffB[kUiPanelCount] = {0}; // (de combien chacune est descendue, sous les textes d'une scène)
-	bool cineDown[kUiPanelCount] = {false};
 	Vec3 shownC[kUiPanelCount]; // (où chaque fenêtre est montrée, la dernière image)
 	bool cinemaIntro = false; // l'intro et les menus d'avant la partie dans le noir aussi
 	// (dessous, sans bouton, les remerciements)
@@ -755,8 +752,6 @@ struct Ui::Impl {
 	bool atlasCollapsed = false, atlasTabHot = false, atlasOn = true;
 	bool invExpanded = false;
 	int invHot = -1; // case visée : 0..47, 100 le bouton qui déplie, 101 le tri
-	bool textInView = false; // (1.12) les textes du jeu ont leur fenêtre : plus de ligne de messages ici
-	int partyLine() const { return textInView && !classicBar() ? 0 : 22; }
 	bool partyCut = false; // (1.3) les cases des personnages découpées (la pierre autour transparente)
 	int invRow = 0;  // (1.3) la rangée montrée, l'inventaire fermé (0..5) ; ouvert, elle a un cadre doré
 	void composeInv(const UiFrameInput &in);

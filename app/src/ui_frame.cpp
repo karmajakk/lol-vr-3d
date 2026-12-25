@@ -45,6 +45,7 @@ struct Ui::Frame {
 	bool visible[kUiPanelCount];
 	bool wristIcons = false, gearLeft = false, gearButtonsValid = false;
 	bool menuInScreen = false; // (1.13)
+	bool keyboardWrist = false; // (1.15) le clavier au-dessus du menu du jeu, au bras
 	bool helpWrist = false, noticeWrist = false, menuWrist = false, atlasWrist = false;
 	Vec3 screenR, screenU, screenN;
 	Quat screenInv;
@@ -141,7 +142,7 @@ bool Ui::Frame::handleShown(int i) {
 		return !in.screenHidden && !in.screenLocked && !in.screenOnWrist;
 	if (d->grouped() && i != kPanelParty && Impl::isBlock(i))
 		return false;
-	if ((i == kPanelAtlas && atlasWrist) || (i == kPanelHelp && (helpWrist || menuInScreen))) // (0.94 : au poignet, elle suit la main)
+	if ((i == kPanelKeyboard && keyboardWrist) || (i == kPanelAtlas && atlasWrist) || (i == kPanelHelp && (helpWrist || menuInScreen))) // (0.94 : au poignet, elle suit la main)
 		return false;
 	return visible[i];
 }
@@ -166,7 +167,6 @@ void Ui::Frame::prepare() {
 		d->undoRow = in.undoMenu;
 		d->menuDirty = true;
 	}
-	d->textInView = in.textInView;
 	if (in.freshAsked != d->freshAsked) {
 		d->freshAsked = in.freshAsked;
 		d->menuDirty = true;
@@ -394,9 +394,7 @@ void Ui::Frame::dragHeld() {
 				const UiPlacement before = pl;
 				Vec3 v = c - in.anchorPos;
 				pl.c = clampf(length(v), 0.20f, 6.0f);
-				// (1.14 : prise pendant une scène, où elle est descendue : sa vraie place est plus haut d'autant)
-				const float lowered = d->grouped() && Impl::isBlock(d->drag) && d->drag != kPanelParty ? 0.0f : d->cineOffB[d->drag];
-				pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)) + lowered, -1.35f, 1.35f);
+				pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)), -1.35f, 1.35f);
 				pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - 0.0f);
 				pl.scale = clampf(pl.scale * expf(in.stickX * 0.9f * in.dt), 0.0004f, 0.02f);
 				// (1.10) Tournée vers les yeux d'où ils sont maintenant : elle regardait la place du dernier
@@ -437,23 +435,10 @@ void Ui::Frame::place() {
 			placement[i].eye = {0, 0, 0};
 	}
 	// Poignées : une par panneau, puis celle de l'écran.
-	// (1.14) Pendant une scène, les textes sont sous l'image : le groupe et l'inventaire descendent juste assez pour
-	// passer dessous, tout droit et en douceur, et remontent à la fin. Rien d'autre ne bouge. (La descente est
-	// mesurée sur les fenêtres telles qu'elles sont posées, à la fin de cette étape.)
-	const float cinePitch = d->cinePitch;
-	if (in.cinemaOn && in.textInView) {
-		const Vec3 v = in.screenPos - in.anchorPos;
-		const float hd = fmaxf(sqrtf(v.x * v.x + v.z * v.z), 0.3f);
-		const float yaw = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw), elev = atan2f(v.y, hd), half = atan2f(in.dispW * 0.5f, hd);
-		for (int i = 0; i < kUiPanelCount; i++)
-			d->cineDown[i] = (i == kPanelParty || i == kPanelInventory) && placement[i].b < elev && fabsf(wrapAngle(placement[i].a - yaw)) < half + 0.25f;
-	}
 	for (int i = 0; i < kUiPanelCount; i++) {
 		const UiPlacement &pl = placement[i];
 		Quad &q = content[i];
-		const float cineB = cinePitch > 0.0005f && d->cineDown[i] ? cinePitch : 0.0f;
-		d->cineOffB[i] = cineB;
-		q.c = in.anchorPos + directionFor(in.anchorYaw + pl.a, pl.b - cineB) * pl.c;
+		q.c = in.anchorPos + directionFor(in.anchorYaw + pl.a, pl.b) * pl.c;
 		float scale = pl.scale;
 		const int ci = d->compOf(i);
 		float sw = ci >= 0 && d->comp[ci].w ? (float)d->comp[ci].w : kSources[i].w, sh = ci >= 0 && d->comp[ci].h ? (float)d->comp[ci].h : kSources[i].h;
@@ -511,6 +496,18 @@ void Ui::Frame::place() {
 	if (menuInScreen && in.helpOpen && visible[kPanelHelp]) {
 		onScreen(content[kPanelHelp], (float)kHelpW, (float)kHelpH);
 		panelDist[kPanelHelp] = length(content[kPanelHelp].c - in.anchorPos);
+	}
+	// (1.15) Le menu du jeu au bras : le clavier d'un nom de sauvegarde juste au-dessus de lui, dans le même plan.
+	keyboardWrist = in.screenOnWrist && visible[kPanelKeyboard] && !in.screenHidden;
+	if (keyboardWrist) {
+		Quad &q = content[kPanelKeyboard];
+		const float tall = q.hh / q.hw;
+		q.hw = clampf(in.dispW * 0.65f, 0.15f, 0.30f);
+		q.hh = q.hw * tall;
+		q.r = screenR;
+		q.u = screenU;
+		q.c = in.screenPos + screenU * (in.dispH * 0.5f + 0.012f + q.hh);
+		panelDist[kPanelKeyboard] = length(q.c - in.anchorPos);
 	}
 	// Collé : l'inventaire prolonge le bloc des personnages, juste dessous, dans le même plan et à la
 	// même échelle (les deux cadres n'en font qu'un).
@@ -582,13 +579,11 @@ void Ui::Frame::place() {
 		float leftW = 0.0f, rightW = 0.0f;
 		auto attach = [&](int id, float w, float h, float side) {
 			Quad &q = content[id];
-			// (1.12 : sans la ligne de messages le bloc est moins haut ; le livre et la colonne gardent leur taille)
-			const float tall = stackH + (float)(22 - d->partyLine()) * 1.2f * 2.0f * pq.hw / 235.0f;
-			const float scale = tall / (h * pixelAspect(id));
+			const float scale = stackH / (h * pixelAspect(id));
 			q.r = pq.r;
 			q.u = pq.u;
 			q.hw = w * scale * 0.5f;
-			q.hh = tall * 0.5f;
+			q.hh = stackH * 0.5f;
 			q.c = bottom + pq.r * (side * (pq.hw + blockGap + q.hw)) + pq.u * q.hh;
 			note(id, scale);
 			(side < 0.0f ? leftW : rightW) = blockGap + 2.0f * q.hw;
@@ -663,14 +658,10 @@ void Ui::Frame::place() {
 		out.partyBlockUp = pq.u;
 		out.partyBlockPixel = cp.w > 0 ? 2.0f * pq.hw / (float)cp.w : 0.0f;
 		out.partyBlockGameX = d->classicBar() ? 0.0f : 83.0f;
-		out.partyBlockGameY = d->partyLine() || d->classicBar() ? 121.0f : 143.0f;
-		{
-			const Quad &tq = visible[kPanelInventory] ? content[kPanelInventory] : pq;
-			out.textTop = tq.c + tq.u * tq.hh;
-		}
+		out.partyBlockGameY = 121.0f;
 		out.partyBlockGameW = d->classicBar() ? 320.0f : 235.0f;
 		out.partyBlockGameBottom = d->classicBar() ? 200.0f : 178.0f;
-		out.partyBlockLiveLine = !d->classicBar() && d->partyLine() > 0;
+		out.partyBlockLiveLine = !d->classicBar();
 	}
 	// Poignée de l'écran : au-dessus du cadre (ou du moniteur)
 	{
@@ -928,27 +919,6 @@ void Ui::Frame::place() {
 
 	for (int i = 0; i < kUiPanelCount; i++)
 		d->shownC[i] = content[i].c;
-	// (1.14) Le haut du groupe et de l'inventaire (ouvert : sa rangée du bas seulement), et de combien descendre.
-	float cineWant = 0.0f;
-	if (in.cinemaOn && in.textInView) {
-		float top = -10.0f;
-		for (int i : {(int)kPanelParty, (int)kPanelInventory}) {
-			if (!visible[i] || !d->cineDown[i == kPanelInventory && d->grouped() ? kPanelParty : i])
-				continue;
-			const Quad &q = content[i];
-			const float up = i == kPanelInventory && in.invRgb && d->invExpanded ? -q.hh * 2.0f / 3.0f : q.hh;
-			for (int sx = -1; sx <= 1; sx++) { // (le haut d'une fenêtre plate sous les yeux : ses coins paraissent plus hauts)
-				const Vec3 p = q.c + q.u * up + q.r * (q.hw * (float)sx) - in.anchorPos;
-				const float len = length(p);
-				if (len > 1e-3f)
-					top = fmaxf(top, asinf(clampf(p.y / len, -1.0f, 1.0f)));
-			}
-		}
-		if (top > -9.0f)
-			cineWant = clampf(top + d->cinePitch - (in.cinemaBottom - 0.02f), 0.0f, 0.60f);
-	}
-	d->cinePitch += (cineWant - d->cinePitch) * clampf(in.dt * 5.0f, 0.0f, 1.0f);
-
 }
 
 // (1.9) L'invitation du premier lancement et les astuces, au même endroit : un peu sous le regard, à portée de
@@ -1296,7 +1266,8 @@ void Ui::Frame::click() {
 	// le ressortir (2 cm) pour taper la suivante.
 	for (int h = 0; h < 2; h++) {
 		bool near = false;
-		if (in.pokeValid[h] && visible[kPanelKeyboard] && d->drag == -1) {
+		// (1.15 : au bras, l'index de cette main-là est toujours tout près : elle ne tape pas)
+		if (in.pokeValid[h] && visible[kPanelKeyboard] && d->drag == -1 && !(keyboardWrist && h == (d->leftHanded ? 1 : 0))) {
 			const Quad &q = content[kPanelKeyboard];
 			const Vec3 n = cross(q.r, q.u);
 			const float side = dot(in.anchorPos - q.c, n) >= 0.0f ? 1.0f : -1.0f;
@@ -1326,7 +1297,7 @@ void Ui::Frame::click() {
 	}
 	// Ce qu'une gâchette maintenue déplacerait (voir update).
 	d->lastHoldable = false;
-	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelAtlas && atlasWrist) && !(hitIndex == kPanelHelp && (helpWrist || menuInScreen))) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked && !in.screenOnWrist))) {
+	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelKeyboard && keyboardWrist) && !(hitIndex == kPanelAtlas && atlasWrist) && !(hitIndex == kPanelHelp && (helpWrist || menuInScreen))) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked && !in.screenOnWrist))) {
 		const Vec3 p = in.tip + in.dir * bestT;
 		d->lastHoldable = true;
 		d->lastHoldTarget = hitKind == kHitScreen ? Impl::kScreenTarget : hitIndex;

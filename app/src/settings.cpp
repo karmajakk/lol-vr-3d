@@ -96,17 +96,6 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "astuces")) { // (1.9) les astuces déjà vues, un bit par TipId
 			if (sscanf(rest, "%d", &iv) == 1 && iv >= 0)
 				app.tips.setSeenMask((uint32_t)iv);
-		} else if (!strcmp(name, "textes_place")) {
-			float v[4] = {0, 0, 0, 0};
-			// (1.14 : seulement celle du donjon ; en scène, la fenêtre a changé de place : voir textes_place2)
-			if (sscanf(rest, "%f %f %f %f", &v[0], &v[1], &v[2], &v[3]) == 4)
-				for (int i = 0; i < 2; i++)
-					app.textOff[0][i] = clampf(v[i], i % 2 ? -0.6f : -1.2f, 1.2f);
-		} else if (!strcmp(name, "textes_place2")) {
-			float v[4] = {0, 0, 0, 0};
-			if (sscanf(rest, "%f %f %f %f", &v[0], &v[1], &v[2], &v[3]) == 4)
-				for (int i = 0; i < 4; i++)
-					app.textOff[1 + i / 2][i % 2] = clampf(v[i], i % 2 ? -0.6f : -1.2f, 1.2f);
 		} else if (!strcmp(name, "colonne_collee")) {
 			if (sscanf(rest, "%d", &iv) == 1 && panelsCurrent)
 				colGrouped = iv != 0;
@@ -271,8 +260,6 @@ static std::string settingsText(App &app) {
 	fprintf(f, "cinema_ecran %.3f %.3f %.3f\n", app.cinemaZoom, app.cinemaR, app.cinemaLift);
 	if (app.cinemaYSet)
 		fprintf(f, "cinema_place %.4f %.4f\n", app.cinemaYawOff, app.cinemaY);
-	fprintf(f, "textes_place %.3f %.3f 0 0\n", app.textOff[0][0], app.textOff[0][1]); // (1.12)
-	fprintf(f, "textes_place2 %.3f %.3f %.3f %.3f\n", app.textOff[1][0], app.textOff[1][1], app.textOff[2][0], app.textOff[2][1]); // (1.14)
 	fprintf(f, "inventaire_colle %d\n", app.ui.inventoryGrouped() ? 1 : 0);
 	fprintf(f, "colonne_collee %d\n", app.ui.columnGrouped() ? 1 : 0);
 	fprintf(f, "langue %d\n", app.language);

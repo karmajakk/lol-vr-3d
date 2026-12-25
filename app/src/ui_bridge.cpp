@@ -230,7 +230,6 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.triggerPressed = pointer && triggerPressed;
 	in.holdToMove = true;
 	const bool windows = windowsView(app); // (1.14)
-	in.textInView = (app.dungeonMode && app.hudMode != 1) || windows; // (1.12 ; la barre du bas du jeu garde sa ligne)
 	{
 		const uint32_t sr = app.level.sceneRect;
 		in.spellsCovered = (app.dungeonMode || windows) && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)(sr & 511) < 112;
@@ -415,18 +414,6 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		while (dy > 3.14159265f) dy -= 6.2831853f;
 		while (dy < -3.14159265f) dy += 6.2831853f;
 		in.cinemaYaw = dy;
-		// (1.14) les textes sont sous l'image : les fenêtres descendent d'autant (la plus haute de cette scène, une
-		// ligne au moins), en douceur
-		{
-			const float R = cinemaRadius(app), px = 2.0f * R * atanf(app.dispW * 0.5f / R) / 234.0f;
-			const float want = fmaxf(app.textRowsMax, 20.0f) * px * 1.2f + 0.02f;
-			app.textReserve += (want - app.textReserve) * (app.textReserve <= 0.0f ? 1.0f : clampf(dt * 5.0f, 0.0f, 1.0f));
-		}
-		const Vec3 b = app.cinemaCenter - Vec3{0, app.dispH * 0.5f + (in.textInView ? app.textReserve : 0.0f), 0} - app.anchorPos;
-		in.cinemaBottom = atan2f(b.y, sqrtf(b.x * b.x + b.z * b.z));
-	} else {
-		app.textRowsMax = 0.0f;
-		app.textReserve = 0.0f;
 	}
 	in.time = now;
 	app.ui.setInfo(app.imageInfo[0], app.imageInfo[1]);

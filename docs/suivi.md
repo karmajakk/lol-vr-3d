@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.14.1, 23 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.15.0, 23 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -12,6 +12,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.11.0 (publiée) | Tutoriels, dans l'esprit du manuel (nos mots) : engrenage, première porte, atlas, forêt, Timothy, personnage tombé, coup dans le dos |
 | 1.12.2 (publiée) | Liste du 23 décembre, corrections : portes, herse, notes, faisceau |
 | 1.13.0 (publiée) | Accueil et modes : grand écran par défaut, choix flottant, menus cohérents, réalité mixte, cadre plus fin, boussole |
+| 1.15.0 (publiée) | Retour des textes dans le bloc des personnages ; bloc fixe en scène ; clavier au-dessus du menu au bras |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -46,8 +47,6 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 - Lieux : dans le jeu, la voix du manoir part en arrivant sur sa case ; à l'auberge, à un clic. Les deux sont
   automatiques ; on entre ensuite d'un clic ou d'un pas. Seulement aux niveaux 2 et 3 (à Yvel, le pas entre déjà).
-- Textes (1.12) : la fenêtre ne paraît que s'il y a du texte ; au bas de l'image en scène, au-dessus de l'inventaire dans le
-  donjon ; déplaçable, deux places retenues. L'interface « barre du jeu », le classique et la réalité mixte gardent la leur.
 - La cloche de Buck fait entrer : c'est le jeu d'origine, on le garde.
 - Un trou vide dans un arbre : le jeu ne répond rien ; le mod affiche « il n'y a rien ».
 - Trois notes figent le jeu : attaque, coup dans le dos, personnage tombé.
@@ -59,8 +58,16 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
   rappel « changer de vue ».
 - Menus : immersif et vue Fenêtres (classique ou mixte), au bras ; grand écran, dans l'écran ; PC 486, dans le moniteur.
 - Première installation : grand écran classique, la fenêtre du choix (mode, langue, notes) devant l'écran.
-- Scènes : image à 2,5 m, un peu plus petite. Textes : sous l'image, courbes, de toute sa largeur.
+- Scènes : image à 2,5 m, un peu plus petite. Textes : voir le 24 décembre.
 - Réalité mixte : pas de mains 3D, pas de cadre doré.
+
+**Textes du jeu (24 décembre 2026) : comme avant la 1.12**
+
+- La ligne de messages est toujours visible au-dessus des portraits ; la boîte d'une conversation descend sur eux, comme
+  dans le jeu de 1993. Immersif et vue fenêtres.
+- Essayé puis retiré (1.12 à 1.14) : une fenêtre à part, au-dessus du sac ou sous l'image. Le portrait de celui qui parle
+  y était en double, sa taille changeait d'une scène à l'autre, et elle restait vide un instant. Ne pas y revenir.
+- Pendant une scène, le bloc ne bouge pas : au joueur de le déplacer.
 
 **Règle des notes (23 décembre 2026)**
 
