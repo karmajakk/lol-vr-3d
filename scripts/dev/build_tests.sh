@@ -31,7 +31,7 @@ echo "built $BIN/ambience_test, tex_dump, dungeon_test"
 if [ -f "$CORE" ]; then
 	g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Iapp/src $GL_INCLUDES \
 		-I"$LIBRETRO/deps/libretro-common/include" \
-		app/test/e2e_test.cpp app/src/core_host.cpp app/src/dungeon.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp app/src/ui.cpp app/src/ui_compose.cpp app/src/ui_pages.cpp app/src/ui_frame.cpp app/src/tips.cpp app/src/devtools.cpp app/src/room.cpp app/src/props.cpp app/src/mesh.cpp app/src/proctex.cpp \
+		app/test/e2e_test.cpp app/src/scene.cpp app/src/core_host.cpp app/src/dungeon.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp app/src/ui.cpp app/src/ui_compose.cpp app/src/ui_pages.cpp app/src/ui_frame.cpp app/src/tips.cpp app/src/devtools.cpp app/src/room.cpp app/src/props.cpp app/src/mesh.cpp app/src/proctex.cpp \
 		app/src/spatial.cpp app/src/crashlog.cpp \
 		-o "$BIN/e2e_test" "$CORE" $GLLIBS -lpthread -ldl -Wl,-rpath,"$LIBRETRO"${OPENAL_DIR:+ -Wl,-rpath,$OPENAL_DIR}
 	echo "built $BIN/e2e_test"

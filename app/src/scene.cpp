@@ -462,6 +462,25 @@ void main() {
 }
 )";
 
+// (1.16) Le voile du mode cinéma quand le donjon reste deviné autour de la scène : opaque contre l'image, puis
+// de moins en moins en s'en éloignant (un angle), sans jamais laisser passer plus que uAround.
+const char *kVeilFs = R"(
+precision highp float;
+uniform vec4 uProj;
+uniform mat3 uToScreen; // de l'œil au repère de l'écran courbe
+uniform vec4 uHalf;     // demi-angles de l'image (large, haut), début et fin de la montée
+uniform vec4 uColor;    // la teinte du noir, la part visible au plus
+in vec2 vNdc;
+out vec4 oColor;
+void main() {
+	vec3 d = normalize(uToScreen * vec3((vNdc.x + uProj.z) / uProj.x, (vNdc.y + uProj.w) / uProj.y, -1.0));
+	vec2 a = abs(vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0))));
+	float away = length(max(a - uHalf.xy, vec2(0.0)));
+	float open = uColor.a * smoothstep(uHalf.z, uHalf.w, away);
+	oColor = vec4(uColor.rgb, 1.0 - open);
+}
+)";
+
 const char *kVignetteFs = R"(
 precision mediump float;
 uniform vec4 uProj;   // m[0], m[5], m[8], m[9]
@@ -555,7 +574,8 @@ struct TexJob {
 struct Scene::Impl {
 	bool srgb = true;
 	const Dungeon *dungeon = nullptr;
-	GLuint litProgram = 0, fxProgram = 0, crtProgram = 0, flatProgram = 0, panelProgram = 0, haloProgram = 0, vignetteProgram = 0;
+	GLuint litProgram = 0, fxProgram = 0, crtProgram = 0, flatProgram = 0, panelProgram = 0, haloProgram = 0, vignetteProgram = 0, veilProgram = 0;
+	GLint veilProj = -1, veilToScreen = -1, veilHalf = -1, veilColor = -1;
 	GLint vigProj = -1, vigParams = -1, vigColor = -1;
 	struct {
 		GLint viewProj, half, reach, alpha, edge, bandTop;
@@ -743,6 +763,11 @@ bool Scene::init(bool srgbTarget) {
 	d->crtProgram = link(kCrtVs, kCrtFs, manual);
 	d->flatProgram = link(kFlatVs, kFlatFs, false);
 	d->vignetteProgram = link(kVignetteVs, kVignetteFs, false);
+	d->veilProgram = link(kVignetteVs, kVeilFs, false);
+	d->veilProj = glGetUniformLocation(d->veilProgram, "uProj");
+	d->veilToScreen = glGetUniformLocation(d->veilProgram, "uToScreen");
+	d->veilHalf = glGetUniformLocation(d->veilProgram, "uHalf");
+	d->veilColor = glGetUniformLocation(d->veilProgram, "uColor");
 	d->vigProj = glGetUniformLocation(d->vignetteProgram, "uProj");
 	d->vigParams = glGetUniformLocation(d->vignetteProgram, "uVig");
 	d->vigColor = glGetUniformLocation(d->vignetteProgram, "uVigColor");
@@ -1236,7 +1261,8 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 	// Mode cinéma : le monde s'efface au noir (tout noir : il n'est plus dessiné du tout).
 	const float cine = clampf(s.cinema, 0.0f, 1.0f);
 	const bool worldHidden = cine >= 0.999f;
-	if (inDungeon && !worldHidden) {
+	const bool around = inDungeon && worldHidden && s.cinemaAround > 0.001f && d->veilProgram;
+	if (inDungeon && (!worldHidden || around)) {
 		d->dungeon->render(viewProj, s.dungeonModel, camPos, s.dungeonLight, s.dungeonReach, s.dungeonTint, s.gamma);
 		glClear(GL_DEPTH_BUFFER_BIT);
 		glEnable(GL_CULL_FACE);
@@ -1247,12 +1273,25 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glDepthMask(GL_FALSE);
 		glEnable(GL_BLEND);
 		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-		glUseProgram(d->flatProgram);
-		glUniformMatrix4fv(d->flat.mvp, 1, GL_FALSE, ident.m);
 		Vec3 tint = s.cinemaVoid;
 		if (d->manualSrgb)
 			tint = {powf(tint.x, 1.0f / 2.2f), powf(tint.y, 1.0f / 2.2f), powf(tint.z, 1.0f / 2.2f)};
-		glUniform4f(d->flat.color, tint.x * cine, tint.y * cine, tint.z * cine, cine);
+		if (around) {
+			const Quat inv = conjugate(s.cinemaRot);
+			const Vec3 cx = rotate(inv, camRight), cy = rotate(inv, camUp), cz = rotate(inv, camBack);
+			const float m[9] = {cx.x, cx.y, cx.z, cy.x, cy.y, cy.z, cz.x, cz.y, cz.z};
+			// (le mélange se fait en lumière linéaire dans le casque, sur les valeurs codées sinon)
+			const float seen = d->manualSrgb ? s.cinemaAround : powf(s.cinemaAround, 2.2f);
+			glUseProgram(d->veilProgram);
+			glUniform4f(d->veilProj, proj.m[0], proj.m[5], proj.m[8], proj.m[9]);
+			glUniformMatrix3fv(d->veilToScreen, 1, GL_FALSE, m);
+			glUniform4f(d->veilHalf, s.cinemaHalfAngle, atanf(s.cinemaHalfH / s.cinemaRadius), 0.03f, 0.55f);
+			glUniform4f(d->veilColor, tint.x, tint.y, tint.z, seen);
+		} else {
+			glUseProgram(d->flatProgram);
+			glUniformMatrix4fv(d->flat.mvp, 1, GL_FALSE, ident.m);
+			glUniform4f(d->flat.color, tint.x * cine, tint.y * cine, tint.z * cine, cine);
+		}
 		glBindVertexArray(d->fullMesh.vao);
 		glDrawArrays(GL_TRIANGLES, 0, d->fullMesh.count);
 		glDisable(GL_BLEND);

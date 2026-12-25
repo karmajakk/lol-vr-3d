@@ -1,6 +1,9 @@
 // lol-vr-3d — render.cpp (voir app.h)
 #include "app.h"
 
+// (1.16) La part du donjon qu'on devine au plus autour d'une scène (perçue ; 1 : en pleine lumière).
+static const float kCinemaAround = 0.26f;
+
 namespace lolvrapp {
 
 // L'image d'un lieu, montrée en mode cinéma dès le pas qui y mène : à la place de la vue du jeu
@@ -542,6 +545,26 @@ void fillSceneState(App &app, double now, bool focused) {
 		}
 		// Le fond : un noir teinté des couleurs de la scène, à peine.
 		s.cinemaVoid = mean * (0.035f * s.cinemaScreenAlpha);
+	}
+	// (1.16) Le donjon deviné autour de la scène, très sombre : l'attention reste sur elle. Il ne vient qu'une fois la
+	// scène posée (0,6 s), en douceur, et jamais pendant un passage : au moindre changement de case, de direction ou de
+	// niveau, ou dès que l'image s'éteint, le noir d'avant revient d'un coup. Les films et les lectures restent au noir.
+	{
+		const float step = clampf((float)(now - app.cinemaAroundAt), 0.0f, 0.1f);
+		app.cinemaAroundAt = now;
+		const int key = app.level.level * 4096 + (app.level.block & 1023) * 4 + (app.level.direction & 3);
+		const bool settled = app.cinemaLive && app.cinema >= 1.0f && app.cinemaScreen >= 1.0f && app.dungeonMode && app.dungeonVisible &&
+		                     app.gameStarted && app.shownLevel == app.level.level && app.inDungeon && !app.exitHold && !app.exitStep &&
+		                     !app.forceCinema && !app.noteShown && !app.automapOpen && !app.atlasLive && !app.sleeping &&
+		                     app.placeLeavingStep == 0;
+		if (!settled || key != app.cinemaAroundKey) {
+			app.cinemaAround = 0.0f;
+			app.cinemaAroundSince = now;
+		} else if (now - app.cinemaAroundSince > 0.6) {
+			app.cinemaAround = fminf(1.0f, app.cinemaAround + step / 1.5f);
+		}
+		app.cinemaAroundKey = key;
+		s.cinemaAround = kCinemaAround * app.cinemaAround * app.cinemaAround * (3.0f - 2.0f * app.cinemaAround);
 	}
 	s.screenFrameless = screenFrameless(app);
 	for (int h = 0; h < 2; h++) {

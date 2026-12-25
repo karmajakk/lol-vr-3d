@@ -50,6 +50,9 @@ on or off), `vretat` / `vrfin` (the game menu waiting for the VR settings / clos
 
 `LOLVR_DUMP_TYPE=portes` lists every door type (depth, plane, how far raised) and writes their
 pictures; `LOLVR_FORCE_DOOR=T` shows the closed doors (type 3) as type T, to see each step;
+`LOLVR_CINEMA=0.26` draws `dungeon` as during a scene: the game's picture on the curved screen, the dungeon
+barely lit around it (use `LOLVR_FOV=106` to see enough of it).
+
 `LOLVR_CAM=x,y,z,yaw,pitch` moves the camera of `dungeon`/`dungeonat` inside the block (metres,
 degrees); `LOLVR_DUMP_TYPE=tous` (or a type number, or `portes`) lists the wall types with their
 pictures (`typeN_mur.ppm` as used in 3D, `typeN_brut.ppm` as the engine drew it);

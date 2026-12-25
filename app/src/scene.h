@@ -124,6 +124,9 @@ struct SceneState {
 	float cinemaBandFrac = 0.0f;
 	float cinemaBandRect[4] = {0, 0, 1, 1};
 	float cinemaScreenAlpha = 1.0f;  // l'écran et son halo (éteints quand rien n'est à montrer)
+	// (1.16) Le donjon autour de la scène, à peine éclairé : la part qu'on en voit (0 : le noir complet), telle que
+	// l'œil la perçoit. Rien contre l'image, il ne paraît que peu à peu en s'en éloignant.
+	float cinemaAround = 0.0f;
 	Vec3 cinemaVoid = {0, 0, 0};     // la teinte du fond (linéaire), presque noire
 
 	// --- Confort ---

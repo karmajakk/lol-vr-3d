@@ -8,7 +8,10 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(scotia1151|Forêt|1.15.1 : la fin de la scène avec Scotia|Le noir, puis le donjon en 3D. Jamais la vue du jeu à plat avec Scotia dedans.
+static const char *const kChecklist = R"(autour116|Scènes|1.16 : immersif : une scène dans la forêt (Timothy, l'auberge, la marina)|On devine le lieu autour, très sombre, et l'image reste au centre de l'attention. Trop, pas assez ?
+passage116|Scènes|1.16 : entrer et sortir d'une scène|Le noir complet pendant le passage : aucun éclair du donjon.
+fluide116|Scènes|1.16 : tourner la tête pendant une scène|Fluide, comme dans le donjon.
+scotia1151|Forêt|1.15.1 : la fin de la scène avec Scotia|Le noir, puis le donjon en 3D. Jamais la vue du jeu à plat avec Scotia dedans.
 marina1151|Forêt|1.15.1 : entrer à la marina, puis EXIT|Le groupe lui tourne le dos.
 boussole1151|Forêt|1.15.1 : Timothy donne la boussole|La vibration vient pendant que la boussole arrive dans l'inventaire.
 quitter1151|Interface|1.15.1 : menu au bras : quitter, effacer, écraser une partie|La question est au poignet et se lit bien.

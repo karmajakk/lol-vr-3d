@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.15.1, 24 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.16.0, 24 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -14,6 +14,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.13.0 (publiée) | Accueil et modes : grand écran par défaut, choix flottant, menus cohérents, réalité mixte, cadre plus fin, boussole |
 | 1.15.0 (publiée) | Retour des textes dans le bloc des personnages ; bloc fixe en scène ; clavier au-dessus du menu au bras |
 | 1.15.1 (publiée) | Corrections de la forêt : fin de Scotia, sortie de la marina, vibration de la boussole, confirmations au bras, sortie de la grotte, icônes du bras, notes repos/lanterne/sac plein |
+| 1.16.0 (publiée) | Autour d'une scène en immersif : le donjon à peine éclairé, le noir contre l'image (`kCinemaAround` dans `render.cpp` ; 0 : le noir complet d'avant) |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -31,8 +32,8 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 - Une note à la fois, la suivante attend. Elle disparaît quand le geste est fait, pas après un délai.
 - On peut la fermer en la visant avec la gâchette. Même endroit que la note de l'engrenage.
 - Elles attendent pendant les scènes, les dialogues et les menus.
+- Jamais un mot sur un élément absent de l'écran dans le mode en cours.
 - Astuce du ZZZ : dès que la barre de vie de quelqu'un est au jaune (sous la moitié), 2 s après le dernier coup, même si un monstre rôde (1.15.1).
-- Astuce du ZZZ : un personnage aux deux tiers de sa vie ou moins, aucun monstre à deux cases (1.10.2).
 - Ajoutées en 1.11 : menu ouvert la première fois, première porte à bouton, carte ouverte, première forêt, personnage à
   terre, coup dans le dos ; « Tu n'es pas seul » dès l'arrivée de Timothy. Une note sur ce qu'on a devant soi passe avant
   les générales.

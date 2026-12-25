@@ -265,6 +265,11 @@ struct App {
 	// L'image de l'écran courbe, sa place et sa taille : figées dès que la scène se termine, pour
 	// que l'écran s'éteigne sur elle (et non sur la vue du donjon qui revient derrière).
 	bool cinemaLive = false, cinemaTexFresh = false;
+	// (1.16) Le donjon à peine éclairé autour d'une scène (voir cinemaAround dans render.cpp) : sa part (0..1), depuis
+	// quand la scène est posée, et où était le groupe.
+	float cinemaAround = 0.0f;
+	double cinemaAroundSince = -1.0, cinemaAroundAt = 0.0;
+	int cinemaAroundKey = -1;
 	GLuint cinemaTex = 0;
 	int cinemaTexW = 0, cinemaTexH = 0;
 	Vec3 cineShowPos = {0, 0, 0};

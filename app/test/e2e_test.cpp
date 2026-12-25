@@ -21,6 +21,7 @@
 #include "core_host.h"
 #include "dungeon.h"
 #include "dungeon_data.h"
+#include "scene.h"
 #include "libretro.h"
 #include "ui.h"
 
@@ -1524,6 +1525,37 @@ int main(int argc, char **argv) {
 				}
 				// LOLVR_GAMMA=g : la luminosité du confort (une puissance, < 1 éclaircit)
 				dun.render(multiply(proj, view), model, eye, 1.0f, 11.0f, tint, getenv("LOLVR_GAMMA") ? (float)atof(getenv("LOLVR_GAMMA")) : 1.0f);
+			}
+			// (1.16) LOLVR_CINEMA=part : le mode cinéma par-dessus, l'image du jeu sur l'écran courbe, le donjon autour
+			if (const char *cv = getenv("LOLVR_CINEMA")) {
+				static Scene *scene = nullptr;
+				static GLuint tex = 0;
+				if (!scene) {
+					scene = new Scene;
+					scene->init(true);
+					scene->setDungeon(&dun);
+					glGenTextures(1, &tex);
+				}
+				glBindTexture(GL_TEXTURE_2D, tex);
+				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, f.width, f.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, f.rgba.data());
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+				SceneState st;
+				st.gameTexture = tex;
+				st.dungeonVisible = true;
+				st.dungeonModel = model;
+				st.screenVisible = false;
+				st.cinema = 1.0f;
+				st.cinemaPos = {0, 1.30f, -2.5f};
+				st.cinemaRadius = 2.5f;
+				st.cinemaHalfAngle = 26.5f * 3.14159265f / 180.0f;
+				st.cinemaHalfH = 0.85f;
+				st.cinemaRect[0] = 112.0f / 320.0f; st.cinemaRect[1] = 0.0f; st.cinemaRect[2] = 288.0f / 320.0f; st.cinemaRect[3] = 120.0f / 200.0f;
+				st.cinemaAround = (float)atof(cv);
+				for (Vec3 &e : st.cinemaEdge)
+					e = {0.10f, 0.08f, 0.05f};
+				glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+				scene->prepare(st);
+				scene->render(view, proj, st);
 			}
 			if (getenv("LOLVR_NOIR")) {
 				// Pas d'image : la part de vide (rien de dessiné, la couleur de fond) au milieu de la vue

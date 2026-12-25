@@ -3,6 +3,12 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.16.0] — The world, barely there, around the scenes
+
+- Immersive mode: during a scene, the place you are in stays faintly visible around you instead of a full black void.
+  It is very dark, and black against the picture, so the eyes stay on the scene.
+- It comes in slowly once the scene has settled. Entering, leaving, films, books and maps keep the full black.
+
 ## [1.15.1] — Corrections from the first hours in the forest
 
 - After Scotia's scene, the curved screen goes dark at once. It no longer shows the game's flat view for half a second
