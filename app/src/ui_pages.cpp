@@ -1105,9 +1105,9 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		       tr(L, " saves your game in one click. Held 2 seconds, it loads it back.", " sauvegarde ta partie d'un clic. Tenue 2 secondes, elle la recharge.",
 		          " speichert mit einem Klick. 2 Sekunden gehalten, lädt sie den Stand.");
 	case kTipInventory:
-		return tr(L, "This row of your bag is full. The tab on its left opens the whole bag, the arrows change rows.",
-		          "Cette rangée de ton sac est pleine. L'onglet à sa gauche ouvre tout le sac, les flèches changent de rangée.",
-		          "Diese Reihe deiner Tasche ist voll. Der Reiter links öffnet die ganze Tasche, die Pfeile wechseln die Reihe.");
+		return tr(L, "This row of your bag is full. The arrows on its right show the others. The tab on its left opens the whole bag.",
+		          "Cette rangée de ton sac est pleine. Les flèches à sa droite montrent les autres. L'onglet à sa gauche ouvre tout le sac.",
+		          "Diese Reihe deiner Tasche ist voll. Die Pfeile rechts zeigen die anderen. Der Reiter links öffnet die ganze Tasche.");
 	case kTipAtlas:
 		if (onArm && immersive && slotOf(kFnView) >= 0) // (1.10 : le bouton qui l'ouvre aussi)
 			return tr(L, "The magic atlas! It is on your ", "L'atlas magique ! Il est sur ton ", "Der magische Atlas! Er ist an deinem ") + other +
@@ -1126,11 +1126,9 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		return tr(L, "Your whole bag. This tab, at its bottom right, sorts it for you.", "Voilà tout ton sac. Cet onglet, en bas à droite, le range pour toi.",
 		          "Deine ganze Tasche. Dieser Reiter unten rechts sortiert sie für dich.");
 	case kTipLantern:
-		return tr(L, "A lantern! It lights up by itself in the dark, but burns oil. ", "Une lanterne ! Elle s'allume seule dans le noir, mais brûle de l'huile. ",
-		          "Eine Laterne! Sie leuchtet im Dunkeln von selbst, verbraucht aber Öl. ") +
-		       (onArm ? tr(L, "Click it on your ", "Clique-la sur ton ", "Klicke sie an deinem ") + other + tr(L, " to see its level", " pour voir son niveau", " an, um den Stand zu sehen") :
-		                std::string(tr(L, "Click it to see its level", "Clique-la pour voir son niveau", "Klicke sie an, um den Stand zu sehen"))) +
-		       tr(L, ", with an oil flask in hand to fill it.", ", une fiole d'huile en main pour la remplir.", ", mit einer Ölflasche in der Hand zum Auffüllen.");
+		return tr(L, "You have found a lantern. It lights dark places by itself, and dims as its oil runs low. Click it to see how much is left.",
+		          "Tu as trouvé une lanterne. Elle éclaire d'elle-même les lieux sombres et faiblit quand l'huile baisse. Clique-la pour voir ce qu'il en reste.",
+		          "Du hast eine Laterne gefunden. Sie erhellt dunkle Orte von selbst und wird schwächer, wenn das Öl zur Neige geht. Klicke sie an, um den Rest zu sehen.");
 	case kTipComfort:
 		return tr(L, "Make yourself at ease: the gear, then VR controls, has the comfort options, the left hand and the buttons.",
 		          "Mets-toi à l'aise : l'engrenage, puis Réglages VR, offre les options de confort, la main gauche et les boutons.",

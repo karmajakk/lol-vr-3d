@@ -1182,10 +1182,8 @@ int main(int argc, char **argv) {
 				lv.sprites[0].x = 18 << 8;
 				lv.sprites[0].y = 16 << 8;
 				run(30.0);
-				check(tips.shown() == -1, "astuces : fatigué mais un monstre est proche : rien sur le repos");
+				check(tips.shown() == kTipRest, "astuces : la barre au jaune, un monstre dans les parages : le repos");
 				lv.sprites.clear();
-				run(1.0);
-				check(tips.shown() == kTipRest, "astuces : le monstre parti, le repos");
 				ti.zzzShown = false;
 				run(2.0);
 				check(tips.shown() == -1, "astuces : le ZZZ absent de l'écran, pas un mot dessus");
@@ -1247,9 +1245,9 @@ int main(int argc, char **argv) {
 				ti.zzzShown = true;
 				run2(3.0);
 				check(t2.shown() == -1, "astuces : la magie vide seule ne parle pas du repos");
-				lv.charHp[0] = 15;
+				lv.charHp[0] = 14;
 				run2(3.0);
-				check(t2.shown() == kTipRest, "astuces : la moitié de la vie, le repos");
+				check(t2.shown() == kTipRest, "astuces : sous la moitié de la vie, le repos");
 				ti.gestures = 1u << kTipRest;
 				run2(9.0);
 				ti.sortShown = true;

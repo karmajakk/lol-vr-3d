@@ -8,7 +8,6 @@
 namespace lolvr {
 
 static const double kFightFor = 8.0;   // un combat : tant qu'un coup a porté il y a moins de 8 s
-static const double kQuietAfter = 6.0; // sans danger : aucun coup depuis 6 s
 static const double kMinShown = 2.0;   // le geste fait dès qu'elle apparaît : elle reste le temps d'être lue
 static const double kBetween = 5.0;    // un répit entre deux notes
 // (1.12.2) Celles qui ne partent que d'un clic sur elles : placer ses fenêtres.
@@ -34,14 +33,11 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	if (in.hitBehind && !(seen & (1u << kTipBehind)))
 		behindAt = in.now;
 
-	// Blessé : quelqu'un aux deux tiers de sa vie ou moins ; aucun monstre à deux cases (1.10.2 : à la moitié, et quatre
-	// cases, elle venait bien trop tard : un monstre traîne toujours dans la forêt).
+	// Blessé : la barre de quelqu'un est passée au jaune (sous la moitié, comme dans le jeu), 2 s après le dernier coup.
+	// (1.15.1 : même si un monstre rôde ; il en traîne toujours un dans la forêt, et la note venait bien trop tard.)
 	bool tired = false;
 	for (int i = 0; i < in.characters && i < 4; i++)
-		tired = tired || (l.charHpMax[i] > 0 && l.charHp[i] * 3 <= l.charHpMax[i] * 2);
-	bool monsterNear = false;
-	for (const LevelSprite &s : l.sprites)
-		monsterNear = monsterNear || (s.kind == 0 && abs((s.x >> 8) - (l.block & 31)) <= 2 && abs((s.y >> 8) - (l.block >> 5)) <= 2);
+		tired = tired || (l.charHpMax[i] > 0 && l.charHp[i] * 2 < l.charHpMax[i]);
 	const int c = in.selected >= 0 && in.selected < 4 ? in.selected : 0;
 	bool rowFull = in.invRow >= 0 && in.invRow < 6;
 	for (int i = 0; rowFull && i < 8; i++)
@@ -59,7 +55,7 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	ready[kTipGrips] = in.characters > 1 && in.charButton; // (1.11 : dès que Timothy arrive, la scène finie)
 	ready[kTipSpell] = in.magicButton && l.spellCount > 0 && (current == kTipSpell || (fight && l.charMp[c] > 0));
 	ready[kTipPotion] = in.useButton && l.itemInHand && l.handUsable;
-	ready[kTipRest] = in.zzzShown && tired && !monsterNear && in.now - foughtAt > kQuietAfter && !in.sleeping;
+	ready[kTipRest] = in.zzzShown && tired && in.now - foughtAt > 2.0 && !in.sleeping;
 	ready[kTipFloppy] = !fight && in.floppyShown;
 	ready[kTipInventory] = !fight && rowFull;
 	ready[kTipAtlas] = !fight && in.atlasIconShown && l.map.available && !in.mapOpen;

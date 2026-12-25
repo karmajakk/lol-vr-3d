@@ -574,7 +574,9 @@ void updateDungeon(App &app, float dt) {
 			const double t = nowSeconds();
 			if (l.sceneBusy && l.scenePicture && l.viewPlace < 0 && app.gameStarted)
 				app.placeInsideAt = t;
-			if (app.placeLeavingStep == 0 && hold && app.holdPlaceShown && app.placeInsideAt > app.holdEnteredAt && t - app.placeInsideAt < 3.0 && !app.placeHail) {
+			// (1.15.1 : l'intérieur est une autre case ; en sortant, on revient sur celle du lieu juste après la dernière
+			// image du dedans, et la condition « dedans après y être arrivé » était manquée une fois sur deux)
+			if (app.placeLeavingStep == 0 && hold && app.holdPlaceShown && app.placeInsideAt > app.holdEnteredAt - 1.5 && t - app.placeInsideAt < 3.0 && !app.placeHail) {
 				app.placeLeavingStep = 1;
 				app.placeLeavingAt = t;
 				app.placeLeavingBlock = (int)l.block;

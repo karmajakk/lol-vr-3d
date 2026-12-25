@@ -613,6 +613,9 @@ void updateScreenShown(App &app, double now) {
 		app.exitHold = true;
 		app.exitHoldSince = now;
 		app.exitSettledSince = -1.0;
+		// (1.15.1) L'écran s'éteint d'un coup : en s'effaçant, il montrait déjà la vue du jeu, avec Scotia au milieu de
+		// la forêt, une demi-seconde avant le donjon en 3D.
+		app.cinemaScreen = 0.0f;
 	}
 	app.sceneWasCinema = cineSceneNow;
 	// La sortie d'un lieu (l'auberge, une hutte) : le groupe est dehors, tourné vers la forêt ; le jeu

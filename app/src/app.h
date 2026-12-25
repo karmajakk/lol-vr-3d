@@ -497,6 +497,7 @@ struct App {
 	int devSaveSerial = -1, devPendingItem = -1;
 	std::string devPendingNote, devPendingName;
 	// Le clavier ouvert tout seul pour écrire le nom d'une sauvegarde : il se referme à la fin.
+	double stripUnsafeUntil = 0.0; // (1.15.1) voir UiFrameInput::stripUnsafe
 	bool nameEntry = false, keyboardAuto = false;
 	lolvr::Tips tips;            // (1.9) les astuces en jeu : laquelle montrer, lesquelles sont vues
 	double freshAskedAt = -1.0; // (1.10.2) « Tout recommencer à neuf » cliqué une fois : le second clic, dans les 6 s, le fait

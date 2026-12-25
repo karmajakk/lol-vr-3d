@@ -289,6 +289,7 @@ struct UiFrameInput {
 	float curveRadius = 0.0f;
 	bool screenLocked = false;
 	bool sceneOverLine = false;
+	bool stripUnsafe = false;     // (1.15.1) l'image du jeu n'est pas (ou vient de cesser d'être) celle du donjon : ne pas y relever les icônes du bras
 	bool sceneOverColumn = false; // (1.1) l'image d'une scène sur la colonne de la boussole (x 288-320 en haut)   // (0.98) l'image d'une scène descend sur la ligne de messages (les textes du jeu coupés)
 	bool screenFrameless = false; // (0.98) l'écran sans cadre doré (le cinéma, un menu du jeu montré seul) : les coins tout contre
 	bool screenOnWrist = false; // (0.96) un menu du jeu montré seul, au-dessus du poignet de l'engrenage : il ne se déplace pas

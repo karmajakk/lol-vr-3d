@@ -3,6 +3,19 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.15.1] — Corrections from the first hours in the forest
+
+- After Scotia's scene, the curved screen goes dark at once. It no longer shows the game's flat view for half a second
+  before the 3D world returns.
+- Leaving the marina: the party turns its back to it, as with the other places.
+- The compass: the vibration comes while it flies to your bag, not after Timothy has finished talking.
+- Menu on the arm: "Are you sure you want to leave", deleting and overwriting a save now stay on the arm. This also
+  removes the save window that flashed in front of you after saving. Only a defeat is shown in front.
+- The way out of the thugs' cave fills the end of the tunnel, instead of a small picture floating in the dark.
+- The inn no longer leaves pieces of its picture on the atlas, compass and lantern buttons.
+- The rest note comes as soon as someone's health bar turns yellow, two seconds after the last blow.
+- The lantern and full bag notes are reworded.
+
 ## [1.15.0] — The game's texts back in their place
 
 - Immersive mode and windows view: the message line is always there again, above the portraits, and the text box of a

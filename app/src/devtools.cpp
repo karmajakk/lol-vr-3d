@@ -8,7 +8,15 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(texte115|Interface|1.15 : une conversation avec des choix (Buck, l'auberge, le roi), en 4:3 puis en scène large|La boîte descend sur les portraits, toujours de la même largeur, sans vignette en double. Les choix se cliquent au bon endroit.
+static const char *const kChecklist = R"(scotia1151|Forêt|1.15.1 : la fin de la scène avec Scotia|Le noir, puis le donjon en 3D. Jamais la vue du jeu à plat avec Scotia dedans.
+marina1151|Forêt|1.15.1 : entrer à la marina, puis EXIT|Le groupe lui tourne le dos.
+boussole1151|Forêt|1.15.1 : Timothy donne la boussole|La vibration vient pendant que la boussole arrive dans l'inventaire.
+quitter1151|Interface|1.15.1 : menu au bras : quitter, effacer, écraser une partie|La question est au poignet et se lit bien.
+sauve1151|Interface|1.15.1 : sauvegarder|Aucune fenêtre ne saute devant toi en se fermant.
+grotte1151|Forêt|1.15.1 : la sortie de la grotte des voyous|L'image remplit le fond du tunnel et rejoint la pierre.
+repos1151|Interface|1.15.1 : laisser une barre de vie passer au jaune|La note du ZZZ vient 2 secondes après le dernier coup.
+boutons1151|Interface|1.15.1 : l'auberge, puis en ressortir|Les boutons atlas, boussole et lanterne gardent leur dessin.
+texte115|Interface|1.15 : une conversation avec des choix (Buck, l'auberge, le roi), en 4:3 puis en scène large|La boîte descend sur les portraits, toujours de la même largeur, sans vignette en double. Les choix se cliquent au bon endroit.
 ligne115|Interface|1.15 : dans le donjon, la ligne de messages|Elle est toujours là, entre l'inventaire et les portraits, et se remplit quand le jeu parle.
 fixe115|Interface|1.15 : l'inventaire et les personnages pendant une scène|Ils ne bougent pas. S'ils cachent EXIT, tu peux les déplacer.
 clavier115|Interface|1.15 : sauvegarder depuis le menu au bras|Le clavier est juste au-dessus du menu et le suit. L'autre main tape, du rayon ou du doigt.

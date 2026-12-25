@@ -236,6 +236,11 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		// (0.98) Les textes coupés : l'image de la scène descend jusqu'à la ligne de messages.
 		in.sceneOverLine = (app.dungeonMode || windows) && app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)((sr >> 9) & 127) + (int)((sr >> 25) & 127) * 2 > 121;
 		in.sceneOverColumn = app.level.scenePicture && app.level.sceneBusy && sr != 0 && (int)(sr & 511) + (int)((sr >> 16) & 511) > 288 && (int)((sr >> 9) & 127) < 122;
+		// (1.15.1) Les icônes du bras (atlas, boussole, lanterne) : relevées seulement quand le jeu montre son donjon,
+		// depuis un instant. L'auberge, sans tous les drapeaux d'une scène, y mettait un bout de son image.
+		if (app.level.scenePicture || app.level.sceneBusy || app.cutscene || app.cinema > 0.0f || !app.frameIsDungeon)
+			app.stripUnsafeUntil = now + 0.3;
+		in.stripUnsafe = now < app.stripUnsafeUntil;
 	}
 	in.stickX = rightStick.x;
 	in.stickY = rightStick.y;

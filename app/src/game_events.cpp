@@ -275,11 +275,9 @@ void updateGameEvents(App &app, double now) {
 		app.afterDeath = true;
 	else if (!app.gameMenuOpen && !app.menuAlone)
 		app.afterDeath = false;
-	// (1.1) Les petites fenêtres du menu (quitter, effacer, écraser : 52 pixels de haut, contre 150 pour le
-	// menu) : devant les yeux, pas au poignet.
-	// (1.10.2 : sauf celle où l'on écrit le nom d'une sauvegarde, qui suit la liste, au poignet comme elle)
-	const bool menuSmall = !gs.nameEntry && app.level.menuRect != 0 && (int)((app.level.menuRect >> 25) & 127) * 2 < 80;
-	app.menuOnWrist = app.menuAlone && app.split && app.splitWanted && !gs.deathMenu && !app.afterDeath && !menuSmall && app.aimValid[app.leftHanded ? kRight : kLeft];
+	// (1.15.1) Les petites fenêtres du menu (quitter, effacer, écraser, le nom d'une sauvegarde) aussi : devant les
+	// yeux avant, et la dernière image de « Save » y sautait un quart de seconde en se fermant.
+	app.menuOnWrist = app.menuAlone && app.split && app.splitWanted && !gs.deathMenu && !app.afterDeath && app.aimValid[app.leftHanded ? kRight : kLeft];
 	wanted = wanted || app.menuAlone || app.atlasLive;
 	// Une scène qui prend la main (rencontre, cinématique) : en mode immersif, elle reste dans le
 	// cadre de la vue, avec sa zone de texte dessous et la fenêtre des personnages à côté (leurs
@@ -309,16 +307,15 @@ void updateGameEvents(App &app, double now) {
 	// porte (l'autre que l'engrenage). Pas au chargement d'une partie, qui les a déjà.
 	if (!app.gameStarted || app.gameMenuOpen || now - app.undoShownAt < 3.0)
 		app.hasQuietUntil = now + 3.0;
-	// (1.10.2) Elle attend que l'icône soit là et la scène finie, puis trois coups plus longs : reçue pendant une
-	// réplique ou juste après un menu, elle partait trop tôt, sous les autres vibrations, ou pas du tout.
+	// (1.15.1) Dès que le jeu l'ajoute, pendant son animation ; elle attendait la fin de la conversation (Timothy).
 	if (!app.gameStarted || now - app.undoShownAt < 3.0)
 		app.hasNew = false;
 	else if (app.hasSeen >= 0 && (app.level.partyHas & ~app.hasSeen & 7))
 		app.hasNew = true;
-	if (app.hasNew && !app.level.sceneBusy && !app.cutscene && !app.gameMenuOpen && !app.charSheet && now > app.hasQuietUntil) {
+	if (app.hasNew && !app.gameMenuOpen && now > app.hasQuietUntil) {
 		if (app.hasNewAt < 0.0)
 			app.hasNewAt = now;
-		if (now - app.hasNewAt > 0.4) {
+		if (now - app.hasNewAt > 0.05) {
 			const int h = app.leftHanded ? kLeft : kRight;
 			for (int k = 0; k < 3; k++)
 				delayedPulse(app, now + 0.02 + 0.35 * k, h, 1.0f, 0.22f);

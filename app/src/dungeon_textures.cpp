@@ -817,7 +817,7 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 					// (1.3) Un paysage au loin dessiné petit (la Tour blanche, au bout de la forêt) : tel que le jeu
 					// le dessine sur la face de la case devant, à sa taille et à sa place — agrandi à tout le mur, la
 					// tour paraissait énorme et proche.
-					const bool near = g.wallFlags && (g.wallFlags[t] & 0x84) == 0x84 && (bw < 100 || bh < 70);
+					const bool near = g.outdoor && g.wallFlags && (g.wallFlags[t] & 0x84) == 0x84 && (bw < 100 || bh < 70);
 					out.sceneryNear[t] = near;
 					for (int y = 0; y < kDunWallRows; y++)
 						for (int x = 0; x < kDunTexSize; x++) {

@@ -439,7 +439,7 @@ struct Ui::Impl {
 		auto at = [&](int x, int y) { return in.gameRgba + ((size_t)(y * in.gameH / 200) * in.gameW + (size_t)(x * in.gameW / 320)) * 4; };
 		// (1.1) Une scène sur toute la largeur (l'auberge) : la colonne n'est pas dessinée (du noir, ou
 		// l'image de la scène). La bande garde ses dernières icônes.
-		if (in.sceneOverColumn)
+		if (in.sceneOverColumn || in.stripUnsafe)
 			return;
 		// (1.6) La colonne telle quelle (x 288-320, y 0-122), pour la barre du mode classique pendant une
 		// scène sur toute la largeur : sinon l'image de la scène la recouvrait, la bourse coupée (Scotia).
