@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.16.0, 24 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.16.1, 26 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -15,6 +15,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.15.0 (publiée) | Retour des textes dans le bloc des personnages ; bloc fixe en scène ; clavier au-dessus du menu au bras |
 | 1.15.1 (publiée) | Corrections de la forêt : fin de Scotia, sortie de la marina, vibration de la boussole, confirmations au bras, sortie de la grotte, icônes du bras, notes repos/lanterne/sac plein |
 | 1.16.0 (publiée) | Autour d'une scène en immersif : le donjon à peine éclairé, le noir contre l'image (`kCinemaAround` dans `render.cpp` ; 0 : le noir complet d'avant) |
+| 1.16.1 (publiée) | Décor autour des scènes sans fondu et en 16:9 ; boussole synchronisée ; pas de fenêtre de lieu quand on lui tourne le dos |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |

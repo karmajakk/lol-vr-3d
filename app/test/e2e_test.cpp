@@ -328,7 +328,8 @@ int main(int argc, char **argv) {
 					}
 				LevelSnapshot w;
 				const bool hl = host.levelSnapshot(w);
-				printf("  film %5d ms : vue %.1f %%, moteur vue %d n°%u scène %d image %d\n", i * 10, n ? acc / n / 2.55 : 0.0, hl ? w.viewKind : -1, hl ? w.viewSerial : 0, hl ? (int)w.sceneBusy : -1, hl ? (int)w.scenePicture : -1);
+				printf("  film %5d ms : vue %.1f %%, moteur vue %d n°%u scène %d image %d eu %d\n", i * 10, n ? acc / n / 2.55 : 0.0, hl ? w.viewKind : -1, hl ? w.viewSerial : 0, hl ? (int)w.sceneBusy : -1, hl ? (int)w.scenePicture : -1, hl ? w.partyHas : -1);
+				{ GameState gz; host.gameState(gz); static uint32_t zs = 0; if (gz.sfxSerial != zs) { zs = gz.sfxSerial; printf("  son %s\n", gz.sfxName); } }
 				char fn[64];
 				snprintf(fn, sizeof fn, "_%05d.ppm", i * 10);
 				saveFrame(f, out + "/" + name + fn);
@@ -395,7 +396,7 @@ int main(int argc, char **argv) {
 				}
 				char line[300];
 				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d atlas %d%d note %d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy, (int)gs.automapOpen, (int)gs.atlasOther, (int)gs.noteShown);
-				snprintf(line + strlen(line), sizeof line - strlen(line), " vue %d persos %d lieu %d", lum, gs.characters, w.viewPlace);
+				snprintf(line + strlen(line), sizeof line - strlen(line), " vue %d persos %d lieu %d eu %d", lum, gs.characters, w.viewPlace, w.partyHas);
 				// (un compagnon blessé : par quel monstre, d'où — sa case)
 				if (gs.hurtSerial != lastHurt) {
 					lastHurt = gs.hurtSerial;

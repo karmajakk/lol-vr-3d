@@ -470,6 +470,7 @@ uniform vec4 uProj;
 uniform mat3 uToScreen; // de l'œil au repère de l'écran courbe
 uniform vec4 uHalf;     // demi-angles de l'image (large, haut), début et fin de la montée
 uniform vec4 uColor;    // la teinte du noir, la part visible au plus
+uniform float uCine;    // le mode cinéma qui vient (0..1)
 in vec2 vNdc;
 out vec4 oColor;
 void main() {
@@ -477,7 +478,7 @@ void main() {
 	vec2 a = abs(vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0))));
 	float away = length(max(a - uHalf.xy, vec2(0.0)));
 	float open = uColor.a * smoothstep(uHalf.z, uHalf.w, away);
-	oColor = vec4(uColor.rgb, 1.0 - open);
+	oColor = vec4(uColor.rgb, uCine * (1.0 - open));
 }
 )";
 
@@ -575,7 +576,7 @@ struct Scene::Impl {
 	bool srgb = true;
 	const Dungeon *dungeon = nullptr;
 	GLuint litProgram = 0, fxProgram = 0, crtProgram = 0, flatProgram = 0, panelProgram = 0, haloProgram = 0, vignetteProgram = 0, veilProgram = 0;
-	GLint veilProj = -1, veilToScreen = -1, veilHalf = -1, veilColor = -1;
+	GLint veilProj = -1, veilToScreen = -1, veilHalf = -1, veilColor = -1, veilCine = -1;
 	GLint vigProj = -1, vigParams = -1, vigColor = -1;
 	struct {
 		GLint viewProj, half, reach, alpha, edge, bandTop;
@@ -768,6 +769,7 @@ bool Scene::init(bool srgbTarget) {
 	d->veilToScreen = glGetUniformLocation(d->veilProgram, "uToScreen");
 	d->veilHalf = glGetUniformLocation(d->veilProgram, "uHalf");
 	d->veilColor = glGetUniformLocation(d->veilProgram, "uColor");
+	d->veilCine = glGetUniformLocation(d->veilProgram, "uCine");
 	d->vigProj = glGetUniformLocation(d->vignetteProgram, "uProj");
 	d->vigParams = glGetUniformLocation(d->vignetteProgram, "uVig");
 	d->vigColor = glGetUniformLocation(d->vignetteProgram, "uVigColor");
@@ -1261,7 +1263,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 	// Mode cinéma : le monde s'efface au noir (tout noir : il n'est plus dessiné du tout).
 	const float cine = clampf(s.cinema, 0.0f, 1.0f);
 	const bool worldHidden = cine >= 0.999f;
-	const bool around = inDungeon && worldHidden && s.cinemaAround > 0.001f && d->veilProgram;
+	const bool around = inDungeon && cine > 0.0f && s.cinemaAround > 0.001f && d->veilProgram;
 	if (inDungeon && (!worldHidden || around)) {
 		d->dungeon->render(viewProj, s.dungeonModel, camPos, s.dungeonLight, s.dungeonReach, s.dungeonTint, s.gamma);
 		glClear(GL_DEPTH_BUFFER_BIT);
@@ -1287,6 +1289,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			glUniformMatrix3fv(d->veilToScreen, 1, GL_FALSE, m);
 			glUniform4f(d->veilHalf, s.cinemaHalfAngle, atanf(s.cinemaHalfH / s.cinemaRadius), 0.03f, 0.55f);
 			glUniform4f(d->veilColor, tint.x, tint.y, tint.z, seen);
+			glUniform1f(d->veilCine, cine);
 		} else {
 			glUseProgram(d->flatProgram);
 			glUniformMatrix4fv(d->flat.mvp, 1, GL_FALSE, ident.m);

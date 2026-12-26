@@ -310,7 +310,7 @@ void updateGameEvents(App &app, double now) {
 	// (1.15.1) Dès que le jeu l'ajoute, pendant son animation ; elle attendait la fin de la conversation (Timothy).
 	if (!app.gameStarted || now - app.undoShownAt < 3.0)
 		app.hasNew = false;
-	else if (app.hasSeen >= 0 && (app.level.partyHas & ~app.hasSeen & 7))
+	else if (app.hasSeen >= 0 && (app.level.partyHas & ~app.hasSeen & (app.compassPulsed ? 6 : 7)))
 		app.hasNew = true;
 	if (app.hasNew && !app.gameMenuOpen && now > app.hasQuietUntil) {
 		if (app.hasNewAt < 0.0)
@@ -324,6 +324,8 @@ void updateGameEvents(App &app, double now) {
 	} else {
 		app.hasNewAt = -1.0;
 	}
+	if (!app.gameStarted || (app.hasSeen >= 0 && (app.hasSeen & 1)))
+		app.compassPulsed = false;
 	app.hasSeen = app.gameStarted ? app.level.partyHas : -1;
 	if (!app.eventsPrimed) {
 		app.eventsPrimed = true;
@@ -381,6 +383,13 @@ void updateGameEvents(App &app, double now) {
 	}
 	if (gs.sfxSerial != app.sfxSerial) {
 		app.sfxSerial = gs.sfxSerial;
+		// (1.16.1) La boussole arrive : la vibration avec son bruit, au début de l'animation. Le jeu ne dit que le groupe
+		// l'a qu'à la fin, deux secondes plus tard.
+		if (!strncasecmp(gs.sfxName, "COMPASS", 7) && app.gameStarted && !(app.level.partyHas & 1)) {
+			for (int k = 0; k < 3; k++)
+				delayedPulse(app, now + 0.02 + 0.35 * k, app.leftHanded ? kLeft : kRight, 1.0f, 0.22f);
+			app.compassPulsed = true;
+		}
 		float v = 0.4f + 0.6f * clampf((float)gs.sfxVolume / 255.0f, 0.0f, 1.0f);
 		switch (classifySfx(gs.sfxName)) {
 		case kSfxDoor:

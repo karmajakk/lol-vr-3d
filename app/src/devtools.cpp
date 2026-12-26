@@ -8,7 +8,10 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(autour116|Scènes|1.16 : immersif : une scène dans la forêt (Timothy, l'auberge, la marina)|On devine le lieu autour, très sombre, et l'image reste au centre de l'attention. Trop, pas assez ?
+static const char *const kChecklist = R"(large1161|Scènes|1.16.1 : l'auberge (scène large), en immersif|Le lieu se devine autour, dès la première image, sans fondu.
+boussole1161|Forêt|1.16.1 : l'auberge : parler à l'homme derrière la porte de droite, puis sortir|Le bruit, l'animation de la boussole au bras et la vibration en même temps.
+dos1161|Forêt|1.16.1 : entrer à reculons ou de côté dans l'auberge, la marina, le manoir|Pas de fenêtre : la forêt. De face, la fenêtre s'ouvre comme avant.
+autour116|Scènes|1.16 : immersif : une scène dans la forêt (Timothy, l'auberge, la marina)|On devine le lieu autour, très sombre, et l'image reste au centre de l'attention. Trop, pas assez ?
 passage116|Scènes|1.16 : entrer et sortir d'une scène|Le noir complet pendant le passage : aucun éclair du donjon.
 fluide116|Scènes|1.16 : tourner la tête pendant une scène|Fluide, comme dans le donjon.
 scotia1151|Forêt|1.15.1 : la fin de la scène avec Scotia|Le noir, puis le donjon en 3D. Jamais la vue du jeu à plat avec Scotia dedans.

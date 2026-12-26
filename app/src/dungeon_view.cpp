@@ -485,8 +485,24 @@ void updateDungeon(App &app, float dt) {
 		               (app.dunTex.scenery[t] || (g.wallFlags[t] & 0x84) == 0x84);
 	}
 	const bool hold = lolvr::isHoldBlock(l.walls, l.block, g) || sceneryBlock;
+	// (1.16.1) Entré dans un lieu à reculons ou de côté (l'auberge dans le dos), ou tourné ailleurs une fois dedans : le
+	// jeu y montre la forêt, pas le lieu. Ni fenêtre ni noir ; la vue y va comme sur une case ordinaire. La fenêtre
+	// s'ouvrait 3 secondes, quelle que soit la direction.
+	if (!hold) {
+		app.holdAway = false;
+	} else if (!app.atHold) {
+		static const int step[4] = {-32, 1, 32, -1};
+		const int moved = app.holdFromBlock >= 0 && app.shownLevel == l.level ? ((int)l.block - app.holdFromBlock) & 1023 : 0;
+		app.holdAway = false;
+		for (int k = 0; k < 4; k++)
+			if (moved == (step[k] & 1023) && k != (l.direction & 3))
+				app.holdAway = true;
+		app.holdDir = l.direction & 3;
+	} else if ((l.direction & 3) != app.holdDir && !l.sceneBusy && l.viewPlace < 0) {
+		app.holdAway = true;
+	}
 	// Un pas dans un grand décor (le gouffre) : le mode cinéma tout de suite (le noir), sa scène suit.
-	if (sceneryBlock && !app.atScenery && app.holdFromBlock >= 0 && app.holdFromBlock != (int)l.block && !l.sceneBusy && !l.scenePicture &&
+	if (sceneryBlock && !app.holdAway && !app.atScenery && app.holdFromBlock >= 0 && app.holdFromBlock != (int)l.block && !l.sceneBusy && !l.scenePicture &&
 	    !gfxChanged && app.shownLevel == l.level)
 		app.sceneryEnterAt = nowSeconds();
 	app.atScenery = sceneryBlock;
@@ -508,7 +524,7 @@ void updateDungeon(App &app, float dt) {
 		app.holdPlaceShown = pic >= 0 && (size_t)pic < l.placeTypes.size() && l.viewPlace == l.placeTypes[pic];
 		// Un pas qui y entre, en marchant (pas la sortie d'une scène : le groupe sort de l'auberge et se
 		// retrouve sur ce bloc, tourné vers la forêt) : l'image du lieu en mode cinéma, tout de suite.
-		if (hold && !app.atHold && pic >= 0 && !gfxChanged && app.shownLevel == l.level && app.holdFromBlock >= 0 &&
+		if (hold && !app.holdAway && !app.atHold && pic >= 0 && !gfxChanged && app.shownLevel == l.level && app.holdFromBlock >= 0 &&
 		    app.holdFromBlock != (int)l.block && app.clock - app.lastSceneSeen > 0.6 && !l.sceneBusy && !l.scenePicture) {
 			app.previewOn = true;
 			app.previewEntered = true;
@@ -532,7 +548,7 @@ void updateDungeon(App &app, float dt) {
 		// (0.80 : un pas dans un lieu dont le jeu montre déjà l'image — la marina — : le mode cinéma tout de
 		// suite, comme pour le gouffre ; avant, la vue avançait vers l'image du lieu sur le mur, en gros,
 		// puis reculait dans l'écran de la scène, comme une mise au point)
-		if (hold && !app.atHold && pic >= 0 && !gfxChanged && app.shownLevel == l.level && app.holdFromBlock >= 0 &&
+		if (hold && !app.holdAway && !app.atHold && pic >= 0 && !gfxChanged && app.shownLevel == l.level && app.holdFromBlock >= 0 &&
 		    app.holdFromBlock != (int)l.block && app.clock - app.lastSceneSeen > 0.6) {
 			app.sceneryEnterAt = nowSeconds();
 			app.cinema = 1.0f;
@@ -613,7 +629,7 @@ void updateDungeon(App &app, float dt) {
 		}
 		app.facePlace = facePic >= 0;
 		// (jusqu'à ce que le jeu montre la sienne, ou qu'il passe à autre chose)
-		if (app.previewOn && !app.facePlace && (app.gameMenuOpen || !hold || pic != app.previewPic || l.scenePicture || (l.sceneBusy && app.holdPlaceShown) ||
+		if (app.previewOn && !app.facePlace && (app.gameMenuOpen || !hold || app.holdAway || pic != app.previewPic || l.scenePicture || (l.sceneBusy && app.holdPlaceShown) ||
 		                      gfxChanged || app.shownLevel != l.level || app.clock - app.previewSince > 3.0))
 			app.previewOn = false;
 		if (l.sceneBusy || l.scenePicture || app.cutscene)
@@ -760,7 +776,7 @@ void updateDungeon(App &app, float dt) {
 		// (une porte qui s'ouvre, la herse du château : la vue reste devant elle le temps qu'elle s'ouvre)
 	} else if (app.exitStep) {
 		// (la vue ne bouge pas)
-	} else if (gfxChanged || app.shownLevel != l.level || app.visBlock < 0 || !hold || leftScene) {
+	} else if (gfxChanged || app.shownLevel != l.level || app.visBlock < 0 || !hold || leftScene || (app.holdAway && !l.sceneBusy)) {
 		app.visBlock = l.block;
 		// Arrivée sur une entrée (le bloc de l'image, à la sortie du château, du manoir, de la hutte de
 		// Buck) : comme le jeu, on se tient dans ce bloc, ouvert (ses murs ne se voient que de dehors).
@@ -934,6 +950,9 @@ void updateDungeon(App &app, float dt) {
 	// (le groupe dort : le jeu noircit sa vue, le donjon s'éteint en fondu jusqu'au réveil)
 	if (app.sleeping)
 		lightTarget = 0.0f;
+	// (1.16.1) La clarté du lieu avant la scène : celle du décor autour d'elle, que les fondus du jeu n'éteignent pas.
+	if (app.cinema <= 0.0f && !l.sceneBusy && !app.cutscene && l.light >= 64)
+		app.aroundLight = (float)l.light / 256.0f;
 	app.lightLevel += (lightTarget - app.lightLevel) * clampf(dt * (lightTarget > 0.0f || app.sleeping ? 6.0f : 25.0f), 0.0f, 1.0f);
 	light *= app.lightLevel;
 	// (1.12.2) La herse du château, une fois levée, mène à une autre région : le fondu au noir commence tout de

@@ -3,6 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.16.1] — Scenes, compass and places, corrected
+
+- Scenes: the place around the picture is there at once, with no fade-in.
+- It now also shows around the wide scenes (the inn, and others in 16:9).
+- The compass: its animation on the arm is back, and the vibration starts with its sound.
+- Stepping backwards or sideways into a place (the inn, the marina, the manor) no longer opens its window. It opens
+  only when you face it.
+
 ## [1.16.0] — The world, barely there, around the scenes
 
 - Immersive mode: during a scene, the place you are in stays faintly visible around you instead of a full black void.

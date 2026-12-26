@@ -241,6 +241,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		if (app.level.scenePicture || app.level.sceneBusy || app.cutscene || app.cinema > 0.0f || !app.frameIsDungeon)
 			app.stripUnsafeUntil = now + 0.3;
 		in.stripUnsafe = now < app.stripUnsafeUntil;
+		in.partyHas = app.level.partyHas;
 	}
 	in.stickX = rightStick.x;
 	in.stickY = rightStick.y;

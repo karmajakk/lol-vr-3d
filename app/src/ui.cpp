@@ -124,6 +124,7 @@ void Ui::openMenu() {
 	d->menuDirty = true;
 }
 
+int Ui::stripVersion() const { return d->stripStamp; }
 bool Ui::settingsOpen() const { return d->menuOpen || d->noticeOpen; } // (et leurs fenêtres : liste, rapport, crédits)
 
 bool Ui::spellsCollapsed() const {

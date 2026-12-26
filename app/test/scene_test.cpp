@@ -1805,6 +1805,28 @@ int main(int argc, char **argv) {
 			aimAt(in.screenPos + Vec3{2.2f, 0, 0});
 			ui.update(in, o, tmp);
 			check(!o.pointerValid && o.pointerLong, "loin de l'écran : rayon entier, pas de clic envoyé au jeu");
+			// (1.16.1) Les icônes du bras pendant une scène : la boussole qui arrive suit l'image, l'atlas déjà là non, et
+			// l'image d'une auberge par-dessus la colonne ne laisse rien.
+			std::vector<uint8_t> col((size_t)320 * 200 * 4, 90);
+			auto fill = [&](int y0, int y1, uint8_t v) {
+				for (int y = y0; y < y1; y++)
+					memset(&col[((size_t)y * 320 + 288) * 4], v, 32 * 4);
+			};
+			auto version = [&]() { ui.update(in, o, tmp); return ui.stripVersion(); };
+			in.gameRgba = col.data(); in.gameW = 320; in.gameH = 200;
+			in.partyHas = 2;
+			in.stripUnsafe = false;
+			const int v0 = version();
+			in.stripUnsafe = true;
+			fill(28, 55, 40);
+			check(version() == v0, "icônes du bras : en scène, l'atlas garde son dessin");
+			fill(0, 28, 200);
+			const int v1 = version();
+			check(v1 != v0, "icônes du bras : en scène, la boussole qui arrive se voit tout de suite");
+			fill(0, 122, 150);
+			check(version() == v1, "icônes du bras : l'image d'une auberge sur la colonne n'y laisse rien");
+			in.stripUnsafe = false;
+			in.gameRgba = nullptr;
 		}
 		printf("%s\n", failures ? "ÉCHEC" : "TOUT EST BON");
 		// Avec LOLVR_UI_DUMP : les fenêtres redessinées en français (les images remplacent les anglaises).

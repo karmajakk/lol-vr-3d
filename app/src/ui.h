@@ -289,6 +289,7 @@ struct UiFrameInput {
 	float curveRadius = 0.0f;
 	bool screenLocked = false;
 	bool sceneOverLine = false;
+	int partyHas = 0;             // (1.16.1) bit 0 la boussole, 1 l'atlas, 2 la lanterne
 	bool stripUnsafe = false;     // (1.15.1) l'image du jeu n'est pas (ou vient de cesser d'être) celle du donjon : ne pas y relever les icônes du bras
 	bool sceneOverColumn = false; // (1.1) l'image d'une scène sur la colonne de la boussole (x 288-320 en haut)   // (0.98) l'image d'une scène descend sur la ligne de messages (les textes du jeu coupés)
 	bool screenFrameless = false; // (0.98) l'écran sans cadre doré (le cinéma, un menu du jeu montré seul) : les coins tout contre
@@ -411,6 +412,7 @@ public:
 	// Les réglages VR (choisis dans le menu du jeu) : la fenêtre s'ouvre devant le joueur.
 	void openMenu();
 	void closeMenu(); // (1.10.2) les réglages VR, leurs sous-menus et leurs fenêtres
+	int stripVersion() const; // (1.16.1, le banc) change avec le dessin des icônes du bras
 	bool settingsOpen() const; // les réglages VR (ou un de leurs sous-menus) sont ouverts
 	// Le mode VR (0 immersif, 1 classique, 2 réalité mixte) et, hors immersif, la vue (0 grand écran,
 	// 1 fenêtres, 2 PC 486), montrés dans les réglages VR.

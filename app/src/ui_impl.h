@@ -428,6 +428,8 @@ struct Ui::Impl {
 	int stripStamp = 0; // (1.9.2) change avec elle
 	std::vector<uint8_t> columnPx; // (1.6) la colonne du jeu, la dernière fois vue (32 x 122, RGB)
 	bool stripRead = false;
+	uint8_t stripStone[32 * 8 * 3] = {0}; // (1.16.1) voir readStrip
+	int stripHad = -1;                    // les icônes que le groupe avait, relevées au calme (-1 : pas encore)
 	float cursorU = 0.5f, cursorV = 0.5f; // (où le curseur du jeu a été mis la dernière fois)
 	void readStrip(const UiFrameInput &in) {
 		// (comme la colonne : pas sous un menu du jeu, l'atlas plein écran ou une grande boîte de texte ;
@@ -439,16 +441,35 @@ struct Ui::Impl {
 		auto at = [&](int x, int y) { return in.gameRgba + ((size_t)(y * in.gameH / 200) * in.gameW + (size_t)(x * in.gameW / 320)) * 4; };
 		// (1.1) Une scène sur toute la largeur (l'auberge) : la colonne n'est pas dessinée (du noir, ou
 		// l'image de la scène). La bande garde ses dernières icônes.
-		if (in.sceneOverColumn || in.stripUnsafe)
+		if (in.sceneOverColumn)
 			return;
+		// (1.16.1) La pierre nue de la colonne (lignes 84 à 91), relevée au calme : c'est elle qui dit si la colonne est
+		// vraiment à l'écran. Pendant une scène, si elle y est, seules les icônes que le groupe n'avait pas encore
+		// suivent l'image : la boussole qui arrive, avec son animation. Les autres gardent leur dessin.
+		uint8_t stone[32 * 8 * 3];
+		for (int y = 0; y < 8; y++)
+			for (int x = 0; x < 32; x++)
+				memcpy(&stone[(y * 32 + x) * 3], at(288 + x, 84 + y), 3);
+		const bool arriving = in.stripUnsafe;
+		if (arriving) {
+			if (!stripRead || stripHad < 0 || (stripHad & 7) == 7 || memcmp(stone, stripStone, sizeof(stone)) != 0)
+				return;
+		} else {
+			memcpy(stripStone, stone, sizeof(stone));
+			stripHad = in.partyHas;
+		}
 		// (1.6) La colonne telle quelle (x 288-320, y 0-122), pour la barre du mode classique pendant une
 		// scène sur toute la largeur : sinon l'image de la scène la recouvrait, la bourse coupée (Scotia).
 		columnPx.resize((size_t)32 * 122 * 3);
-		for (int y = 0; y < 122; y++)
+		for (int y = 0; y < 122 && !arriving; y++)
 			for (int x = 0; x < 32; x++)
 				memcpy(&columnPx[((size_t)y * 32 + x) * 3], at(288 + x, y), 3);
 		std::vector<uint8_t> px((size_t)kStripW * kStripCell * 4, 255);
+		if (arriving)
+			px = stripPx;
 		for (int k = 0; k < kIconCount; k++) {
+			if (arriving && (k > kIconLamp || (stripHad & (1 << k))))
+				continue;
 			int h = 0;
 			const int y0 = stripRows(k, h), top = (kStripCell - h) / 2;
 			for (int y = 0; y < kStripCell; y++) {
