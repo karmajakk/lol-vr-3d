@@ -1155,6 +1155,21 @@ int main(int argc, char **argv) {
 				pump(0.01);
 				host.levelSnapshot(w);
 				busy += w.spellBusy ? 1 : 0;
+				// (1.16.3) LOLVR_EFFETS : l'image de chaque effet (ce que le casque pose dans le donjon)
+				if (getenv("LOLVR_EFFETS") && w.spellBusy && i % 8 == 0) {
+					std::vector<uint8_t> fx((size_t)kEffectW * kEffectH * 4), rgb;
+					effectToRgba(w.spellPixels.data(), w.spellAlpha.data(), w.screenPalette, fx.data());
+					for (size_t k = 0; k < fx.size(); k += 4)
+						for (int q = 0; q < 3; q++)
+							rgb.push_back(fx[k + 3] ? fx[k + q] : (q == 1 ? 0 : 160));
+					char fn[256];
+					snprintf(fn, sizeof(fn), "%s/effet_%03d.ppm", getenv("LOLVR_EFFETS"), i);
+					if (FILE *ef = fopen(fn, "wb")) {
+						fprintf(ef, "P6 %d %d 255\n", kEffectW, kEffectH);
+						fwrite(rgb.data(), 1, rgb.size(), ef);
+						fclose(ef);
+					}
+				}
 			}
 			printf("  sort de %d : menu %d, effets vus %d fois sur 300, %u images d'effet\n", c, menu, busy, w.spellSerial - s0);
 		} else if (op == "dungeon" || op == "dungeonat") {

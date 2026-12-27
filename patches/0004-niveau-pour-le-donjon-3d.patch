@@ -267,7 +267,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..b4afefc 100644
+index c4f86a3..268eeb1 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -287,7 +287,7 @@ index c4f86a3..b4afefc 100644
  #include "common/system.h"
  #include "common/translation.h"
  
-@@ -45,10 +48,170 @@ LolvrGameState g_lolvrState = {1, 0, {0}, 0, 0, 0, 0, 0, 0, 0, {0}, {0}};
+@@ -45,10 +48,172 @@ LolvrGameState g_lolvrState = {1, 0, {0}, 0, 0, 0, 0, 0, 0, 0, {0}, {0}};
  __attribute__((visibility("default"))) const LolvrGameState *retro_lolvr_state(void) {
  	return &g_lolvrState;
  }
@@ -451,6 +451,8 @@ index c4f86a3..b4afefc 100644
 +}
  }
  
++extern uint32 lolvr_save_time(const char *name); // lol-vr-3d (libretro-os-utils.cpp)
++
  namespace Kyra {
  
 +extern bool g_lolvrQuickFade; // lol-vr-3d (0.98), defined below
@@ -458,7 +460,7 @@ index c4f86a3..b4afefc 100644
  const char *const LoLEngine::kMouseKeymapName = "lolmouse";
  const char *const LoLEngine::kKeyboardKeymapName = "lolkeyb";
  
-@@ -95,6 +258,10 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
+@@ -95,6 +260,10 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
  		warning("unsupported language, switching back to English");
  		break;
  	}
@@ -469,7 +471,7 @@ index c4f86a3..b4afefc 100644
  
  	_chargenFrameTable = _flags.isTalkie ? _chargenFrameTableTalkie : _chargenFrameTableFloppy;
  	_chargenWSA = 0;
-@@ -103,6 +270,9 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
+@@ -103,6 +272,9 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
  	_levelLangFile = 0;
  
  	_lastMusicTrack = -1;
@@ -479,7 +481,7 @@ index c4f86a3..b4afefc 100644
  	_lastSfxTrack = -1;
  	_curTlkFile = -1;
  	_lastSpeaker = _lastSpeechId = _nextSpeechId = _nextSpeaker = -1;
-@@ -367,6 +537,10 @@ LoLEngine::~LoLEngine() {
+@@ -367,6 +539,10 @@ LoLEngine::~LoLEngine() {
  
  	delete[] _defaultLegendData;
  	delete[] _mapCursorOverlay;
@@ -490,7 +492,7 @@ index c4f86a3..b4afefc 100644
  	delete[] _mapOverlay;
  
  	for (Common::Array<const SpellProc *>::iterator i = _spellProcs.begin(); i != _spellProcs.end(); ++i)
-@@ -389,7 +563,10 @@ GUI *LoLEngine::gui() const {
+@@ -389,7 +565,10 @@ GUI *LoLEngine::gui() const {
  	return _gui;
  }
  
@@ -501,7 +503,7 @@ index c4f86a3..b4afefc 100644
  	_screen = new Screen_LoL(this, _system);
  	assert(_screen);
  
-@@ -611,6 +788,9 @@ void LoLEngine::preInit() {
+@@ -611,6 +790,9 @@ void LoLEngine::preInit() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -511,7 +513,7 @@ index c4f86a3..b4afefc 100644
  
  	loadTalkFile(0);
  
-@@ -663,7 +843,9 @@ void LoLEngine::setMouseCursorToItemInHand() {
+@@ -663,7 +845,9 @@ void LoLEngine::setMouseCursorToItemInHand() {
  }
  
  void LoLEngine::checkFloatingPointerRegions() {
@@ -522,7 +524,7 @@ index c4f86a3..b4afefc 100644
  		return;
  
  	int t = -1;
-@@ -951,12 +1133,29 @@ void LoLEngine::runLoop() {
+@@ -951,12 +1135,29 @@ void LoLEngine::runLoop() {
  	_flagsTable[73] |= 0x08;
  
  	while (!shouldQuit()) {
@@ -552,7 +554,7 @@ index c4f86a3..b4afefc 100644
  		}
  
  		if (_nextScriptFunc) {
-@@ -964,10 +1163,90 @@ void LoLEngine::runLoop() {
+@@ -964,10 +1165,90 @@ void LoLEngine::runLoop() {
  			_nextScriptFunc = 0;
  		}
  
@@ -644,7 +646,7 @@ index c4f86a3..b4afefc 100644
  
  		_timer->update();
  
-@@ -1048,7 +1327,38 @@ void LoLEngine::readSettings() {
+@@ -1048,7 +1329,38 @@ void LoLEngine::readSettings() {
  	KyraEngine_v1::readSettings();
  }
  
@@ -683,7 +685,7 @@ index c4f86a3..b4afefc 100644
  	updateSequenceBackgroundAnimations();
  
  	if (_updateCharNum != -1 && _system->getMillis() > _updatePortraitNext)
-@@ -1321,7 +1631,7 @@ void LoLEngine::updatePortraitSpeechAnim() {
+@@ -1321,7 +1633,7 @@ void LoLEngine::updatePortraitSpeechAnim() {
  		}
  	} else if (_portraitSpeechAnimMode == 2) {
  		if (textEnabled()) {
@@ -692,7 +694,7 @@ index c4f86a3..b4afefc 100644
  			y = 134;
  		} else {
  			x = _activeCharsXpos[_updateCharNum] + 10;
-@@ -1621,9 +1931,11 @@ void LoLEngine::setupScreenDims() {
+@@ -1621,9 +1933,11 @@ void LoLEngine::setupScreenDims() {
  		_screen->modifyScreenDim(4, 11, 124, 28, 9);
  		_screen->modifyScreenDim(5, 85, 123, 233, 18);
  	}
@@ -704,7 +706,7 @@ index c4f86a3..b4afefc 100644
  	resetPortraitsAndDisableSysTimer();
  	gui_prepareForSequence(112, 0, 176, 120, controlMode);
  
-@@ -1633,6 +1945,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
+@@ -1633,6 +1947,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
  	_txt->expandField();
  	setupScreenDims();
  	gui_disableControls(controlMode);
@@ -713,7 +715,7 @@ index c4f86a3..b4afefc 100644
  }
  
  void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
-@@ -1648,7 +1962,58 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
+@@ -1648,7 +1964,63 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
  	_screen->setCurPage(cp);
  }
  
@@ -743,6 +745,11 @@ index c4f86a3..b4afefc 100644
 +	for (int y = 0; y < 120; y++)
 +		memcpy(g_lolvrLastView + y * 176, p + y * 320 + 112, 176);
 +	g_lolvrLastViewOk = true;
++	// (1.16.3) The dungeon drawn again in the middle of a spell (Spark: the monster it has just hit, flinching): it is
++	// the new background. Against the view from before the spell, the monster itself passed for a part of the spell,
++	// and its frozen copy stood in the 3D dungeon in front of the real one.
++	if (g_lolvrLevel.spellBusy && !g_lolvrSceneCut)
++		lolvrSpellRefView(g_lolvrLastView);
 +}
 +
 +
@@ -772,7 +779,7 @@ index c4f86a3..b4afefc 100644
  	setSequenceButtons(x, y, w, h, buttonFlags);
  
  	_seqWindowX1 = x;
-@@ -1690,6 +2055,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
+@@ -1690,6 +2062,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
  }
  
  void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
@@ -789,7 +796,7 @@ index c4f86a3..b4afefc 100644
  	gui_enableControls();
  	_txt->setupField(false);
  	_updateFlags &= 0xFFDF;
-@@ -1711,29 +2086,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
+@@ -1711,29 +2093,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
  
  	_needSceneRestore = 0;
  	enableSysTimer(2);
@@ -832,7 +839,7 @@ index c4f86a3..b4afefc 100644
  		_currentControlMode = controlMode;
  		calcCharPortraitXpos();
  
-@@ -1758,11 +2138,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
+@@ -1758,11 +2145,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
  
  	_currentControlMode = controlMode;
  	_dialogueField = true;
@@ -851,7 +858,7 @@ index c4f86a3..b4afefc 100644
  
  	stopPortraitSpeechAnim();
  	_currentControlMode = controlMode;
-@@ -1780,9 +2167,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
+@@ -1780,9 +2174,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
  	}
  
  	_dialogueField = false;
@@ -864,7 +871,7 @@ index c4f86a3..b4afefc 100644
  	_needSceneRestore = 1;
  	if (!textEnabled() || (!(_currentControlMode & 2)))
  		timerUpdatePortraitAnimations(1);
-@@ -1922,6 +2312,21 @@ void LoLEngine::loadTalkFile(int index) {
+@@ -1922,6 +2319,21 @@ void LoLEngine::loadTalkFile(int index) {
  	_res->loadPakFile(Common::Path(Common::String::format("%02d.TLK", index)));
  }
  
@@ -886,7 +893,7 @@ index c4f86a3..b4afefc 100644
  int LoLEngine::characterSays(int track, int charId, bool redraw) {
  	if (charId == 1) {
  		charId = _selectedCharacter;
-@@ -2011,15 +2416,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
+@@ -2011,15 +2423,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
  
  		} else if (mode == 2) {
  			_txt->clearDim(4);
@@ -905,7 +912,7 @@ index c4f86a3..b4afefc 100644
  
  	return 1;
  }
-@@ -2123,8 +2529,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2123,8 +2536,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  
  	if (charNum < 0) {
  		_activeSpell.charNum = (charNum * -1) - 1;
@@ -921,7 +928,7 @@ index c4f86a3..b4afefc 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2547,1266 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2554,1275 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1037,7 +1044,7 @@ index c4f86a3..b4afefc 100644
 +					}
 +				// (0.98: bit 8, a picture flat on its wall — Lyle in his cell, seen from the side too —, not a
 +				// place at the back of its block)
-+				g_lolvrLevel.placeType[slot] = type | (!scumm_stricmp(name, "SMLYLE.CPS") ? 0x100 : 0);
++				g_lolvrLevel.placeType[slot] = type | (!scumm_stricmp(name, "SMLYLE.CPS") || !scumm_stricmp(name, "ROLAND.CPS") ? 0x100 : 0);
 +				Common::strlcpy(g_lolvrPlaceName[slot], name, sizeof(g_lolvrPlaceName[slot]));
 +				lolvrPlacePictureLoaded(slot, img);
 +				g_lolvrLevel.placeRgb = g_lolvrPlaceRgb;
@@ -1057,7 +1064,8 @@ index c4f86a3..b4afefc 100644
 +// White Tower: his picture until the party meets him, on block 75 facing west, flag 346)
 +static const struct { int level, block, face; const char *name; int flag; } kLolvrFacePlaces[] = {
 +	{16, 485, 2, "XPAULSON.CPS", 0},
-+	{18, 73, 1, "SMLYLE.CPS", 346}
++	{18, 73, 1, "SMLYLE.CPS", 346},
++	{4, 9, 2, "ROLAND.CPS", 29} // (1.16.3) Roland, dying at the back of his cellar: see lolvrRolandWaits
 +};
 +static const int kLolvrFacePlaceCount = ARRAYSIZE(kLolvrFacePlaces);
 +static int g_lolvrFaceType[kLolvrFacePlaceCount], g_lolvrFaceSrc[kLolvrFacePlaceCount];
@@ -1462,6 +1470,32 @@ index c4f86a3..b4afefc 100644
 +	g_lolvrLevel.partyHas = ((own & 0x40) ? 1 : 0) | ((own & 0x10) ? 2 : 0) | ((own & 0x08) ? 4 : 0) | ((own & 0x20) ? 8 : 0); // (1.10.2, 8: the scroll of spells is shown)
 +}
 +
++// (1.16.3) Roland's flag is set as soon as the party turns to him, more than half a second before his scene: his picture
++// stays on the wall until that scene is over.
++bool LoLEngine::lolvrRolandWaits() {
++	static bool before = false, inScene = false;
++	static uint32 since = 0;
++	if (_currentLevel != 4) {
++		before = false;
++		since = 0;
++		return false;
++	}
++	if (!queryGameFlag(29)) {
++		before = true;
++		since = 0;
++		return true;
++	}
++	if (before) {
++		before = inScene = false;
++		since = _currentBlock == 73 ? MAX<uint32>(_system->getMillis(), 1) : 0;
++	}
++	if (g_lolvrLevel.sceneBusy)
++		inScene = true;
++	if (since && (_currentBlock != 73 || (inScene ? !g_lolvrLevel.sceneBusy : _system->getMillis() - since > 3000)))
++		since = 0;
++	return since != 0;
++}
++
 +void LoLEngine::lolvrSetupFacePlaces() {
 +	bool ok = g_lolvrFaceLevel == _currentLevel;
 +	for (int i = 0; i < kLolvrFacePlaceCount && ok; i++) {
@@ -1532,13 +1566,14 @@ index c4f86a3..b4afefc 100644
 +
 +void LoLEngine::lolvrExportWalls() {
 +	lolvrSetupFacePlaces();
++	const bool roland = lolvrRolandWaits();
 +	bool changed = false;
 +	for (int i = 0; i < 1024; i++)
 +		for (int k = 0; k < 4; k++) {
 +			uint8 v = _levelBlockProperties[i].walls[k];
 +			for (int j = 0; j < kLolvrFacePlaceCount; j++)
 +				if (g_lolvrFaceType[j] && kLolvrFacePlaces[j].block == i && kLolvrFacePlaces[j].face == k && v == g_lolvrFaceSrc[j] &&
-+				    !(kLolvrFacePlaces[j].flag && queryGameFlag(kLolvrFacePlaces[j].flag)))
++				    (kLolvrFacePlaces[j].level == 4 ? roland : !(kLolvrFacePlaces[j].flag && queryGameFlag(kLolvrFacePlaces[j].flag))))
 +					v = (uint8)g_lolvrFaceType[j];
 +			if (g_lolvrLevel.walls[i * 4 + k] != v) {
 +				g_lolvrLevel.walls[i * 4 + k] = v;
@@ -1549,59 +1584,35 @@ index c4f86a3..b4afefc 100644
 +		g_lolvrLevel.wallsSerial++;
 +}
 +
-+// lol-vr-3d (0.97): the quick saves' order. One number per slot (980-984), the newest the highest, 0 for
-+// an empty or unusable slot. Without the index (lost, or the first time), a slot that is there counts as
-+// old, in the order of its date in its header.
++// lol-vr-3d (0.97, 1.16.3): the quick saves' order: a rank per slot (980-984), the newest the highest, 0 for an
++// empty or unusable slot. From the date inside each save, then the file's own for two in the same minute. (An index
++// file did this before: once it could not be written any more, a quick load brought back a week-old game for good.)
 +void LoLEngine::lolvrQuickIndex(uint32 *seq) {
-+	for (int i = 0; i < 5; i++)
-+		seq[i] = 0;
-+	bool indexed = false;
-+	if (Common::InSaveFile *in = _saveFileMan->openForLoading("lol-vr-rapides.txt")) {
-+		const Common::String line = in->readLine();
-+		delete in;
-+		uint32 v[5];
-+		if (sscanf(line.c_str(), "%u %u %u %u %u", &v[0], &v[1], &v[2], &v[3], &v[4]) == 5) {
-+			for (int i = 0; i < 5; i++)
-+				seq[i] = v[i];
-+			indexed = true;
-+		}
-+	}
-+	uint32 stamp[5] = {0, 0, 0, 0, 0};
++	uint32 stamp[5], file[5];
++	bool there[5];
 +	for (int i = 0; i < 5; i++) {
-+		Common::InSaveFile *in = _saveFileMan->openForLoading(getSavegameFilename(980 + i));
-+		if (!in) {
-+			seq[i] = 0;
++		seq[i] = stamp[i] = file[i] = 0;
++		there[i] = false;
++		const Common::String name = getSavegameFilename(980 + i);
++		Common::InSaveFile *in = _saveFileMan->openForLoading(name);
++		if (!in)
 +			continue;
-+		}
 +		SaveHeader h;
-+		const bool ok = readSaveHeader(in, h) == kRSHENoError;
++		there[i] = readSaveHeader(in, h) == kRSHENoError;
 +		delete in;
-+		if (!ok) {
-+			seq[i] = 0;
-+		} else if (!indexed) {
-+			const TimeDate &t = h.timeDate;
-+			stamp[i] = ((((uint32)MAX(t.tm_year - 70, 0) * 12 + t.tm_mon) * 31 + t.tm_mday) * 24 + t.tm_hour) * 60 + t.tm_min + 1;
-+		}
++		// (the saves from before 1.10.2 are dated 1970: older than all the others)
++		const TimeDate &t = h.timeDate;
++		if (there[i] && t.tm_year >= 120)
++			stamp[i] = ((((uint32)(t.tm_year - 120) * 12 + t.tm_mon) * 31 + t.tm_mday) * 24 + t.tm_hour) * 60 + t.tm_min + 1;
++		file[i] = lolvr_save_time(name.c_str());
 +	}
-+	if (!indexed) {
-+		// (oldest first: 1, 2, …)
-+		for (int i = 0; i < 5; i++) {
-+			if (!stamp[i])
-+				continue;
-+			uint32 rank = 1;
-+			for (int j = 0; j < 5; j++)
-+				if (stamp[j] && (stamp[j] < stamp[i] || (stamp[j] == stamp[i] && j < i)))
-+					rank++;
-+			seq[i] = rank;
-+		}
-+	}
-+}
-+
-+void LoLEngine::lolvrQuickIndexWrite(const uint32 *seq) {
-+	if (Common::OutSaveFile *out = _saveFileMan->openForSaving("lol-vr-rapides.txt", false)) {
-+		out->writeString(Common::String::format("%u %u %u %u %u\n", seq[0], seq[1], seq[2], seq[3], seq[4]));
-+		out->finalize();
-+		delete out;
++	for (int i = 0; i < 5; i++) {
++		if (!there[i])
++			continue;
++		seq[i] = 1;
++		for (int j = 0; j < 5; j++)
++			if (there[j] && (stamp[j] < stamp[i] || (stamp[j] == stamp[i] && (file[j] < file[i] || (file[j] == file[i] && j < i)))))
++				seq[i]++;
 +	}
 +}
 +
@@ -1696,8 +1707,7 @@ index c4f86a3..b4afefc 100644
 +			lolvrQuickMessage(2);
 +			return true;
 +		}
-+		seq[k] = 0;
-+		lolvrQuickIndexWrite(seq);
++		seq[k] = 0; // (only for this time)
 +	}
 +	lolvrQuickMessage(3);
 +	return false;
@@ -1748,13 +1758,6 @@ index c4f86a3..b4afefc 100644
 +		// (1.1: three slots in turn, 980-982, instead of five; 983 and 984, from before, stay loadable)
 +		uint32 seq[5];
 +		lolvrQuickIndex(seq);
-+		int k = 0;
-+		uint32 top = 0;
-+		for (int i = 0; i < 5; i++) {
-+			if (i < 3 && seq[i] < seq[k])
-+				k = i;
-+			top = MAX(top, seq[i]);
-+		}
 +		const int minute = arg & 63, hour = (arg >> 6) & 31, day = (arg >> 11) & 31, month = (arg >> 16) & 15;
 +		Common::String name;
 +		if (_lang == 1)
@@ -1770,18 +1773,31 @@ index c4f86a3..b4afefc 100644
 +		Graphics::Surface thumb;
 +		_gui->createScreenThumbnail(thumb);
 +		updatePlayTimer();
-+		const Common::Error e = saveGameStateIntern(980 + k, name.c_str(), &thumb);
++		// (1.16.3) The oldest of the three, removed first (a file copied from a computer may refuse to be written over);
++		// if that fails, the next one. The newest is never touched.
++		int newest = 0;
++		for (int i = 1; i < 3; i++)
++			if (seq[i] > seq[newest])
++				newest = i;
++		bool done = false;
++		for (int n = 0; n < 3 && !done; n++) {
++			int k = -1;
++			for (int i = 0; i < 3; i++)
++				if (seq[i] != 0xFFFFFFFF && (i != newest || !seq[i]) && (k < 0 || seq[i] < seq[k]))
++					k = i;
++			if (k < 0)
++				break;
++			_saveFileMan->removeSavefile(getSavegameFilename(980 + k));
++			done = saveGameStateIntern(980 + k, name.c_str(), &thumb).getCode() == Common::kNoError;
++			seq[k] = 0xFFFFFFFF;
++		}
 +		thumb.free();
 +		_gui->notifyUpdateSaveSlotsList();
-+		if (e.getCode() == Common::kNoError) {
-+			seq[k] = top + 1;
-+			lolvrQuickIndexWrite(seq);
++		if (done) {
 +			lolvrQuickMessage(0, name.c_str());
 +			const int32 r = g_lolvrState.reserved[2];
 +			g_lolvrState.reserved[2] = (r & ~0x0F000000) | ((((r >> 24) & 15) + 1) & 15) << 24;
 +		} else {
-+			seq[k] = 0; // (perhaps half written: never loaded quickly)
-+			lolvrQuickIndexWrite(seq);
 +			lolvrQuickMessage(1);
 +		}
 +		return;
@@ -2188,7 +2204,7 @@ index c4f86a3..b4afefc 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4870,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4886,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -2199,7 +2215,7 @@ index c4f86a3..b4afefc 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +5189,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +5205,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -2208,7 +2224,7 @@ index c4f86a3..b4afefc 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +5260,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +5276,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -2223,7 +2239,7 @@ index c4f86a3..b4afefc 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +5662,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +5678,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -2234,7 +2250,7 @@ index c4f86a3..b4afefc 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +5694,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +5710,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -2242,7 +2258,7 @@ index c4f86a3..b4afefc 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +5813,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5829,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -2250,7 +2266,7 @@ index c4f86a3..b4afefc 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5856,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5872,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -2269,7 +2285,7 @@ index c4f86a3..b4afefc 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4211,6 +5901,9 @@ void LoLEngine::displayAutomap() {
+@@ -4211,6 +5917,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -2279,7 +2295,7 @@ index c4f86a3..b4afefc 100644
  
  	if (_flags.use16ColorMode)
  		_screen->clearPage(2);
-@@ -4223,7 +5916,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5932,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -2289,7 +2305,7 @@ index c4f86a3..b4afefc 100644
  
  void LoLEngine::updateAutoMap(uint16 block) {
 diff --git a/engines/kyra/engine/lol.h b/engines/kyra/engine/lol.h
-index a9028a2..1bf68cf 100644
+index a9028a2..eae34cc 100644
 --- a/engines/kyra/engine/lol.h
 +++ b/engines/kyra/engine/lol.h
 @@ -32,24 +32,16 @@
@@ -2380,7 +2396,8 @@ index a9028a2..1bf68cf 100644
 +	bool lolvrBlockLeavesLevel(int block);  // lol-vr-3d: its script loads another level
 +	void lolvrLeaveChasm();                  // lol-vr-3d: out of the chasm of Yvel Wood, its back to it
 +	bool _lolvrChasmSeen = false;
-+	void lolvrSetupFacePlaces();             // lol-vr-3d: a picture on one face of a plain wall
++	void lolvrSetupFacePlaces();
++	bool lolvrRolandWaits();             // lol-vr-3d: a picture on one face of a plain wall
 +	void lolvrLoadPlaces();                  // lol-vr-3d: the place pictures known for this level
 +	bool lolvrExportPlace(int type, const char *name);
 +	int lolvrPlaceOfBitmap(const char *name) const; // lol-vr-3d: the place whose picture this is (-1 none)
@@ -2393,7 +2410,6 @@ index a9028a2..1bf68cf 100644
 +	void lolvrSaveService();      // lol-vr-3d: only the saves asked by the headset (while the game menu waits)
 +	// lol-vr-3d (0.97): the quick saves turn over five slots (980-984); an index file keeps their order
 +	void lolvrQuickIndex(uint32 *seq);
-+	void lolvrQuickIndexWrite(const uint32 *seq);
 +	void lolvrQuickMessage(int kind, const char *name = nullptr);
 +	bool lolvrQuickLoad();
 +	// lol-vr-3d (1.6.2): undo the last load

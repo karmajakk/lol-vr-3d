@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.16.3] — Quick saves, Roland's manor, spells
+
+- Quick load brings back the newest quick save again. The order now comes from the date of each save. It came from a
+  small file which, on some headsets, could no longer be written: an old save came back every time.
+- The undo arrow, when there is nothing to undo (the party had fallen, or a save was made since), now says so.
+- Roland is seen at the back of his cellar as soon as you turn to him, before his scene.
+- Leaving Roland's manor fades to black at once, instead of walking into the wall first.
+- Spells (Spark among them) no longer leave a frozen copy of the monster in front of the real one.
+- Items stacked in an alcove no longer flicker.
+- After a defeat, "Load a game" no longer shows a black square for a moment.
+
 ## [1.16.2] — An icon
 
 - The app now has an icon: a carved stone ring around a red glow (original artwork, nothing from the game). The headset

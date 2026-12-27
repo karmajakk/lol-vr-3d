@@ -631,6 +631,10 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 			pulse(app, kLeft, 0.9f, 0.12f);
 			pulse(app, kRight, 0.9f, 0.12f);
 		} else {
+			// (1.16.3 : rien à annuler — le groupe était mort avant ce chargement, ou une sauvegarde est passée depuis — :
+			// le jeu le dit, au lieu d'un bouton muet)
+			if (app.gameStarted && !app.undoAvailable && app.inDungeon && !app.level.sceneBusy && !app.gameMenuOpen)
+				CoreHost::get().undoLoad();
 			pulse(app, app.leftHanded ? kRight : kLeft, 0.2f, 0.03f);
 		}
 		break;

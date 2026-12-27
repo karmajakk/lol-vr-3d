@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.16.2, 26 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.16.3, 26 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -17,6 +17,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.16.0 (publiée) | Autour d'une scène en immersif : le donjon à peine éclairé, le noir contre l'image (`kCinemaAround` dans `render.cpp` ; 0 : le noir complet d'avant) |
 | 1.16.1 (publiée) | Décor autour des scènes sans fondu et en 16:9 ; boussole synchronisée ; pas de fenêtre de lieu quand on lui tourne le dos |
 | 1.16.2 (publiée) | L'icône de l'application (`android/res`, `scripts/dev/make_icon.py`) |
+| 1.16.3 (publiée) | Corrections : ordre des sauvegardes rapides (d'après leur date, plus de fichier d'ordre), image de Roland au fond, sortie du manoir au noir, copie du monstre pendant un sort, objets empilés, carré noir de la défaite |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |

@@ -376,6 +376,9 @@ struct App {
 	double exitStepAt = 0.0;
 	bool exitStepPortal = false; // (le pas dans un portail : le noir tout de suite, sans attendre celui du jeu)
 	bool exitStep = false;          // un pas vers la sortie du niveau (un faux mur plein) : la vue reste devant
+	bool exitStepDark = false;      // (1.16.3) la sortie par une case ordinaire : le jeu vient d'éteindre sa vue
+	int stepBlock = -1, stepLight = 0; // le dernier pas : sa case, la clarté du jeu juste avant
+	double stepAt = -1.0;
 	int exitStepBlock = -1;
 	float levelFadeIn = 1.0f;       // fondu d'arrivée d'un nouveau décor (0 noir, 1 fini)
 	float gfxWaitAt = -10.0f;       // la dernière image où le nouveau décor était attendu

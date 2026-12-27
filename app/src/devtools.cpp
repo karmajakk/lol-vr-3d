@@ -8,7 +8,13 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(icone1162|Interface|1.16.2 : la bibliothèque du Quest, sources inconnues|L'icône (un anneau de pierre, une lueur rouge) et le nom « Lands of Lore VR 3D ».
+static const char *const kChecklist = R"(rapide1163|Interface|1.16.3 : sauvegarde rapide, puis disquette tenue 2 s|C'est bien la dernière partie sauvegardée qui revient. La flèche ramène celle d'avant.
+roland1163|Manoir de Roland|1.16.3 : se tourner vers Roland|Son image au fond de la cave, puis la scène.
+sortie1163|Manoir de Roland|1.16.3 : sortir du manoir|Le noir dès le dernier pas, jamais dans un mur, puis la forêt.
+sort1163|Combat|1.16.3 : lancer Spark sur un monstre|Un seul monstre.
+alcove1163|Manoir de Roland|1.16.3 : l'alcôve aux objets empilés|Ils ne clignotent plus, même en bougeant la tête.
+defaite1163|Interface|1.16.3 : mourir, puis « Load a game »|Pas de carré noir.
+icone1162|Interface|1.16.2 : la bibliothèque du Quest, sources inconnues|L'icône (un anneau de pierre, une lueur rouge) et le nom « Lands of Lore VR 3D ».
 large1161|Scènes|1.16.1 : l'auberge (scène large), en immersif|Le lieu se devine autour, dès la première image, sans fondu.
 boussole1161|Forêt|1.16.1 : l'auberge : parler à l'homme derrière la porte de droite, puis sortir|Le bruit, l'animation de la boussole au bras et la vibration en même temps.
 dos1161|Forêt|1.16.1 : entrer à reculons ou de côté dans l'auberge, la marina, le manoir|Pas de fenêtre : la forêt. De face, la fenêtre s'ouvre comme avant.

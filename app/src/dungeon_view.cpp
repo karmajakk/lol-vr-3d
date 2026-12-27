@@ -412,6 +412,19 @@ void updateDungeon(App &app, float dt) {
 				d.fx = nz;
 				d.fz = -nx;
 			}
+			// (1.16.3) Des objets empilés au même endroit (l'alcôve du manoir de Roland) : tous à la même profondeur, ils
+			// clignotaient l'un dans l'autre. Le premier est dessus, comme dans le jeu : 3 mm devant le suivant.
+			if (s.kind == 1 && !inFlight) {
+				int under = 0;
+				for (size_t j = i + 1; j < l.sprites.size() && j < (size_t)lolvr::kMaxSprites; j++)
+					under += l.sprites[j].kind == 1 && l.sprites[j].x == s.x && l.sprites[j].y == s.y && l.sprites[j].flying == s.flying ? 1 : 0;
+				float tx = d.fixed ? -d.fz : app.partyX - d.x, tz = d.fixed ? d.fx : app.partyZ - d.z;
+				const float tl = sqrtf(tx * tx + tz * tz);
+				if (under > 0 && tl > 0.001f) {
+					d.x += tx / tl * 0.003f * (float)under;
+					d.z += tz / tl * 0.003f * (float)under;
+				}
+			}
 			int fl = -1;
 			if (s.kind == 1 && s.flying && inFlight) {
 				// En vol : à la hauteur où le jeu le dessine (un peu sous les yeux, comme lancé de la main),
@@ -724,11 +737,37 @@ void updateDungeon(App &app, float dt) {
 	                    (g.wallFlags[pw[0]] & 0x84) == 0x84 && app.dunTex.kind[pw[0]] != lolvr::kWallDecal;
 	// (0.82 : un portail, dès le pas, même si le jeu n'éteint sa vue qu'un peu plus tard — certains
 	// portails des mines, une demi-seconde après : on y restait pris un instant)
+	// (1.16.3) La sortie d'un niveau par une case ordinaire (le manoir de Roland vers la forêt) : le jeu éteint sa vue
+	// à ce pas. La vue avançait encore d'une case, jusque dans le mur, un tiers de seconde avant le noir. Près de
+	// l'image d'un lieu, ce noir n'est que celui du pas (voir lightTarget, plus bas) : rien ne change.
+	bool leaving = false;
+	if (l.block != app.stepBlock) {
+		app.stepBlock = l.block;
+		app.stepAt = app.clock;
+	}
+	if (l.light == 0 && app.stepLight >= 64 && app.clock - app.stepAt < 0.4 && !hold && !l.sceneBusy && !app.cutscene && !app.gameMenuOpen && !app.sleeping) {
+		static const int around[5] = {0, -32, 1, 32, -1};
+		leaving = true;
+		for (int d : around)
+			for (int k = 0; k < 4; k++) {
+				const uint8_t t = l.walls[(((int)l.block + d) & 1023) * 4 + k];
+				leaving = leaving && !(t && app.dunTex.place[t]);
+			}
+	}
+	app.stepLight = l.light;
+	if (leaving && !gfxChanged && app.shownLevel == l.level && app.visBlock >= 0 && !app.exitStep) {
+		app.exitStep = true;
+		app.exitStepBlock = l.block;
+		app.exitStepAt = app.clock;
+		app.exitStepPortal = false;
+		app.exitStepDark = true;
+	}
 	if ((portal || (fake && l.light < 64)) && !gfxChanged && app.shownLevel == l.level && app.visBlock >= 0 && app.visBlock != (int)l.block && !app.exitStep) {
 		app.exitStep = true;
 		app.exitStepBlock = l.block;
 		app.exitStepAt = app.clock;
 		app.exitStepPortal = portal;
+		app.exitStepDark = false;
 	}
 	// (0.90 : un « portail » qui ne l'est plus — dans la forêt du Southland, près des basiliques, une case
 	// aux quatre faces d'un même faux mur qui disparaît dès qu'on y entre — : la vue revient tout de suite ;
@@ -736,6 +775,7 @@ void updateDungeon(App &app, float dt) {
 	// Les portails des mines, eux, font tourner le groupe sur place, allumé, avant de l'emmener.)
 	if (app.exitStep && (l.block != app.exitStepBlock || gfxChanged || app.shownLevel != l.level ||
 	                     (app.exitStepPortal && !portal) ||
+	                     (app.exitStepDark && l.light >= 64) ||
 	                     ((l.light >= 64 || !app.exitStepPortal) && app.clock - app.exitStepAt > 2.5)))
 		// (un portail qui n'emmène nulle part : la vue revient ; 1.8.1 : un faux mur traversé dans le noir aussi,
 		// sinon la vue restait une case en arrière jusqu'au pas suivant)
