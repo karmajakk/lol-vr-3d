@@ -170,7 +170,7 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	t.magicButton = has(lolvr::kFnMagic);
 	t.useButton = has(lolvr::kFnRightClick);
 	t.zzzShown = out.zzzShown;
-	t.floppyShown = app.gameStarted && app.inDungeon && !app.gameMenuOpen;
+	t.floppyShown = app.gameStarted && app.inDungeon && !app.gameMenuOpen && (app.dungeonMode || classicViewOf(app) == 1); // (1.17 : pas au grand écran)
 	t.atlasIconShown = out.atlasIconShown || !app.split; // (grand écran, PC 486 : l'icône du jeu)
 	t.lanternIconShown = t.atlasIconShown;
 	t.sortShown = out.sortShown;
@@ -404,6 +404,10 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.characters = app.inDungeon || app.cutscene || app.gameMenuOpen ? app.characters : 0;
 	for (int i = 0; i < in.characters && i < 4; i++)
 		in.portraitX[i] = portraitX(in.characters, i);
+	if (app.gameMenuOpen && app.gameStarted && !app.gearKnown) { // (1.17 : ouvert du bouton menu, il est trouvé aussi)
+		app.gearKnown = true;
+		app.settingsDirty = true;
+	}
 	in.gearHint = !app.gearKnown && !app.chooserOpen;
 	in.tipId = now < app.menuLaterUntil ? lolvr::kTipMenuLater : app.gearKnown && now - app.tipsAt < 0.5 ? app.tips.shown() : -1;
 	in.spellsMany = app.level.spellCount > 1;

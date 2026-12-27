@@ -2097,6 +2097,7 @@ int main(int argc, char **argv) {
 				in.gameH = 200;
 				in.gameSerial++;
 			}
+			in.compassBlank = getenv("LOLVR_FICHE") != nullptr; // (1.17) la fiche d'un personnage ouverte
 		}
 		if (sh.mode == 1) {
 			in.partyMark[0] = 149; in.partyMark[1] = 143; in.partyMark[2] = 66; in.partyMark[3] = 34;

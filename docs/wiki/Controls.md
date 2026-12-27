@@ -26,6 +26,8 @@
 
 Two buttons sit on the side of your left wrist, as on a watch: a brass gear and, next to it toward the elbow, a floppy disk. At first launch, a note under your gaze and a light buzz in the left controller point you to the gear, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the gear again to close it. The floppy (shown while a game is going on) makes a quick save: a new one each time, named with the date and time ("Quick 12/31 21:05"), with a small floppy before their name in the game's Load menu; held 2 seconds, it loads the newest one. For 15 seconds after a load, an arrow next to it undoes the load. Left-handed mode puts all of these on the right wrist.
 
+The wrist buttons are there in immersive mode and in the Windows view (Classic or Mixed reality). On the Big screen and the PC 486, where the whole game screen is in front of you, the arms are bare: the menu button of the left controller opens the game menu, with the VR controls in it.
+
 Taking the headset off opens the game menu, so the game waits for you (in a shop, a scene or the intro, where that menu does not open, the game freezes until you put the headset back on). This can be switched off in Comfort.
 
 At the bottom of that menu, left of "Resume game", **VR controls** opens the headset's settings in front of you, laid out like the game's options (setting on the left, its value on a button):

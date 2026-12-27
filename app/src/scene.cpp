@@ -603,6 +603,7 @@ struct Scene::Impl {
 	};
 	std::vector<PanelDraw> panelDraws;
 	float frameAspect = 0.75f;
+	float keepFrameAspect = 0.0f;
 	double lastRebuild = -1.0;
 	Mat4 holeMat;
 	RoomOptions roomOptions;
@@ -626,7 +627,7 @@ struct Scene::Impl {
 	TexJob *job = nullptr;
 	int loadedTheme = -1;
 
-	GlMesh roomSolid, roomAlpha, frameMesh, crtBody, crtGlass, dynMesh, fxMesh, holeMesh, panelMesh;
+	GlMesh roomSolid, roomAlpha, frameMesh, keepFrameMesh, crtBody, crtGlass, dynMesh, fxMesh, holeMesh, panelMesh;
 	RoomInfo roomInfo;
 
 	// État préparé pour l'image courante
@@ -844,6 +845,7 @@ bool Scene::init(bool srgbTarget) {
 	setupLitMesh(d->roomSolid);
 	setupLitMesh(d->roomAlpha);
 	setupLitMesh(d->frameMesh);
+	setupLitMesh(d->keepFrameMesh);
 	setupLitMesh(d->crtBody);
 	setupLitMesh(d->crtGlass);
 	setupLitMesh(d->dynMesh);
@@ -1054,6 +1056,13 @@ void Scene::prepare(const SceneState &s) {
 		MeshBuilder frame;
 		buildScreenFrame(frame, aspect);
 		uploadLitMesh(d->frameMesh, frame.verts, GL_DYNAMIC_DRAW);
+	}
+
+	if (s.keepFrame && fabsf(s.keepAspect - d->keepFrameAspect) > 1e-4f) {
+		d->keepFrameAspect = s.keepAspect;
+		MeshBuilder frame;
+		buildScreenFrame(frame, s.keepAspect);
+		uploadLitMesh(d->keepFrameMesh, frame.verts, GL_DYNAMIC_DRAW);
 	}
 
 	d->fade = d->texturesReady ? clampf((float)(s.time - d->readyTime) / 1.6f, 0.0f, 1.0f) : 0.0f;
@@ -1329,6 +1338,12 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			GlMesh &around = crt ? d->crtBody : d->frameMesh;
 			glBindVertexArray(around.vao);
 			glDrawArrays(GL_TRIANGLES, 0, around.count);
+		}
+		if (s.keepFrame && d->keepFrameMesh.count > 0) {
+			const Mat4 at = poseMatrix(s.keepPos, s.keepRot, s.keepW);
+			glUniformMatrix4fv(d->lit.model, 1, GL_FALSE, at.m);
+			glBindVertexArray(d->keepFrameMesh.vao);
+			glDrawArrays(GL_TRIANGLES, 0, d->keepFrameMesh.count);
 		}
 		if (d->dynMesh.count > 0) {
 			glUniformMatrix4fv(d->lit.model, 1, GL_FALSE, ident.m);

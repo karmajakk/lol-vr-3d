@@ -267,7 +267,7 @@ void Ui::Frame::prepare() {
 		d->renderMenu();
 	if (d->noticeOpen && (d->noticeDirty || !d->noticeTex))
 		d->renderNotice();
-	if (in.gearHint && (d->hintDirty || !d->hintTex))
+	if (in.gearHint && (d->hintDirty || !d->hintTex || d->hintOnArm != (d->dungeonMode || d->classicView == 1)))
 		d->renderHint();
 	if (in.chooserOpen && (d->chooserDirty || !d->chooserTex))
 		d->renderChooser();
@@ -289,12 +289,13 @@ void Ui::Frame::prepare() {
 	// sur le bras, comme en immersif.
 	// (1.6) Aussi avec la carte classique : l'atlas du bras ouvre alors la carte du jeu (son clic, comme
 	// dans la colonne) ; avant, la colonne restait dans l'interface.
-	wristIcons = (d->dungeonMode ? armsOn : true) && placed && in.split && !d->classicBar() && !in.compassBlank && d->stripRead;
+	wristIcons = (d->dungeonMode ? armsOn : true) && placed && in.split && !d->classicBar() && d->stripRead;
 	// La colonne de la boussole, détachée du livre de sorts
 	visible[kPanelColumn] = placed && in.split && !d->classicBar() && !wristIcons;
 	// (0.98) La fiche d'un personnage couvre la colonne dans le jeu : sa fenêtre à part, éteinte, faisait une
 	// barre noire à côté de l'écran (interface en fenêtres) ; elle s'efface le temps de la fiche.
-	if (in.compassBlank && !d->grouped())
+	// (1.17 : dans l'interface regroupée aussi ; ses icônes restent sur le bras, sans clic, comme sous la fiche du jeu)
+	if (in.compassBlank)
 		visible[kPanelColumn] = false;
 	if (visible[kPanelColumn])
 		d->compose(kCompColumn, in);
@@ -320,9 +321,9 @@ void Ui::Frame::prepare() {
 	// les menus. Elles montent du poignet, tournées vers les yeux, le haut vers le ciel.
 	gearLeft = !d->leftHanded;
 	const bool gearHandValid = armsOn && (gearLeft ? in.wristValid : in.palmValid);
-	// (1.4) L'engrenage, la disquette et le ZZZ restent sur le bras dans tous les modes (en mode classique, rien
-	// ne permettait plus d'ouvrir les réglages, sauf L3) ; les fenêtres du poignet, elles, seulement avec les bras.
-	gearButtonsValid = gearLeft ? in.wristValid : in.palmValid;
+	// (1.17) L'engrenage, la disquette et le ZZZ aussi : rien sur les bras quand l'écran entier du jeu est là (grand
+	// écran, PC 486), où tout est déjà ; le bouton menu de la manette ouvre le menu, et les réglages VR avec.
+	gearButtonsValid = gearHandValid;
 	if (!armsOn)
 		d->wristHave = false; // (0.98 : rien sur les bras, les menus devant)
 	if (gearHandValid) {
@@ -1463,7 +1464,9 @@ void Ui::Frame::click() {
 		out.hitRight = q.r;
 		out.hitUp = q.u;
 		out.hitRadius = 0.010f * bestT;
-		if (hitIndex == Impl::kIconAtlas && !d->mapClassic && in.map && in.map->available) {
+		if (in.compassBlank) {
+			// (1.17 : la fiche ouverte : le jeu a caché ces icônes, un clic tomberait sur elle)
+		} else if (hitIndex == Impl::kIconAtlas && !d->mapClassic && in.map && in.map->available) {
 			if (in.triggerPressed) {
 				out.action = kUiActionToggleAtlas;
 				out.clicked = true;

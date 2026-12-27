@@ -3528,7 +3528,7 @@ index a2dd10a..e3158b7 100644
  }
  
 diff --git a/engines/kyra/gui/gui_lol.cpp b/engines/kyra/gui/gui_lol.cpp
-index b2732d2..431fa48 100644
+index b2732d2..3e0b9e8 100644
 --- a/engines/kyra/gui/gui_lol.cpp
 +++ b/engines/kyra/gui/gui_lol.cpp
 @@ -36,8 +36,13 @@
@@ -3558,7 +3558,7 @@ index b2732d2..431fa48 100644
  }
  
  void LoLEngine::gui_drawInventory() {
-@@ -424,7 +432,9 @@ void LoLEngine::gui_drawCharPortraitWithStats(int charNum) {
+@@ -424,10 +432,14 @@ void LoLEngine::gui_drawCharPortraitWithStats(int charNum) {
  	if (_characters[charNum].damageSuffered)
  		_screen->fprintString("%d", 17, 28, _flags.use16ColorMode ? 0x33 : 254, 0, 1, _characters[charNum].damageSuffered);
  
@@ -3569,7 +3569,12 @@ index b2732d2..431fa48 100644
  	if (_flags.use16ColorMode)
  		col = (charNum != _selectedCharacter || countActiveCharacters() == 1) ? 0x44 : 0x22;
  	_screen->drawBox(0, 0, 65, 33, col);
-@@ -988,6 +998,7 @@ int LoLEngine::clickedTurnLeftArrow(Button *button) {
++	if (col == 212) // lol-vr-3d (1.17): two pixels wide, to be seen at a glance
++		_screen->drawBox(1, 1, 64, 32, col);
+ 
+ 	_screen->copyRegion(0, 0, _activeCharsXpos[charNum], 143, 66, 34, _screen->_curPage, cp, Screen::CR_NO_P_CHECK);
+ 
+@@ -988,6 +1000,7 @@ int LoLEngine::clickedTurnLeftArrow(Button *button) {
  
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 79 : 77, 1);
  	_currentDirection = (_currentDirection - 1) & 3;
@@ -3577,7 +3582,7 @@ index b2732d2..431fa48 100644
  
  	_sceneDefaultUpdate = 1;
  
-@@ -1010,6 +1021,7 @@ int LoLEngine::clickedTurnRightArrow(Button *button) {
+@@ -1010,6 +1023,7 @@ int LoLEngine::clickedTurnRightArrow(Button *button) {
  
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 81 : 79, 1);
  	_currentDirection = (_currentDirection + 1) & 3;
@@ -3585,7 +3590,7 @@ index b2732d2..431fa48 100644
  
  	_sceneDefaultUpdate = 1;
  
-@@ -1085,6 +1097,7 @@ int LoLEngine::clickedMagicButton(Button *button) {
+@@ -1085,6 +1099,7 @@ int LoLEngine::clickedMagicButton(Button *button) {
  	gui_drawCharPortraitWithStats(c);
  	gui_initMagicSubmenu(c);
  	_activeMagicMenu = c;
@@ -3593,7 +3598,7 @@ index b2732d2..431fa48 100644
  
  	return 1;
  }
-@@ -1112,6 +1125,7 @@ int LoLEngine::clickedMagicSubmenu(Button *button) {
+@@ -1112,6 +1127,7 @@ int LoLEngine::clickedMagicSubmenu(Button *button) {
  	}
  
  	_activeMagicMenu = -1;
@@ -3601,7 +3606,7 @@ index b2732d2..431fa48 100644
  	return 1;
  }
  
-@@ -1119,6 +1133,7 @@ int LoLEngine::clickedScreen(Button *button) {
+@@ -1119,6 +1135,7 @@ int LoLEngine::clickedScreen(Button *button) {
  	_characters[_activeMagicMenu].flags &= 0xFFEF;
  	gui_drawCharPortraitWithStats(_activeMagicMenu);
  	_activeMagicMenu = -1;
@@ -3609,7 +3614,7 @@ index b2732d2..431fa48 100644
  
  	if (!(button->flags2 & 0x80)) {
  		if (button->flags2 & 0x100)
-@@ -1414,9 +1429,19 @@ int LoLEngine::clickedWall(Button *button) {
+@@ -1414,9 +1431,19 @@ int LoLEngine::clickedWall(Button *button) {
  
  	int res = 0;
  	switch (type) {
@@ -3631,7 +3636,7 @@ index b2732d2..431fa48 100644
  
  	case 2:
  		res = clickedLeverOn(block, dir);
-@@ -1612,6 +1637,7 @@ int LoLEngine::clickedRestParty(Button *button) {
+@@ -1612,6 +1639,7 @@ int LoLEngine::clickedRestParty(Button *button) {
  
  	if (needHealingFlags || needMagicGainFlags) {
  		_screen->fillRect(112, 0, 288, 120, _flags.use16ColorMode ? 0x44 : 1);
@@ -3639,7 +3644,7 @@ index b2732d2..431fa48 100644
  		gui_drawAllCharPortraitsWithStats();
  
  		_txt->printMessage(0x8000, "%s", getLangString(0x4057));
-@@ -1740,6 +1766,7 @@ int LoLEngine::clickedRestParty(Button *button) {
+@@ -1740,6 +1768,7 @@ int LoLEngine::clickedRestParty(Button *button) {
  
  		_updateFlags &= 0xFFFE;
  		_partyAwake = true;
@@ -3647,7 +3652,7 @@ index b2732d2..431fa48 100644
  		updateDrawPage2();
  		gui_drawScene(0);
  		_txt->printMessage(0x8000, "%s", getLangString(0x4059));
-@@ -2212,7 +2239,7 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2212,7 +2241,7 @@ int GUI_LoL::runMenu(Menu &menu) {
  	// lol-vr: a game menu covers the middle of the screen while this function runs
  	struct LolvrMenuFlag {
  		LolvrMenuFlag() { g_lolvrState.reserved[2] |= 2; }
@@ -3656,7 +3661,7 @@ index b2732d2..431fa48 100644
  	} lolvrMenuFlag;
  	_currentMenu = &menu;
  	_lastMenu = _currentMenu;
-@@ -2312,6 +2339,13 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2312,6 +2341,13 @@ int GUI_LoL::runMenu(Menu &menu) {
  		}
  
  		initMenu(*_currentMenu);
@@ -3670,7 +3675,7 @@ index b2732d2..431fa48 100644
  
  		if (_currentMenu == &_loadMenu || _currentMenu == &_deleteMenu) {
  			if (_saveSlots.begin() == _saveSlots.end())
-@@ -2369,7 +2403,7 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2369,7 +2405,7 @@ int GUI_LoL::runMenu(Menu &menu) {
  			_screen->updateScreen();
  		}
  
@@ -3679,7 +3684,7 @@ index b2732d2..431fa48 100644
  			Screen::FontId f = _screen->setFont(Screen::FID_6_FNT);
  			_screen->fprintString("v%s", menu.x + 8, menu.y + menu.height - 12, 204, 0, 8, _vm->_versionString.c_str());
  			_screen->setFont(f);
-@@ -2460,6 +2494,9 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2460,6 +2496,9 @@ int GUI_LoL::runMenu(Menu &menu) {
  				// Restore keyboard keymap after text input (save menu)
  				lolKeyboardKeymap->setEnabled(true);
  			}
@@ -3689,7 +3694,7 @@ index b2732d2..431fa48 100644
  			restorePage0();
  		}
  
-@@ -2471,6 +2508,20 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2471,6 +2510,20 @@ int GUI_LoL::runMenu(Menu &menu) {
  		_newMenu = 0;
  	}
  
@@ -3710,7 +3715,7 @@ index b2732d2..431fa48 100644
  	if (_savegameList) {
  		for (int i = 0; i < _savegameListSize; i++)
  			delete[] _savegameList[i];
-@@ -2531,7 +2582,15 @@ void GUI_LoL::setupSaveMenuSlots(Menu &menu, int num) {
+@@ -2531,7 +2584,15 @@ void GUI_LoL::setupSaveMenuSlots(Menu &menu, int num) {
  
  	for (int i = startSlot; i < num && _savegameOffset + i - slotOffs < _savegameListSize; ++i) {
  		if (_savegameList[i + _savegameOffset - slotOffs]) {
@@ -3727,7 +3732,7 @@ index b2732d2..431fa48 100644
  
  			// Trim long GMM save descriptions to fit our save slots
  			int fC = _screen->getTextWidth(s);
-@@ -2568,7 +2627,19 @@ void GUI_LoL::setupSaveMenuSlots(Menu &menu, int num) {
+@@ -2568,7 +2629,19 @@ void GUI_LoL::setupSaveMenuSlots(Menu &menu, int num) {
  }
  
  void GUI_LoL::sortSaveSlots() {
@@ -3747,7 +3752,7 @@ index b2732d2..431fa48 100644
  }
  
  void GUI_LoL::printMenuText(const Common::String &str, int x, int y, uint8 c0, uint8 c1, uint8 flags) {
-@@ -2592,6 +2663,12 @@ int GUI_LoL::getInput() {
+@@ -2592,6 +2665,12 @@ int GUI_LoL::getInput() {
  	_vm->_mouseX = p.x;
  	_vm->_mouseY = p.y;
  
@@ -3760,7 +3765,7 @@ index b2732d2..431fa48 100644
  	if (_currentMenu == &_savenameMenu) {
  		_vm->updateInput();
  
-@@ -2656,6 +2733,13 @@ int GUI_LoL::clickedMainMenu(Button *button) {
+@@ -2656,6 +2735,13 @@ int GUI_LoL::clickedMainMenu(Button *button) {
  	case 0x4005:
  		_displayMenu = false;
  		break;
@@ -3774,7 +3779,7 @@ index b2732d2..431fa48 100644
  	default:
  		break;
  	}
-@@ -2694,7 +2778,11 @@ int GUI_LoL::clickedSaveMenu(Button *button) {
+@@ -2694,7 +2780,11 @@ int GUI_LoL::clickedSaveMenu(Button *button) {
  	_saveDescription = (char *)_vm->_tempBuffer5120 + 1000;
  	_saveDescription[0] = 0;
  	if (_saveMenu.item[-s - 2].saveSlot != -3) {
@@ -3787,7 +3792,7 @@ index b2732d2..431fa48 100644
  	} else if (_vm->_autoSaveNamesEnabled) {
  		TimeDate td;
  		g_system->getTimeAndDate(td);
-@@ -2756,6 +2844,7 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
+@@ -2756,6 +2846,7 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
  		break;
  	case 0xFFF4:
  		_vm->_lang = (_vm->_lang + 1) % 3;
@@ -3795,7 +3800,7 @@ index b2732d2..431fa48 100644
  		break;
  	case 0xFFF3:
  		_vm->_configVoice ^= 3;
-@@ -2846,6 +2935,7 @@ int GUI_LoL::clickedAudioMenu(Button *button) {
+@@ -2846,6 +2937,7 @@ int GUI_LoL::clickedAudioMenu(Button *button) {
  int GUI_LoL::clickedDeathMenu(Button *button) {
  	updateMenuButton(button);
  	if (button->arg == _deathMenu.item[0].itemId) {
@@ -3803,7 +3808,7 @@ index b2732d2..431fa48 100644
  		_vm->quitGame();
  	} else if (button->arg == _deathMenu.item[1].itemId) {
  		_newMenu = &_loadMenu;
-@@ -2879,17 +2969,21 @@ int GUI_LoL::clickedChoiceMenu(Button *button) {
+@@ -2879,17 +2971,21 @@ int GUI_LoL::clickedChoiceMenu(Button *button) {
  	updateMenuButton(button);
  	if (button->arg == _choiceMenu.item[0].itemId) {
  		if (_lastMenu == &_mainMenu) {
@@ -3832,7 +3837,7 @@ index b2732d2..431fa48 100644
  				_vm->_saveFileMan->renameSavefile(oldName, newName);
  			}
  			_newMenu = &_mainMenu;
-@@ -2934,6 +3028,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
+@@ -2934,6 +3030,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
  }
  
  Common::String GUI_LoL::getMenuItemTitle(const MenuItem &menuItem) {

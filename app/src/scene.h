@@ -127,6 +127,11 @@ struct SceneState {
 	// (1.16) Le donjon autour de la scène, à peine éclairé : la part qu'on en voit (0 : le noir complet), telle que
 	// l'œil la perçoit. Rien contre l'image, il ne paraît que peu à peu en s'en éloignant.
 	float cinemaAround = 0.0f;
+	// (1.17) Le cadre doré autour de la vue du jeu gardée derrière un menu passé au poignet (vue Fenêtres).
+	bool keepFrame = false;
+	Vec3 keepPos = {0, 0, 0};
+	Quat keepRot = {0, 0, 0, 1};
+	float keepW = 1.0f, keepAspect = 0.75f;
 	Vec3 cinemaVoid = {0, 0, 0};     // la teinte du fond (linéaire), presque noire
 
 	// --- Confort ---

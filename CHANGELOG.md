@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.17.0] — A lighter interface
+
+- Immersive mode: a character's sheet has no golden frame any more. The compass, atlas, lantern and purse stay on the
+  arm while it is open, instead of a black strip beside the characters.
+- The chosen character's pale blue frame is thicker and brighter.
+- Big screen and PC 486: nothing on the arms any more. The menu button of the left controller opens the game menu, and
+  the VR controls with it; the first note now says so.
+- Windows view, Classic: the golden frame stays around the game's view while the menu is open on the arm.
+
 ## [1.16.3] — Quick saves, Roland's manor, spells
 
 - Quick load brings back the newest quick save again. The order now comes from the date of each save. It came from a

@@ -26,6 +26,8 @@
 
 Zwei Knöpfe sitzen an der Seite deines linken Handgelenks, wie an einer Uhr: ein Messingzahnrad und daneben, zum Ellbogen hin, eine Diskette. Beim ersten Start weisen dich ein Hinweis unter deinem Blick und ein leichtes Vibrieren des linken Controllers auf das Zahnrad hin, bis du es einmal anklickst. Klicke es mit dem Abzug der rechten Hand an: Das Spielmenü öffnet sich (laden, speichern, ein Spiel löschen, Spiel- und Toneinstellungen, beenden). Klicke erneut auf das Zahnrad, um es zu schließen. Die Diskette (während eines Spiels sichtbar) speichert schnell: jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Diskette vor dem Namen in der Liste des Spiels; 2 Sekunden gehalten, lädt sie den neuesten. 15 Sekunden nach einem Laden macht ein Pfeil daneben es rückgängig. Im Linkshändermodus sitzt das alles am rechten Handgelenk.
 
+Die Knöpfe am Handgelenk gibt es im immersiven Modus und in der Fensteransicht (Klassisch oder Mixed Reality). Auf der großen Leinwand und am PC 486, wo der ganze Spielbildschirm vor dir steht, sind die Arme leer: Die Menütaste des linken Controllers öffnet das Spielmenü mit den VR-Optionen darin.
+
 Unten in diesem Menü, links von „Resume game“, öffnet **VR-Optionen** die Einstellungen des Headsets vor dir, angeordnet wie die Optionen des Spiels (die Einstellung links, ihr Wert auf einem Knopf):
 
 - **VR-Modus**: **Immersiv** (du gehst durch den in 3D nachgebauten Dungeon, siehe [Immersiver Modus](Immersive-mode.md)), **Klassisch** (das Spiel in einer mittelalterlichen Bibliothek) oder **Mixed Reality** (das Spiel in deinem echten Zimmer). Wenn du zum ersten Mal Klassisch oder Mixed Reality wählst, erinnert dich ein Hinweis daran, dass L3 die Ansicht wechselt.

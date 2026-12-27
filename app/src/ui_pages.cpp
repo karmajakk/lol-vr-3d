@@ -1043,7 +1043,7 @@ void Ui::Impl::renderNotice() {
 
 // (1.9) Le texte d'une astuce, dans la langue du jeu : le bouton nommé est celui du profil actif, le poignet
 // celui du joueur. Une phrase pour le moment, une pour le geste.
-static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool immersive, bool many, bool onArm) {
+static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool immersive, bool many, bool onArm, bool screen) {
 	auto slotOf = [&](int fn) {
 		for (int s = 0; s < kSlotCount; s++)
 			if (map[s] == fn)
@@ -1096,7 +1096,8 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		return tr(L, "This can be used: aim at a character and press ", "Cela s'utilise : vise un personnage et appuie sur ", "Das lässt sich benutzen: Ziele auf eine Figur und drücke ") + b + ".";
 	}
 	case kTipRest:
-		return tr(L, "You are wounded. The ZZZ on your ", "Tu es blessé. Le ZZZ de ton ", "Du bist verletzt. Das ZZZ an deinem ") + wrist +
+		return (screen ? std::string(tr(L, "You are wounded. The ZZZ at the bottom of the screen", "Tu es blessé. Le ZZZ en bas de l'écran", "Du bist verletzt. Das ZZZ unten im Bild"))
+		               : tr(L, "You are wounded. The ZZZ on your ", "Tu es blessé. Le ZZZ de ton ", "Du bist verletzt. Das ZZZ an deinem ") + wrist) +
 		       tr(L, " lets you sleep: the best way to get health and magic back. In a dangerous place, though, enemies may wake you.",
 		          " fait dormir : le meilleur moyen de retrouver vie et magie. Mais dans un lieu peu sûr, des ennemis peuvent te réveiller.",
 		          " lässt dich schlafen: So kehren Leben und Magie am besten zurück. An unsicheren Orten können dich aber Feinde wecken.");
@@ -1164,7 +1165,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 
 void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 	const int L = language;
-	const std::string text = tipText(L, tip, draft, leftHanded, dungeonMode, many, onArm);
+	const std::string text = tipText(L, tip, draft, leftHanded, dungeonMode, many, onArm, !dungeonMode && classicView != 1);
 	const std::string key = std::to_string(tip) + (leftHanded ? "g" : "d") + (zzzPx.empty() ? "" : "z") + (btnBg.empty() ? "" : "b") + ((tip == kTipAtlas || tip == kTipAtlasUse || tip == kTipLantern) ? std::to_string(stripStamp) : std::string()) + text;
 	if (tipTex && key == tipKey)
 		return;
@@ -1261,8 +1262,12 @@ void Ui::Impl::renderHint() {
 				const int px = 12 + x * 2 - (pass ? 0 : 2), py = (kHintH - 2 * kGearGrid) / 2 + y * 2 + (pass ? 0 : 2);
 				cv.rect(px, py, px + 2, py + 2, col);
 			}
-	const std::string l1 = latin1(leftHanded ? tr(language, "Look at your right wrist:", "Regarde ton poignet droit :", "Schau auf dein rechtes Handgelenk:") : tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));
-	const std::string l2 = latin1(tr(language, "the gear opens the game menu.", "l'engrenage ouvre le menu du jeu.", "das Zahnrad öffnet das Spielmenü."));
+	hintOnArm = dungeonMode || classicView == 1;
+	const std::string l1 = latin1(!hintOnArm ? tr(language, "Menu button, left controller:", "Bouton menu, manette gauche :", "Menütaste, linker Controller:")
+	                              : leftHanded ? tr(language, "Look at your right wrist:", "Regarde ton poignet droit :", "Schau auf dein rechtes Handgelenk:")
+	                                           : tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));
+	const std::string l2 = latin1(!hintOnArm ? tr(language, "it opens the game menu and VR settings.", "il ouvre le menu du jeu et les réglages VR.", "öffnet Spielmenü und VR-Einstellungen.")
+	                                         : tr(language, "the gear opens the game menu.", "l'engrenage ouvre le menu du jeu.", "das Zahnrad öffnet das Spielmenü."));
 	cv.gtext(l1, 80, 18, Canvas::fit(l1, kHintW - 92, 2), kWhite);
 	cv.gtext(l2, 80, 46, Canvas::fit(l2, kHintW - 92, 2), kGold);
 	upload(hintTex, cv.px, kHintW, kHintH, "invitation");

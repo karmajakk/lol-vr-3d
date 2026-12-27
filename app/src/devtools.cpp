@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(rapide1163|Interface|1.16.3 : sauvegarde rapide, puis disquette tenue 2 s|C'est bien la dernière partie sauvegardée qui revient. La flèche ramène celle d'avant.
+static const char *const kChecklist = R"(fiche117|Interface|1.17 : immersif : ouvrir la fiche d'un personnage|Pas de cadre doré, pas de bande noire, les icônes restent au bras. Le fond de pierre derrière les personnages est-il parti ?
+choisi117|Interface|1.17 : changer de personnage choisi|Son cadre bleu pâle se voit d'un coup d'œil.
+bras117|Interface|1.17 : classique ou réalité mixte, grand écran puis fenêtres|Rien sur les bras au grand écran ; les boutons du bras reviennent en vue Fenêtres.
+cadre117|Interface|1.17 : classique, vue Fenêtres, ouvrir l'engrenage|Le cadre doré reste autour de la vue du jeu.
+rapide1163|Interface|1.16.3 : sauvegarde rapide, puis disquette tenue 2 s|C'est bien la dernière partie sauvegardée qui revient. La flèche ramène celle d'avant.
 roland1163|Manoir de Roland|1.16.3 : se tourner vers Roland|Son image au fond de la cave, puis la scène.
 sortie1163|Manoir de Roland|1.16.3 : sortir du manoir|Le noir dès le dernier pas, jamais dans un mur, puis la forêt.
 sort1163|Combat|1.16.3 : lancer Spark sur un monstre|Un seul monstre.

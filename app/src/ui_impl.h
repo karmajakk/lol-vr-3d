@@ -668,6 +668,7 @@ struct Ui::Impl {
 	// la vue « Fenêtres » des modes classique et réalité mixte. Sinon (2), des fenêtres séparées.
 	bool grouped() const { return !dungeonMode || hudMode == 0; }
 	bool splitWins() const { return dungeonMode && hudMode == 2; }
+	bool hintOnArm = true;  // (1.17) l'invitation parle de l'engrenage du bras, ou du bouton menu (grand écran)
 	bool gearShown = false; // la disquette du poignet (un peu de marge pour qu'elle ne clignote pas)
 	bool palmShown = false; // le repos sur la paume droite
 	// L'inventaire collé sous les personnages (un seul bloc, comme dans le jeu) ; un bouton (au

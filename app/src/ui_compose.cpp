@@ -146,8 +146,11 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 					if (dx >= c.texW || dy >= c.texH)
 						continue;
 					uint8_t *p = &c.px[((size_t)dy * c.texW + dx) * 4];
-					if (off) {
-						p[0] = p[1] = p[2] = 0;
+					if (off) { // (1.17 : la colonne d'avant la fiche, au lieu d'un carré noir)
+						const int ox = pc.sx - 288 + x * pc.sw / pc.dw, oy = pc.sy + y * pc.sh / pc.dh;
+						const bool old = columnPx.size() == (size_t)32 * 122 * 3 && ox >= 0 && ox < 32 && oy >= 0 && oy < 122;
+						for (int k = 0; k < 3; k++)
+							p[k] = old ? columnPx[((size_t)oy * 32 + ox) * 3 + k] : 0;
 						continue;
 					}
 					int gx = pc.sx + x * pc.sw / pc.dw, gy = pc.sy + y * pc.sh / pc.dh;
@@ -298,6 +301,20 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 			for (int x = 0; x < W; x++)
 				if (!keep(x, y))
 					px(x, y)[3] = 0;
+		// (1.17) Le personnage choisi : le cadre bleu pâle du jeu (deux pixels) un peu plus vif, et un pixel de plus autour.
+		for (int i = 0; i < nb; i++) {
+			const uint8_t *e = px(bx[i], 22);
+			if (e[0] + e[1] + e[2] < 90 || abs(e[0] - e[1]) > 30 || e[2] < e[0] + 10)
+				continue; // (noir : pas lui)
+			for (int y = 21; y <= 56 && y < H; y++)
+				for (int x = bx[i] - 1; x <= bx[i] + 66; x++) {
+					const int in2 = std::min(std::min(x - bx[i], bx[i] + 65 - x), std::min(y - 22, 55 - y));
+					if (x < 0 || x >= W || in2 > 1)
+						continue;
+					uint8_t *p = px(x, y);
+					p[0] = 160; p[1] = 185; p[2] = 255; p[3] = 255;
+				}
+		}
 		// (l'image adoucie : chaque pixel effacé prend la couleur du pixel gardé le plus proche)
 		for (int y = 0; y < H; y++) {
 			int near = -1;
@@ -313,7 +330,8 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 		for (int y = 21; y < H; y++) // (les lignes sans case : celle d'à côté)
 			if (y == 21 || y > 55)
 				for (int x = 0; x < W; x++)
-					memcpy(px(x, y), px(x, y == 21 ? 22 : 55), 3);
+					if (!px(x, y)[3])
+						memcpy(px(x, y), px(x, y == 21 ? 22 : 55), 3);
 		partyCut = true;
 	}
 	// Le bandeau du livre de sorts : un clic l'ouvre ou le replie.

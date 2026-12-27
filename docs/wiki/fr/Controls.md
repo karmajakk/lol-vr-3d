@@ -26,6 +26,8 @@
 
 Deux boutons sont sur le côté de ton poignet gauche, comme sur une montre : un engrenage de laiton et, à côté vers le coude, une disquette. Au premier lancement, une note sous ton regard et une légère vibration de la manette gauche te montrent l'engrenage, jusqu'à ce que tu cliques dessus une fois. Clique dessus avec la gâchette de la main droite : le menu du jeu s'ouvre (charger, sauvegarder, effacer une partie, options de jeu et du son, quitter). Clique de nouveau sur l'engrenage pour le fermer. La disquette (montrée pendant une partie) fait une sauvegarde rapide : une nouvelle à chaque fois, nommée avec la date et l'heure, une petite disquette devant son nom dans la liste du jeu ; tenue 2 secondes, elle charge la plus récente. Pendant 15 secondes après un chargement, une flèche à côté l'annule. En mode gaucher, tout cela est au poignet droit.
 
+Les boutons du poignet sont là en mode immersif et dans la vue Fenêtres (Classique ou Réalité mixte). Au Grand écran et au PC 486, où tout l'écran du jeu est devant toi, il n'y a rien sur les bras : le bouton menu de la manette gauche ouvre le menu du jeu, avec les réglages VR dedans.
+
 En bas de ce menu, à gauche de « Resume game », **Réglages VR** ouvre devant toi les réglages du casque, disposés comme les options du jeu (le réglage à gauche, sa valeur sur un bouton) :
 
 - **Mode VR** : **Immersif** (tu marches dans le donjon reconstruit en 3D, voir [Mode immersif](Immersive-mode.md)), **Classique** (le jeu dans une bibliothèque médiévale) ou **Réalité mixte** (le jeu dans ta vraie pièce). La première fois que tu choisis Classique ou Réalité mixte, une note te rappelle que L3 change la vue.
