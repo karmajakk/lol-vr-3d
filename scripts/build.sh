@@ -198,8 +198,10 @@ cp "$SCUMMVM"/gui/themes/scummmodern.zip "$SCUMMVM"/gui/themes/scummclassic.zip 
 cp "$SCUMMVM"/dists/engine-data/kyra.dat "$SCUMMVM"/dists/engine-data/fonts.dat \
    "$SCUMMVM"/backends/vkeybd/packs/vkeybd_default.zip "$APK_DIR/assets/scummvm/extra/"
 
+# (1.16.2) L'icône de l'application (android/res, dessinée par scripts/dev/make_icon.py).
+"$BUILD_TOOLS/aapt2" compile --dir "$ROOT/android/res" -o "$BUILD/res.zip"
 "$BUILD_TOOLS/aapt2" link -o "$BUILD/base.apk" --manifest "$ROOT/android/AndroidManifest.xml" -I "$PLATFORM_JAR" \
-	--version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
+	--version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$BUILD/res.zip"
 # Les licences : celle du projet, des composants tiers, et celles de ScummVM.
 mkdir -p "$APK_DIR/assets/licenses/scummvm"
 cp "$ROOT/COPYING" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT"/LICENSES/*.txt "$APK_DIR/assets/licenses/"
@@ -211,6 +213,9 @@ cp -r "$SCUMMVM/LICENSES" "$APK_DIR/assets/licenses/scummvm/"
 	--ks-key-alias lolvr --out "$BUILD/lol-vr-3d.apk" "$BUILD/aligned.apk"
 cp "$BUILD/aligned.apk" "$BUILD/non-signee.apk"
 "$BUILD_TOOLS/apksigner" verify "$BUILD/lol-vr-3d.apk"
+"$BUILD_TOOLS/aapt2" dump badging "$BUILD/lol-vr-3d.apk" > "$BUILD/badging.txt"
+grep "^application:" "$BUILD/badging.txt"
+grep -q "^application:.*icon='res/" "$BUILD/badging.txt" || { echo "ERREUR : l'APK n'a pas d'icône"; exit 1; }
 rm -f "$BUILD/base.apk" "$BUILD/aligned.apk" "$BUILD/lol-vr-3d.apk.idsig"
 ls -la "$BUILD/lol-vr-3d.apk"
 # (1.1) Les bibliothèques non réduites, pour retrouver les fonctions d'un plantage (rapports/plantage.txt).

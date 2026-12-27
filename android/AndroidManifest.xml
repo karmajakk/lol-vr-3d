@@ -26,6 +26,7 @@
 
     <application
         android:label="Lands of Lore VR 3D"
+        android:icon="@mipmap/ic_launcher"
         android:hasCode="false"
         android:extractNativeLibs="true"
         android:allowBackup="false">

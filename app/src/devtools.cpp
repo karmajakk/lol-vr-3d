@@ -8,7 +8,8 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(large1161|Scènes|1.16.1 : l'auberge (scène large), en immersif|Le lieu se devine autour, dès la première image, sans fondu.
+static const char *const kChecklist = R"(icone1162|Interface|1.16.2 : la bibliothèque du Quest, sources inconnues|L'icône (un anneau de pierre, une lueur rouge) et le nom « Lands of Lore VR 3D ».
+large1161|Scènes|1.16.1 : l'auberge (scène large), en immersif|Le lieu se devine autour, dès la première image, sans fondu.
 boussole1161|Forêt|1.16.1 : l'auberge : parler à l'homme derrière la porte de droite, puis sortir|Le bruit, l'animation de la boussole au bras et la vibration en même temps.
 dos1161|Forêt|1.16.1 : entrer à reculons ou de côté dans l'auberge, la marina, le manoir|Pas de fenêtre : la forêt. De face, la fenêtre s'ouvre comme avant.
 autour116|Scènes|1.16 : immersif : une scène dans la forêt (Timothy, l'auberge, la marina)|On devine le lieu autour, très sombre, et l'image reste au centre de l'attention. Trop, pas assez ?

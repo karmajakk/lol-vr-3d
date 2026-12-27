@@ -3,6 +3,11 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.16.2] — An icon
+
+- The app now has an icon: a carved stone ring around a red glow (original artwork, nothing from the game). The headset
+  still files sideloaded apps under "Unknown Sources"; that part is up to the Quest.
+
 ## [1.16.1] — Scenes, compass and places, corrected
 
 - Scenes: the place around the picture is there at once, with no fade-in.
