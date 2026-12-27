@@ -776,6 +776,10 @@ void Ui::Impl::renderMenu() {
 				setting(latin1(tr(L, "3D sound", "Son 3D", "3D-Klang")), latin1(yesNo[lg][c.spatialAudio ? 1 : 0]), ty, by0, by1);
 			else if (i == 14)
 				setting(latin1(tr(L, "Tips", "Astuces", "Tipps")), latin1(yesNo[lg][c.tips ? 1 : 0]), ty, by0, by1);
+			else if (i == 15) { // (essai) le mode immersif seulement
+				static const char *const gs[3][3] = {{"No", "Small, wrist", "Wide"}, {"Non", "Petits, poignet", "Amples"}, {"Nein", "Klein, Handgelenk", "Weit"}};
+				setting(latin1(tr(L, "Gestures (trial)", "Gestes (essai)", "Gesten (Test)")), latin1(gs[lg][c.gestures < 0 || c.gestures > 2 ? 0 : c.gestures]), ty, by0, by1);
+			}
 			else if (i == 28) {
 				static const char *const hands[3][2] = {{"Right-handed", "Left-handed"}, {"Droitier", "Gaucher"}, {"Rechtshänder", "Linkshänder"}};
 				setting(latin1(tr(L, "Hand", "Main", "Hand")), latin1(hands[lg][leftHanded ? 1 : 0]), ty, by0, by1);

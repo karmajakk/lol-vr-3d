@@ -68,6 +68,7 @@
 #include "room.h"
 #include "dungeon.h"
 #include "dungeon_data.h"
+#include "gestures.h"
 #include "scene.h"
 #include "ui.h"
 #include "vecmath.h"
@@ -268,6 +269,10 @@ struct App {
 	float aroundLight = 1.0f;  // (1.16) la clarté du donjon à peine éclairé autour d'une scène (voir render.cpp)
 	bool holdAway = false;     // (1.16.1) sur la case d'un lieu, sans lui faire face
 	int holdDir = 0;           // la direction du groupe en y arrivant
+	lolvr::Gestures gestures;        // (essai) l'attaque et les sorts par gestes
+	lolvr::GestureOutput gestureOut;
+	uint32_t gestureBlocked = 0;     // boutons déjà enfoncés quand les gestes reprennent : pas avant leur relâchement
+	int gestureFn[2] = {0, 0};       // ce que fait le bouton tenu de chaque main (magie, sort suivant)
 	bool cylinderSupported = false; // (1.18) le casque sait courber l'image du grand écran
 	bool turnBackArmed = false;     // (1.18) le joystick droit est repassé par son centre : le demi-tour peut venir
 	double turnBackSince = -1.0;

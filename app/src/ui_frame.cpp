@@ -1586,6 +1586,10 @@ void Ui::Frame::click() {
 					}
 					out.wristLiftChanged = true; // (gardés)
 					d->menuDirty = true;
+				} else if (row == 15) {
+					c.gestures = (c.gestures + 1) % 3;
+					out.action = kUiActionComfortChanged;
+					d->menuDirty = true;
 				} else if (row == 14) {
 					c.tips = !c.tips;
 					out.action = kUiActionComfortChanged;

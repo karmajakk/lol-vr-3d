@@ -543,6 +543,70 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	// en changer) ; partout ailleurs (menus, cinématiques, carte, fiche), Entrée et Échap.
 	bool aDown = fnDown[lolvr::kFnAttack], bDown = fnDown[lolvr::kFnMagic];
 	bool combat = app.inDungeon && app.characters > 0;
+	// (Essai) Les gestes, en immersif : ils déclenchent ce que A et B font déjà. Le bouton du sort (B) ou du sort suivant
+	// (X), tenu, fait grandir une lumière dans sa main ; un appui court garde son rôle, à son relâchement.
+	// Ailleurs (menu des niveaux ouvert, scène, menu, carte), les boutons agissent à l'appui, comme sans gestes.
+	const bool gestures = app.comfort.gestures > 0 && app.dungeonMode && combat && app.level.magicMenu < 0 && !app.level.sceneBusy && !app.cutscene &&
+	                      app.cinema <= 0.0f && !app.gameMenuOpen && !app.automapOpen && !app.sleeping && !app.ui.settingsOpen() && !app.helpOpen && !app.chooserOpen;
+	app.gestureBlocked = gestures ? app.gestureBlocked & app.heldButtons : app.heldButtons;
+	bool magicTap = false, nextTap = false;
+	{
+		lolvr::GestureInput g;
+		g.now = now;
+		g.mode = app.dungeonMode ? app.comfort.gestures : 0;
+		for (int h = 0; h < 2; h++) {
+			g.pos[h] = toVec3(app.aimPose[h].position);
+			g.rot[h] = toQuat(app.aimPose[h].orientation);
+			g.valid[h] = app.aimValid[h];
+		}
+		g.head = app.headPos;
+		g.headRot = app.headRot;
+		g.attackHand = app.leftHanded ? kLeft : kRight;
+		g.calm = gestures && !ui.dragging && !app.level.spellBusy;
+		g.enemyAhead = (app.level.charReady & 16) != 0;
+		g.enemyFar = (app.level.charReady & 512) != 0;
+		g.shooters = (uint32_t)app.level.charReady >> 5 & 15u;
+		g.attackBusy = app.triggerDown[g.attackHand];
+		g.characters = app.characters;
+		g.selected = app.selectedChar;
+		g.ready = (uint32_t)app.level.charReady & 15u;
+		for (int c = 0; c < 4; c++) {
+			g.levels[c] = app.level.charLevels[c];
+			g.lastLevel[c] = app.spellLast[c];
+		}
+		if (gestures) {
+			const uint8_t *map = app.ui.buttonMap();
+			for (int s = lolvr::kSlotA; s <= lolvr::kSlotY; s++) {
+				const int fn = map[s], h = s <= lolvr::kSlotB ? kRight : kLeft;
+				if ((fn == lolvr::kFnMagic || fn == lolvr::kFnNextSpell) && (app.heldButtons & (1u << s)) && !((app.helpSwallow | app.gestureBlocked) & (1u << s))) {
+					g.hold[h] = true;
+					app.gestureFn[h] = fn;
+				}
+			}
+		}
+		app.gestureOut = app.gestures.update(g);
+		const lolvr::GestureOutput &o = app.gestureOut;
+		if (gestures) {
+			for (int h = 0; h < 2; h++) {
+				magicTap = magicTap || (o.tapped[h] && app.gestureFn[h] == lolvr::kFnMagic);
+				nextTap = nextTap || (o.tapped[h] && app.gestureFn[h] == lolvr::kFnNextSpell);
+			}
+			if (o.attack >= 0) {
+				typeKey(app, (unsigned)RETROK_F1 + (unsigned)o.attack, 0, now);
+				app.tipGestures |= 1u << lolvr::kTipAttack;
+				pulse(app, g.attackHand, 0.45f, 0.04f);
+			}
+			if (o.cast >= 0) {
+				CoreHost::get().castSpell(o.cast, o.castLevel);
+				app.spellLast[o.cast & 3] = o.castLevel;
+				app.tipGestures |= 1u << lolvr::kTipSpell;
+				pulse(app, kLeft, 0.5f, 0.08f);
+				pulse(app, kRight, 0.5f, 0.08f);
+			}
+			if (o.notch && o.orbHand >= 0)
+				pulse(app, o.orbHand, 0.35f, 0.03f);
+		}
+	}
 	if (combat) {
 		if (aDown && !app.attackDown) {
 			typeKey(app, (unsigned)RETROK_F1 + (unsigned)app.selectedChar, 0, now);
@@ -556,7 +620,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.spellMenuChar = menu;
 			app.spellLevel = menu >= 0 && menu < 4 ? std::max(0, std::min(app.spellLast[menu], (int)app.level.magicLevels - 1)) : 0;
 		}
-		if (bDown && !app.magicDown) {
+		if (gestures ? magicTap : bDown && !app.magicDown) {
 			if (menu >= 0 && menu < app.characters) {
 				// 2e appui : lancer le niveau en surbrillance
 				app.tipGestures |= 1u << lolvr::kTipSpell;
@@ -616,7 +680,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	setKey(app.kMap, false, RETROK_m);
 	// X (« Classique ») : le sort suivant, en tout temps ; menu des niveaux ouvert, le niveau suivant
 	// (B lance celui en surbrillance).
-	if (fnPressed[lolvr::kFnNextSpell]) {
+	if (gestures ? nextTap : fnPressed[lolvr::kFnNextSpell]) {
 		if (app.inDungeon && app.characters > 0 && app.level.magicMenu >= 0) {
 			const int n = app.level.magicLevels > 0 ? app.level.magicLevels : 1;
 			app.spellLevel = (app.spellLevel + 1) % n;

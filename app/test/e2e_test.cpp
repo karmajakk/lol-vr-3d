@@ -725,6 +725,21 @@ int main(int argc, char **argv) {
 			// neuf : (1.10.2) le jeu repart comme au premier lancement (l'introduction, puis le menu principal)
 			host.restartFresh();
 			pump(1.0);
+		} else if (op == "prets" || op == "geste") {
+			// prets : (gestes) qui est prêt, qui tire, un monstre hostile devant ou plus loin, les niveaux de sort possibles ;
+			// geste C N : le sort choisi, lancé par C au niveau N (0..3), comme le fait le geste
+			LevelSnapshot w;
+			for (int k = 0; k < (op == "geste" ? 2 : 1); k++) {
+				if (k) {
+					int c = 0, n = 0;
+					cs >> c >> n;
+					host.castSpell(c, n);
+					pump(0.4);
+				}
+				host.levelSnapshot(w);
+				printf("  prets : %x tirent %x devant %d loin %d niveaux %d %d %d %d magie %d %d %d %d\n", w.charReady & 15, w.charReady >> 5 & 15, w.charReady >> 4 & 1, w.charReady >> 9 & 1,
+				       w.charLevels[0], w.charLevels[1], w.charLevels[2], w.charLevels[3], w.charMp[0], w.charMp[1], w.charMp[2], w.charMp[3]);
+			}
 		} else if (op == "annule") {
 			// annule : (1.6.2) annuler le dernier chargement ; puis l'état de l'annulation (possible, n°)
 			host.undoLoad();

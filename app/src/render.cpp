@@ -575,6 +575,11 @@ void fillSceneState(App &app, double now, bool focused) {
 		hand.grip = app.squeezeValue[h];
 		hand.pointing = pointing;
 	}
+	s.orbHand = focused ? app.gestureOut.orbHand : -1;
+	s.orbLevel = app.gestureOut.orbLevel;
+	s.orbAge = app.gestureOut.orbAge;
+	s.bladeShoots = app.gestureOut.weapon == 2;
+	s.bladeHand = focused && app.gestureOut.weapon ? (app.leftHanded ? kLeft : kRight) : -1;
 	s.hitValid = focused && app.hitValid;
 	s.hit = app.hitPoint;
 	s.clickPulse = app.clickPulse;

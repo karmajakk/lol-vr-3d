@@ -267,7 +267,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..268eeb1 100644
+index c4f86a3..88f73dc 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -409,7 +409,7 @@ index c4f86a3..268eeb1 100644
 +	}
 +	lolvrInvUnlock();
 +	return r;
-+}
+ }
 +__attribute__((visibility("default"))) void retro_lolvr_inventory(int op, int arg) {
 +	if (op == 0 || op == 4) {
 +		g_lolvrInvMode = op == 0 ? 1 : 0;
@@ -449,10 +449,10 @@ index c4f86a3..268eeb1 100644
 +	}
 +	lolvrInvPush(op, arg);
 +}
- }
- 
-+extern uint32 lolvr_save_time(const char *name); // lol-vr-3d (libretro-os-utils.cpp)
++}
 +
++extern uint32 lolvr_save_time(const char *name); // lol-vr-3d (libretro-os-utils.cpp)
+ 
  namespace Kyra {
  
 +extern bool g_lolvrQuickFade; // lol-vr-3d (0.98), defined below
@@ -524,7 +524,7 @@ index c4f86a3..268eeb1 100644
  		return;
  
  	int t = -1;
-@@ -951,12 +1135,29 @@ void LoLEngine::runLoop() {
+@@ -951,12 +1135,34 @@ void LoLEngine::runLoop() {
  	_flagsTable[73] |= 0x08;
  
  	while (!shouldQuit()) {
@@ -533,6 +533,11 @@ index c4f86a3..268eeb1 100644
 +			_lolvrQuickLoadWanted = false;
 +			lolvrUndoKeep(); // (1.6.2) the game as it was, first: the load can be undone
 +			lolvrUndoLoaded(lolvrQuickLoad());
++		}
++		if (_lolvrCastWanted >= 0) { // lol-vr-3d: a spell cast by a gesture, as a click on its level
++			const int want = _lolvrCastWanted;
++			_lolvrCastWanted = -1;
++			lolvrCast(want & 15, want >> 4);
 +		}
 +		if (_lolvrUndoWanted) { // lol-vr-3d (1.6.2): undo the last load
 +			_lolvrUndoWanted = false;
@@ -554,7 +559,7 @@ index c4f86a3..268eeb1 100644
  		}
  
  		if (_nextScriptFunc) {
-@@ -964,10 +1165,90 @@ void LoLEngine::runLoop() {
+@@ -964,10 +1170,90 @@ void LoLEngine::runLoop() {
  			_nextScriptFunc = 0;
  		}
  
@@ -646,7 +651,7 @@ index c4f86a3..268eeb1 100644
  
  		_timer->update();
  
-@@ -1048,7 +1329,38 @@ void LoLEngine::readSettings() {
+@@ -1048,7 +1334,38 @@ void LoLEngine::readSettings() {
  	KyraEngine_v1::readSettings();
  }
  
@@ -685,7 +690,7 @@ index c4f86a3..268eeb1 100644
  	updateSequenceBackgroundAnimations();
  
  	if (_updateCharNum != -1 && _system->getMillis() > _updatePortraitNext)
-@@ -1321,7 +1633,7 @@ void LoLEngine::updatePortraitSpeechAnim() {
+@@ -1321,7 +1638,7 @@ void LoLEngine::updatePortraitSpeechAnim() {
  		}
  	} else if (_portraitSpeechAnimMode == 2) {
  		if (textEnabled()) {
@@ -694,7 +699,7 @@ index c4f86a3..268eeb1 100644
  			y = 134;
  		} else {
  			x = _activeCharsXpos[_updateCharNum] + 10;
-@@ -1621,9 +1933,11 @@ void LoLEngine::setupScreenDims() {
+@@ -1621,9 +1938,11 @@ void LoLEngine::setupScreenDims() {
  		_screen->modifyScreenDim(4, 11, 124, 28, 9);
  		_screen->modifyScreenDim(5, 85, 123, 233, 18);
  	}
@@ -706,7 +711,7 @@ index c4f86a3..268eeb1 100644
  	resetPortraitsAndDisableSysTimer();
  	gui_prepareForSequence(112, 0, 176, 120, controlMode);
  
-@@ -1633,6 +1947,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
+@@ -1633,6 +1952,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
  	_txt->expandField();
  	setupScreenDims();
  	gui_disableControls(controlMode);
@@ -715,7 +720,7 @@ index c4f86a3..268eeb1 100644
  }
  
  void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
-@@ -1648,7 +1964,63 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
+@@ -1648,7 +1969,63 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
  	_screen->setCurPage(cp);
  }
  
@@ -779,7 +784,7 @@ index c4f86a3..268eeb1 100644
  	setSequenceButtons(x, y, w, h, buttonFlags);
  
  	_seqWindowX1 = x;
-@@ -1690,6 +2062,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
+@@ -1690,6 +2067,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
  }
  
  void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
@@ -796,7 +801,7 @@ index c4f86a3..268eeb1 100644
  	gui_enableControls();
  	_txt->setupField(false);
  	_updateFlags &= 0xFFDF;
-@@ -1711,29 +2093,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
+@@ -1711,29 +2098,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
  
  	_needSceneRestore = 0;
  	enableSysTimer(2);
@@ -839,7 +844,7 @@ index c4f86a3..268eeb1 100644
  		_currentControlMode = controlMode;
  		calcCharPortraitXpos();
  
-@@ -1758,11 +2145,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
+@@ -1758,11 +2150,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
  
  	_currentControlMode = controlMode;
  	_dialogueField = true;
@@ -858,7 +863,7 @@ index c4f86a3..268eeb1 100644
  
  	stopPortraitSpeechAnim();
  	_currentControlMode = controlMode;
-@@ -1780,9 +2174,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
+@@ -1780,9 +2179,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
  	}
  
  	_dialogueField = false;
@@ -871,7 +876,7 @@ index c4f86a3..268eeb1 100644
  	_needSceneRestore = 1;
  	if (!textEnabled() || (!(_currentControlMode & 2)))
  		timerUpdatePortraitAnimations(1);
-@@ -1922,6 +2319,21 @@ void LoLEngine::loadTalkFile(int index) {
+@@ -1922,6 +2324,21 @@ void LoLEngine::loadTalkFile(int index) {
  	_res->loadPakFile(Common::Path(Common::String::format("%02d.TLK", index)));
  }
  
@@ -893,7 +898,7 @@ index c4f86a3..268eeb1 100644
  int LoLEngine::characterSays(int track, int charId, bool redraw) {
  	if (charId == 1) {
  		charId = _selectedCharacter;
-@@ -2011,15 +2423,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
+@@ -2011,15 +2428,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
  
  		} else if (mode == 2) {
  			_txt->clearDim(4);
@@ -912,7 +917,7 @@ index c4f86a3..268eeb1 100644
  
  	return 1;
  }
-@@ -2123,8 +2536,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2123,8 +2541,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  
  	if (charNum < 0) {
  		_activeSpell.charNum = (charNum * -1) - 1;
@@ -928,7 +933,7 @@ index c4f86a3..268eeb1 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2554,1275 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2559,1297 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1713,6 +1718,23 @@ index c4f86a3..268eeb1 100644
 +	return false;
 +}
 +
++// (gestures) What clickedMagicButton then clickedMagicSubmenu do, without the menu between them.
++void LoLEngine::lolvrCast(int c, int spellLevel) {
++	if (c < 0 || c > 3 || spellLevel < 0 || spellLevel > 3 || _activeMagicMenu != -1 || _currentControlMode || _needSceneRestore || _dialogueField ||
++	    (_updateFlags & 1) || !(_characters[c].flags & 1) || (_characters[c].flags & 0x314C) || _availableSpells[_selectedSpell] == -1)
++		return;
++	if (checkMagic(c, _availableSpells[_selectedSpell], spellLevel))
++		return;
++	_characters[c].flags |= 4;
++	if (castSpell(c, _availableSpells[_selectedSpell], spellLevel)) {
++		setCharacterUpdateEvent(c, 1, 8, 1);
++		increaseExperience(c, 2, spellLevel * spellLevel);
++	} else {
++		_characters[c].flags &= 0xFFFB;
++		gui_drawCharPortraitWithStats(c);
++	}
++}
++
 +void LoLEngine::lolvrSaveService() {
 +	lolvrInventoryService(true);
 +}
@@ -1805,6 +1827,11 @@ index c4f86a3..268eeb1 100644
 +	if (op == 9) {
 +		// (0.97) A quick load (the floppy held 2 s): done by the main loop, between two turns.
 +		_lolvrQuickLoadWanted = true;
++		return;
++	}
++	if (op == 27) {
++		// (gestures) Cast the chosen spell: character | level << 4. In the main loop too: casting plays its whole animation.
++		_lolvrCastWanted = arg;
 +		return;
 +	}
 +	if (op == 24) {
@@ -2204,7 +2231,7 @@ index c4f86a3..268eeb1 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4886,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4913,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -2215,7 +2242,7 @@ index c4f86a3..268eeb1 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +5205,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +5232,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -2224,7 +2251,7 @@ index c4f86a3..268eeb1 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +5276,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +5303,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -2239,7 +2266,7 @@ index c4f86a3..268eeb1 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +5678,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +5705,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -2250,7 +2277,7 @@ index c4f86a3..268eeb1 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +5710,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +5737,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -2258,7 +2285,7 @@ index c4f86a3..268eeb1 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +5829,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5856,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -2266,7 +2293,7 @@ index c4f86a3..268eeb1 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5872,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5899,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -2285,7 +2312,7 @@ index c4f86a3..268eeb1 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4211,6 +5917,9 @@ void LoLEngine::displayAutomap() {
+@@ -4211,6 +5944,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -2295,7 +2322,7 @@ index c4f86a3..268eeb1 100644
  
  	if (_flags.use16ColorMode)
  		_screen->clearPage(2);
-@@ -4223,7 +5932,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5959,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -2305,7 +2332,7 @@ index c4f86a3..268eeb1 100644
  
  void LoLEngine::updateAutoMap(uint16 block) {
 diff --git a/engines/kyra/engine/lol.h b/engines/kyra/engine/lol.h
-index a9028a2..eae34cc 100644
+index a9028a2..843c7ec 100644
 --- a/engines/kyra/engine/lol.h
 +++ b/engines/kyra/engine/lol.h
 @@ -32,24 +32,16 @@
@@ -2354,7 +2381,7 @@ index a9028a2..eae34cc 100644
  class Screen_LoL;
  class WSAMovie_v2;
  struct Button;
-@@ -335,6 +333,76 @@ private:
+@@ -335,6 +333,78 @@ private:
  
  	// main loop
  	void runLoop();
@@ -2414,6 +2441,8 @@ index a9028a2..eae34cc 100644
 +	bool lolvrQuickLoad();
 +	// lol-vr-3d (1.6.2): undo the last load
 +	bool _lolvrUndoWanted = false;
++	int _lolvrCastWanted = -1; // lol-vr-3d: a spell cast by a gesture (character | level << 4)
++	void lolvrCast(int c, int spellLevel);
 +	bool lolvrPartyAlive() const;
 +	void lolvrUndoKeep();
 +	void lolvrUndoLoaded(bool loaded);
@@ -2431,7 +2460,7 @@ index a9028a2..eae34cc 100644
  	void update() override;
  
  	// mouse
-@@ -470,6 +538,9 @@ private:
+@@ -470,6 +540,9 @@ private:
  	int _lastSpeaker;
  	int _lastSfxTrack;
  	int _lastMusicTrack;
@@ -2441,7 +2470,7 @@ index a9028a2..eae34cc 100644
  	int _curMusicFileIndex;
  	char _curMusicFileExt;
  	bool _envSfxUseQueue;
-@@ -1332,6 +1403,7 @@ private:
+@@ -1332,6 +1405,7 @@ private:
  	// save
  	Common::Error loadGameState(int slot) override;
  	Common::Error saveGameStateIntern(int slot, const char *saveName, const Graphics::Surface *thumbnail) override;
@@ -2889,10 +2918,10 @@ index 1825184..41d6e54 100644
 +
 +} // End of namespace Kyra
 diff --git a/engines/kyra/engine/sprites_lol.cpp b/engines/kyra/engine/sprites_lol.cpp
-index 055e4f8..5c92296 100644
+index 055e4f8..acbe9a0 100644
 --- a/engines/kyra/engine/sprites_lol.cpp
 +++ b/engines/kyra/engine/sprites_lol.cpp
-@@ -1554,6 +1554,347 @@ void LoLEngine::killMonster(LoLMonster *monster) {
+@@ -1554,6 +1554,382 @@ void LoLEngine::killMonster(LoLMonster *monster) {
  	placeMonster(monster, 0, 0);
  }
  
@@ -3049,6 +3078,41 @@ index 055e4f8..5c92296 100644
 +	}
 +	g_lolvrLevel.magicMenu = (c >= 0 && c < 4) ? c : -1;
 +	g_lolvrLevel.magicLevels = levels;
++
++	// (gestures) who is ready, what each can cast, and whether a hostile monster stands ahead
++	int ready = 0;
++	for (int k = 0; k < 4; k++) {
++		int n = 0;
++		if ((_characters[k].flags & 1) && _characters[k].hitPointsCur > 0) {
++			if (!(_characters[k].flags & 0x314C))
++				ready |= 1 << k;
++			if (_availableSpells[_selectedSpell] != -1) {
++				const SpellProperty &sp = _spellProperties[_availableSpells[_selectedSpell]];
++				while (n < 4 && sp.mpRequired[n] <= _characters[k].magicPointsCur && sp.hpRequired[n] < _characters[k].hitPointsCur)
++					n++;
++			}
++		}
++		g_lolvrLevel.charLevels[k] = (int8)n;
++		for (int i = 0; i < 4 && (_characters[k].flags & 1); i++) // a bow, a crossbow...: the item script that shoots (ITEM.INF)
++			if (_characters[k].items[i] && _itemProperties[_itemsInPlay[_characters[k].items[i]].itemPropertyIndex].itemScriptFunc == 11)
++				ready |= 32 << k;
++	}
++	uint16 ahead = _currentBlock;
++	for (int step = 0; step < 3 && _levelBlockProperties; step++) {
++		ahead = calcNewBlockPosition(ahead, _currentDirection) & 1023;
++		if (step && testWallFlag(ahead, -1, 2)) // (a wall or a closed door: nothing flies past it)
++			break;
++		bool foe = false, any = false;
++		for (int o = _levelBlockProperties[ahead].assignedObjects; o & 0x8000; o = _monsters[o & 0x7FFF].nextAssignedObject) {
++			any |= _monsters[o & 0x7FFF].mode < 13;
++			foe |= _monsters[o & 0x7FFF].mode < 13 && _monsters[o & 0x7FFF].mode != 1;
++		}
++		if (foe)
++			ready |= step ? 512 : 16;
++		if (any || (!step && testWallFlag(ahead, -1, 2)))
++			break; // (the first one met takes the shot)
++	}
++	g_lolvrLevel.charReady = ready;
 +}
 +
 +// lol-vr-3d: the objects in flight, where they are now.

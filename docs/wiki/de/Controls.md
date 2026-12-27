@@ -11,6 +11,7 @@
 | **Griffe** | Im Dungeon: **linker Griff** die Figur darüber (vorige), **rechter Griff** die darunter (nächste) |
 | A | Im Dungeon: **angreifen** mit der gewählten Figur. Sonst: Eingabe |
 | B | Im Dungeon: die **Zauberstufen** der gewählten Figur öffnen, dann wirkt B noch einmal die hervorgehobene Stufe. Sonst: Esc (Zwischensequenz überspringen) |
+| *Gesten (Test, standardmäßig aus)* | Immersiver Modus, VR-Einstellungen > Komfort: ein **Hieb** mit der Haupthand greift an (oder schießt aus der Entfernung, mit Bogen oder Armbrust); **B oder X halten** und die Hand nach vorn stoßen wirkt den gewählten Zauber, eine Stufe pro Raste |
 | **Y** | **Rechtsklick**, wohin du zielst: Trank trinken, Gegenstand benutzen. Bei offenen Zauberstufen: schließen, ohne zu zaubern |
 | **X** | Der **nächste Zauber** im Zauberbuch; bei offenen Zauberstufen die nächste Stufe |
 | Karte | **Linken Stick klicken (L3)** im immersiven Modus; oder der Atlas an deinem Handgelenk, oder die Oberfläche des Spiels |

@@ -181,6 +181,8 @@ struct LevelSnapshot {
 	int charHp[4] = {0}, charHpMax[4] = {0}, charMp[4] = {0}, charMpMax[4] = {0};
 	bool handUsable = false;
 	uint8_t invUsed[48] = {0};
+	int charReady = 0;              // (gestes) bits 0-3 : ce personnage est prêt ; bit 4 : un monstre hostile devant ; 5-8 : une arme qui tire ; 9 : un monstre hostile plus loin, en vue
+	int charLevels[4] = {0};        // les niveaux du sort choisi que chacun peut lancer
 	int partyHas = 0; // (1.9.2) bit 0 la boussole, 1 l'atlas, 2 la lanterne
 	uint32_t spriteSerial = 0;
 	std::vector<LevelSprite> sprites;
@@ -206,6 +208,7 @@ public:
 	void quickSaveNew();      // (0.97) une sauvegarde rapide : cinq places tour à tour (980-984), nommée de la date, de l'heure et du niveau
 	void quickLoad();         // (0.97) la sauvegarde rapide la plus récente qui se charge
 	void restartFresh();      // (1.10.2) le jeu repart de zéro, avec l'introduction, comme au premier lancement
+	void castSpell(int c, int level); // (gestes) le sort choisi, lancé par ce personnage à ce niveau, sans passer par le menu
 	void undoLoad();          // (1.6.2) annuler le dernier chargement (la partie d'avant ; un second, celle d'après)
 	void vrSettingsClosed();  // (0.90) les réglages VR fermés : le menu du jeu cesse d'attendre
 	void testBlood();         // (banc d'essai, 0.99) du sang sur la case devant, de la bave bleue sur celle du groupe

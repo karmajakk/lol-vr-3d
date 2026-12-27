@@ -140,6 +140,7 @@ struct UiComfort {
 	bool spatialAudio = false; // son 3D : les bruitages du donjon autour du joueur (mode immersif)
 	bool tips = true;          // (1.9.2) les astuces en jeu
 	bool spriteRelief = false; // le relief des monstres et des personnages (mode immersif)
+	int gestures = 0;          // (essai) attaque et sorts par gestes, en immersif : 0 non, 1 poignet, 2 ample
 };
 const int kBrightnessSteps = 5;
 // La texture du menu VR (réglages, confort...) : (1.6 : 360 et 44 avant) aux proportions du menu du jeu,

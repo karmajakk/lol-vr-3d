@@ -405,6 +405,9 @@ void copyLevel() {
 	l.handUsable = s->handUsable != 0;
 	memcpy(l.invUsed, s->invUsed, sizeof(l.invUsed));
 	l.partyHas = s->partyHas;
+	l.charReady = s->charReady;
+	for (int k = 0; k < 4; k++)
+		l.charLevels[k] = s->charLevels[k];
 	if (s->invRgb && l.invSerial != s->invSerial) {
 		l.invSerial = s->invSerial;
 		l.invRgb.assign(s->invRgb, s->invRgb + 176 * 132 * 3);
@@ -639,6 +642,7 @@ void CoreHost::setSelectedCharacter(int c) { retro_lolvr_inventory(23, c); }
 void CoreHost::testBlood() { retro_lolvr_inventory(22, 0); }
 void CoreHost::quickLoad() { retro_lolvr_inventory(9, 0); }
 void CoreHost::restartFresh() { g.restart = true; }
+void CoreHost::castSpell(int c, int level) { retro_lolvr_inventory(27, (c & 15) | level << 4); }
 void CoreHost::undoLoad() { retro_lolvr_inventory(24, 0); }
 void CoreHost::quickSaveNew() {
 	// (la date et l'heure locales, pour son nom : l'horloge du cœur n'est pas celle du casque)
@@ -841,6 +845,8 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	out.handUsable = l.handUsable;
 	memcpy(out.invUsed, l.invUsed, sizeof(out.invUsed));
 	out.partyHas = l.partyHas;
+	out.charReady = l.charReady;
+	memcpy(out.charLevels, l.charLevels, sizeof(out.charLevels));
 	if (out.invSerial != l.invSerial) {
 		out.invSerial = l.invSerial;
 		out.invRgb = l.invRgb;

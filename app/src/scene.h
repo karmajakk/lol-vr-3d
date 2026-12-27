@@ -127,6 +127,10 @@ struct SceneState {
 	// (1.16) Le donjon autour de la scène, à peine éclairé : la part qu'on en voit (0 : le noir complet), telle que
 	// l'œil la perçoit. Rien contre l'image, il ne paraît que peu à peu en s'en éloignant.
 	float cinemaAround = 0.0f;
+	// (Essai, gestures.h) La lumière du sort dans une main (-1 : aucune), et la lame de celui qui est prêt à frapper.
+	int orbHand = -1, orbLevel = 0, bladeHand = -1;
+	float orbAge = 0.0f;
+	bool bladeShoots = false; // une flèche au lieu de la lame : le monstre est au loin
 	bool screenCurved = false; // (1.18) l'écran, son cadre et son trou courbés (kScreenCurve)
 	// (1.17) Le cadre doré autour de la vue du jeu gardée derrière un menu passé au poignet (vue Fenêtres).
 	bool keepFrame = false;

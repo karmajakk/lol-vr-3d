@@ -8,7 +8,14 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(demitour118|Confort|1.18 : joystick droit vers le bas|Un demi-tour. Aucun demi-tour par accident en tournant normalement.
+static const char *const kChecklist = R"(geste-off1|Combat|1.19 (essai) : Gestes à « Non » (par défaut)|Rien n'a changé : A frappe, B ouvre les niveaux, agiter les mains ne fait rien.
+geste-attaque1|Combat|1.19 (essai) : Confort > Gestes > « Amples », puis « Petits, poignet » ; un monstre devant soi|La lame de lumière ; un geste, un coup. Lequel des deux réglages est le bon ?
+geste-attaque2|Combat|1.19 (essai) : marcher, tourner, viser, ramener la main pendant un combat|Aucun coup par accident.
+geste-suite1|Combat|1.19 (essai) : plusieurs coups de suite, plusieurs personnages prêts|Celui qui est encadré, puis les suivants vers la droite.
+geste-tir1|Combat|1.19 (essai) : un arc ou une arbalète, un monstre à deux ou trois cases|Une flèche de lumière ; le geste fait tirer celui qui a l'arme, personne d'autre.
+geste-sort1|Combat|1.19 (essai) : tenir B, puis pousser la main devant soi|La lumière grossit, un point par niveau ; le sort part à ce niveau. Est-ce plus lent que B deux fois ?
+geste-sort2|Combat|1.19 (essai) : tenir X (l'autre main), pousser ; tenir puis relâcher sans pousser|Même chose de la main gauche ; relâcher éteint la lumière sans rien lancer.
+demitour118|Confort|1.18 : joystick droit vers le bas|Un demi-tour. Aucun demi-tour par accident en tournant normalement.
 fuir118|Combat|1.18 : un personnage au rouge en plein combat|La note « Tu peux aussi fuir », une seule fois.
 courbe118|Interface|1.18 : grand écran, classique puis réalité mixte|Image et cadre légèrement courbés, bien alignés ; le pointeur tombe juste jusque dans les coins.
 menu118|Interface|1.18 : grand écran : ouvrir les réglages VR|La page est devant l'écran, ses bords ne passent pas derrière.

@@ -17,6 +17,7 @@
 #include "../src/ui.h"
 #include "../src/core_host.h"
 #include "../src/tips.h"
+#include "../src/gestures.h"
 #include "../src/dungeon_data.h"
 #include "../src/frame_checks.h"
 
@@ -1650,9 +1651,9 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
-				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (12.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, douze lignes : 1.9.2, les astuces)");
+				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (13.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, treize lignes)");
 				m = pm;
-				rows = 12;
+				rows = 13;
 				UiComfort c0 = ui.comfort();
 				check(c0.vignette == 0 && c0.step == 0 && c0.haptics == 2 && c0.brightness == 0 && c0.presencePause && !c0.spatialAudio && !c0.spriteRelief,
 				      "confort : tout désactivé par défaut (vibrations normales, pause au retrait)");
@@ -1671,6 +1672,7 @@ int main(int argc, char **argv) {
 				check(click(7).action == kUiActionComfortChanged && ui.comfort().spatialAudio, "confort : le son 3D");
 				check(click(8).action == kUiActionToggleHanded, "confort (0.96) : la main, droitier ou gaucher");
 				check(click(9).action == kUiActionComfortChanged && !ui.comfort().tips, "confort (1.9.2) : les astuces, oui ou non");
+				check(click(11).action == kUiActionComfortChanged && ui.comfort().gestures == 1, "confort (essai) : les gestes, non par défaut, puis petits");
 				ui.setComfort(UiComfort());
 				// (1.5) La page « Poignet » : la ligne 10 du confort ; un clic à droite de « Menus : gauche-droite » : +1 cm
 				click(10);
@@ -1685,8 +1687,8 @@ int main(int argc, char **argv) {
 				ui.setWristAdjust(0, WristAdjust());
 				click(9); // (retour au confort)
 				m = pc;
-				rows = 12;
-				UiFrameOutput back = click(11); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
+				rows = 13;
+				UiFrameOutput back = click(12); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
 				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
@@ -1710,7 +1712,7 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
-				check(fabsf(pm.halfH / pm.halfW - (12.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
+				check(fabsf(pm.halfH / pm.halfW - (13.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
 				ui.openMenu(); // (rouvert : la page des réglages)
 				ui.update(in, o, tmp);
 			}
@@ -1847,6 +1849,123 @@ int main(int argc, char **argv) {
 			check(version() == v1, "icônes du bras : l'image d'une auberge sur la colonne n'y laisse rien");
 			in.stripUnsafe = false;
 			in.gameRgba = nullptr;
+		}
+		// (Essai) Les gestes (gestures.h) : des mains inventées, à 72 images par seconde.
+		{
+			struct Bench {
+				Gestures g;
+				GestureInput in;
+				int attacks = 0, casts = 0, notches = 0, taps = 0, cancels = 0, who = -1, level = -1, orb = -1;
+				Bench(int mode) {
+					in.mode = mode;
+					in.head = {0, 1.6f, 0};
+					for (int h = 0; h < 2; h++) {
+						in.pos[h] = {h ? 0.2f : -0.2f, 1.2f, -0.3f};
+						in.valid[h] = true;
+					}
+					in.calm = in.enemyAhead = true;
+					in.characters = 3;
+					in.ready = 7;
+					for (int c = 0; c < 4; c++)
+						in.levels[c] = 3;
+					run(0.6, 1, {0, 0, 0});
+				}
+				// « d » mètres en « sec » secondes, la tête qui suit ou non, la main qui tourne de « bend » (en tangage)
+				void run(double sec, int h, Vec3 d, bool withHead = false, float bend = 0.0f) {
+					const int n = (int)(sec * 72.0 + 0.5);
+					for (int i = 0; i < n; i++) {
+						in.now += 1.0 / 72.0;
+						in.pos[h] = in.pos[h] + d * (1.0f / (float)n);
+						if (withHead)
+							in.head = in.head + d * (1.0f / (float)n);
+						if (bend != 0.0f) {
+							const float a = 0.5f * bend * (float)(i + 1) / (float)n;
+							in.rot[h] = {sinf(a), 0, 0, cosf(a)};
+						}
+						const GestureOutput o = g.update(in);
+						if (o.attack >= 0) attacks++, who = o.attack;
+						if (o.cast >= 0) casts++, who = o.cast, level = o.castLevel;
+						notches += o.notch;
+						cancels += o.cancelled;
+						taps += o.tapped[0] + o.tapped[1];
+						orb = o.orbHand >= 0 ? o.orbLevel : -1;
+					}
+				}
+			};
+			auto blow = [&](int mode, Vec3 d, double sec, float bend = 0.0f) { Bench b(mode); b.run(sec, 1, d, false, bend); b.run(0.5, 1, {0, 0, 0}); return b.attacks; };
+			check(blow(2, {-0.6f, 0, -0.1f}, 0.2) == 1 && blow(2, {0.6f, 0, -0.1f}, 0.2) == 1 && blow(2, {0, -0.6f, -0.1f}, 0.2) == 1 && blow(2, {0, 0, -0.5f}, 0.2) == 1, "gestes : tranche des deux côtés, coup vers le bas, estoc : un coup chacun");
+			check(blow(2, {0, 0.6f, 0}, 0.2) == 0 && blow(2, {0, 0, 0.6f}, 0.2) == 0 && blow(2, {-0.6f, 0, 0}, 0.8) == 0 && blow(2, {-0.12f, 0, 0}, 0.05) == 0, "gestes : lever ou ramener la main, un geste lent ou tout petit : rien");
+			check(blow(1, {0, -0.05f, 0}, 0.15, -1.2f) == 1 && blow(2, {0, -0.05f, 0}, 0.15, -1.2f) == 0 && blow(0, {-0.6f, 0, 0}, 0.2) == 0, "gestes : un coup de poignet, en « petits » seulement ; désactivés : rien");
+			{
+				Bench b(2);
+				b.run(0.25, 1, {-0.8f, 0, 0}, true);
+				check(b.attacks == 0, "gestes : se déplacer, la main avec la tête : rien");
+				b.in.selected = 1;
+				b.run(0.4, 1, {0, 0, 0});
+				b.run(0.2, 1, {-0.6f, 0, 0});
+				const int first = b.who;
+				b.in.ready = 5; // (le deuxième recharge)
+				b.run(0.4, 1, {0, 0, 0});
+				b.run(0.2, 1, {0.6f, 0, 0});
+				const int second = b.who;
+				b.in.ready = 1;
+				b.run(0.4, 1, {0, 0, 0});
+				b.run(0.2, 1, {-0.6f, 0, 0});
+				check(b.attacks == 3 && first == 1 && second == 2 && b.who == 0, "gestes : le personnage encadré, puis le suivant prêt, à droite, puis le premier");
+				b.in.ready = 0;
+				b.run(0.4, 1, {0, 0, 0});
+				b.run(0.2, 1, {0.6f, 0, 0});
+				b.in.ready = 7;
+				b.run(0.6, 1, {0, 0, 0});
+				check(b.attacks == 3, "gestes : personne de prêt : rien, et rien n'attend");
+				b.in.enemyAhead = false;
+				b.run(0.2, 1, {-0.6f, 0, 0});
+				check(b.attacks == 3, "gestes : pas de monstre hostile devant : rien");
+				b.in.enemyFar = true;
+				b.in.shooters = 4;
+				b.in.selected = 0;
+				b.run(0.6, 1, {0, 0, 0});
+				b.run(0.2, 1, {0, 0, -0.6f});
+				check(b.attacks == 4 && b.who == 2, "gestes : monstre au loin : seul celui qui a une arme qui tire");
+				b.in.shooters = 0;
+				b.run(0.6, 1, {0, 0, 0});
+				b.run(0.2, 1, {0.6f, 0, 0});
+				check(b.attacks == 4, "gestes : monstre au loin, aucune arme qui tire : rien");
+			}
+			{
+				Bench b(2);
+				b.in.hold[1] = true;
+				b.run(0.1, 1, {0, 0, 0});
+				b.in.hold[1] = false;
+				b.run(0.1, 1, {0, 0, 0});
+				check(b.taps == 1 && b.casts == 0 && b.cancels == 0, "gestes : B, un appui court : le menu des niveaux, comme avant");
+				b.in.hold[1] = true;
+				b.run(1.0, 1, {0, 0, 0});
+				check(b.orb == 1 && b.notches == 1, "gestes : B tenu : la lumière, un niveau de plus au cran");
+				b.run(0.15, 1, {0, 0, -0.45f});
+				check(b.casts == 1 && b.level == 1 && b.who == 0 && b.attacks == 0, "gestes : pousser devant soi lance ce niveau, sans donner de coup");
+				b.in.hold[1] = false;
+				b.run(0.5, 1, {0, 0, 0.45f});
+				check(b.taps == 1 && b.casts == 1 && b.attacks == 0, "gestes : le bouton relâché après le sort : rien de plus");
+				b.in.hold[0] = true;
+				b.run(1.95, 0, {0, 0, 0});
+				check(b.orb == 0, "gestes : après le plus haut niveau, le premier");
+				b.in.hold[0] = false;
+				b.run(0.2, 0, {0, 0, 0});
+				check(b.casts == 1 && b.cancels == 1 && b.taps == 1 && b.orb == -1, "gestes : relâcher sans pousser éteint la lumière, sans rien lancer");
+				b.in.lastLevel[0] = 2;
+				b.in.hold[1] = true;
+				b.run(0.12, 1, {0, 0, 0});
+				b.run(0.15, 1, {0, 0, -0.45f});
+				check(b.casts == 2 && b.level == 2, "gestes : pousser tout de suite relance le dernier niveau de ce personnage");
+				b.in.hold[1] = false;
+				b.run(0.5, 1, {0, 0, 0});
+				for (int c = 0; c < 4; c++) b.in.levels[c] = 0;
+				b.in.hold[1] = true;
+				b.run(0.6, 1, {0, 0, 0});
+				b.run(0.15, 1, {0, 0, -0.45f});
+				check(b.casts == 2 && b.orb == -1, "gestes : pas assez de magie : ni lumière ni sort");
+			}
 		}
 		printf("%s\n", failures ? "ÉCHEC" : "TOUT EST BON");
 		// Avec LOLVR_UI_DUMP : les fenêtres redessinées en français (les images remplacent les anglaises).
@@ -2176,6 +2295,13 @@ int main(int argc, char **argv) {
 		st.cinema = sh.mode == 12 ? 0.5f : cineShot ? 1.0f : 0.0f;
 		st.screenVisible = st.cinema <= 0.0f;
 		st.screenCurved = getenv("LOLVR_COURBE") != nullptr; // (1.18) le grand écran courbé
+		if (const char *ge = getenv("LOLVR_GESTE")) { // (essai) les gestes : la lame (1) ou la flèche (2) à droite, la lumière du sort à gauche
+			st.bladeHand = 1;
+			st.bladeShoots = atoi(ge) == 2;
+			st.orbHand = 0;
+			st.orbLevel = atoi(ge);
+			st.orbAge = 1.0f;
+		}
 		if (st.cinema > 0.0f) {
 			st.cinemaPos = in.screenPos;
 			st.cinemaRot = st.screenRot;

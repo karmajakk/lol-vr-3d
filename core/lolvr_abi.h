@@ -185,6 +185,10 @@ struct LolvrLevelData {
 	int32_t handUsable;
 	uint8_t invUsed[48];
 	int32_t partyHas; // (1.9.2) bit 0 the compass, bit 1 the magic atlas, bit 2 the lantern, bit 3 (1.10.2) the scroll of spells
+	// (gestures) bits 0-3: the character is ready (alive, not recovering); bit 4: a hostile monster on the block ahead;
+	// bits 5-8: the character holds a weapon that shoots; bit 9: a hostile monster farther ahead (2 or 3 blocks), in sight
+	int32_t charReady;
+	int8_t charLevels[4]; // how many levels of the chosen spell each one can cast now
 };
 
 #endif // LOLVR_ABI_H

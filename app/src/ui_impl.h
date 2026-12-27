@@ -706,7 +706,7 @@ struct Ui::Impl {
 	// confort y mène (une ligne de plus).
 	// (1.6.2) undoRow : la ligne « Annuler le dernier chargement », juste sous le titre, quand il y a un chargement à annuler
 	bool undoRow = false;
-	int menuRowsBase() const { return menuPage == 1 ? 12 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 3 : 0); }
+	int menuRowsBase() const { return menuPage == 1 ? 13 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 3 : 0); }
 	int menuRows() const { return menuRowsBase() + (menuPage == 0 && undoRow ? 1 : 0); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
@@ -750,7 +750,7 @@ struct Ui::Impl {
 	}
 	int menuItemBase(int row) const {
 		if (menuPage == 1)
-			return row == 9 ? 14 : row == 10 ? 30 : row == 11 ? 29 : 20 + row; // (1.9.2 : 14, les astuces)
+			return row == 9 ? 14 : row == 10 ? 30 : row == 11 ? 15 : row == 12 ? 29 : 20 + row; // (1.9.2 : 14, les astuces)
 			// // (0.90 : le relief des monstres retiré ; 0.96 : 28, la main — droitier ou gaucher ; 1.5 : 30, la page « Poignet »)
 		if (menuPage == 2)
 			return row == 9 ? 39 : 30 + row; // (1.5 : 31 à 34 les menus — gauche-droite, haut-bas, avant-arrière, rotation —, 35 à 38 la carte, 39 retour)

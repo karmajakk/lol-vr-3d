@@ -1014,6 +1014,37 @@ void Scene::Impl::buildFx(const SceneState &s) {
 		const float spark[4] = {1.0f, 0.85f, 0.55f, 0.5f + 0.5f * s.clickPulse};
 		fx.sprite(tip, 0.030f, 0.030f, spark, kFxGlow, 1);
 	}
+	// (Essai) La lame de lumière de celui qui est prêt à frapper ; elle s'éteint pendant sa recharge.
+	if (s.bladeHand >= 0 && s.hands[s.bladeHand].visible) {
+		const HandState &hand = s.hands[s.bladeHand];
+		const Vec3 along = rotate(hand.rot, normalize(Vec3{0, 0.50f, -0.86f})), side = rotate(hand.rot, {1, 0, 0}), flat = cross(side, along);
+		const Vec3 a = hand.pos + along * 0.06f, b = a + along * 0.62f;
+		const float col[4] = {0.55f, 0.72f, 1.0f, 0.55f};
+		if (s.bladeShoots) { // la flèche : une hampe fine, sa pointe, ses plumes, là où pointe la main
+			const Vec3 d = rotate(hand.rot, {0, 0, -1}), v = rotate(hand.rot, {0, 1, 0}), t = hand.pos + d * 0.08f, e = t + d * 0.52f;
+			const float shot[4] = {0.60f, 1.0f, 0.70f, 0.60f};
+			for (const Vec3 &w : {side, v}) {
+				fx.quad(t - w * 0.006f, t + w * 0.006f, e + w * 0.006f, e - w * 0.006f, shot, kFxBeam);
+				fx.quad(e - w * 0.030f, e + w * 0.030f, e + d * 0.08f, e + d * 0.08f, shot, kFxBeam);
+				fx.quad(t - w * 0.028f - d * 0.03f, t + w * 0.028f - d * 0.03f, t + w * 0.004f + d * 0.06f, t - w * 0.004f + d * 0.06f, shot, kFxBeam);
+			}
+		} else {
+		fx.quad(a - flat * 0.022f, a + flat * 0.022f, b + flat * 0.012f, b - flat * 0.012f, col, kFxBeam);
+		fx.quad(a - side * 0.012f, a + side * 0.012f, b + side * 0.006f, b - side * 0.006f, col, kFxBeam);
+		fx.quad(a - side * 0.075f - along * 0.01f, a + side * 0.075f - along * 0.01f, a + side * 0.075f + along * 0.01f, a - side * 0.075f + along * 0.01f, col, kFxBeam);
+		}
+	}
+	// La lumière du sort : plus grosse à chaque niveau, un point de plus au-dessus d'elle.
+	if (s.orbHand >= 0 && s.hands[s.orbHand].visible) {
+		const HandState &hand = s.hands[s.orbHand];
+		const Vec3 at = hand.pos + rotate(hand.rot, Vec3{0, 0.02f, -0.13f}), side = rotate(hand.rot, {1, 0, 0}), up = rotate(hand.rot, {0, 1, 0});
+		const float size = (0.10f + 0.055f * (float)s.orbLevel) * clampf(s.orbAge * 8.0f, 0.3f, 1.0f) * (1.0f + 0.06f * sinf((float)s.time * 9.0f));
+		const float halo[4] = {0.40f, 0.60f, 1.0f, 0.80f}, core[4] = {1.0f, 1.0f, 1.0f, 0.95f};
+		fx.sprite(at, size, size, halo, kFxGlow, 1);
+		fx.sprite(at, size * 0.45f, size * 0.45f, core, kFxGlow, 1);
+		for (int k = 0; k <= s.orbLevel; k++)
+			fx.sprite(at + side * (((float)k - 0.5f * (float)s.orbLevel) * 0.028f) + up * (0.035f + size * 0.32f), 0.022f, 0.022f, core, kFxGlow, 1);
+	}
 	if (s.hitValid) {
 		Vec3 sx = rotate(s.screenRot, {1, 0, 0}), sy = rotate(s.screenRot, {0, 1, 0});
 		float r = s.screenWidth * (0.014f + 0.030f * s.clickPulse);

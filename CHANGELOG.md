@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.19.0] — Gestures, a trial (off by default)
+
+- Immersive mode, VR controls > Comfort > "Gestures (trial)": No, Small (wrist) or Wide. Off, nothing changes. On, the
+  buttons still work as before.
+- A blow of the main hand (a slash, downward, or a thrust) attacks when a hostile monster stands right in front: the
+  framed character if ready, else the next ready one to the right. Nobody ready: nothing happens, and nothing waits.
+- A monster farther ahead, in a straight line: only a character with a weapon that shoots (a bow, a crossbow) answers.
+- A blade of light shows in the hand when someone can strike, an arrow when someone can shoot.
+- B (or X) held: a light grows in that hand, one spell level per notch, starting at the last level cast. Push the hand
+  forward to cast; let go of the button to cancel. A short press works as before.
+
 ## [1.18.0] — About-face, a curved big screen
 
 - Right stick pulled down: the party turns around. The stick has to start from its centre, and a turn to the side

@@ -160,6 +160,9 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "carte_poignet")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapWrist = iv >= 1 && iv <= 2 ? 1 : 0; // (0.96 : 2, l'ancien poignet droit, devient le poignet)
+		} else if (!strcmp(name, "gestes")) {
+			if (sscanf(rest, "%d", &iv) == 1)
+				app.comfort.gestures = iv >= 0 && iv <= 2 ? iv : 0;
 		} else if (!strcmp(name, "confort")) {
 			int v = 0, st = 0, h = 2, b = 0, pp = 1, sp = 0, rl = 0;
 			if (sscanf(rest, "%d %d %d %d %d %d %d", &v, &st, &h, &b, &pp, &sp, &rl) >= 5) {
@@ -255,6 +258,7 @@ static std::string settingsText(App &app) {
 	}
 	fprintf(f, "confort %d %d %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0,
 	        app.comfort.spatialAudio ? 1 : 0, app.comfort.spriteRelief ? 1 : 0);
+	fprintf(f, "gestes %d\n", app.comfort.gestures);
 	fprintf(f, "cinema %d\n", app.cinemaSize);
 	fprintf(f, "cinema_avant %d\n", app.cinemaIntro ? 1 : 0);
 	fprintf(f, "cinema_ecran %.3f %.3f %.3f\n", app.cinemaZoom, app.cinemaR, app.cinemaLift);

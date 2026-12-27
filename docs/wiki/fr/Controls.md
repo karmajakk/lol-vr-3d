@@ -11,6 +11,7 @@
 | **Poignées** | Dans le donjon : **poignée gauche** le personnage d'au-dessus (précédent), **poignée droite** celui d'en dessous (suivant) |
 | A | Dans le donjon : **attaquer** avec le personnage choisi. Ailleurs : Entrée |
 | B | Dans le donjon : ouvrir les **niveaux du sort** du personnage choisi, puis B à nouveau **lance** le niveau en surbrillance. Ailleurs : Échap (passer une cinématique) |
+| *Gestes (essai, éteint par défaut)* | Mode immersif, réglages VR > Confort : un **coup** de la main principale attaque (ou tire, de loin, avec un arc ou une arbalète) ; **B ou X tenu**, puis la main poussée devant soi, lance le sort choisi, un niveau par cran |
 | **Y** | **Clic droit** là où tu vises : boire une potion, utiliser un objet. Niveaux du sort ouverts : les refermer sans rien lancer |
 | **X** | Le **sort suivant** du livre de sorts ; niveaux du sort ouverts : le niveau suivant |
 | Carte | **Clic du joystick gauche (L3)** en mode immersif ; ou l'atlas de ton poignet, ou l'interface du jeu |
