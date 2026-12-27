@@ -830,7 +830,7 @@ void Ui::Impl::renderMenu() {
 			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
 		} else if (i <= 4) {
-			static const char *const cines[3][4] = {{"Medium", "Large", "Small", "Off"}, {"Moyen", "Grand", "Petit", "Sans"}, {"Mittel", "Groß", "Klein", "Aus"}};
+			static const char *const cines[3][4] = {{"Medium", "Large, far", "Small, near", "Off"}, {"Moyen", "Grand, loin", "Petit, proche", "Sans"}, {"Mittel", "Groß, fern", "Klein, nah", "Aus"}};
 			static const char *const intros[3][2] = {{"Scenery", "Dark"}, {"Décor", "Noir"}, {"Kulisse", "Dunkel"}};
 			const std::string n = latin1(i <= 2 ? names[i - 1] : i == 3 ? tr(L, "Cinema", "Cinéma", "Kino") : tr(L, "Intro, menus", "Intro, menus", "Intro, Menüs"));
 			const std::string v = latin1(i <= 2 ? values[i - 1] : i == 3 ? cines[lg][cinemaSize < 0 || cinemaSize > 3 ? 0 : cinemaSize] : intros[lg][cinemaIntro ? 1 : 0]);
@@ -840,7 +840,6 @@ void Ui::Impl::renderMenu() {
 		} else {
 			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 6 ? creditsTitle(L) :
 			                             i == 11 ? tr(L, "Comfort", "Confort", "Komfort") :
-			                             i == 12 ? tr(L, "Undo last load", "Annuler le dernier chargement", "Letztes Laden rückgängig") :
 			                             i == 8 ? "Liste de contrôle" : i == 9 ? "Signaler un bug" :
 			                             i == 13 ? (freshAsked ? tr(L, "Sure? Current game lost", "Sûr ? Partie en cours perdue", "Sicher? Laufendes Spiel weg") : tr(L, "Start over, like new", "Tout recommencer à neuf", "Ganz neu beginnen")) : tr(L, "Close", "Fermer", "Schließen"));
 			cv.bevel(12, by0, kMenuW - 12, by1, 2, true);

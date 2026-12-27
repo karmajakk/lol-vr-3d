@@ -3,7 +3,7 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
-## [1.19.0] — Gestures, a trial (off by default)
+## [1.19.0] — Gestures (a trial, off by default), and corrections
 
 - Immersive mode, VR controls > Comfort > "Gestures (trial)": No, Small (wrist) or Wide. Off, nothing changes. On, the
   buttons still work as before.
@@ -13,6 +13,19 @@ is in development and anything may still change.
 - A blade of light shows in the hand when someone can strike, an arrow when someone can shoot.
 - B (or X) held: a light grows in that hand, one spell level per notch, starting at the last level cast. Push the hand
   forward to cast; let go of the button to cancel. A short press works as before.
+
+Corrections and changes
+
+- Mixed reality: the golden frame is back around the picture (big screen and windows), and so are the gloves.
+- A golden frame no longer stays floating after the menu closes in the windows view.
+- About-face: the whole lower quarter of the right stick counts, and it no longer turns a quarter by mistake.
+- Spells: the monster flinches when the spell hits it, not once the spell is over.
+- Roland and Lyle: their picture is flat on the wall on the first visit too. Roland's leaves the wall during his scene,
+  Lyle's shows 0.8 s less before his close-up.
+- Cinema sizes now come with a distance: small and near, medium, large and far. All a little smaller, thus sharper.
+- White Tower: a new floor, polished stone slabs with small slate diamonds.
+- The chosen character's frame is one pixel thinner. In a scene, a speaker's portrait is level with the text.
+- VR controls: "Undo last load" is gone from the menu; the arrow on the arm stays for 15 seconds after a load.
 
 ## [1.18.0] — About-face, a curved big screen
 

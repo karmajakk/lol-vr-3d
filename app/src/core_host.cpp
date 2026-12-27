@@ -417,6 +417,15 @@ void copyLevel() {
 	// Les images des lieux (176 x 120, RVB), à poser sur leur mur
 	if (l.placeSerial != s->placeSerial) {
 		l.placeSerial = s->placeSerial;
+		// (1.19) Les images posées sur un mur ordinaire (Roland, Lyle) ont un type de mur ajouté juste avant : les tables
+		// du niveau, copiées avec ses graphismes, pouvaient dater d'avant. À la première visite, le mur portant ce type
+		// passait pour une case ouverte : pas d'image, ou de travers. Recopiées avec les images.
+		if (s->wllVmpMap && s->wllWallFlags && l.gfxSerial == s->gfxSerial) {
+			memcpy(l.vmpMap, s->wllVmpMap, sizeof(l.vmpMap));
+			memcpy(l.wallFlags, s->wllWallFlags, sizeof(l.wallFlags));
+			if (s->specialWallTypes)
+				memcpy(l.wallSpecial, s->specialWallTypes, sizeof(l.wallSpecial));
+		}
 		const int n = s->placeRgb && s->placeCount > 0 ? (s->placeCount > 16 ? 16 : s->placeCount) : 0;
 		// (0.98 : le bit 8, une image à plat sur son mur — Lyle dans sa cellule —, pas au fond de sa case)
 		l.placeTypes.resize((size_t)n);
@@ -858,6 +867,9 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 		out.placeTypes = l.placeTypes;
 		out.placeFlat = l.placeFlat;
 		out.placeRgb = l.placeRgb;
+		memcpy(out.vmpMap, l.vmpMap, sizeof(out.vmpMap));
+		memcpy(out.wallFlags, l.wallFlags, sizeof(out.wallFlags));
+		memcpy(out.wallSpecial, l.wallSpecial, sizeof(out.wallSpecial));
 	}
 	if (out.flightSerial != l.flightSerial) {
 		memcpy(out.flights, l.flights, sizeof(out.flights));

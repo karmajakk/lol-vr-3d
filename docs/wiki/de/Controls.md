@@ -18,7 +18,7 @@
 | Menütaste (linker Controller) | Das Spielmenü, wie das Zahnrad. Während einer Szene oder in einem Laden sagt ein Hinweis, dass es danach wiederkommt. 2 Sekunden gehalten: das ScummVM-Menü, ein Notausgang, falls eine Szene hängen bleibt |
 | **Zahnrad, Seite des linken Handgelenks** | Das Spielmenü (laden, speichern, Sprache …), und darin „VR-Optionen“: VR-Modus, Ansicht, Komfort, Steuerung und Tasten |
 | **Diskette, neben dem Zahnrad** | Ein Klick: Schnellspeichern (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt; drei kurze Vibrationen am Ende). 2 s gehalten: lädt den neuesten |
-| **Pfeil, neben der Diskette** | 15 Sekunden nach einem Laden: macht es rückgängig (auch „Letztes Laden rückgängig“ in den VR-Optionen, bis zum nächsten Speichern) |
+| **Pfeil, neben der Diskette** | 15 Sekunden nach einem Laden: macht es rückgängig |
 | **ZZZ, neben dem Zahnrad** | Rasten |
 | Rechten Stick klicken | Bildschirm, Raum und Fenster vor dir neu ausrichten. Eine Sekunde gehalten, zentriert er auch, wenn dein Profil ihm etwas anderes gibt |
 | Linken Stick kurz klicken (L3) | Immersiver Modus: die Karte, sobald die Gruppe sie hat. Klassisch und Mixed Reality: nächste Ansicht (Großbild → Fenster → 486er-PC) |

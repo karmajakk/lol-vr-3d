@@ -215,7 +215,7 @@ void setViewMode(App &app, int mode, XrTime time) {
 
 // L'écran sans son cadre doré : un menu du jeu montré seul ; (1.13) la réalité mixte, où l'image flotte dans la pièce.
 // (1.17) La fiche d'un personnage aussi, en immersif : posée dans le donjon, sans cadre.
-bool screenFrameless(const App &app) { return (app.menuAlone && app.split) || (app.dungeonMode && app.charSheet) || app.environment == lolvr::kEnvPassthroughFrame; }
+bool screenFrameless(const App &app) { return (app.menuAlone && app.split) || (app.dungeonMode && app.charSheet); }
 
 // (1.14) La vue Fenêtres (classique ou réalité mixte) : l'inventaire et les textes du mode immersif.
 bool windowsView(const App &app) { return !app.dungeonMode && classicViewOf(app) == 1; }

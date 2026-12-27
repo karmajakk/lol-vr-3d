@@ -253,7 +253,7 @@ struct App {
 	// ligne des yeux des personnages (38 % du haut de l'image) à hauteur des yeux.
 	bool cinemaArmed = true, prevGameStarted = false;
 	Vec3 cinemaHead = {0, 1.6f, 0}, cinemaCenter = {0, 1.6f, -1.5f};
-	float cinemaYaw = 0.0f, cinemaR = 2.5f; // (1.13 : 1,5 m avant, trop près du visage)
+	float cinemaYaw = 0.0f, cinemaR = 2.0f; // (voir cinemaPresetR)
 	// Réglés à la main (poignée, coins, joystick) et gardés : la taille (facteur), la hauteur (en plus
 	// de la ligne des yeux). La distance est cinemaR.
 	float cinemaZoom = 1.0f, cinemaLift = 0.0f;
@@ -276,6 +276,7 @@ struct App {
 	bool cylinderSupported = false; // (1.18) le casque sait courber l'image du grand écran
 	bool turnBackArmed = false;     // (1.18) le joystick droit est repassé par son centre : le demi-tour peut venir
 	double turnBackSince = -1.0;
+	bool turnBackLock = false;      // (1.19) demi-tour fait : pas de virage avant de repasser par le centre
 	bool compassPulsed = false; // (1.16.1) la vibration de la boussole, partie avec son bruit
 	GLuint cinemaTex = 0;
 	int cinemaTexW = 0, cinemaTexH = 0;
@@ -822,6 +823,8 @@ void drawGameCursor(App &app, Vec3 pos, Vec3 right, Vec3 up, float pixel);
 void showHeldItem(App &app, Vec3 hit);
 Vec3 viewCenter(const App &app);
 float cinemaRadius(const App &app);
+// (1.19) La distance de chaque taille des scènes : moyenne, grande et loin, petite et proche (2,5 m pour toutes avant)
+inline float cinemaPresetR(int size) { return size == 1 ? 3.2f : size == 2 ? 1.3f : 2.0f; }
 void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &out);
 void updateLayout(App &app, double now);
 void frameLuma(App &app);

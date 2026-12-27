@@ -1247,6 +1247,52 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				}
 			}
 		}
+		// (1.19) La Tour blanche : un dallage neuf, dessiné ici, à la teinte pâle du sol du jeu — la texture redressée restait
+		// brouillée. Du marbre poli : quatre grandes dalles par case, leurs joints fins, un losange d'ardoise à chaque
+		// rencontre, de légères veines. Il se raccorde d'une case à l'autre.
+		if (g.floorWholeBlock) {
+			const int N = kDunTexSize, T = N / 2;
+			float ref[3] = {0, 0, 0};
+			for (int i = 0; i < N * N; i++) {
+				ref[0] += floor[i].r;
+				ref[1] += floor[i].g;
+				ref[2] += floor[i].b;
+			}
+			const float lum = (0.3f * ref[0] + 0.59f * ref[1] + 0.11f * ref[2]) / (float)(N * N);
+			for (float &r : ref)
+				r = 1.10f * (0.45f * r / (float)(N * N) + 0.55f * lum); // (la teinte du jeu, adoucie, un peu plus claire)
+			ref[1] *= 0.975f;
+			ref[2] *= 1.05f;
+			const float w = 6.2831853f / (float)N;
+			for (int j = 0; j < N; j++)
+				for (int i = 0; i < N; i++) {
+					const int ti = i / T, tj = j / T, u = i % T, v = j % T;
+					const float x = (float)i * w, y = (float)j * w, turn = (ti ^ tj) ? 1.0f : -1.0f;
+					// (les veines : des lignes sinueuses, en diagonale, dans l'autre sens d'une dalle à l'autre)
+					const float bend = 1.1f * sinf(2.0f * y + 1.3f + 2.0f * (float)ti) + 0.6f * sinf(3.0f * x - 2.0f * y + 1.7f * (float)tj) + 0.35f * sinf(7.0f * x + 5.0f * y);
+					const float vein = powf(1.0f - fabsf(sinf(x * 1.0f + turn * y * 1.0f + bend)), 9.0f);
+					const float cloud = sinf(2.0f * x + turn * 1.0f * y + bend) * sinf(3.0f * y - x);
+					float k = 1.05f + 0.018f * turn + 0.022f * cloud - 0.10f * vein;
+					const int e = std::min(std::min(u, v), std::min(T - 1 - u, T - 1 - v));
+					if (e == 0)
+						k = 0.66f; // le joint
+					else if (e == 1)
+						k *= u == 1 || v == 1 ? 1.07f : 0.93f; // son biseau : clair d'un côté, sombre de l'autre
+					float c[3] = {ref[0] * k, ref[1] * k, ref[2] * k};
+					// le losange, aux coins des dalles
+					const int du = std::min(u, T - 1 - u), dv = std::min(v, T - 1 - v), m = du + dv;
+					if (m <= 9) {
+						const float s2 = m == 9 ? 0.60f : m == 8 ? 0.78f : 0.52f + 0.05f * cloud;
+						c[0] = lum * s2 * 0.96f;
+						c[1] = lum * s2 * 0.94f;
+						c[2] = lum * s2 * 1.18f;
+					}
+					Rgba &o = floor[j * N + i];
+					o.r = (uint8_t)std::max(0.0f, std::min(255.0f, c[0]));
+					o.g = (uint8_t)std::max(0.0f, std::min(255.0f, c[1]));
+					o.b = (uint8_t)std::max(0.0f, std::min(255.0f, c[2]));
+				}
+		}
 		// (1.5) Le manoir de Roland : des dalles irrégulières, pâles près du joueur, assombries au loin. Le sol
 		// proche — des lignes 88 à 119, redressé avec la perspective — sur une demi-case, puis en miroir sur
 		// l'autre, sans couture ; chaque ligne ramenée à la clarté des plus proches : d'un ton pâle uni. (La

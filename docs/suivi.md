@@ -20,11 +20,12 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.16.3 (publiée) | Corrections : ordre des sauvegardes rapides (d'après leur date, plus de fichier d'ordre), image de Roland au fond, sortie du manoir au noir, copie du monstre pendant un sort, objets empilés, carré noir de la défaite |
 | 1.17.0 (publiée) | Interface : fiche sans cadre doré ni carré noir, icônes au bras pendant la fiche, cadre du personnage choisi plus épais, rien sur les bras au grand écran et au PC 486, cadre gardé autour de la vue Fenêtres derrière le menu |
 | 1.18.0 (publiée) | Demi-tour au joystick droit vers le bas, note « fuir » (manuel : Fight or flee), grand écran légèrement courbé (`kScreenCurve` dans `scene.h`) |
-| 1.19.0 (prête, pas publiée) | Essai, éteint par défaut : attaque et sorts par gestes en immersif (`app/src/gestures.h`) ; peut être retiré sans rien toucher d'autre |
+| 1.19.0 (publiée) | Essai, éteint par défaut : attaque et sorts par gestes en immersif (`app/src/gestures.h`) ; peut être retiré sans rien toucher d'autre. Plus treize corrections du 26 décembre : réalité mixte avec cadre et gants, demi-tour, images de Roland et de Lyle, tailles du cinéma, sol de la Tour blanche |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
 | 1.12.0 (publiée) | Les textes du jeu dans la vue ; la voix du titre |
+| 1.20 : nouvelle vue immersive, tout sur les bras (à essayer, à côté des autres vues) | Les boutons du bras passent sous les poignets ; les personnages sur le côté du bras droit (un réglage pour les mettre à gauche) ; l'inventaire sur le côté du bras gauche ; le livre de sorts sur le dessus du bras gauche, centré. Textes courts au bras ; sous l'image pendant les scènes et les dialogues, toujours à la largeur du 4:3, même sous une scène en 16:9. Tout s'inverse pour un gaucher |
 | Après l'annonce : monde | Marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : les mains, sans manettes | D'abord au grand écran : pincer pour cliquer, les flèches du jeu pour marcher ; l'immersif ensuite, si on nous le demande |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |

@@ -469,21 +469,24 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		}
 	}
 	// (1.18) Le demi-tour : le joystick droit tiré franchement vers le bas. Jamais pendant un virage : il faut être reparti
-	// du centre, n'avoir pas penché vers un côté en route, et tenir un dixième de seconde.
+	// du centre, sans virage commencé en route. (1.19) Tout le quart du bas compte (avant : presque au fond, bien droit), et le bas n'y
+	// fait plus jamais un virage : il faut repasser par le centre.
 	{
 		const float rl = sqrtf(right.x * right.x + right.y * right.y);
 		if (rl < 0.25f) {
 			app.turnBackArmed = true;
+			app.turnBackLock = false;
 			app.turnBackSince = -1.0;
-		} else if (fabsf(right.x) > 0.40f || right.y > 0.25f || stickBusy) {
+		} else if (app.kTurnL.down || app.kTurnR.down || right.y > 0.25f || stickBusy) {
 			app.turnBackArmed = false;
 			app.turnBackSince = -1.0;
-		} else if (app.turnBackArmed && right.y < -0.85f) {
+		} else if (app.turnBackArmed && right.y < -0.60f && -right.y > fabsf(right.x)) {
 			if (app.turnBackSince < 0.0)
 				app.turnBackSince = now;
-			if (now - app.turnBackSince >= 0.1) {
+			if (now - app.turnBackSince >= 0.05) {
 				app.turnBackArmed = false;
 				app.turnBackSince = -1.0;
+				app.turnBackLock = true;
 				if (app.gameStarted && app.inDungeon && !app.level.sceneBusy && !app.gameMenuOpen && !app.cutscene && !app.automapOpen && !app.sleeping &&
 				    app.cinema <= 0.0f && app.turnFade <= 0.0f && app.alignTurn == 0 && !app.exitStep && !app.level.spellBusy) {
 					CoreHost::get().turnAround();
@@ -494,8 +497,10 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.turnBackSince = -1.0;
 		}
 	}
-	setKey(app.kTurnL, !stickBusy && threshold(app.kTurnL.down, -right.x), RETROK_HOME);
-	setKey(app.kTurnR, !stickBusy && threshold(app.kTurnR.down, right.x), RETROK_PAGEUP);
+	const bool down = app.inDungeon && !app.kTurnL.down && !app.kTurnR.down && -right.y > fabsf(right.x);
+	const bool noTurn = stickBusy || app.turnBackLock || down;
+	setKey(app.kTurnL, !noTurn && threshold(app.kTurnL.down, -right.x), RETROK_HOME);
+	setKey(app.kTurnR, !noTurn && threshold(app.kTurnR.down, right.x), RETROK_PAGEUP);
 
 	// Clic du joystick gauche :
 	//   - maintenu + joystick droit haut/bas : taille de l'écran ; gauche/droite : distance ;

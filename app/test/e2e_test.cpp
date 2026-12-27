@@ -737,6 +737,8 @@ int main(int argc, char **argv) {
 					pump(0.4);
 				}
 				host.levelSnapshot(w);
+				for (size_t z = 0; z < w.placeTypes.size(); z++)
+					printf("  lieu de type %d : à plat %d, table %d/%d\n", w.placeTypes[z], (int)w.placeFlat[z], w.vmpMap[w.placeTypes[z]], w.wallFlags[w.placeTypes[z]]);
 				printf("  prets : %x tirent %x devant %d loin %d niveaux %d %d %d %d magie %d %d %d %d\n", w.charReady & 15, w.charReady >> 5 & 15, w.charReady >> 4 & 1, w.charReady >> 9 & 1,
 				       w.charLevels[0], w.charLevels[1], w.charLevels[2], w.charLevels[3], w.charMp[0], w.charMp[1], w.charMp[2], w.charMp[3]);
 			}
@@ -1165,11 +1167,23 @@ int main(int argc, char **argv) {
 			const int menu = w.magicMenu;
 			const uint32_t s0 = w.spellSerial;
 			clickAt((float)x, 148.0f);
-			int busy = 0;
+			int busy = 0, flinch = -1, last = -1;
+			uint32_t look0 = 0;
 			for (int i = 0; i < 300; i++) {
 				pump(0.01);
 				host.levelSnapshot(w);
 				busy += w.spellBusy ? 1 : 0;
+				// (1.19) le monstre touché : quand son image change, par rapport à la fin du sort
+				uint32_t look = 0;
+				for (const auto &sp : w.sprites)
+					if (sp.id & 0x8000)
+						look = look * 31 + sp.version;
+				if (i == 0)
+					look0 = look;
+				if (look != look0 && flinch < 0)
+					flinch = i;
+				if (w.spellBusy)
+					last = i;
 				// (1.16.3) LOLVR_EFFETS : l'image de chaque effet (ce que le casque pose dans le donjon)
 				if (getenv("LOLVR_EFFETS") && w.spellBusy && i % 8 == 0) {
 					std::vector<uint8_t> fx((size_t)kEffectW * kEffectH * 4), rgb;
@@ -1186,6 +1200,7 @@ int main(int argc, char **argv) {
 					}
 				}
 			}
+			printf("  monstre : son image change à l'image %d, le sort finit à %d\n", flinch, last);
 			printf("  sort de %d : menu %d, effets vus %d fois sur 300, %u images d'effet\n", c, menu, busy, w.spellSerial - s0);
 		} else if (op == "dungeon" || op == "dungeonat") {
 			std::string name;

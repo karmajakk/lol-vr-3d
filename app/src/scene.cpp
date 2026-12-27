@@ -1172,8 +1172,8 @@ void Scene::prepare(const SceneState &s) {
 	if (d->texturesReady) {
 		for (int h = 0; h < 2; h++) {
 			const HandState &hand = s.hands[h];
-			// (1.13) En réalité mixte, on voit ses vraies mains : pas de gants par-dessus, seulement le faisceau.
-			if (!hand.visible || !isLibraryEnv(s.environment))
+			// (1.13 à 1.18 : pas de gants en réalité mixte)
+			if (!hand.visible)
 				continue;
 			d->dynBuilder.setTransform(poseMatrix(hand.pos, hand.rot));
 			buildGlove(d->dynBuilder, h == 0, hand.trigger, hand.grip);

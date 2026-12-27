@@ -8,7 +8,17 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(geste-off1|Combat|1.19 (essai) : Gestes à « Non » (par défaut)|Rien n'a changé : A frappe, B ouvre les niveaux, agiter les mains ne fait rien.
+static const char *const kChecklist = R"(mixte119|Interface|1.19 : réalité mixte, grand écran puis fenêtres|Le cadre doré autour de l'image, les gants aux mains.
+cadre119|Interface|1.19 : classique, vue Fenêtres : ouvrir et fermer le menu, changer de vue, passer en immersif|Aucun cadre ne reste à flotter.
+demitour119|Confort|1.19 : joystick droit vers le bas, même un peu de travers|Un demi-tour chaque fois, jamais un quart de tour.
+flinch119|Combat|1.19 : lancer Étincelle sur un monstre|Il réagit au moment où le sort le touche.
+roland119|Manoir|1.19 : première visite à la cave de Roland|Son image à plat sur le mur ; le coffre, tout de suite après la scène.
+lyle119|Tour blanche|1.19 : première visite à Lyle|Son image est au mur dès l'arrivée ; elle dure un peu moins avant le gros plan.
+sol119|Tour blanche|1.19 : le sol|Des dalles unies et polies, raccordées d'une case à l'autre.
+cinema119|Interface|1.19 : réglages VR, Cinéma : les trois tailles|Petit et proche, moyen, grand et loin. Laquelle est la plus nette et la plus confortable ?
+portrait119|Interface|1.19 : une scène où un personnage du groupe parle|Le haut de son portrait est au niveau du haut du texte.
+bleu119|Interface|1.19 : le cadre bleu du personnage choisi|Plus mince, encore visible d'un coup d'œil.
+geste-off1|Combat|1.19 (essai) : Gestes à « Non » (par défaut)|Rien n'a changé : A frappe, B ouvre les niveaux, agiter les mains ne fait rien.
 geste-attaque1|Combat|1.19 (essai) : Confort > Gestes > « Amples », puis « Petits, poignet » ; un monstre devant soi|La lame de lumière ; un geste, un coup. Lequel des deux réglages est le bon ?
 geste-attaque2|Combat|1.19 (essai) : marcher, tourner, viser, ramener la main pendant un combat|Aucun coup par accident.
 geste-suite1|Combat|1.19 (essai) : plusieurs coups de suite, plusieurs personnages prêts|Celui qui est encadré, puis les suivants vers la droite.
@@ -126,7 +136,6 @@ gamedat1|Installation|1.7.0 : sur une copie de test, déplacer le dossier DATA h
 gamedat2|Installation|1.7.0 : relancer l'application après l'extraction|Le jeu démarre tout de suite, sans nouvelle extraction.
 gamedat3|Installation|1.7.0 (facultatif) : retirer le casque du câble au milieu d'une copie de GAME.DAT, puis lancer|Message « GAME.DAT est incomplet », avec le dossier où le recopier ; pas de jeu à moitié installé.
 annuler1|Sauvegardes|1.6.2 : sauvegarde rapide, avancer de quelques cases, tenir la disquette 2 s, puis cliquer la flèche à côté d'elle|Le chargement ramène à la sauvegarde ; la flèche, 15 s, ramène où on était ; recliquée (dans ses 15 s), elle refait le chargement. Le jeu ne s'arrête pas pendant ces 15 s.
-annuler2|Sauvegardes|1.6.2 : charger une partie par le menu du jeu, attendre 15 s, puis ouvrir le menu VR|La flèche du poignet a disparu ; « Annuler le dernier chargement » est en haut du menu VR et ramène où on était. Après une sauvegarde, la ligne n'est plus là.
 tuiles2|Tour blanche|1.6.1 : regarder le sol d'un couloir de la tour, au loin et de près|Des dalles d'un ton pâle égal, comme dans le jeu, avec leurs joints ; plus de dalles sombres au fond de chaque case.
 sang3|Général|1.6.1 : tuer un monstre et regarder son sang au sol|Un rouge brun plus clair, comme dans le jeu d'origine : bien visible, pas noirâtre.
 quitter2|Général|1.6.1 : menu du jeu > Quitter le jeu > Oui|Le casque passe au noir puis l'application se ferme ; plus de cadre doré un instant.

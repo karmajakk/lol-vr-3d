@@ -18,7 +18,7 @@
 | Menu button (left controller) | The game menu, like the gear. During a scene or in a shop, a note says it comes back afterwards. Held 2 seconds: the ScummVM menu, a way out if a scene is ever stuck |
 | **Gear, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, comfort, controller mapping |
 | **Floppy, next to the gear** | A click: quick save (a new one each time, named with the date and time; three short buzzes when done). Held 2 s: loads the newest one |
-| **Arrow, next to the floppy** | For 15 seconds after a load: undoes it (also "Undo last load" in the VR controls, until the next save) |
+| **Arrow, next to the floppy** | For 15 seconds after a load: undoes it |
 | **ZZZ, next to the gear** | Rest |
 | Right stick click | Recenter the screen, the room and the windows in front of you; in immersive mode it also puts your eyes at the party's height, seated or standing. Held one second, it recenters even if your profile gives it another action |
 | Short left stick click (L3) | Immersive mode: the map, once the party has it. Classic and mixed reality: next view (big screen → windows → 486 PC) |

@@ -351,8 +351,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.quickSaveShown = in.quickSaveOk || (app.gameStarted && app.gameMenuOpen); // (1.1 : grisée pendant le menu)
 	// (1.6.2) Annuler le dernier chargement : 15 s au poignet après le chargement (le jeu ne s'arrête pas),
 	// et dans le menu VR tant qu'il n'y a pas eu de nouvelle sauvegarde
-	in.undoMenu = app.gameStarted && app.undoAvailable;
-	in.undoButton = in.undoMenu && in.quickSaveOk && now - app.undoShownAt < 15.0;
+	in.undoButton = app.gameStarted && app.undoAvailable && in.quickSaveOk && now - app.undoShownAt < 15.0;
 	// (1.4) Le menu VR au poignet aussi large que le menu du jeu (1.6 : 416 pixels de large, le double
 	// des 208 du menu du jeu, à la même taille de texte) : un coin de l'un
 	// agrandit l'autre.
@@ -710,7 +709,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.cinemaSize = (app.cinemaSize + 1) % 4;
 		// (une taille choisie : l'écran revient à sa place et à sa taille d'origine)
 		app.cinemaZoom = 1.0f;
-		app.cinemaR = 2.5f;
+		app.cinemaR = cinemaPresetR(app.cinemaSize);
 		app.cinemaLift = 0.0f;
 		app.cinemaYawOff = 0.0f;
 		app.cinemaYSet = false;

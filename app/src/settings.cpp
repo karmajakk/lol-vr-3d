@@ -113,7 +113,7 @@ void loadSettings(App &app, int &environment) {
 			if (sscanf(rest, "%f %f %f", &z, &r, &l) == 3) {
 				app.cinemaZoom = clampf(z, 0.4f, 2.5f);
 				// (1.13 : 1,5 m était la distance d'origine, trop proche : qui ne l'avait pas changée a la nouvelle)
-				app.cinemaR = fabsf(r - 1.5f) < 0.0005f ? 2.5f : clampf(r, 0.6f, 4.0f);
+				app.cinemaR = fabsf(r - 1.5f) < 0.0005f || fabsf(r - 2.5f) < 0.0005f ? cinemaPresetR(app.cinemaSize) : clampf(r, 0.6f, 4.0f);
 				app.cinemaLift = clampf(l, -1.5f, 1.5f);
 			}
 		} else if (!strcmp(name, "cinema_place")) {

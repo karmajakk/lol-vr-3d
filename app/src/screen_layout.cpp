@@ -322,8 +322,8 @@ void updateLayout(App &app, double now) {
 		app.viewLift = 0.0f;
 	}
 	if (cinemaSized && app.dispW > 1e-3f) {
-		// Largeur apparente : moyen, grand, petit. Tout est proportionnel à w. (1.13 : un peu plus petit, 60, 72, 48 avant)
-		static const float kAngle[3] = {53.0f, 66.0f, 43.0f};
+		// Largeur apparente : moyen, grand, petit. Tout est proportionnel à w. (1.19 : plus petit, l'image du jeu y est plus nette ; 53, 66, 43 avant)
+		static const float kAngle[3] = {48.0f, 64.0f, 37.0f};
 		const float a = kAngle[app.cinemaSize >= 0 && app.cinemaSize < 3 ? app.cinemaSize : 0] * 3.14159265f / 180.0f;
 		float want = 2.0f * cinemaRadius(app) * tanf(a * 0.5f) * app.cinemaZoom;
 		// (1.4) Un parchemin, une note qu'on lit : moitié moins grand que l'écran du cinéma.

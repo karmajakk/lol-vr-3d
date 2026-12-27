@@ -165,10 +165,6 @@ float Ui::Frame::targetMargin(int target) {
 void Ui::Frame::prepare() {
 	out = UiFrameOutput();
 	// Mode développeur : la liste, la note et l'état du rapport, tels que l'application les tient.
-	if (in.undoMenu != d->undoRow) { // (1.6.2) la ligne « Annuler le dernier chargement » du menu VR
-		d->undoRow = in.undoMenu;
-		d->menuDirty = true;
-	}
 	if (in.freshAsked != d->freshAsked) {
 		d->freshAsked = in.freshAsked;
 		d->menuDirty = true;
@@ -1620,9 +1616,6 @@ void Ui::Frame::click() {
 						out.action = kUiActionComfortChanged;
 					}
 					d->menuDirty = true;
-				} else if (row == 12) {
-					out.action = kUiActionUndoLoad; // (1.6.2) annuler le dernier chargement
-					d->menuOpen = false;
 				} else if (row == 1) {
 					out.action = kUiActionToggleDungeon; // le mode VR suivant
 				} else if (row == 2) {

@@ -301,13 +301,13 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 			for (int x = 0; x < W; x++)
 				if (!keep(x, y))
 					px(x, y)[3] = 0;
-		// (1.17) Le personnage choisi : le cadre bleu pâle du jeu (deux pixels) un peu plus vif, et un pixel de plus autour.
+		// (1.17) Le personnage choisi : le cadre bleu pâle du jeu (deux pixels) un peu plus vif. (1.19 : sans le pixel de plus autour)
 		for (int i = 0; i < nb; i++) {
 			const uint8_t *e = px(bx[i], 22);
 			if (e[0] + e[1] + e[2] < 90 || abs(e[0] - e[1]) > 30 || e[2] < e[0] + 10)
 				continue; // (noir : pas lui)
-			for (int y = 21; y <= 56 && y < H; y++)
-				for (int x = bx[i] - 1; x <= bx[i] + 66; x++) {
+			for (int y = 22; y <= 55 && y < H; y++)
+				for (int x = bx[i]; x <= bx[i] + 65; x++) {
 					const int in2 = std::min(std::min(x - bx[i], bx[i] + 65 - x), std::min(y - 22, 55 - y));
 					if (x < 0 || x >= W || in2 > 1)
 						continue;

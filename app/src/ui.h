@@ -243,7 +243,6 @@ struct UiFrameInput {
 	bool quickSaveOk = false; // la disquette sert (une partie en cours, pas de menu du jeu ouvert)
 	bool quickSaveShown = false; // (1.1) la disquette se montre, grisée si !quickSaveOk (le menu du jeu ouvert)
 	bool undoButton = false;     // (1.6.2) le bouton « annuler le chargement », à côté de la disquette (15 s après un chargement)
-	bool undoMenu = false;       // (1.6.2) la ligne « Annuler le dernier chargement » du menu VR
 	bool gearOk = true;       // l'engrenage ouvre le menu du jeu (pas dans une scène, une boutique : grisé)
 	Vec3 wristPos = {0, 0, 0};
 	Quat wristRot = {0, 0, 0, 1};

@@ -449,6 +449,7 @@ void fillSceneState(App &app, double now, bool focused) {
 			p.layer = -1;
 		}
 	}
+	s.keepFrame = false; // (1.19 : il restait seul dans le vide une fois le menu fermé, jusqu'en immersif)
 	if (!app.dungeonMode) {
 		lolvr::SceneState::Panel &p = s.panels[lolvr::SceneState::kMaxPanels - 3];
 		p = lolvr::SceneState::Panel();
@@ -479,8 +480,8 @@ void fillSceneState(App &app, double now, bool focused) {
 			p.halfH = h * 0.5f;
 			p.halfW = h * 176.0f / (120.0f * 1.2f) * 0.5f;
 			p.u0 = 112.0f / 320.0f; p.v0 = 0.0f; p.u1 = 288.0f / 320.0f; p.v1 = 120.0f / 200.0f;
-			// (1.17) Son cadre doré reste autour (dans la bibliothèque ; en réalité mixte, l'image flotte sans cadre)
-			s.keepFrame = app.environment == lolvr::kEnvLibrary;
+			// (1.17) Son cadre doré reste autour (1.19 : en réalité mixte aussi)
+			s.keepFrame = !lolvr::isCrtEnv(app.environment);
 			s.keepPos = p.center;
 			s.keepRot = rot;
 			s.keepW = 2.0f * p.halfW;
