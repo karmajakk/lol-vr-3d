@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.20.0] — The interface on your arms
+
+- Immersive mode, VR controls > Interface: two more choices, next to the existing ones, which do not change.
+- "On both arms": nothing floats in front of you any more. Inventory on the thumb side of the left arm, spell book on
+  top of it, characters and the message line on the thumb side of the right arm. The buttons (rest, menu, floppy; compass,
+  atlas, lantern, purse) move under the wrists: turn your palm up. Mirrored for left-handers.
+- "On one arm": the characters join the inventory, on the same arm.
+- With these, the texts of scenes and conversations show under the picture, always at the same size, whether the picture
+  is 4:3 or wide. Short messages stay on the arm.
+
 ## [1.19.0] — Gestures (a trial, off by default), and corrections
 
 - Immersive mode, VR controls > Comfort > "Gestures (trial)": No, Small (wrist) or Wide. Off, nothing changes. On, the

@@ -657,7 +657,7 @@ struct Ui::Impl {
 	bool menuOpen = false;
 	bool menuAhead = false; // à placer devant le joueur à la prochaine image
 	int vrMode = 1, classicView = 0;
-	int hudMode = 0; // mode immersif : 0 tout regroupé, 1 classique (la barre du bas du jeu), 2 fenêtres séparées
+	int hudMode = 0; // mode immersif : 0 tout regroupé, 1 classique (la barre du bas du jeu), 2 fenêtres séparées, 3 aux deux bras, 4 à un seul bras
 	bool partyReplace = false;
 	// (0.89) la disposition des fenêtres de chaque mode (0 classique, 1 immersif), gardée en passant de
 	// l'un à l'autre : en revenant à l'immersif, ses fenêtres reviennent où elles étaient, à leur taille
@@ -668,6 +668,7 @@ struct Ui::Impl {
 	// la vue « Fenêtres » des modes classique et réalité mixte. Sinon (2), des fenêtres séparées.
 	bool grouped() const { return !dungeonMode || hudMode == 0; }
 	bool splitWins() const { return dungeonMode && hudMode == 2; }
+	bool arms() const { return dungeonMode && hudMode >= 3; } // (1.20) tout sur les bras ; 4 : les personnages aussi sur le bras de l'inventaire
 	bool hintOnArm = true;  // (1.17) l'invitation parle de l'engrenage du bras, ou du bouton menu (grand écran)
 	bool gearShown = false; // la disquette du poignet (un peu de marge pour qu'elle ne clignote pas)
 	bool palmShown = false; // le repos sur la paume droite

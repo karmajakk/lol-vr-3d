@@ -736,10 +736,10 @@ void Ui::Impl::renderMenu() {
 	static const char *const modes[3][3] = {{"Immersive", "Classic", "Mixed reality"}, {"Immersif", "Classique", "Réalité mixte"}, {"Immersiv", "Klassisch", "Mixed Reality"}};
 	static const char *const views[3][3] = {{"Big screen", "Windows", "486 PC"}, {"Grand écran", "Fenêtres", "PC 486"}, {"Großbild", "Fenster", "486er-PC"}};
 	const int L = language, lg = L == kLangFrench ? 1 : L == kLangGerman ? 2 : 0, mode = dungeonMode ? 0 : vrMode, view = classicView < 0 || classicView > 2 ? 0 : classicView;
-	static const char *const huds[3][3] = {{"Grouped", "Classic", "Windows"}, {"Regroupée", "Classique", "Fenêtres"}, {"Gruppiert", "Klassisch", "Fenster"}};
+	static const char *const huds[3][5] = {{"Grouped", "Classic", "Windows", "On both arms", "On one arm"}, {"Regroupée", "Classique", "Fenêtres", "Aux deux bras", "À un seul bras"}, {"Gruppiert", "Klassisch", "Fenster", "An beiden Armen", "An einem Arm"}};
 	// Mode immersif : à la place de la vue, l'interface (les fenêtres ou la barre du bas du jeu).
 	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), dungeonMode ? tr(L, "Interface", "Interface", "Oberfläche") : tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
-	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? huds[lg][hudMode < 0 || hudMode > 2 ? 0 : hudMode] : views[lg][view]};
+	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? huds[lg][hudMode < 0 || hudMode > 4 ? 0 : hudMode] : views[lg][view]};
 	const int split = 196, th = Canvas::textH(2);
 	auto setting = [&](const std::string &n, const std::string &v, int ty, int by0, int by1) {
 		cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);

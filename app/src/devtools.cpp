@@ -8,7 +8,13 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(mixte119|Interface|1.19 : réalité mixte, grand écran puis fenêtres|Le cadre doré autour de l'image, les gants aux mains.
+static const char *const kChecklist = R"(bras120|Interface|1.20 : réglages VR, Interface : « Aux deux bras »|Rien devant soi. Inventaire côté pouce du bras gauche, personnages côté pouce du bras droit, livre de sorts sur le dessus du bras gauche.
+paume120|Interface|1.20 : aux bras, tourner chaque paume vers le haut|Les boutons apparaissent sous le poignet, à l'endroit.
+clic120|Interface|1.20 : aux bras, cliquer un portrait de la main gauche ; prendre un objet, le donner à un personnage|Le clic tombe juste, l'objet suit la main qui pointe.
+seul120|Interface|1.20 : « À un seul bras »|Les personnages sous l'inventaire, sur le même bras. Lequel des deux est le plus pratique ?
+texte120|Interface|1.20 : aux bras, une scène en 4:3, une en 16:9 (l'auberge), une conversation dans le donjon|Le texte sous l'image, de la même taille dans les deux ; sans image, un peu sous le regard.
+gestes120|Combat|1.20 : aux bras, avec les gestes allumés|Les personnages sur le bras qui frappe restent-ils lisibles ?
+mixte119|Interface|1.19 : réalité mixte, grand écran puis fenêtres|Le cadre doré autour de l'image, les gants aux mains.
 cadre119|Interface|1.19 : classique, vue Fenêtres : ouvrir et fermer le menu, changer de vue, passer en immersif|Aucun cadre ne reste à flotter.
 demitour119|Confort|1.19 : joystick droit vers le bas, même un peu de travers|Un demi-tour chaque fois, jamais un quart de tour.
 flinch119|Combat|1.19 : lancer Étincelle sur un monstre|Il réagit au moment où le sort le touche.

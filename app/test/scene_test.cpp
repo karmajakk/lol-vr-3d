@@ -490,6 +490,45 @@ int main(int argc, char **argv) {
 				const SceneState::Panel inv2 = panel(1);
 				check(fabsf(inv2.halfW - inv.halfW) < 0.001f && length(inv2.center - inv.center) < 0.01f, "fenêtres séparées : un autre clic le referme, à sa place");
 			}
+			// (1.20) L'interface aux bras : le bras en travers, le pouce vers les yeux
+			{
+				const UiFrameInput keep = in;
+				in.headPos = {0.0f, 1.6f, 0.0f};
+				in.wristValid = in.palmValid = true;
+				in.wristPos = {0.05f, 1.2f, -0.35f};
+				in.wristRot = quatYaw(-1.2f);
+				in.palmPos = {-0.05f, 1.2f, -0.45f};
+				in.palmRot = quatYaw(1.2f);
+				in.aimValid = false;
+				auto arm = [&](const SceneState::Panel &p, const Vec3 &hand) { return length(p.center - hand) < 0.32f && p.halfW < 0.15f; };
+				ui.setHudMode(3);
+				ui.update(in, o, tmp);
+				ui.update(in, o, tmp);
+				check(o.partyBlockValid && o.partyBlockArm && arm(panel(0), in.palmPos) && arm(panel(1), in.wristPos), "aux bras (1.20) : les personnages sur le bras droit, l'inventaire sur le gauche");
+				const Vec3 mid = o.partyBlockTopLeft + o.partyBlockRight * (o.partyBlockPixel * 117.0f) - o.partyBlockUp * (o.partyBlockPixel * 40.0f);
+				in.aimValid = true;
+				in.tip = in.headPos;
+				in.dir = normalize(mid - in.tip);
+				ui.update(in, o, tmp);
+				check(o.pointerValid && fabsf(o.gu * 320.0f - 200.0f) < 4.0f && o.gv * 200.0f > 143.0f && o.gv * 200.0f < 178.0f, "aux bras : viser un portrait, c'est viser celui du jeu");
+				in.triggerDown = in.triggerPressed = true;
+				ui.update(in, o, tmp);
+				in.triggerPressed = false;
+				in.dir = normalize(mid + Vec3{0.0f, 0.03f, 0.0f} - in.tip);
+				ui.update(in, o, tmp);
+				check(!o.dragging, "aux bras : une fenêtre du bras ne se déplace pas");
+				in.triggerDown = false;
+				ui.update(in, o, tmp);
+				in.aimValid = false;
+				ui.setHudMode(4);
+				ui.update(in, o, tmp);
+				ui.update(in, o, tmp);
+				check(arm(panel(0), in.wristPos) && arm(panel(1), in.wristPos) && length(panel(0).center - panel(1).center) > 0.04f, "à un seul bras : les personnages sous l'inventaire, sur le même bras");
+				in.wristRot = multiply(quatYaw(-1.2f), quatAxisAngle({0, 0, 1}, 3.1415927f));
+				ui.update(in, o, tmp);
+				check(!o.partyBlockValid, "aux bras : une fenêtre vue de dos n'est ni montrée ni visée");
+				in = keep;
+			}
 			ui.setHudMode(0);
 			in.holdToMove = hold;
 			in.invRgb = nullptr;
@@ -2240,6 +2279,29 @@ int main(int argc, char **argv) {
 		}
 		if (sh.mode == 1) {
 			in.partyMark[0] = 149; in.partyMark[1] = 143; in.partyMark[2] = 66; in.partyMark[3] = 34;
+		}
+		if (const char *br = getenv("LOLVR_BRAS")) { // (1.20) l'interface aux bras (3 ou 4), les bras en travers ; LOLVR_ROULIS : le gauche tourné sur lui-même (degrés)
+			static std::vector<uint8_t> inv((size_t)176 * 132 * 3, 90);
+			for (int y = 0; y < 132; y++)
+				for (int x = 0; x < 176; x++)
+					inv[((size_t)y * 176 + x) * 3] = (x % 22 < 1 || y % 22 < 1) ? 20 : (uint8_t)(90 + 10 * (x / 22));
+			in.invRgb = inv.data();
+			in.invSerial = 9;
+			ui.setDungeonOption(1);
+			ui.setHudMode(atoi(br));
+			ui.setInventoryExpanded(getenv("LOLVR_OUVERT") != nullptr);
+			const float roll = getenv("LOLVR_ROULIS") ? (float)atof(getenv("LOLVR_ROULIS")) * 0.0174533f : 0.0f;
+			const bool right = getenv("LOLVR_DROIT") != nullptr;
+			const int h = right ? 1 : 0;
+			const float sd = right ? 1.0f : -1.0f;
+			st.hands[h].pos = Vec3{-sd * 0.10f, sh.eye.y - 0.30f, sh.eye.z - 0.38f};
+			st.hands[h].rot = multiply(quatYaw(sd * 1.15f), quatAxisAngle({0, 0, 1}, -sd * roll));
+			st.hands[1 - h].visible = false;
+			in.wristValid = !right;
+			in.palmValid = right;
+			(right ? in.palmPos : in.wristPos) = st.hands[h].pos;
+			(right ? in.palmRot : in.wristRot) = st.hands[h].rot;
+			in.headPos = sh.eye;
 		}
 		ui.resetLayout(in);
 		UiFrameOutput uo;

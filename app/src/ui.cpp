@@ -375,7 +375,7 @@ void Ui::setHudClassic(bool classic) { setHudMode(classic ? 1 : 0); }
 bool Ui::hudClassic() const { return d->hudMode == 1; }
 
 void Ui::setHudMode(int mode) {
-	mode = mode < 0 || mode > 2 ? 0 : mode;
+	mode = mode < 0 || mode > 4 ? 0 : mode;
 	if (mode != d->hudMode) {
 		d->hudMode = mode;
 		d->menuDirty = true;

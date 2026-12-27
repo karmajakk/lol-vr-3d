@@ -87,7 +87,25 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	if (!app.bandShown || !app.screenPlaced)
 		return;
 	float bx = app.bandRect[0], by = app.bandRect[1], bw = app.bandRect[2], bh = app.bandRect[3];
-	if (out.partyBlockValid && out.partyBlockPixel > 0.0f) {
+	// (1.20) L'interface aux bras : une ligne de message seule reste au bras ; une conversation, et les textes d'une scène,
+	// sous l'image, toujours de la même largeur (celle du 4:3, que l'image soit en 4:3 ou en 16:9).
+	const bool front = app.dungeonMode && app.hudMode >= 3;
+	if (front && app.level.textRect == 0) {
+		if (app.cinema <= 0.5f)
+			return;
+		// (une ligne vide sous l'image d'un lieu : rien)
+		const int fw = app.frame.width, fh = app.frame.height;
+		int bright = 0;
+		if (fw >= 320 && fh >= 200 && app.frame.rgba.size() >= (size_t)fw * fh * 4)
+			for (int y = (int)by + 3; y < (int)(by + bh) - 3; y++)
+				for (int x = (int)bx + 4; x < (int)(bx + bw) - 4; x++) {
+					const uint8_t *q = app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)(x * fw / 320)) * 4;
+					bright += q[0] + q[1] + q[2] > 380 ? 1 : 0;
+				}
+		if (bright < 12)
+			return;
+	}
+	if (!front && out.partyBlockValid && out.partyBlockPixel > 0.0f) {
 		// Sur le bloc des personnages : la ligne de messages seule, il la montre déjà (rien par-dessus) ;
 		// une zone de texte agrandie se pose sur les portraits, sans déborder sur l'inventaire.
 		if (app.level.textRect == 0 && out.partyBlockLiveLine)
@@ -108,14 +126,19 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		bx = x0; by = y0; bw = x1 - x0; bh = y1 - y0;
 	}
 	const float viewPx = app.dispW / (app.cropW > 0.0f ? app.cropW : 176.0f);
-	const float px = fminf(viewPx, app.dispW * 1.25f / bw); // mètres par pixel du jeu
-	const Quat rot = screenRot(app);
+	const bool far = front && app.cinema <= 0.0f; // (pas d'image : un personnage parle devant le donjon)
+	const float px = far ? 0.90f / 237.0f : front ? app.dispW * 0.74f / 237.0f : fminf(viewPx, app.dispW * 1.25f / bw); // mètres par pixel du jeu
+	const Quat rot = far ? quatYaw(app.dunYaw) : screenRot(app);
 	Vec3 r = rotate(rot, {1, 0, 0}), u = rotate(rot, {0, 1, 0}), n = rotate(rot, {0, 0, 1});
 	float halfW = bw * px * 0.5f, halfH = bh * px * 1.2f * 0.5f;
 	// Sous le cadre doré (il déborde de 9 % de la largeur sous l'image), un peu en avant.
 	Vec3 c = viewCenter(app) - u * (app.dispH * 0.5f + app.dispW * (lolvr::kFrameRim + 0.013f) + halfH + 0.012f) + n * 0.03f;
+	if (far)
+		c = Vec3{app.anchorPos.x, app.headPos.y - 0.42f, app.anchorPos.z} - n * 1.5f;
+	else if (front) // (sans cadre doré autour de l'image des scènes)
+		c = viewCenter(app) - u * (app.dispH * 0.5f + halfH + 0.03f) + n * 0.03f;
 	float pxUsed = px;
-	if (out.partyBlockValid && out.partyBlockPixel > 0.0f) {
+	if (!front && out.partyBlockValid && out.partyBlockPixel > 0.0f) {
 		// Le bloc des personnages (la ligne de messages, les portraits) est là : la bande s'y pose,
 		// comme dans le jeu, où la zone de texte agrandie couvre les portraits. Sinon elle passait
 		// devant ou derrière lui (deux textes l'un sur l'autre).

@@ -700,7 +700,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		break;
 	case lolvr::kUiActionToggleHud:
 		// Mode immersif : tout regroupé, des fenêtres séparées, puis la barre du bas du jeu.
-		app.hudMode = app.hudMode == 0 ? 2 : app.hudMode == 2 ? 1 : 0;
+		// (1.20 : puis tout sur les deux bras, et tout sur un seul)
+		app.hudMode = app.hudMode == 0 ? 2 : app.hudMode == 2 ? 1 : app.hudMode == 1 ? 3 : app.hudMode == 3 ? 4 : 0;
 		app.ui.setHudMode(app.hudMode);
 		app.settingsDirty = true;
 		break;
