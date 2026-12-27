@@ -14,7 +14,7 @@ le menu du jeu (l'engrenage sur ton poignet gauche) :
 - **Vue classique** : le jeu sur un écran flottant dans une bibliothèque médiévale, dans ta propre
   pièce (réalité mixte) ou sur un vieux PC 486, avec l'interface dans des fenêtres déplaçables.
 
-Au premier lancement, une fenêtre te demande laquelle tu veux, et ta langue (anglais, français ou allemand).
+Au premier lancement, une fois au menu du titre, l'engrenage sur ton bras ouvre une fenêtre pour en choisir une, et ta langue (anglais, français ou allemand).
 
 Ce projet inclut maintenant [lol-vr](https://github.com/karmajakk/lol-vr), où la vue classique a
 d'abord été développée (son historique est conservé ici ; son journal des versions est dans

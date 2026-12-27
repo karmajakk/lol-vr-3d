@@ -117,6 +117,12 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 
 // L'engrenage du poignet, ou le bouton menu (1.10) : ouvre le menu du jeu, ou le referme.
 void gameMenuButton(App &app, double now) {
+	if (!app.viewChosen && !app.gameMenuOpen) { // (1.21 : comme l'engrenage : le choix du mode d'abord)
+		app.chooserOpen = true;
+		app.chooserPlaced = false;
+		app.helpOpen = false;
+		return;
+	}
 	// La disquette du poignet : le bouton des options du jeu (11..32, 179..199), ou referme le menu.
 	if (app.gameMenuOpen) {
 		typeKey(app, RETROK_ESCAPE, 0, now);
@@ -407,7 +413,10 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.gearKnown = true;
 		app.settingsDirty = true;
 	}
-	in.gearHint = !app.gearKnown && !app.chooserOpen;
+	// (1.21) Premier lancement : l'invitation au menu du titre (ou en jeu, si on l'a passée) ; le mode choisi, celle de
+	// l'engrenage attend la partie.
+	in.modePending = !app.viewChosen && !app.chooserOpen;
+	in.gearHint = !app.gearKnown && !app.chooserOpen && (app.gameStarted || (in.modePending && app.titleMenu));
 	in.tipId = now < app.menuLaterUntil ? lolvr::kTipMenuLater : app.gearKnown && now - app.tipsAt < 0.5 ? app.tips.shown() : -1;
 	in.spellsMany = app.level.spellCount > 1;
 	in.spellsNone = !(app.level.partyHas & 8);
@@ -468,15 +477,14 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		// Mode cinéma : l'écran courbe se déplace autour du joueur (distance, hauteur ; le côté pour
 		// cette scène seulement) et se redimensionne ; distance, hauteur et taille sont gardées.
 		if (out.screenDragging) {
-			const Vec3 v = out.screenCenter - app.anchorPos;
+			const Vec3 v = out.screenCenter - app.cinemaHead;
 			const float hd = sqrtf(v.x * v.x + v.z * v.z);
 			if (hd > 0.1f) {
 				app.cinemaYawOff = wrapAngle(atan2f(-v.x, -v.z) - app.dunYaw);
 				app.cinemaR = clampf(hd, 0.6f, 4.0f);
 				// (librement, plus haut ou plus bas : l'espace est local, 0 est la hauteur de la tête au
 				// lancement ; la limite d'avant, 20 cm, bloquait l'écran sous les yeux)
-				app.cinemaY = clampf(out.screenCenter.y, app.anchorPos.y - 3.0f, app.anchorPos.y + 3.0f);
-				app.cinemaYSet = true;
+				app.cinemaLift = clampf(out.screenCenter.y - cinemaBaseY(app), -1.5f, 1.5f);
 			}
 			app.cinemaZoom = clampf(app.cinemaZoom * out.screenZoom, 0.4f, 2.5f);
 			app.settingsDirty = true;
@@ -700,8 +708,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		break;
 	case lolvr::kUiActionToggleHud:
 		// Mode immersif : tout regroupé, des fenêtres séparées, puis la barre du bas du jeu.
-		// (1.20 : puis tout sur les deux bras, et tout sur un seul)
-		app.hudMode = app.hudMode == 0 ? 2 : app.hudMode == 2 ? 1 : app.hudMode == 1 ? 3 : app.hudMode == 3 ? 4 : 0;
+		app.hudMode = app.hudMode == 0 ? 2 : app.hudMode == 2 ? 1 : 0;
 		app.ui.setHudMode(app.hudMode);
 		app.settingsDirty = true;
 		break;
@@ -713,7 +720,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.cinemaR = cinemaPresetR(app.cinemaSize);
 		app.cinemaLift = 0.0f;
 		app.cinemaYawOff = 0.0f;
-		app.cinemaYSet = false;
+		app.cinemaHeld = false;
 		app.ui.setCinema(app.cinemaSize, app.cinemaIntro);
 		app.settingsDirty = true;
 		break;
@@ -740,6 +747,11 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 			setViewMode(app, 1, time);
 		break;
 	}
+	case lolvr::kUiActionOpenChooser:
+		app.chooserOpen = true;
+		app.chooserPlaced = false;
+		app.helpOpen = false;
+		break;
 	case lolvr::kUiActionChooseClassic:
 	case lolvr::kUiActionChooseMixed:
 	case lolvr::kUiActionChooseImmersive:
@@ -792,7 +804,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.settingsDirty = true;
 	}
 	// Invitation du premier lancement : une petite vibration de la main gauche de temps en temps.
-	if (!app.gearKnown && app.screenPlaced && now >= app.gearNudgeAt) {
+	if (in.gearHint && app.screenPlaced && now >= app.gearNudgeAt) {
 		if (app.gearNudgeAt > 0)
 			pulse(app, app.leftHanded ? kRight : kLeft, 0.35f, 0.06f); // (0.96 : la main de l'engrenage)
 		app.gearNudgeAt = now + 8.0;

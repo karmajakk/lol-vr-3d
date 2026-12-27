@@ -307,7 +307,7 @@ static const char *creditsText(int lang) {
 void Ui::Impl::renderChooser() {
 	Canvas cv{kHelpW, kChooserH, std::vector<uint8_t>((size_t)kHelpW * kChooserH * 4)};
 	cv.window();
-	cv.gcenter(latin1(tr(language, "Choose your view and language", "Choisis ta vue et ta langue", "Wähle Ansicht und Sprache")), 0, kHelpW, 20, 3, kWhite);
+	cv.gcenter(latin1(tr(language, "Choose, then confirm", "Fais tes choix, puis confirme", "Wähle aus, dann bestätige")), 0, kHelpW, 20, 3, kWhite);
 	static const char *const labels[3][3] = {{"Classic", "Mixed reality", "Immersive"}, {"Classique", "Réalité mixte", "Immersif"}, {"Klassisch", "Mixed Reality", "Immersiv"}};
 	static const char *const texts[3][3] = {
 		{"The game screen in a medieval library, or on an old 486 PC.",
@@ -322,9 +322,10 @@ void Ui::Impl::renderChooser() {
 	const int lang = language == kLangFrench ? 1 : language == kLangGerman ? 2 : 0;
 	for (int b = 0; b < 3; b++) {
 		int x0 = kChooseX[b][0], x1 = kChooseX[b][1];
-		cv.bevel(x0, kChooseY0, x1, kChooseY1, 3, true);
+		const bool on = chooserView == b;
+		cv.bevel(x0, kChooseY0, x1, kChooseY1, 3, !on);
 		const std::string lb = latin1(labels[lang][b]);
-		cv.gcenter(lb, x0, x1, kChooseY0 + 22, Canvas::fit(lb, x1 - x0 - 16, 3), kGold);
+		cv.gcenter(lb, x0, x1, kChooseY0 + 22, Canvas::fit(lb, x1 - x0 - 16, 3), on ? kBlue : kGold);
 		int y = kChooseY0 + 78;
 		for (const std::string &l : Canvas::wrap(latin1(texts[lang][b]), x1 - x0 - 20, 2)) {
 			cv.gcenter(l, x0, x1, y, 2, kPale);
@@ -377,6 +378,8 @@ void Ui::Impl::renderChooser() {
 		cv.gcenter(l, 0, kHelpW, y, 1, kGold);
 		y += 15;
 	}
+	cv.bevel(kConfirmX0, kConfirmY0, kConfirmX1, kConfirmY1, 3, true);
+	cv.gcenter(latin1(tr(language, "Confirm", "Confirmer", "Bestätigen")), kConfirmX0, kConfirmX1, kConfirmY0 + (kConfirmY1 - kConfirmY0 - Canvas::textH(3)) / 2, 3, kGold);
 	upload(chooserTex, cv.px, kHelpW, kChooserH, "choix");
 	chooserDirty = false;
 }
@@ -736,10 +739,10 @@ void Ui::Impl::renderMenu() {
 	static const char *const modes[3][3] = {{"Immersive", "Classic", "Mixed reality"}, {"Immersif", "Classique", "Réalité mixte"}, {"Immersiv", "Klassisch", "Mixed Reality"}};
 	static const char *const views[3][3] = {{"Big screen", "Windows", "486 PC"}, {"Grand écran", "Fenêtres", "PC 486"}, {"Großbild", "Fenster", "486er-PC"}};
 	const int L = language, lg = L == kLangFrench ? 1 : L == kLangGerman ? 2 : 0, mode = dungeonMode ? 0 : vrMode, view = classicView < 0 || classicView > 2 ? 0 : classicView;
-	static const char *const huds[3][5] = {{"Grouped", "Classic", "Windows", "On both arms", "On one arm"}, {"Regroupée", "Classique", "Fenêtres", "Aux deux bras", "À un seul bras"}, {"Gruppiert", "Klassisch", "Fenster", "An beiden Armen", "An einem Arm"}};
+	static const char *const huds[3][3] = {{"Grouped", "Classic", "Windows"}, {"Regroupée", "Classique", "Fenêtres"}, {"Gruppiert", "Klassisch", "Fenster"}};
 	// Mode immersif : à la place de la vue, l'interface (les fenêtres ou la barre du bas du jeu).
 	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), dungeonMode ? tr(L, "Interface", "Interface", "Oberfläche") : tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
-	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? huds[lg][hudMode < 0 || hudMode > 4 ? 0 : hudMode] : views[lg][view]};
+	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? huds[lg][hudMode < 0 || hudMode > 2 ? 0 : hudMode] : views[lg][view]};
 	const int split = 196, th = Canvas::textH(2);
 	auto setting = [&](const std::string &n, const std::string &v, int ty, int by0, int by1) {
 		cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
@@ -1126,10 +1129,6 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 			       tr(L, ". Aim at it and click: it opens the map.", ". Vise-le et clique : il ouvre la carte.", ". Ziele darauf und klicke: Er öffnet die Karte.");
 		return tr(L, "The magic atlas! Click on this book, right of the view: it opens the map.", "L'atlas magique ! Clique sur ce livre, à droite de la vue : il ouvre la carte.",
 		          "Der magische Atlas! Klicke auf dieses Buch rechts neben der Ansicht: Es öffnet die Karte.");
-	case kTipWindows:
-		return tr(L, "Put your windows where you like: hold the trigger on a window to move it, on its corner to resize it.",
-		          "Place tes fenêtres à ton goût : garde la gâchette sur une fenêtre pour la déplacer, sur son coin pour l'agrandir.",
-		          "Ordne deine Fenster an: Abzug auf einem Fenster halten verschiebt es, auf seiner Ecke ändert er die Größe.");
 	case kTipSort:
 		return tr(L, "Your whole bag. This tab, at its bottom right, sorts it for you.", "Voilà tout ton sac. Cet onglet, en bas à droite, le range pour toi.",
 		          "Deine ganze Tasche. Dieser Reiter unten rechts sortiert sie für dich.");
@@ -1271,11 +1270,12 @@ void Ui::Impl::renderHint() {
 				const int px = 12 + x * 2 - (pass ? 0 : 2), py = (kHintH - 2 * kGearGrid) / 2 + y * 2 + (pass ? 0 : 2);
 				cv.rect(px, py, px + 2, py + 2, col);
 			}
-	hintOnArm = dungeonMode || classicView == 1;
+	hintOnArm = dungeonMode || classicView == 1 || hintPending;
 	const std::string l1 = latin1(!hintOnArm ? tr(language, "Menu button, left controller:", "Bouton menu, manette gauche :", "Menütaste, linker Controller:")
 	                              : leftHanded ? tr(language, "Look at your right wrist:", "Regarde ton poignet droit :", "Schau auf dein rechtes Handgelenk:")
 	                                           : tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));
-	const std::string l2 = latin1(!hintOnArm ? tr(language, "it opens the game menu and VR settings.", "il ouvre le menu du jeu et les réglages VR.", "öffnet Spielmenü und VR-Einstellungen.")
+	const std::string l2 = latin1(hintPending ? tr(language, "click the gear to choose how to play.", "clique l'engrenage pour choisir ton mode de jeu.", "klicke das Zahnrad an und wähle deinen Spielmodus.")
+	                              : !hintOnArm ? tr(language, "it opens the game menu and VR settings.", "il ouvre le menu du jeu et les réglages VR.", "öffnet Spielmenü und VR-Einstellungen.")
 	                                         : tr(language, "the gear opens the game menu.", "l'engrenage ouvre le menu du jeu.", "das Zahnrad öffnet das Spielmenü."));
 	cv.gtext(l1, 80, 18, Canvas::fit(l1, kHintW - 92, 2), kWhite);
 	cv.gtext(l2, 80, 46, Canvas::fit(l2, kHintW - 92, 2), kGold);

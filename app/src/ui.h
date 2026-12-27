@@ -51,30 +51,6 @@ inline Vec3 wristSlotOffset(bool left, float k) {
 	const float a = k + kWristSlide;
 	return wristButtonOffset(left) + wristSlotAlong() * (0.054f * a) + wristButtonNormal() * (kWristLift + kWristRise * a); // (1.2 : en ligne droite)
 }
-// (1.20) L'interface « aux bras » : trois faces de l'avant-bras, 0 le côté du pouce (celui des boutons d'avant), 1 le
-// dessous (côté paume : les boutons, le poignet tourné vers le haut), 2 le dessus (le dos, comme une montre). k : la
-// place le long du bras, comme wristSlotOffset ; le haut de la fenêtre est toujours du côté qui s'éloigne de soi, le bras
-// en travers. Tout est en miroir d'un bras à l'autre.
-struct ArmFace {
-	Vec3 c, n, u, r;
-};
-// lift, rise : sa hauteur au-dessus du bras, et de combien elle monte à chaque pas vers le coude (la manchette s'évase).
-inline ArmFace armFace(bool left, int face, float k, float lift = kWristLift, float rise = kWristRise) {
-	const Vec3 N = wristButtonNormal(), A = wristSlotAlong(), S = {left ? 1.0f : -1.0f, 0.0f, 0.0f}; // (S : la paume)
-	const float a = k + kWristSlide;
-	ArmFace f;
-	f.n = face == 0 ? N : face == 1 ? S : S * -1.0f;
-	f.u = face == 0 ? S * -1.0f : face == 1 ? N : N * -1.0f;
-	f.c = Vec3{0.0f, kWristFloppy.y, kWristFloppy.z} + A * (0.054f * a);
-	if (face == 0)
-		f.c = f.c + N * (lift + rise * a);
-	else
-		f.c = f.c - N * 0.032f + f.n * (0.034f + lift + rise * a);
-	// (penchée comme le bras s'épaissit vers le coude)
-	f.r = cross(f.u, f.n);
-	f.r = normalize(f.r + f.n * (rise / 0.054f * (dot(f.r, A) > 0.0f ? 1.0f : -1.0f)));
-	return f;
-}
 // (0.94-0.96) Les fenêtres au-dessus d'un poignet (la carte, les menus) : leur point d'appui, sur le dessus
 // du poignet (repère de visée de cette main) ; elles montent de là, tournées vers les yeux.
 // (0.98 : au milieu de l'avant-bras, 10 cm après le poignet, pour qu'elles restent droites quand on les regarde)
@@ -151,7 +127,7 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 // (1.13) La largeur du cadre doré autour de l'image, en part de la largeur de l'image (avant : 0,092).
 const float kFrameRim = 0.046f;
 
-enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionTipsAgain, kUiActionFirstTime, kUiActionChooseTips };
+enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionToggleHud, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionTipsAgain, kUiActionFirstTime, kUiActionChooseTips, kUiActionOpenChooser };
 
 // Les réglages de confort (sous-menu « Confort » des réglages VR). Tous désactivés par défaut, sauf la
 // pause au retrait du casque.
@@ -255,6 +231,7 @@ struct UiFrameInput {
 	uint32_t heldButtons = 0;
 	// Premier lancement : la fenêtre « vue classique ou immersive » (à la place de l'aide).
 	bool chooserOpen = false;
+	bool modePending = false;  // (1.21) premier lancement : l'engrenage est au bras dans toutes les vues et ouvre le choix du mode
 	// Mode développeur (le temps des travaux) : « Liste » et « Signaler » au menu du poignet.
 	bool devMode = false;
 	bool freshAsked = false; // (1.9.1) le prochain lancement se fera comme après une installation neuve
@@ -368,7 +345,6 @@ struct UiFrameOutput {
 	float partyBlockPixel = 0.0f;                // mètres par pixel du jeu (en largeur)
 	float partyBlockGameX = 0.0f, partyBlockGameY = 0.0f; // le coin haut gauche, dans l'image du jeu
 	float partyBlockGameW = 0.0f, partyBlockGameBottom = 0.0f; // sa largeur, sa dernière ligne (+1)
-	bool partyBlockArm = false;                  // (1.20) il est sur un bras : les longs textes et ceux des scènes vont sous l'image
 	bool partyBlockLiveLine = false;             // sa ligne de messages est celle du moment
 	float floppyHold = 0.0f;     // (0.97) la disquette tenue : de 0 à 1, vers le chargement rapide (2 s)
 	bool restClick = false;      // le repos (ZZZ) du dessus de la main droite cliqué : un clic sur le bouton du jeu

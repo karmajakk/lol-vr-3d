@@ -33,9 +33,11 @@ static bool wristMenuPose(const App &app, Vec3 &center, float &yaw) {
 
 float &screenDistance(App &app) { return app.distances[app.environment]; }
 
-float cinemaEyeOffset(const App &app) {
-	const float pic = app.cropH + app.bandH > 0.0f ? app.dispH * app.cropH / (app.cropH + app.bandH) : app.dispH;
-	return (0.5f - kCinemaEyeLine) * pic - 0.5f * app.dispH;
+// (1.21) Un peu sous les yeux tels qu'ils sont au début de la scène ; d'après la taille choisie, pas d'après l'écran
+// d'avant la scène : « petit et proche », calculé avec le grand écran, tombait sous le regard.
+float cinemaBaseY(const App &app) {
+	const float h = 2.0f * cinemaPresetR(app.cinemaSize) * tanf(cinemaAngle(app.cinemaSize) * 0.5f) * 120.0f * 1.2f / 176.0f; // (la vue du donjon)
+	return app.cinemaHead.y - (app.cinemaSize == 2 ? 0.12f : kCinemaEyeLine) * h;
 }
 
 bool cinemaPlaced(const App &app) { return app.cinemaWanted || app.cinema > 0.0f; }
@@ -93,6 +95,7 @@ void placeScreen(App &app, bool newAnchor) {
 	bool library = lolvr::isLibraryEnv(app.environment);
 	if (newAnchor) {
 		app.cinemaArmed = true; // (l'écran courbe du mode cinéma aussi, devant soi)
+		app.cinemaHeld = false;
 		Vec3 fwd = rotate(app.headRot, {0, 0, -1});
 		float yaw = atan2f(-fwd.x, -fwd.z);
 		Vec3 flat = rotate(quatYaw(yaw), {0, 0, -1});

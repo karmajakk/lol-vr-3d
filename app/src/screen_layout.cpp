@@ -87,25 +87,7 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	if (!app.bandShown || !app.screenPlaced)
 		return;
 	float bx = app.bandRect[0], by = app.bandRect[1], bw = app.bandRect[2], bh = app.bandRect[3];
-	// (1.20) L'interface aux bras : une ligne de message seule reste au bras ; une conversation, et les textes d'une scène,
-	// sous l'image, toujours de la même largeur (celle du 4:3, que l'image soit en 4:3 ou en 16:9).
-	const bool front = app.dungeonMode && app.hudMode >= 3;
-	if (front && app.level.textRect == 0) {
-		if (app.cinema <= 0.5f)
-			return;
-		// (une ligne vide sous l'image d'un lieu : rien)
-		const int fw = app.frame.width, fh = app.frame.height;
-		int bright = 0;
-		if (fw >= 320 && fh >= 200 && app.frame.rgba.size() >= (size_t)fw * fh * 4)
-			for (int y = (int)by + 3; y < (int)(by + bh) - 3; y++)
-				for (int x = (int)bx + 4; x < (int)(bx + bw) - 4; x++) {
-					const uint8_t *q = app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)(x * fw / 320)) * 4;
-					bright += q[0] + q[1] + q[2] > 380 ? 1 : 0;
-				}
-		if (bright < 12)
-			return;
-	}
-	if (!front && out.partyBlockValid && out.partyBlockPixel > 0.0f) {
+	if (out.partyBlockValid && out.partyBlockPixel > 0.0f) {
 		// Sur le bloc des personnages : la ligne de messages seule, il la montre déjà (rien par-dessus) ;
 		// une zone de texte agrandie se pose sur les portraits, sans déborder sur l'inventaire.
 		if (app.level.textRect == 0 && out.partyBlockLiveLine)
@@ -126,19 +108,14 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		bx = x0; by = y0; bw = x1 - x0; bh = y1 - y0;
 	}
 	const float viewPx = app.dispW / (app.cropW > 0.0f ? app.cropW : 176.0f);
-	const bool far = front && app.cinema <= 0.0f; // (pas d'image : un personnage parle devant le donjon)
-	const float px = far ? 0.90f / 237.0f : front ? app.dispW * 0.74f / 237.0f : fminf(viewPx, app.dispW * 1.25f / bw); // mètres par pixel du jeu
-	const Quat rot = far ? quatYaw(app.dunYaw) : screenRot(app);
+	const float px = fminf(viewPx, app.dispW * 1.25f / bw); // mètres par pixel du jeu
+	const Quat rot = screenRot(app);
 	Vec3 r = rotate(rot, {1, 0, 0}), u = rotate(rot, {0, 1, 0}), n = rotate(rot, {0, 0, 1});
 	float halfW = bw * px * 0.5f, halfH = bh * px * 1.2f * 0.5f;
 	// Sous le cadre doré (il déborde de 9 % de la largeur sous l'image), un peu en avant.
 	Vec3 c = viewCenter(app) - u * (app.dispH * 0.5f + app.dispW * (lolvr::kFrameRim + 0.013f) + halfH + 0.012f) + n * 0.03f;
-	if (far)
-		c = Vec3{app.anchorPos.x, app.headPos.y - 0.42f, app.anchorPos.z} - n * 1.5f;
-	else if (front) // (sans cadre doré autour de l'image des scènes)
-		c = viewCenter(app) - u * (app.dispH * 0.5f + halfH + 0.03f) + n * 0.03f;
 	float pxUsed = px;
-	if (!front && out.partyBlockValid && out.partyBlockPixel > 0.0f) {
+	if (out.partyBlockValid && out.partyBlockPixel > 0.0f) {
 		// Le bloc des personnages (la ligne de messages, les portraits) est là : la bande s'y pose,
 		// comme dans le jeu, où la zone de texte agrandie couvre les portraits. Sinon elle passait
 		// devant ou derrière lui (deux textes l'un sur l'autre).
@@ -331,6 +308,8 @@ void updateLayout(App &app, double now) {
 		app.viewLift = w * lolvr::kSplitViewLift - (app.dispH - viewOnlyH) * 0.5f;
 		// le centre de ce qui est montré, par rapport au centre de la vue
 		app.viewShift = ((cx + cw * 0.5f) - (kViewX + kViewW * 0.5f)) * viewOnlyH / (kViewH * 1.2f);
+		if (app.dungeonMode && !app.menuAlone && !app.charSheet)
+			app.viewLift = app.viewShift = 0.0f; // (1.21 : une scène seule devant soi : centrée ; ces décalages la logeaient dans l'image du jeu)
 	} else {
 		app.viewShift = 0.0f;
 		app.bandH = 0.0f;
@@ -346,23 +325,25 @@ void updateLayout(App &app, double now) {
 	}
 	if (cinemaSized && app.dispW > 1e-3f) {
 		// Largeur apparente : moyen, grand, petit. Tout est proportionnel à w. (1.19 : plus petit, l'image du jeu y est plus nette ; 53, 66, 43 avant)
-		static const float kAngle[3] = {48.0f, 64.0f, 37.0f};
-		const float a = kAngle[app.cinemaSize >= 0 && app.cinemaSize < 3 ? app.cinemaSize : 0] * 3.14159265f / 180.0f;
+		const float a = cinemaAngle(app.cinemaSize);
 		float want = 2.0f * cinemaRadius(app) * tanf(a * 0.5f) * app.cinemaZoom;
 		// (1.4) Un parchemin, une note qu'on lit : moitié moins grand que l'écran du cinéma.
 		if (app.noteShown && app.dungeonMode && app.inDungeon)
 			want *= 0.5f;
 		app.cinemaW = clampf(w * want / app.dispW, 0.2f, 12.0f);
-		if (!app.cinemaYSet && app.headValid) {
-			app.cinemaY = app.headPos.y + cinemaEyeOffset(app) + app.cinemaLift;
-			app.cinemaYSet = true;
-			app.settingsDirty = true;
+		// (1.21) Devant les yeux tels qu'ils sont quand la scène commence, puis fixe jusqu'à sa fin. Avant : la place et la
+		// hauteur du début de la partie ; assis plus bas ou un pas plus loin, une scène proche n'était plus en face.
+		if (!app.cinemaHeld && app.headValid) {
+			app.cinemaHead = app.headPos;
+			app.cinemaHeld = true;
 		}
 		app.cinemaYaw = app.dunYaw + app.cinemaYawOff;
 		const Vec3 f{-sinf(app.cinemaYaw), 0.0f, -cosf(app.cinemaYaw)};
-		app.cinemaCenter = Vec3{app.anchorPos.x, app.cinemaY, app.anchorPos.z} + f * cinemaRadius(app);
+		app.cinemaCenter = Vec3{app.cinemaHead.x, cinemaBaseY(app) + app.cinemaLift, app.cinemaHead.z} + f * cinemaRadius(app);
 	} else {
 		app.cinemaW = 0.0f;
+		if (!app.cinemaWanted && app.cinema <= 0.0f)
+			app.cinemaHeld = false;
 	}
 }
 
@@ -772,9 +753,14 @@ void updateScreenShown(App &app, double now) {
 	if (app.cinemaWanted && app.cinemaArmed && app.headValid) {
 		// (sa place ne dépend plus de la tête : fixe, face au groupe — voir cinemaYawOff)
 		app.cinemaArmed = false;
-		app.cinemaHead = app.headPos;
 	}
-	if (show && !app.screenShown && app.dungeonVisible && app.headValid && app.screenPlaced) {
+	if (show && !app.screenShown && app.dungeonMode && app.headValid && app.screenPlaced && !app.menuAlone && !app.charSheet) {
+		// (1.21) Cinéma « Sans », en immersif : l'écran d'une scène face au groupe et devant les yeux, comme les autres tailles.
+		const float d = screenDistance(app);
+		app.screenYaw = app.dunYaw;
+		app.anchorDir = normalize(app.headPos + rotate(quatYaw(app.dunYaw), {0, 0, -1}) * d + Vec3{0, -0.10f * d, 0} - app.anchorPos);
+		placeScreen(app, false);
+	} else if (show && !app.screenShown && app.dungeonVisible && app.headValid && app.screenPlaced) {
 		// Il revient là où le joueur regarde, à sa distance et à sa hauteur habituelles.
 		Vec3 f = rotate(app.headRot, {0, 0, -1});
 		float delta = atan2f(-f.x, -f.z) - app.screenYaw;

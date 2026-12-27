@@ -116,16 +116,13 @@ void loadSettings(App &app, int &environment) {
 				app.cinemaR = fabsf(r - 1.5f) < 0.0005f || fabsf(r - 2.5f) < 0.0005f ? cinemaPresetR(app.cinemaSize) : clampf(r, 0.6f, 4.0f);
 				app.cinemaLift = clampf(l, -1.5f, 1.5f);
 			}
-		} else if (!strcmp(name, "cinema_place")) {
-			float yo = 0.0f, y = 0.0f;
-			if (sscanf(rest, "%f %f", &yo, &y) == 2) {
+		} else if (!strcmp(name, "cinema_cote")) { // (1.21 ; « cinema_place », avant, gardait aussi une hauteur mal calculée : oubliée)
+			float yo = 0.0f;
+			if (sscanf(rest, "%f", &yo) == 1)
 				app.cinemaYawOff = wrapAngle(yo);
-				app.cinemaY = clampf(y, -3.0f, 4.0f); // (dans l'espace local : 0 à la hauteur de la tête au départ)
-				app.cinemaYSet = true;
-			}
 		} else if (!strcmp(name, "interface")) {
 			if (sscanf(rest, "%d", &iv) == 1)
-				app.hudMode = iv >= 0 && iv <= 4 ? iv : 0;
+				app.hudMode = iv >= 0 && iv <= 2 ? iv : 0;
 		} else if (!strcmp(name, "carte_classique")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;
@@ -262,8 +259,7 @@ static std::string settingsText(App &app) {
 	fprintf(f, "cinema %d\n", app.cinemaSize);
 	fprintf(f, "cinema_avant %d\n", app.cinemaIntro ? 1 : 0);
 	fprintf(f, "cinema_ecran %.3f %.3f %.3f\n", app.cinemaZoom, app.cinemaR, app.cinemaLift);
-	if (app.cinemaYSet)
-		fprintf(f, "cinema_place %.4f %.4f\n", app.cinemaYawOff, app.cinemaY);
+	fprintf(f, "cinema_cote %.4f\n", app.cinemaYawOff);
 	fprintf(f, "inventaire_colle %d\n", app.ui.inventoryGrouped() ? 1 : 0);
 	fprintf(f, "colonne_collee %d\n", app.ui.columnGrouped() ? 1 : 0);
 	fprintf(f, "langue %d\n", app.language);
@@ -314,7 +310,7 @@ void resetSettings(App &app) {
 		app.menuWidths[i] = 0.0f;
 		app.aimSaved[i] = false;
 	}
-	app.cinemaYSet = false;
+	app.cinemaHeld = false;
 	const std::string path = app.settingsPath, tmp = app.settingsPath + ".origine";
 	if (FILE *f = fopen(tmp.c_str(), "w")) {
 		fwrite(app.defaultSettings.data(), 1, app.defaultSettings.size(), f);

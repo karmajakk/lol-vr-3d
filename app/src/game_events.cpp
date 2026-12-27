@@ -102,6 +102,7 @@ void updateGameEvents(App &app, double now) {
 	// L'interface se détache quand la partie est en cours et que l'écran a sa disposition
 	// habituelle : pas de scène sur toute la largeur, pas de carte ni de menu ouverts.
 	app.gameStarted = gs.level > 0;
+	app.titleMenu = gs.titleMenu;
 	memcpy(app.tileset, gs.tileset, sizeof(app.tileset));
 	app.tileset[sizeof(app.tileset) - 1] = 0;
 	if (gs.automapOpen && !app.automapOpen)

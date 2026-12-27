@@ -228,6 +228,7 @@ struct App {
 	bool viewChosen = false;        // le joueur a choisi sa vue au premier lancement
 	bool chooserOpen = false;       // la fenêtre du choix de la vue est ouverte
 	bool chooserPlaced = false;
+	bool titleMenu = false;         // (1.21) le menu du titre du jeu est à l'écran
 	bool environmentReset = false;  // (1.13) « Tout recommencer à neuf » : revenir à la bibliothèque à la prochaine image
 	bool screenShown = true;        // le grand écran est affiché
 	double screenNeededAt = 0;
@@ -261,8 +262,8 @@ struct App {
 	// centre de l'image à une hauteur fixe (prise la première fois à hauteur des yeux), à cinemaR du
 	// joueur. Seul le joueur la change, en le déplaçant pendant une scène. (Avant : placé devant la tête
 	// à chaque scène, à une hauteur qui suivait la taille de l'image — plus haut, plus bas.)
-	float cinemaYawOff = 0.0f, cinemaY = 0.0f;
-	bool cinemaYSet = false;
+	float cinemaYawOff = 0.0f;
+	bool cinemaHeld = false;         // (1.21) la place des yeux est prise pour la scène en cours (cinemaHead)
 	// L'image de l'écran courbe, sa place et sa taille : figées dès que la scène se termine, pour
 	// que l'écran s'éteigne sur elle (et non sur la vue du donjon qui revient derrière).
 	bool cinemaLive = false, cinemaTexFresh = false;
@@ -791,7 +792,7 @@ float &screenWidth(App &app);
 float &menuWidth(App &app);
 float &shownWidth(App &app);
 float &screenDistance(App &app);
-float cinemaEyeOffset(const App &app);
+float cinemaBaseY(const App &app); // (1.21) la hauteur du centre des scènes, avant le déplacement du joueur
 bool cinemaPlaced(const App &app);
 Quat screenRot(const App &app);
 Vec3 wristMenuCenter(const App &app); // (0.96) un menu du jeu au poignet : son centre
@@ -825,6 +826,7 @@ Vec3 viewCenter(const App &app);
 float cinemaRadius(const App &app);
 // (1.19) La distance de chaque taille des scènes : moyenne, grande et loin, petite et proche (2,5 m pour toutes avant)
 inline float cinemaPresetR(int size) { return size == 1 ? 3.2f : size == 2 ? 1.3f : 2.0f; }
+inline float cinemaAngle(int size) { return (size == 1 ? 64.0f : size == 2 ? 37.0f : 48.0f) * 3.14159265f / 180.0f; }
 void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &out);
 void updateLayout(App &app, double now);
 void frameLuma(App &app);

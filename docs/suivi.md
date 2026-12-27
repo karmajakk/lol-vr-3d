@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.20.0, 26 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.21.0, 26 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -22,6 +22,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.18.0 (publiée) | Demi-tour au joystick droit vers le bas, note « fuir » (manuel : Fight or flee), grand écran légèrement courbé (`kScreenCurve` dans `scene.h`) |
 | 1.19.0 (publiée) | Essai, éteint par défaut : attaque et sorts par gestes en immersif (`app/src/gestures.h`) ; peut être retiré sans rien toucher d'autre. Plus treize corrections du 26 décembre : réalité mixte avec cadre et gants, demi-tour, images de Roland et de Lyle, tailles du cinéma, sol de la Tour blanche |
 | 1.20.0 (publiée) | Deux interfaces de plus en immersif, à essayer : tout aux deux bras, tout à un seul bras (`armFace` dans `ui.h`, `hudMode` 3 et 4). Boutons sous le poignet, inventaire côté pouce, personnages sur l'autre bras, livre de sorts sur le dessus ; textes des scènes sous l'image, largeur du 4:3. Les autres interfaces ne changent pas |
+| 1.21.0 (publiée) | Interface aux bras (1.20) retirée, à la demande du mainteneur ; le mode se choisit au menu du titre, par l'engrenage, avec « Confirmer » ; cinéma : place et hauteur prises sur les yeux au début de chaque scène ; astuce des fenêtres en double retirée. Reste à trancher : la disquette, qui ouvre le menu à l'écran et sauvegarde au bras |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |

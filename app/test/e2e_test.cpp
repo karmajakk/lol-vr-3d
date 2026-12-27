@@ -742,6 +742,14 @@ int main(int argc, char **argv) {
 				printf("  prets : %x tirent %x devant %d loin %d niveaux %d %d %d %d magie %d %d %d %d\n", w.charReady & 15, w.charReady >> 5 & 15, w.charReady >> 4 & 1, w.charReady >> 9 & 1,
 				       w.charLevels[0], w.charLevels[1], w.charLevels[2], w.charLevels[3], w.charMp[0], w.charMp[1], w.charMp[2], w.charMp[3]);
 			}
+		} else if (op == "titre") { // titre [0..2] : le menu du titre est-il là ; et la langue choisie dans le casque
+			int l = -1;
+			cs >> l;
+			GameState gt;
+			host.gameState(gt);
+			printf("  menu du titre %d, niveau %d, langue du jeu %d\n", gt.titleMenu, gt.level, gt.gameLang);
+			if (l >= 0)
+				host.setGameLanguage(l);
 		} else if (op == "annule") {
 			// annule : (1.6.2) annuler le dernier chargement ; puis l'état de l'annulation (possible, n°)
 			host.undoLoad();

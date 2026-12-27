@@ -28,7 +28,7 @@ enum TipId {
 	kTipFloppy,     // dans le donjon : la sauvegarde rapide
 	kTipInventory,  // la rangée visible de l'inventaire pleine
 	kTipAtlas,      // l'atlas magique trouvé
-	kTipWindows,    // déplacer et agrandir une fenêtre
+	kTipWindows,    // (retirée en 1.21 : elle répétait kTipMenuWin)
 	kTipSort,       // (1.9.2) l'inventaire ouvert en entier : le bouton de tri
 	kTipLantern,    // la lanterne trouvée : son huile
 	kTipWall,       // (retirée en 1.14.1 : les leviers ; voir retired)
@@ -77,7 +77,7 @@ public:
 	bool takeChanged() { const bool c = changed; changed = false; return c; } // (à enregistrer)
 	// (1.14.1) La règle du mainteneur : sur le jeu, seulement ce que dit son manuel ; sur le mod, ce que la VR change.
 	// Ces quatre-là n'y étaient pas. Leur numéro reste pris (les réglages gardent un bit par note).
-	static bool retired(int tip) { return tip == kTipWall || tip == kTipDoor || tip == kTipForest || tip == kTipCompass; }
+	static bool retired(int tip) { return tip == kTipWall || tip == kTipDoor || tip == kTipForest || tip == kTipCompass || tip == kTipWindows; }
 	void reset();                                        // « Revoir les astuces »
 
 private:

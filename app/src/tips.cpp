@@ -11,9 +11,9 @@ static const double kFightFor = 8.0;   // un combat : tant qu'un coup a porté i
 static const double kMinShown = 2.0;   // le geste fait dès qu'elle apparaît : elle reste le temps d'être lue
 static const double kBetween = 5.0;    // un répit entre deux notes
 // (1.12.2) Celles qui ne partent que d'un clic sur elles : placer ses fenêtres.
-static bool needsClick(int tip) { return tip == kTipMenuWin || tip == kTipWindows; }
+static bool needsClick(int tip) { return tip == kTipMenuWin; }
 static const int kOrder[] = {kTipFallen, kTipBehind, kTipAttack, kTipFlee, kTipMenuWin, kTipAtlasUse, kTipGrips, kTipSpell, kTipPotion, kTipRest,
-                                      kTipSort, kTipLantern, kTipAtlas, kTipFloppy, kTipComfort, kTipInventory, kTipWindows};
+                                      kTipSort, kTipLantern, kTipAtlas, kTipFloppy, kTipComfort, kTipInventory};
 
 void Tips::reset() {
 	seen = 0;
@@ -64,7 +64,6 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	ready[kTipFloppy] = !fight && in.floppyShown;
 	ready[kTipInventory] = !fight && rowFull;
 	ready[kTipAtlas] = !fight && in.atlasIconShown && l.map.available && !in.mapOpen;
-	ready[kTipWindows] = !fight && in.windowsShown;
 	ready[kTipSort] = !fight && in.sortShown && used >= 3;
 	ready[kTipLantern] = !fight && in.lanternIconShown && (l.partyHas & 4);
 	ready[kTipComfort] = !fight;
@@ -84,7 +83,7 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	for (int i : kHere)
 		here = here || (ready[i] && !(seen & (1u << i)));
 	if (here)
-		ready[kTipFloppy] = ready[kTipComfort] = ready[kTipInventory] = ready[kTipWindows] = false;
+		ready[kTipFloppy] = ready[kTipComfort] = ready[kTipInventory] = false;
 	for (int i = 0; i < kTipCount; i++) {
 		if (ready[i] && !wasReady[i])
 			readySince[i] = in.now;
@@ -109,8 +108,6 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 			gestureDone = true;
 		if ((in.closed && visible) || (gestureDone && (freezing(current) || shownFor >= kMinShown))) {
 			seen |= 1u << current;
-			if (needsClick(current))
-				seen |= (1u << kTipMenuWin) | (1u << kTipWindows); // (elles disent la même chose)
 			changed = true;
 			current = -1;
 			nextAt = in.now + kBetween;
@@ -143,7 +140,7 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	if (current < 0)
 		for (int k = 0; k < (int)(sizeof(kOrder) / sizeof(kOrder[0])) && current < 0; k++) {
 			const int i = kOrder[k];
-			const double hold = i == kTipFloppy || i == kTipWindows || i == kTipComfort ? 4.0 : i == kTipAtlas || i == kTipLantern ? 1.5 : i == kTipGrips ? 1.0 : i == kTipMenuWin ? 0.6 : 0.3; // (le temps d'arriver)
+			const double hold = i == kTipFloppy || i == kTipComfort ? 4.0 : i == kTipAtlas || i == kTipLantern ? 1.5 : i == kTipGrips ? 1.0 : i == kTipMenuWin ? 0.6 : 0.3; // (le temps d'arriver)
 			// (1.11 : les trois qui figent le jeu n'attendent que deux secondes après une autre)
 			if (!calmFor(i) || in.now < nextAt - (freezing(i) ? 3.0 : 0.0))
 				continue;

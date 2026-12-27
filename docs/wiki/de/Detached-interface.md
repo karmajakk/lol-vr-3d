@@ -21,6 +21,6 @@ Ein Fenster, das du verschiebst, dreht sich zu deinen Augen. Zum Verschieben ode
 
 ## Gruppiert oder getrennte Fenster
 
-Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen fünf Möglichkeiten: **Gruppiert** (der große Block oben, an den vier Ecken seines Rahmens größer oder kleiner), **Fenster** (dieselben Fenster getrennt — Zauberbuch, Figuren mit der Nachrichtenzeile darüber, Inventar mit seinen Reitern, Kompass-Spalte — jedes einzeln platziert und skaliert; das Inventar öffnet sich nach oben) **Klassisch** (die untere Leiste des Spiels), **An beiden Armen** (nichts vor dir: Inventar und Zauberbuch an einem Arm, die Figuren am anderen, die Knöpfe unter den Handgelenken, Handfläche nach oben) und **An einem Arm** (die Figuren unter dem Inventar). In den VR-Modi Klassisch und Mixed Reality ist die Ansicht „Fenster“ immer gruppiert.
+Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen drei Möglichkeiten: **Gruppiert** (der große Block oben, an den vier Ecken seines Rahmens größer oder kleiner), **Fenster** (dieselben Fenster getrennt — Zauberbuch, Figuren mit der Nachrichtenzeile darüber, Inventar mit seinen Reitern, Kompass-Spalte — jedes einzeln platziert und skaliert; das Inventar öffnet sich nach oben) und **Klassisch** (die untere Leiste des Spiels). In den VR-Modi Klassisch und Mixed Reality ist die Ansicht „Fenster“ immer gruppiert.
 
 Die Fenster haben einen dünnen dunklen Rand, wie die Linien um die Bereiche der Spieloberfläche.

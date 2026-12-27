@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.21.0] — First choice at the title menu, and scenes in front of you
+
+- First launch: the introduction plays first. At the title menu, a note points to the gear on your arm; it opens the
+  choices (view, language, help notes). Nothing closes until you press "Confirm".
+- Immersive mode, scenes: always placed in front of your eyes as they are when the scene begins. "Small, near" was
+  shown too low, and "Off" was not centered. A place you had chosen for the scenes goes back to the center, once.
+- The two interfaces on the arms (1.20) are gone.
+- The chosen character's frame is one pixel thinner again.
+- The help note about moving and resizing windows no longer comes twice.
+
 ## [1.20.0] — The interface on your arms
 
 - Immersive mode, VR controls > Interface: two more choices, next to the existing ones, which do not change.

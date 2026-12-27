@@ -617,11 +617,8 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 			app.environmentRestored = true;
 			app.classicEnv = savedEnvironment;
 			setEnvironment(app, app.dungeonMode ? lolvr::kEnvLibrary : savedEnvironment, time);
-			// Premier lancement : le joueur choisit sa vue, droit devant lui.
-			if (!app.viewChosen) {
-				app.chooserOpen = true;
-				app.helpOpen = false;
-			}
+			// (1.21) Premier lancement : l'introduction d'abord ; au menu du titre, une note montre l'engrenage du bras,
+			// qui ouvre le choix du mode (voir modePending). Avant, la fenêtre s'ouvrait avant l'introduction.
 		}
 		if (app.environmentReset && app.headValid) {
 			app.environmentReset = false;

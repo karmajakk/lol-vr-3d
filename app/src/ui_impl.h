@@ -43,7 +43,7 @@ const int kCellW = 46, kCellH = 40, kCols = 11, kRows = 5;
 // Menu du poignet : engrenage et petit menu
 const int kGearSize = 64, kHintW = 440, kHintH = 84, kTipMaxH = 236, kMenuMaxRows = 7; // (kMenuW, kMenuRowH, kMenuFootH : ui.h)
 // Panneau d'aide
-const int kHelpW = 640, kHelpH = 520, kChooserH = 668; // (le choix du premier lancement : un peu plus haut, pour les crédits)
+const int kHelpW = 640, kHelpH = 520, kChooserH = 736; // (le choix du premier lancement : un peu plus haut, pour les crédits et « Confirmer »)
 const int kInfoH = 0; // (plus de lignes d'information sous les touches)
 const int kKbW = kCellW * kCols, kKbH = kCellH * kRows + kInfoH;
 
@@ -375,6 +375,8 @@ const int kLangX[3][2] = {{24, 212}, {226, 414}, {428, 616}};
 // (1.13) ... et les notes d'aide : oui, non
 const int kNotesY0 = 420, kNotesY1 = 456;
 const int kNotesX[2][2] = {{428, 516}, {528, 616}};
+// (1.21) ... et tout en bas, « Confirmer » : rien ne se ferme avant
+const int kConfirmY0 = 676, kConfirmY1 = 722, kConfirmX0 = 170, kConfirmX1 = 470;
 
 // (0.81 : X, le sort suivant ou le niveau suivant ; Y, le clic droit — boire, utiliser ; la carte n'a plus de bouton)
 const uint8_t kClassicMap[kSlotCount] = {kFnAttack, kFnMagic, kFnNextSpell, kFnRightClick, kFnNextChar, kFnView, kFnRecenter};
@@ -657,7 +659,7 @@ struct Ui::Impl {
 	bool menuOpen = false;
 	bool menuAhead = false; // à placer devant le joueur à la prochaine image
 	int vrMode = 1, classicView = 0;
-	int hudMode = 0; // mode immersif : 0 tout regroupé, 1 classique (la barre du bas du jeu), 2 fenêtres séparées, 3 aux deux bras, 4 à un seul bras
+	int hudMode = 0; // mode immersif : 0 tout regroupé, 1 classique (la barre du bas du jeu), 2 fenêtres séparées
 	bool partyReplace = false;
 	// (0.89) la disposition des fenêtres de chaque mode (0 classique, 1 immersif), gardée en passant de
 	// l'un à l'autre : en revenant à l'immersif, ses fenêtres reviennent où elles étaient, à leur taille
@@ -668,7 +670,6 @@ struct Ui::Impl {
 	// la vue « Fenêtres » des modes classique et réalité mixte. Sinon (2), des fenêtres séparées.
 	bool grouped() const { return !dungeonMode || hudMode == 0; }
 	bool splitWins() const { return dungeonMode && hudMode == 2; }
-	bool arms() const { return dungeonMode && hudMode >= 3; } // (1.20) tout sur les bras ; 4 : les personnages aussi sur le bras de l'inventaire
 	bool hintOnArm = true;  // (1.17) l'invitation parle de l'engrenage du bras, ou du bouton menu (grand écran)
 	bool gearShown = false; // la disquette du poignet (un peu de marge pour qu'elle ne clignote pas)
 	bool palmShown = false; // le repos sur la paume droite
@@ -765,6 +766,8 @@ struct Ui::Impl {
 		return row < 3 ? row : row == 3 ? 11 : row + 1;
 	}
 	// Colonne du groupe recomposée
+	int chooserView = 2; // (1.21) le mode choisi, pas encore confirmé : classique, réalité mixte, immersif
+	bool hintPending = false; // (l'invitation dessinée : celle du choix du mode)
 	int chooserHot = -1; // bouton visé dans la fenêtre du choix de la vue
 	Composite comp[5];
 	bool atlasCollapsed = false, atlasTabHot = false, atlasOn = true;

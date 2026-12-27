@@ -23,6 +23,6 @@ A window you move turns toward your eyes. To move or resize a window, see [Contr
 
 ## Grouped or separate windows
 
-In immersive mode, "VR controls" → "Interface" cycles through five choices: **Grouped** (the big block described above, its corners in the four corners of its frame), **Windows** (the same windows apart — spellbook, characters with the message line above them, inventory with its tabs, compass column — each placed and resized on its own; the inventory opens upwards) **Classic** (the game's own bottom bar), **On both arms** (nothing in front of you: inventory and spellbook on one arm, characters on the other, the buttons under the wrists, palm up) and **On one arm** (the characters below the inventory). In the Classic and Mixed reality VR modes, the "Windows" view is always grouped.
+In immersive mode, "VR controls" → "Interface" cycles through three choices: **Grouped** (the big block described above, its corners in the four corners of its frame), **Windows** (the same windows apart — spellbook, characters with the message line above them, inventory with its tabs, compass column — each placed and resized on its own; the inventory opens upwards) and **Classic** (the game's own bottom bar). In the Classic and Mixed reality VR modes, the "Windows" view is always grouped.
 
 The windows have a thin dark edge, like the lines around the game's own interface areas.

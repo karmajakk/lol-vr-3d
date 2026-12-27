@@ -21,6 +21,6 @@ Une fenêtre que tu déplaces se tourne vers tes yeux. Pour déplacer ou redimen
 
 ## Regroupée ou fenêtres séparées
 
-En mode immersif, « Réglages VR » → « Interface » passe par cinq choix : **Regroupée** (le grand bloc décrit plus haut, agrandi par les quatre coins de son cadre), **Fenêtres** (les mêmes fenêtres séparées — livre de sorts, personnages avec la ligne de messages au-dessus, inventaire et ses onglets, colonne de la boussole — chacune placée et redimensionnée seule ; l'inventaire s'ouvre vers le haut) **Classique** (la barre du bas du jeu), **Aux deux bras** (rien devant soi : l'inventaire et le livre de sorts sur un bras, les personnages sur l'autre, les boutons sous les poignets, la paume vers le haut) et **À un seul bras** (les personnages sous l'inventaire). Dans les modes VR Classique et Réalité mixte, la vue « Fenêtres » est toujours regroupée.
+En mode immersif, « Réglages VR » → « Interface » passe par trois choix : **Regroupée** (le grand bloc décrit plus haut, agrandi par les quatre coins de son cadre), **Fenêtres** (les mêmes fenêtres séparées — livre de sorts, personnages avec la ligne de messages au-dessus, inventaire et ses onglets, colonne de la boussole — chacune placée et redimensionnée seule ; l'inventaire s'ouvre vers le haut) et **Classique** (la barre du bas du jeu). Dans les modes VR Classique et Réalité mixte, la vue « Fenêtres » est toujours regroupée.
 
 Les fenêtres ont un fin bord sombre, comme les lignes qui entourent les zones de l'interface du jeu.

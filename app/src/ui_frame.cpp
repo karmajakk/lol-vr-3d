@@ -265,8 +265,10 @@ void Ui::Frame::prepare() {
 		d->renderMenu();
 	if (d->noticeOpen && (d->noticeDirty || !d->noticeTex))
 		d->renderNotice();
-	if (in.gearHint && (d->hintDirty || !d->hintTex || d->hintOnArm != (d->dungeonMode || d->classicView == 1)))
+	if (in.gearHint && (d->hintDirty || !d->hintTex || d->hintPending != in.modePending || d->hintOnArm != (d->dungeonMode || d->classicView == 1 || in.modePending))) {
+		d->hintPending = in.modePending;
 		d->renderHint();
+	}
 	if (in.chooserOpen && (d->chooserDirty || !d->chooserTex))
 		d->renderChooser();
 	d->pressFlash -= in.dt;
@@ -321,7 +323,7 @@ void Ui::Frame::prepare() {
 	const bool gearHandValid = armsOn && (gearLeft ? in.wristValid : in.palmValid);
 	// (1.17) L'engrenage, la disquette et le ZZZ aussi : rien sur les bras quand l'écran entier du jeu est là (grand
 	// écran, PC 486), où tout est déjà ; le bouton menu de la manette ouvre le menu, et les réglages VR avec.
-	gearButtonsValid = gearHandValid;
+	gearButtonsValid = gearHandValid || (in.modePending && (gearLeft ? in.wristValid : in.palmValid)); // (1.21 : le premier choix, dans toutes les vues)
 	if (!armsOn)
 		d->wristHave = false; // (0.98 : rien sur les bras, les menus devant)
 	if (gearHandValid) {
@@ -555,43 +557,6 @@ void Ui::Frame::place() {
 		pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - 0.0f);
 		pl.scale = scale;
 	};
-	// (1.20) Tout sur les bras. Le bras de l'engrenage : l'inventaire sur le côté du pouce, le livre de sorts sur le dessus, au
-	// milieu du bras ; l'autre : les personnages et la ligne de messages (ou, à un seul bras, sous l'inventaire).
-	auto faces = [&](const Quad &q) { return dot(in.headPos - q.c, cross(q.r, q.u)) > 0.0f; };
-	if (d->arms()) {
-		const bool oneArm = d->hudMode == 4;
-		const bool gOk = gearLeft ? in.wristValid : in.palmValid, oOk = gearLeft ? in.palmValid : in.wristValid;
-		const Vec3 gp = gearLeft ? in.wristPos : in.palmPos, op = gearLeft ? in.palmPos : in.wristPos;
-		const Quat gr = gearLeft ? in.wristRot : in.palmRot, orr = gearLeft ? in.palmRot : in.wristRot;
-		const float half = 0.135f, k = half / 0.054f - 0.6f; // (27 cm de long, le bord côté main au poignet)
-		// up : décalée à travers le bras, vers le haut de la fenêtre
-		auto onArm = [&](int id, bool gear, int face, float hw, float up) {
-			if (!visible[id])
-				return;
-			if (!(gear ? gOk : oOk)) {
-				visible[id] = false;
-				return;
-			}
-			const Vec3 &p = gear ? gp : op;
-			const Quat &r = gear ? gr : orr;
-			const ArmFace f = armFace(gear == gearLeft, face, k, face == 2 ? 0.014f : 0.012f, face == 2 ? 0.010f : 0.0095f); // (au-dessus des sangles)
-			const Composite &c = d->comp[d->compOf(id)];
-			Quad &q = content[id];
-			q.hw = hw;
-			q.hh = hw * pixelAspect(id) * (float)(c.h > 0 ? c.h : 1) / (float)(c.w > 0 ? c.w : 1);
-			q.r = rotate(r, f.r);
-			q.u = rotate(r, f.u);
-			q.c = p + rotate(r, f.c) + q.u * up;
-			panelDist[id] = clampf(length(q.c - in.headPos), 0.2f, 1.0f);
-			visible[id] = faces(q); // (vue de dos, elle est de l'autre côté du bras : ni montrée ni visée)
-		};
-		const float invHw = half * 176.0f / 206.0f; // (ses onglets, 15 pixels de chaque côté, tiennent dans la longueur)
-		const float cell = 2.0f * invHw * 22.0f * 1.2f / 176.0f, partyH = 2.0f * half * 57.0f * 1.2f / 235.0f;
-		const float open = d->invExpanded ? cell * 2.5f : 0.0f; // (ouvert, il grandit vers le haut : sa rangée du bas reste en place)
-		onArm(kPanelInventory, true, 0, invHw, (oneArm ? partyH * 0.5f + 0.004f : 0.0f) + open);
-		onArm(kPanelParty, oneArm, 0, half, oneArm ? -(cell * 0.5f + 0.004f) : 0.0f);
-		onArm(kPanelSpells, true, 2, 0.075f, 0.0f);
-	}
 	if (d->grouped() && visible[kPanelParty]) {
 		// Fenêtres : l'inventaire en haut, les personnages (la ligne de messages, les portraits) en bas ;
 		// à gauche le livre de sorts, à droite la colonne de la boussole, de toute la hauteur. Ouvert,
@@ -651,7 +616,7 @@ void Ui::Frame::place() {
 	}
 	if (frameVis)
 		frameQ.c = frameQ.c - cross(frameQ.r, frameQ.u) * 0.002f; // (derrière le bloc)
-	else if (visible[kPanelInventory] && in.invRgb && !d->arms()) // (fenêtre seule, ouverte : devant le reste aussi)
+	else if (visible[kPanelInventory] && in.invRgb) // (fenêtre seule, ouverte : devant le reste aussi)
 		popOut(content[kPanelInventory], 1.0f);
 	// Les onglets au-dessus de l'inventaire, comme dans Lands of Lore 2 : à droite, ouvrir / fermer
 	// (deux flèches opposées) ; à gauche, trier (les lignes 3 à 6).
@@ -698,7 +663,6 @@ void Ui::Frame::place() {
 		out.partyBlockGameW = d->classicBar() ? 320.0f : 235.0f;
 		out.partyBlockGameBottom = d->classicBar() ? 200.0f : 178.0f;
 		out.partyBlockLiveLine = !d->classicBar();
-		out.partyBlockArm = d->arms();
 	}
 	// Poignée de l'écran : au-dessus du cadre (ou du moniteur)
 	{
@@ -741,44 +705,32 @@ void Ui::Frame::place() {
 	// le ZZZ, l'engrenage et la disquette alignés comme les cases de la bande (avant, chacun à plat à sa
 	// hauteur, ils faisaient des marches).
 	auto slot = [&](const Vec3 &pos, const Quat &rot, float side, Quad &q, float half, float k) {
-		if (d->arms()) { // (1.20) sous le poignet : la paume tournée vers le haut
-			const ArmFace f = armFace(side > 0.0f, 1, k);
-			q.c = pos + rotate(rot, f.c);
-			q.r = rotate(rot, f.r);
-			q.u = rotate(rot, f.u);
-			q.hw = q.hh = half;
-			return;
-		}
 		watch(pos, rot, side, q, half);
 		q.c = pos + rotate(rot, wristSlotOffset(side > 0.0f, k));
 		const Vec3 aW = rotate(rot, wristSlotAlong()), nW = normalize(rotate(rot, wristButtonNormal()));
 		q.r = normalize(q.r + nW * (kWristRise / 0.054f * (dot(q.r, aW) > 0.0f ? 1.0f : -1.0f)));
 	};
+	const bool gearHandOk = d->dungeonMode || d->classicView == 1;
 	if (placed && gearButtonsValid) {
 		gearVisible = true;
 		// Tant que le joueur ne l'a jamais ouverte, la montre bat doucement pour se faire remarquer.
 		const float beat = 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)); // (1.9 : aussi le bouton dont parle l'astuce)
 		slot(gHandPos, gHandRot, gSide, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f, 1.0f);
 		// La disquette : une sauvegarde rapide (là où elle sert).
-		if (in.quickSaveOk || in.quickSaveShown) {
+		if ((in.quickSaveOk || in.quickSaveShown) && gearHandOk) {
 			floppyVisible = true;
 			slot(gHandPos, gHandRot, gSide, floppyQ, in.tipId == kTipFloppy ? beat : 0.024f, 2.0f);
 		}
 		// (1.6.2) Annuler le dernier chargement : juste après la disquette, vers le coude, 15 s
-		if (in.undoButton) {
+		if (in.undoButton && gearHandOk) {
 			undoVisible = true;
 			slot(gHandPos, gHandRot, gSide, undoQ, 0.024f, 3.0f);
 		}
 	}
-	if (d->arms()) { // (1.20 : sous le bras, vus seulement la paume vers le haut)
-		gearVisible = gearVisible && faces(gearQ);
-		floppyVisible = floppyVisible && faces(floppyQ);
-		undoVisible = undoVisible && faces(undoQ);
-	}
 	d->gearShown = gearVisible;
 	// (le ZZZ n'est là que si le jeu montre son bouton de repos : pas dans l'introduction)
 	const bool zzzLive = d->readZzz(in);
-	if (placed && gearButtonsValid && d->zzzTex && (zzzLive || in.textBoxActive || in.gameModal)) {
+	if (placed && gearButtonsValid && gearHandOk && d->zzzTex && (zzzLive || in.textBoxActive || in.gameModal)) {
 		palmVisible = true;
 		slot(gHandPos, gHandRot, gSide, palmQ, in.tipId == kTipRest ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f, 0.0f);
 	}
@@ -789,15 +741,11 @@ void Ui::Frame::place() {
 		stripQ.hw = 0.024f * (float)Impl::kIconCount;
 		stripQ.hh = 0.024f * 1.2f;
 	}
-	if (d->arms()) {
-		palmVisible = palmVisible && faces(palmQ);
-		stripVisible = stripVisible && faces(stripQ);
-	}
 	d->palmShown = palmVisible;
 	// (1.9) Ce qu'une astuce peut montrer du doigt en ce moment (la main hors de vue un instant ne compte pas)
 	out.zzzShown = placed && d->zzzTex && zzzLive;
 	out.atlasIconShown = placed && (wristIcons || visible[kPanelColumn]);
-	out.windowsShown = placed && in.split && !d->classicBar() && !d->arms() && !in.cinemaOn;
+	out.windowsShown = placed && in.split && !d->classicBar() && !in.cinemaOn;
 	out.sortShown = visible[kPanelInventory] && in.invRgb && d->invExpanded;
 	out.invRow = visible[kPanelInventory] && in.invRgb && !d->invExpanded ? d->invRow : -1;
 	const float kMenuScale = 0.00078f; // (1.6 : 0,0009 quand il faisait 360 pixels : la même taille devant soi)
@@ -1182,8 +1130,6 @@ void Ui::Frame::aim() {
 				if (i < kUiPanelCount ? !visible[i] : (in.screenHidden || in.screenLocked))
 					continue;
 				const bool openInv = frameVis && d->invExpanded && visible[kPanelInventory] && in.invRgb;
-				if (d->arms() && Impl::isBlock(i))
-					continue; // (1.20 : sur les bras, ni prise ni coins)
 				if (frameVis && i != kPanelParty && Impl::isBlock(i) && !(openInv && i == kPanelInventory))
 					continue; // (les coins du bloc sont ceux de son cadre)
 				const Quad &q = i < kUiPanelCount ? targetQuad(i) : screenQuad;
@@ -1353,7 +1299,7 @@ void Ui::Frame::click() {
 	}
 	// Ce qu'une gâchette maintenue déplacerait (voir update).
 	d->lastHoldable = false;
-	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(d->arms() && Impl::isBlock(hitIndex)) && !(hitIndex == kPanelKeyboard && keyboardWrist) && !(hitIndex == kPanelAtlas && atlasWrist) && !(hitIndex == kPanelHelp && (helpWrist || menuInScreen))) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked && !in.screenOnWrist))) {
+	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelKeyboard && keyboardWrist) && !(hitIndex == kPanelAtlas && atlasWrist) && !(hitIndex == kPanelHelp && (helpWrist || menuInScreen))) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked && !in.screenOnWrist))) {
 		const Vec3 p = in.tip + in.dir * bestT;
 		d->lastHoldable = true;
 		d->lastHoldTarget = hitKind == kHitScreen ? Impl::kScreenTarget : hitIndex;
@@ -1588,7 +1534,10 @@ void Ui::Frame::click() {
 				out.clicked = true;
 			}
 		} else if (hitIndex == 0) {
-			if (in.triggerPressed && (in.gearOk || d->menuOpen)) {
+			if (in.triggerPressed && in.modePending) {
+				out.action = kUiActionOpenChooser;
+				out.clicked = true;
+			} else if (in.triggerPressed && (in.gearOk || d->menuOpen)) {
 				// L'engrenage : le menu du jeu (sauvegarder, charger, et les réglages VR).
 				out.action = kUiActionGameMenu;
 				out.gearMenuOpened = true;
@@ -1729,7 +1678,13 @@ void Ui::Frame::click() {
 			for (int b = 0; b < 2; b++)
 				if (px >= kNotesX[b][0] && px < kNotesX[b][1] && py >= kNotesY0 && py < kNotesY1)
 					d->chooserHot = 20 + b;
-			if (in.triggerPressed && d->chooserHot >= 20) {
+			if (px >= kConfirmX0 && px < kConfirmX1 && py >= kConfirmY0 && py < kConfirmY1)
+				d->chooserHot = 30;
+			// (1.21) Le mode se choisit sans rien fermer ; « Confirmer » l'applique.
+			if (in.triggerPressed && d->chooserHot == 30) {
+				out.action = d->chooserView == 0 ? kUiActionChooseClassic : d->chooserView == 1 ? kUiActionChooseMixed : kUiActionChooseImmersive;
+				out.clicked = true;
+			} else if (in.triggerPressed && d->chooserHot >= 20) {
 				out.action = kUiActionChooseTips;
 				out.tipsOn = d->chooserHot == 20;
 				out.clicked = true;
@@ -1738,7 +1693,8 @@ void Ui::Frame::click() {
 				out.language = d->chooserHot - 10;
 				out.clicked = true;
 			} else if (in.triggerPressed && d->chooserHot >= 0) {
-				out.action = d->chooserHot == 0 ? kUiActionChooseClassic : d->chooserHot == 1 ? kUiActionChooseMixed : kUiActionChooseImmersive;
+				d->chooserView = d->chooserHot;
+				d->chooserDirty = true;
 				out.clicked = true;
 			}
 		} else if (hitIndex == kPanelHelp && d->helpMode == 0) {
@@ -1985,12 +1941,13 @@ void Ui::Frame::draw() {
 				p.texH = kChooserH;
 				if (d->chooserHot >= 0) {
 					p.hotOutline = true;
-					const bool notes = d->chooserHot >= 20, lg = !notes && d->chooserHot >= 10;
-					const int *xs = notes ? kNotesX[d->chooserHot - 20] : lg ? kLangX[d->chooserHot - 10] : kChooseX[d->chooserHot];
+					const bool ok = d->chooserHot == 30, notes = !ok && d->chooserHot >= 20, lg = !ok && !notes && d->chooserHot >= 10;
+					static const int kOkX[2] = {kConfirmX0, kConfirmX1};
+					const int *xs = ok ? kOkX : notes ? kNotesX[d->chooserHot - 20] : lg ? kLangX[d->chooserHot - 10] : kChooseX[d->chooserHot];
 					p.hot[0] = (float)xs[0] / (float)kHelpW;
-					p.hot[1] = (float)(notes ? kNotesY0 : lg ? kLangY0 : kChooseY0) / (float)kChooserH;
+					p.hot[1] = (float)(ok ? kConfirmY0 : notes ? kNotesY0 : lg ? kLangY0 : kChooseY0) / (float)kChooserH;
 					p.hot[2] = (float)xs[1] / (float)kHelpW;
-					p.hot[3] = (float)(notes ? kNotesY1 : lg ? kLangY1 : kChooseY1) / (float)kChooserH;
+					p.hot[3] = (float)(ok ? kConfirmY1 : notes ? kNotesY1 : lg ? kLangY1 : kChooseY1) / (float)kChooserH;
 				}
 			} else if (i == kPanelHelp) {
 				p.texture = d->helpMode == 1 && d->editTex ? d->editTex : d->helpTex;
