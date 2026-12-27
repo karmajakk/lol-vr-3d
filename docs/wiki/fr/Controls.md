@@ -7,6 +7,7 @@
 | Viser + gâchette | Clic gauche (la main qui clique devient le pointeur) |
 | Joystick gauche | Avancer, reculer, pas de côté (une direction à la fois). En mode immersif, par rapport à ton regard |
 | Joystick droit (gauche/droite) | Tourner |
+| **Joystick droit vers le bas** | Dans le donjon : **demi-tour**. Le joystick doit repasser par son centre ; un virage ne le déclenche jamais |
 | **Poignées** | Dans le donjon : **poignée gauche** le personnage d'au-dessus (précédent), **poignée droite** celui d'en dessous (suivant) |
 | A | Dans le donjon : **attaquer** avec le personnage choisi. Ailleurs : Entrée |
 | B | Dans le donjon : ouvrir les **niveaux du sort** du personnage choisi, puis B à nouveau **lance** le niveau en surbrillance. Ailleurs : Échap (passer une cinématique) |

@@ -40,6 +40,7 @@ enum TipId {
 	kTipFallen,     // un personnage à terre : le sommeil n'y suffit pas (le jeu attend)
 	kTipBehind,     // un premier coup dans le dos : l'éclair rouge (le jeu attend)
 	kTipCompass,    // (retirée en 1.14.1 : la boussole)
+	kTipFlee,       // (1.18) au combat, quelqu'un au rouge : fuir est permis (le manuel : « Fight or flee! »)
 	kTipCount,
 	kTipMenuLater = 100 // (1.10) pas une astuce : « le menu revient après la scène »
 };

@@ -414,7 +414,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.spellsNone = !(app.level.partyHas & 8);
 	in.chooserOpen = app.chooserOpen;
 	in.screenHidden = !app.screenShown && app.cinema <= 0.0f;
-	in.curveRadius = app.cinema > 0.0f ? cinemaRadius(app) : 0.0f;
+	in.curveRadius = app.cinema > 0.0f ? cinemaRadius(app) : screenCurveRadius(app);
 	in.screenLocked = false; // (l'écran du mode cinéma se déplace et se redimensionne aussi)
 	in.screenOnWrist = app.menuOnWrist;
 	in.screenFrameless = screenFrameless(app);

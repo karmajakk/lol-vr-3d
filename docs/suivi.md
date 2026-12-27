@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.17.0, 26 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.18.0, 26 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -19,6 +19,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.16.2 (publiée) | L'icône de l'application (`android/res`, `scripts/dev/make_icon.py`) |
 | 1.16.3 (publiée) | Corrections : ordre des sauvegardes rapides (d'après leur date, plus de fichier d'ordre), image de Roland au fond, sortie du manoir au noir, copie du monstre pendant un sort, objets empilés, carré noir de la défaite |
 | 1.17.0 (publiée) | Interface : fiche sans cadre doré ni carré noir, icônes au bras pendant la fiche, cadre du personnage choisi plus épais, rien sur les bras au grand écran et au PC 486, cadre gardé autour de la vue Fenêtres derrière le menu |
+| 1.18.0 (publiée) | Demi-tour au joystick droit vers le bas, note « fuir » (manuel : Fight or flee), grand écran légèrement courbé (`kScreenCurve` dans `scene.h`) |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |

@@ -96,6 +96,69 @@ void buildScreenFrame(MeshBuilder &mb, float aspect) {
 	}
 }
 
+// (1.18) Courbe un objet bâti dans le plan de l'écran (largeur 1), comme l'écran lui-même : x devient un arc. Les longs
+// triangles sont d'abord coupés tous les 5 % de la largeur, aux mêmes endroits pour tous (sans fente entre eux).
+void bendMesh(MeshBuilder &mb, float radius) {
+	const float step = 0.05f, A = atanf(0.5f / radius);
+	typedef Vertex V;
+	auto mix = [](const V &a, const V &b, float t) {
+		V v = a;
+		for (int k = 0; k < 3; k++) {
+			v.pos[k] = a.pos[k] + (b.pos[k] - a.pos[k]) * t;
+			v.normal[k] = a.normal[k] + (b.normal[k] - a.normal[k]) * t;
+			v.uvl[k] = a.uvl[k] + (b.uvl[k] - a.uvl[k]) * t;
+		}
+		v.ao = (uint8_t)((float)a.ao + ((float)b.ao - (float)a.ao) * t);
+		return v;
+	};
+	std::vector<V> out;
+	std::vector<V> poly, left, right;
+	for (size_t i = 0; i + 2 < mb.verts.size(); i += 3) {
+		poly.assign(mb.verts.begin() + (long)i, mb.verts.begin() + (long)i + 3);
+		auto emit = [&](const std::vector<V> &p) {
+			for (size_t k = 1; k + 1 < p.size(); k++) {
+				out.push_back(p[0]);
+				out.push_back(p[k]);
+				out.push_back(p[k + 1]);
+			}
+		};
+		float x0 = 1e9f, x1 = -1e9f;
+		for (const V &v : poly) {
+			x0 = fminf(x0, v.pos[0]);
+			x1 = fmaxf(x1, v.pos[0]);
+		}
+		for (float cut = (floorf(x0 / step) + 1.0f) * step; cut < x1 - 1e-5f && poly.size() >= 3; cut += step) {
+			left.clear();
+			right.clear();
+			for (size_t k = 0; k < poly.size(); k++) {
+				const V &a = poly[k], &b = poly[(k + 1) % poly.size()];
+				const float da = a.pos[0] - cut, db = b.pos[0] - cut;
+				if (da <= 0.0f)
+					left.push_back(a);
+				if (da >= 0.0f)
+					right.push_back(a);
+				if ((da < 0.0f && db > 0.0f) || (da > 0.0f && db < 0.0f)) {
+					const V m = mix(a, b, da / (da - db));
+					left.push_back(m);
+					right.push_back(m);
+				}
+			}
+			emit(left);
+			poly = right;
+		}
+		emit(poly);
+	}
+	for (V &v : out) {
+		const float a = v.pos[0] * 2.0f * A, z = v.pos[2], ca = cosf(a), sa = sinf(a);
+		const float nx = v.normal[0], nz = v.normal[2];
+		v.pos[0] = (radius - z) * sa;
+		v.pos[2] = radius - (radius - z) * ca;
+		v.normal[0] = nx * ca - nz * sa;
+		v.normal[2] = nx * sa + nz * ca;
+	}
+	mb.verts.swap(out);
+}
+
 Vec3 crtLedPosition() {
 	return {0.47f, -0.508f, 0.046f};
 }

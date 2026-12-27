@@ -132,7 +132,9 @@ void Ui::Frame::onScreen(Quad &q, float w, float h) {
 	q.hh = h * k;
 	q.r = screenR;
 	q.u = screenU;
-	q.c = in.screenPos + screenN * (in.crt ? 0.034f * in.dispW : 0.012f);
+	// (1.18 : devant les bords d'un écran courbé, qui viennent vers le joueur)
+	const float bow = in.curveRadius > 0.05f && !in.cinemaOn ? q.hw * q.hw / (2.0f * in.curveRadius) : 0.0f;
+	q.c = in.screenPos + screenN * (in.crt ? 0.034f * in.dispW : 0.012f + bow);
 }
 
 bool Ui::Frame::handleShown(int i) {
@@ -526,7 +528,7 @@ void Ui::Frame::place() {
 		// (l'écran courbe du mode cinéma passe toujours derrière les fenêtres : rien à faire, sinon
 		// l'inventaire ouvert pendant une scène se rapprochait, plus petit et surélevé)
 		float k = 1.0f;
-		if (!in.screenHidden && in.curveRadius <= 0.0f) {
+		if (!in.screenHidden && !(in.cinemaOn && in.curveRadius > 0.0f)) {
 			const float base = dot(in.screenPos - in.anchorPos, screenN);
 			for (int cx = -1; cx <= 1; cx += 2)
 				for (int cy = -1; cy <= 1; cy += 2) {
@@ -2180,7 +2182,7 @@ void Ui::Frame::draw() {
 		if (shown == Impl::kScreenTarget && in.curveRadius > 0.05f && !in.crt) {
 			// (1.10.1) Au vrai coin de l'écran courbe, couchée sur sa courbe.
 			const float R = in.curveRadius, a = sx * (atanf(in.dispW * 0.5f / R) + m / R);
-			corner = rotate(in.screenRot, cinemaPoint(R, a, sy * (q.hh + m)) + Vec3{-sinf(a), 0, cosf(a)} * 0.003f) + in.screenPos;
+			corner = rotate(in.screenRot, cinemaPoint(R, a, sy * (q.hh + m)) + Vec3{-sinf(a), 0, cosf(a)} * lift) + in.screenPos;
 			armR = rotate(in.screenRot, Vec3{cosf(a), 0, sinf(a)});
 		}
 		for (int k = 0; k < 2 && nh < SceneState::kMaxHandles; k++) {

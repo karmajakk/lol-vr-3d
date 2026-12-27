@@ -12,7 +12,7 @@ static const double kMinShown = 2.0;   // le geste fait dès qu'elle apparaît :
 static const double kBetween = 5.0;    // un répit entre deux notes
 // (1.12.2) Celles qui ne partent que d'un clic sur elles : placer ses fenêtres.
 static bool needsClick(int tip) { return tip == kTipMenuWin || tip == kTipWindows; }
-static const int kOrder[] = {kTipFallen, kTipBehind, kTipAttack, kTipMenuWin, kTipAtlasUse, kTipGrips, kTipSpell, kTipPotion, kTipRest,
+static const int kOrder[] = {kTipFallen, kTipBehind, kTipAttack, kTipFlee, kTipMenuWin, kTipAtlasUse, kTipGrips, kTipSpell, kTipPotion, kTipRest,
                                       kTipSort, kTipLantern, kTipAtlas, kTipFloppy, kTipComfort, kTipInventory, kTipWindows};
 
 void Tips::reset() {
@@ -38,6 +38,10 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	bool tired = false;
 	for (int i = 0; i < in.characters && i < 4; i++)
 		tired = tired || (l.charHpMax[i] > 0 && l.charHp[i] * 2 < l.charHpMax[i]);
+	// (1.18) Au rouge : sous le quart, comme dans le jeu.
+	bool dire = false;
+	for (int i = 0; i < in.characters && i < 4; i++)
+		dire = dire || (l.charHpMax[i] > 0 && l.charHp[i] > 0 && l.charHp[i] * 4 < l.charHpMax[i]);
 	const int c = in.selected >= 0 && in.selected < 4 ? in.selected : 0;
 	bool rowFull = in.invRow >= 0 && in.invRow < 6;
 	for (int i = 0; rowFull && i < 8; i++)
@@ -56,6 +60,7 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	ready[kTipSpell] = in.magicButton && l.spellCount > 0 && (current == kTipSpell || (fight && l.charMp[c] > 0));
 	ready[kTipPotion] = in.useButton && l.itemInHand && l.handUsable;
 	ready[kTipRest] = in.zzzShown && tired && in.now - foughtAt > 2.0 && !in.sleeping;
+	ready[kTipFlee] = stays(kTipFlee) && dire && !in.sleeping;
 	ready[kTipFloppy] = !fight && in.floppyShown;
 	ready[kTipInventory] = !fight && rowFull;
 	ready[kTipAtlas] = !fight && in.atlasIconShown && l.map.available && !in.mapOpen;

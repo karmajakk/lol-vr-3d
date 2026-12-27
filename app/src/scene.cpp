@@ -604,6 +604,7 @@ struct Scene::Impl {
 	std::vector<PanelDraw> panelDraws;
 	float frameAspect = 0.75f;
 	float keepFrameAspect = 0.0f;
+	bool frameCurved = false;
 	double lastRebuild = -1.0;
 	Mat4 holeMat;
 	RoomOptions roomOptions;
@@ -1051,10 +1052,32 @@ void Scene::prepare(const SceneState &s) {
 	// (jusqu'à 0.1 : la question « quitter le jeu ? », très large, avait un trou plus haut qu'elle, deux
 	// bandes noires dessus et dessous)
 	float aspect = isCrtEnv(s.environment) ? 0.75f : clampf(s.screenAspect, 0.1f, 1.5f);
-	if (fabsf(aspect - d->frameAspect) > 1e-4f) {
+	if (fabsf(aspect - d->frameAspect) > 1e-4f || s.screenCurved != d->frameCurved) {
 		d->frameAspect = aspect;
+		if (s.screenCurved != d->frameCurved) { // (le trou où paraît l'image du jeu, plat ou courbé comme elle)
+			d->frameCurved = s.screenCurved;
+			std::vector<float> hole;
+			const int n = s.screenCurved ? 24 : 1;
+			const float A = atanf(0.5f / kScreenCurve);
+			for (int i = 0; i < n; i++) {
+				Vec3 e[2];
+				for (int k = 0; k < 2; k++) {
+					const float u = (float)(i + k) / (float)n * 2.0f - 1.0f;
+					e[k] = s.screenCurved ? cinemaPoint(kScreenCurve, u * A, 0.0f) : Vec3{u * 0.5f, 0, 0};
+				}
+				const float h = 0.375f;
+				const float q[] = {e[0].x, -h, e[0].z, e[1].x, -h, e[1].z, e[1].x, h, e[1].z, e[0].x, -h, e[0].z, e[1].x, h, e[1].z, e[0].x, h, e[0].z};
+				hole.insert(hole.end(), q, q + 18);
+			}
+			glBindBuffer(GL_ARRAY_BUFFER, d->holeMesh.vbo);
+			glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(hole.size() * sizeof(float)), hole.data(), GL_STATIC_DRAW);
+			glBindBuffer(GL_ARRAY_BUFFER, 0);
+			d->holeMesh.count = 6 * n;
+		}
 		MeshBuilder frame;
 		buildScreenFrame(frame, aspect);
+		if (s.screenCurved)
+			bendMesh(frame, kScreenCurve);
 		uploadLitMesh(d->frameMesh, frame.verts, GL_DYNAMIC_DRAW);
 	}
 

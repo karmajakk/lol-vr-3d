@@ -220,6 +220,13 @@ bool screenFrameless(const App &app) { return (app.menuAlone && app.split) || (a
 // (1.14) La vue Fenêtres (classique ou réalité mixte) : l'inventaire et les textes du mode immersif.
 bool windowsView(const App &app) { return !app.dungeonMode && classicViewOf(app) == 1; }
 
+// (1.18) Le grand écran (classique ou réalité mixte), légèrement courbé vers le joueur : le rayon, 0 s'il est plat. La
+// vue Fenêtres et le PC 486 restent comme ils sont.
+float screenCurveRadius(const App &app) {
+	const bool big = !app.dungeonMode && !app.split && classicViewOf(app) == 0 && !lolvr::isCrtEnv(app.environment);
+	return big && app.cylinderSupported ? app.dispW * lolvr::kScreenCurve : 0.0f;
+}
+
 int vrModeOf(const App &app) { return app.dungeonMode ? kVrImmersive : usesPassthrough(app.classicEnv) ? kVrMixed : kVrClassic; }
 
 int classicViewOf(const App &app) { return lolvr::isCrtEnv(app.classicEnv) ? 2 : app.detached ? 1 : 0; }

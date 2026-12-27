@@ -7,6 +7,7 @@
 | Aim + trigger | Left click (the hand that clicks becomes the pointer) |
 | Left stick | Walk forward, back, strafe (one direction at a time). In immersive mode, relative to where you look |
 | Right stick (left/right) | Turn |
+| **Right stick pulled down** | In the dungeon: **turn around** (a half turn). Bring the stick back to its centre first; a turn never triggers it |
 | **Grips** | In the dungeon: **left grip** the character above (previous), **right grip** the one below (next) |
 | A | In the dungeon: **attack** with the selected character. Elsewhere: Enter |
 | B | In the dungeon: open the selected character's **spell levels**, then press B again to **cast** the highlighted level. Elsewhere: Escape (skip a cutscene) |

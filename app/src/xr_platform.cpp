@@ -197,6 +197,9 @@ bool initXr(App &app) {
 				metaPickExtensions(app, props, metaExtensions);
 				for (const XrExtensionProperties &p : props)
 				{
+					// (1.18) L'image du jeu sur un écran courbe (le grand écran), si le casque le propose
+					if (!strcmp(p.extensionName, XR_KHR_COMPOSITION_LAYER_CYLINDER_EXTENSION_NAME))
+						app.cylinderSupported = true;
 #ifdef XR_EXT_user_presence
 					// Le casque sait quand on l'enlève (capteur de proximité) : le menu du jeu s'ouvre.
 					if (!strcmp(p.extensionName, XR_EXT_USER_PRESENCE_EXTENSION_NAME))
@@ -212,6 +215,8 @@ bool initXr(App &app) {
 		XR_KHR_OPENGL_ES_ENABLE_EXTENSION_NAME,
 	};
 	extensions.insert(extensions.end(), metaExtensions.begin(), metaExtensions.end());
+	if (app.cylinderSupported)
+		extensions.push_back(XR_KHR_COMPOSITION_LAYER_CYLINDER_EXTENSION_NAME);
 #ifdef XR_EXT_user_presence
 	if (hasPresence)
 		extensions.push_back(XR_EXT_USER_PRESENCE_EXTENSION_NAME);

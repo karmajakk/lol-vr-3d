@@ -268,6 +268,9 @@ struct App {
 	float aroundLight = 1.0f;  // (1.16) la clarté du donjon à peine éclairé autour d'une scène (voir render.cpp)
 	bool holdAway = false;     // (1.16.1) sur la case d'un lieu, sans lui faire face
 	int holdDir = 0;           // la direction du groupe en y arrivant
+	bool cylinderSupported = false; // (1.18) le casque sait courber l'image du grand écran
+	bool turnBackArmed = false;     // (1.18) le joystick droit est repassé par son centre : le demi-tour peut venir
+	double turnBackSince = -1.0;
 	bool compassPulsed = false; // (1.16.1) la vibration de la boussole, partie avec son bruit
 	GLuint cinemaTex = 0;
 	int cinemaTexW = 0, cinemaTexH = 0;
@@ -794,6 +797,7 @@ void resizeScreen(App &app, float zoom);
 bool usesPassthrough(int env);
 bool screenFrameless(const App &app);
 bool windowsView(const App &app);
+float screenCurveRadius(const App &app);
 void setEnvironment(App &app, int env, XrTime time);
 void setViewMode(App &app, int mode, XrTime time);
 int vrModeOf(const App &app);

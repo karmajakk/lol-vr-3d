@@ -446,7 +446,7 @@ void Ui::Impl::renderHelp() {
 	// (gaucher : l'engrenage et ses voisins sont au poignet droit)
 	const char *wrist = leftHanded ? tr(L, "Right wrist", "Poignet droit", "Rechtes Handgelenk") : tr(L, "Left wrist", "Poignet gauche", "Linkes Handgelenk");
 	add(0, kNoIcon, tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "walk where you look", "marcher là où l'on regarde", "dorthin gehen, wohin du schaust"), kHeldLeftStick);
-	add(0, kNoIcon, tr(L, "Right stick (sideways)", "Joystick droit (côtés)", "Rechter Stick (seitlich)"), tr(L, "turn", "tourner", "drehen"), kHeldRightStick);
+	add(0, kNoIcon, tr(L, "Right stick", "Joystick droit", "Rechter Stick"), tr(L, "turn; down: about-face", "tourner ; bas : demi-tour", "drehen; unten: umdrehen"), kHeldRightStick);
 	slots(0, {kFnRecenter});
 	add(1, kNoIcon, tr(L, "Aim + trigger", "Viser + gâchette", "Zielen + Abzug"), tr(L, "left click (take, open)", "clic gauche (prendre, ouvrir)", "Linksklick (nehmen, öffnen)"), kHeldTrigger);
 	slots(1, {kFnAttack, kFnMagic, kFnNextSpell});
@@ -1101,6 +1101,10 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		       tr(L, " lets you sleep: the best way to get health and magic back. In a dangerous place, though, enemies may wake you.",
 		          " fait dormir : le meilleur moyen de retrouver vie et magie. Mais dans un lieu peu sûr, des ennemis peuvent te réveiller.",
 		          " lässt dich schlafen: So kehren Leben und Magie am besten zurück. An unsicheren Orten können dich aber Feinde wecken.");
+	case kTipFlee:
+		return tr(L, "A fight going badly? You may also flee: step back, or turn around, right stick down.",
+		          "Un combat tourne mal ? Tu peux aussi fuir : recule, ou fais demi-tour, joystick droit vers le bas.",
+		          "Ein Kampf läuft schlecht? Du darfst auch fliehen: zurückgehen oder umdrehen, rechter Stick nach unten.");
 	case kTipFloppy:
 		return tr(L, "The floppy on your ", "La disquette de ton ", "Die Diskette an deinem ") + wrist +
 		       tr(L, " saves your game in one click. Held 2 seconds, it loads it back.", " sauvegarde ta partie d'un clic. Tenue 2 secondes, elle la recharge.",
@@ -1154,9 +1158,9 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		return t;
 	}
 	case kTipBehind:
-		return tr(L, "Behind you! A red flash at the edge of your sight means an enemy is striking your back. Turn around: right stick.",
-		          "Derrière toi ! Un éclair rouge au bord de la vue veut dire qu'un ennemi te frappe dans le dos. Retourne-toi : joystick droit.",
-		          "Hinter dir! Ein rotes Aufblitzen am Rand der Sicht heißt: Ein Feind trifft dich im Rücken. Dreh dich um: rechter Stick.");
+		return tr(L, "Behind you! A red flash at the edge of your sight means an enemy is striking your back. Turn around: right stick down.",
+		          "Derrière toi ! Un éclair rouge au bord de la vue veut dire qu'un ennemi te frappe dans le dos. Retourne-toi : joystick droit vers le bas.",
+		          "Hinter dir! Ein rotes Aufblitzen am Rand der Sicht heißt: Ein Feind trifft dich im Rücken. Dreh dich um: rechter Stick nach unten.");
 	case kTipMenuLater:
 		return tr(L, "The game menu comes back after this scene.", "Le menu du jeu revient après cette scène.", "Das Spielmenü ist nach dieser Szene wieder da.");
 	default: return "";
@@ -1210,6 +1214,8 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 		slotIcon(kFnMagic);
 	else if (tip == kTipPotion || (tip == kTipFallen && [&] { for (int s = 0; s < kSlotCount; s++) if (draft[s] == kFnRightClick) return true; return false; }()))
 		slotIcon(kFnRightClick);
+	else if (tip == kTipFlee)
+		slotIcon(kFnRecenter); // (le joystick droit)
 	else if (tip == kTipFloppy)
 		cv.icon(wristButton(1).px, kGearSize, kGearSize, ix, iy, ico);
 	else if (tip == kTipRest && zzzPx.size() == 20 * 20 * 4)

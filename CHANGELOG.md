@@ -3,6 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.18.0] — About-face, a curved big screen
+
+- Right stick pulled down: the party turns around. The stick has to start from its centre, and a turn to the side
+  never triggers it.
+- A new note, once, when someone's health is in the red in the middle of a fight: you may also flee (as the manual says).
+- Big screen (Classic and Mixed reality): the picture and its frame are slightly curved toward you. The Windows view
+  and the PC 486 do not change.
+
 ## [1.17.0] — A lighter interface
 
 - Immersive mode: a character's sheet has no golden frame any more. The compass, atlas, lantern and purse stay on the

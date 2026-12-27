@@ -127,6 +127,7 @@ struct SceneState {
 	// (1.16) Le donjon autour de la scène, à peine éclairé : la part qu'on en voit (0 : le noir complet), telle que
 	// l'œil la perçoit. Rien contre l'image, il ne paraît que peu à peu en s'en éloignant.
 	float cinemaAround = 0.0f;
+	bool screenCurved = false; // (1.18) l'écran, son cadre et son trou courbés (kScreenCurve)
 	// (1.17) Le cadre doré autour de la vue du jeu gardée derrière un menu passé au poignet (vue Fenêtres).
 	bool keepFrame = false;
 	Vec3 keepPos = {0, 0, 0};
@@ -143,6 +144,9 @@ struct SceneState {
 
 // L'écran courbe du mode cinéma : le point (repère local de l'écran) à l'angle a (radians, 0 au
 // centre) et à la hauteur y. L'axe du cylindre est vertical, en (0, y, radius).
+// (1.18) Le grand écran courbé : son rayon, en largeurs d'écran.
+const float kScreenCurve = 2.6f;
+
 inline Vec3 cinemaPoint(float radius, float a, float y) { return Vec3{radius * sinf(a), y, radius * (1.0f - cosf(a))}; }
 
 class Dungeon;

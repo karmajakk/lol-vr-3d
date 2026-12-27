@@ -63,6 +63,7 @@ void buildRoom(MeshBuilder &solid, MeshBuilder &alpha, RoomInfo &info, int theme
 // Cadre ouvragé autour de l'écran. Repère de l'écran : image de largeur 1 et de hauteur `aspect`
 // (0,75 pour l'image entière) centrée dans le plan z = 0, regardant vers +z.
 void buildScreenFrame(MeshBuilder &mb, float aspect = 0.75f);
+void bendMesh(MeshBuilder &mb, float radius);
 
 // Moniteur cathodique des années 90 (même repère). `glass` reçoit la dalle bombée ; ses uv
 // (0..1) désignent l'image du jeu.

@@ -1250,6 +1250,26 @@ int main(int argc, char **argv) {
 				check(t2.shown() == kTipRest, "astuces : sous la moitié de la vie, le repos");
 				ti.gestures = 1u << kTipRest;
 				run2(9.0);
+				{ // (1.18) au rouge en plein combat : fuir ; pas hors du combat
+					Tips t4;
+					TipInputs fi = ti;
+					fi.gestures = 0;
+					fi.zzzShown = false;
+					fi.floppyShown = false;
+					LevelSnapshot fl = lv;
+					fl.charHp[0] = 5;
+					t4.setSeenMask(~(1u << kTipFlee));
+					auto run4 = [&](double secs, bool hits) {
+						for (double e = fi.now + secs; fi.now < e; fi.now += 0.05) {
+							fi.foughtNow = hits;
+							t4.update(fi, fl);
+						}
+					};
+					run4(3.0, false);
+					check(t4.shown() == -1, "astuces (1.18) : au rouge sans combat, rien sur la fuite");
+					run4(3.0, true);
+					check(t4.shown() == kTipFlee, "astuces (1.18) : au rouge en plein combat, fuir est permis");
+				}
 				ti.sortShown = true;
 				run2(1.0);
 				check(t2.shown() == kTipSort, "astuces : tout le sac ouvert, le tri");
@@ -2155,6 +2175,7 @@ int main(int argc, char **argv) {
 		// Mode cinéma (11 plein, 12 à mi-fondu) : l'image entière sur l'écran courbe, sans calque quad.
 		st.cinema = sh.mode == 12 ? 0.5f : cineShot ? 1.0f : 0.0f;
 		st.screenVisible = st.cinema <= 0.0f;
+		st.screenCurved = getenv("LOLVR_COURBE") != nullptr; // (1.18) le grand écran courbé
 		if (st.cinema > 0.0f) {
 			st.cinemaPos = in.screenPos;
 			st.cinemaRot = st.screenRot;

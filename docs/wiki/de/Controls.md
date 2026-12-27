@@ -7,6 +7,7 @@
 | Zielen + Abzug | Linksklick (die Hand, die klickt, wird zum Zeiger) |
 | Linker Stick | Vorwärts, rückwärts, seitwärts (eine Richtung auf einmal). Im immersiven Modus relativ zu deinem Blick |
 | Rechter Stick (links/rechts) | Drehen |
+| **Rechter Stick nach unten** | Im Dungeon: **umdrehen** (halbe Drehung). Der Stick muss vorher in die Mitte zurück; eine normale Drehung löst es nie aus |
 | **Griffe** | Im Dungeon: **linker Griff** die Figur darüber (vorige), **rechter Griff** die darunter (nächste) |
 | A | Im Dungeon: **angreifen** mit der gewählten Figur. Sonst: Eingabe |
 | B | Im Dungeon: die **Zauberstufen** der gewählten Figur öffnen, dann wirkt B noch einmal die hervorgehobene Stufe. Sonst: Esc (Zwischensequenz überspringen) |

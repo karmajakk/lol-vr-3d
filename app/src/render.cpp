@@ -563,6 +563,7 @@ void fillSceneState(App &app, double now, bool focused) {
 	if (around)
 		s.dungeonLight = app.aroundLight;
 	s.screenFrameless = screenFrameless(app);
+	s.screenCurved = screenCurveRadius(app) > 0.0f;
 	for (int h = 0; h < 2; h++) {
 		lolvr::HandState &hand = s.hands[h];
 		bool pointing = h == app.activeHand;
@@ -593,6 +594,7 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 		return;
 
 	XrCompositionLayerQuad quadLayer{XR_TYPE_COMPOSITION_LAYER_QUAD};
+	XrCompositionLayerCylinderKHR cylinderLayer{XR_TYPE_COMPOSITION_LAYER_CYLINDER_KHR};
 	XrCompositionLayerProjection projLayer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
 	XrCompositionLayerProjectionView projViews[2] = {{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
 	std::vector<const XrCompositionLayerBaseHeader *> layers;
@@ -685,7 +687,22 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 			quadLayer.pose.orientation = toXr(screenRot(app));
 			quadLayer.pose.position = toXr(viewCenter(app));
 			quadLayer.size = {app.dispW * app.quadScaleX, app.dispH * app.quadScaleY};
-			layers.push_back((const XrCompositionLayerBaseHeader *)&quadLayer);
+			const float curveR = screenCurveRadius(app);
+			if (curveR > 0.0f) {
+				// (1.18) Le grand écran courbé : le même arc que son cadre et que le pointeur (voir kScreenCurve)
+				const float arc = 2.0f * atanf(app.dispW * 0.5f / curveR) * app.quadScaleX;
+				cylinderLayer.space = quadLayer.space;
+				cylinderLayer.eyeVisibility = quadLayer.eyeVisibility;
+				cylinderLayer.subImage = quadLayer.subImage;
+				cylinderLayer.pose.orientation = quadLayer.pose.orientation;
+				cylinderLayer.pose.position = toXr(viewCenter(app) + rotate(screenRot(app), Vec3{0, 0, curveR}));
+				cylinderLayer.radius = curveR;
+				cylinderLayer.centralAngle = arc;
+				cylinderLayer.aspectRatio = arc * curveR / (app.dispH * app.quadScaleY);
+				layers.push_back((const XrCompositionLayerBaseHeader *)&cylinderLayer);
+			} else {
+				layers.push_back((const XrCompositionLayerBaseHeader *)&quadLayer);
+			}
 		}
 
 		XrViewLocateInfo locateInfo{XR_TYPE_VIEW_LOCATE_INFO};

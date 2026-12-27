@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(fiche117|Interface|1.17 : immersif : ouvrir la fiche d'un personnage|Pas de cadre doré, pas de bande noire, les icônes restent au bras. Le fond de pierre derrière les personnages est-il parti ?
+static const char *const kChecklist = R"(demitour118|Confort|1.18 : joystick droit vers le bas|Un demi-tour. Aucun demi-tour par accident en tournant normalement.
+fuir118|Combat|1.18 : un personnage au rouge en plein combat|La note « Tu peux aussi fuir », une seule fois.
+courbe118|Interface|1.18 : grand écran, classique puis réalité mixte|Image et cadre légèrement courbés, bien alignés ; le pointeur tombe juste jusque dans les coins.
+menu118|Interface|1.18 : grand écran : ouvrir les réglages VR|La page est devant l'écran, ses bords ne passent pas derrière.
+fiche117|Interface|1.17 : immersif : ouvrir la fiche d'un personnage|Pas de cadre doré, pas de bande noire, les icônes restent au bras. Le fond de pierre derrière les personnages est-il parti ?
 choisi117|Interface|1.17 : changer de personnage choisi|Son cadre bleu pâle se voit d'un coup d'œil.
 bras117|Interface|1.17 : classique ou réalité mixte, grand écran puis fenêtres|Rien sur les bras au grand écran ; les boutons du bras reviennent en vue Fenêtres.
 cadre117|Interface|1.17 : classique, vue Fenêtres, ouvrir l'engrenage|Le cadre doré reste autour de la vue du jeu.
