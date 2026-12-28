@@ -5,7 +5,7 @@
 An **unofficial fan mod** to play *Lands of Lore: The Throne of Chaos* (Westwood, 1993) in VR on
 Meta Quest 3, standalone, no PC needed.
 The original game runs on [ScummVM](https://www.scummvm.org) and decides everything (combat,
-items, spells, saves). Two ways to play, switched at any time from "VR controls" in the game menu (the gear on your left wrist):
+items, spells, saves). Two ways to play, switched at any time from "VR controls" in the game menu (the floppy on your left wrist):
 
 - **Immersive mode**: the dungeon rebuilt **in true 3D around you**, at full scale, from the level
   the game has loaded. One view only; the game screen comes up when needed (shops, conversations,
@@ -13,7 +13,7 @@ items, spells, saves). Two ways to play, switched at any time from "VR controls"
 - **Classic view**: the game on a floating screen in a medieval library, in your own room (mixed
   reality) or on an old 486 PC, with the interface in movable windows.
 
-At first launch, once at the title menu, the gear on your arm opens a window to pick one, and your language (English, French or German).
+At first launch, once at the title menu, the floppy on your arm opens a window to pick one, and your language (English, French or German).
 
 This project now includes [lol-vr](https://github.com/karmajakk/lol-vr), where the classic view
 was first developed (its history is kept here; its changelog is in
@@ -31,7 +31,7 @@ What works:
 - Floor and ceiling rebuilt from the game's own background.
 - The party's moves and turns glide smoothly; doors that open or close update the walls.
 - Everything from lol-vr: the game screen, the detached windows, controllers and keyboard. On
-  the left wrist: the rest button, the gear (game menu) and the floppy (quick save). The spellbook, the inventory, the
+  the left wrist: the rest button, the floppy (game menu) and the quill (quick save). The spellbook, the inventory, the
   characters and the messages float in windows you place where you like.
 - Shop doors and passages to other regions stay in front of you, like a wall with their picture:
   walk into them and the game screen shows the shop, or the new region appears.
@@ -76,9 +76,9 @@ saves there.
 Aim and pull the trigger to click, Y for a right click (drink a potion, use an item), X for the
 next spell of the spellbook (with the spell levels open: the next level), left stick to walk, right
 stick to turn, A to attack, B for magic, the grips to change character. In immersive mode, clicking the left
-stick opens the map. Look at your left hand and click the gear for the game menu; in it, "VR controls" holds the
+stick opens the map. Look at your left hand and click the floppy for the game menu; in it, "VR controls" holds the
 headset settings (VR mode, the view in Classic and Mixed reality, comfort, controller mapping). The
-floppy next to it makes a quick save (a new one each time, named with the date and time, a small floppy before its name); held 2 s, it loads the newest one. For 15 s after a load, an arrow next to it undoes the load. "Comfort"
+quill next to it makes a quick save (a new one each time, named with the date and time, a small quill before its name); held 2 s, it loads the newest one. For 8 s after a load, an arrow takes its place and undoes the load. "Comfort"
 sets the vignette while moving, the steps (glide, fade, instant), vibrations, brightness, your
 height and 3D sound (the dungeon's sound effects around you); taking the headset off opens the game menu (the game pauses). The app speaks the language set in the game's options (English, French or German). The
 keyboard comes up by itself to name a save.

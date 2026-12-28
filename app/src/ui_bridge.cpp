@@ -357,7 +357,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.quickSaveShown = in.quickSaveOk || (app.gameStarted && app.gameMenuOpen); // (1.1 : grisée pendant le menu)
 	// (1.6.2) Annuler le dernier chargement : 15 s au poignet après le chargement (le jeu ne s'arrête pas),
 	// et dans le menu VR tant qu'il n'y a pas eu de nouvelle sauvegarde
-	in.undoButton = app.gameStarted && app.undoAvailable && in.quickSaveOk && now - app.undoShownAt < 15.0;
+	in.undoButton = app.gameStarted && app.undoAvailable && in.quickSaveOk && now - app.undoShownAt < 8.0;
 	// (1.4) Le menu VR au poignet aussi large que le menu du jeu (1.6 : 416 pixels de large, le double
 	// des 208 du menu du jeu, à la même taille de texte) : un coin de l'un
 	// agrandit l'autre.
@@ -638,7 +638,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		// (1.6.2) Annuler le dernier chargement : comme le chargement rapide, entre deux tours, dans le donjon
 		if (app.gameStarted && app.undoAvailable && app.inDungeon && !app.level.sceneBusy && !app.gameMenuOpen) {
 			CoreHost::get().undoLoad();
-			app.undoShownAt = -1e9; // (le bouton s'efface ; un nouvel échange le remontre 15 s)
+			app.undoShownAt = -1e9; // (le bouton s'efface ; un nouvel échange le remontre 8 s)
 			pulse(app, kLeft, 0.9f, 0.12f);
 			pulse(app, kRight, 0.9f, 0.12f);
 		} else {

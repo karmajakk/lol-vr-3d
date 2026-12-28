@@ -1615,6 +1615,21 @@ int main(int argc, char **argv) {
 					check(loads == 1 && hold > 0.9f && o.action == kUiActionNone, "poignet (0.97) : la disquette tenue 2 s, le chargement rapide (une fois)");
 					qi.dt = in.dt;
 				}
+				{ // (1.21.1) Après un chargement, la flèche prend la place de la plume, sans bouton de plus
+					const Vec3 fp = floppy >= 0 ? tmp.panels[floppy].center : gearPos;
+					qi.undoButton = true;
+					qi.triggerDown = qi.triggerPressed = false;
+					ui.update(qi, o, tmp);
+					int n = 0, at = 0;
+					for (int i = 0; i < SceneState::kMaxPanels; i++)
+						if (tmp.panels[i].visible) { n++; at += length(tmp.panels[i].center - fp) < 0.002f; }
+					qi.dir = normalize(fp - qi.tip);
+					qi.triggerDown = qi.triggerPressed = true;
+					ui.update(qi, o, tmp);
+					check(n == withFloppy && at == 1 && o.action == kUiActionUndoLoad, "poignet (1.21.1) : la flèche à la place de la plume : elle annule le chargement");
+					qi.undoButton = qi.triggerDown = qi.triggerPressed = false;
+					ui.update(qi, o, tmp);
+				}
 				qi.quickSaveOk = false;
 				ui.update(qi, o, tmp);
 			}

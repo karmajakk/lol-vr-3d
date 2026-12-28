@@ -6,7 +6,7 @@ Un **mod de fan non officiel** pour jouer à *Lands of Lore: The Throne of Chaos
 sur Meta Quest 3, en autonome, sans PC.
 Le jeu original tourne sur [ScummVM](https://www.scummvm.org) et décide de tout (combats,
 objets, sorts, sauvegardes). Deux façons de jouer, à changer quand on veut dans « Réglages VR », dans
-le menu du jeu (l'engrenage sur ton poignet gauche) :
+le menu du jeu (la disquette sur ton poignet gauche) :
 
 - **Mode immersif** : le donjon reconstruit **en vraie 3D autour de toi**, à taille réelle, à partir
   du niveau chargé par le jeu. Une seule vue ; l'écran du jeu apparaît au besoin (boutiques,
@@ -14,7 +14,7 @@ le menu du jeu (l'engrenage sur ton poignet gauche) :
 - **Vue classique** : le jeu sur un écran flottant dans une bibliothèque médiévale, dans ta propre
   pièce (réalité mixte) ou sur un vieux PC 486, avec l'interface dans des fenêtres déplaçables.
 
-Au premier lancement, une fois au menu du titre, l'engrenage sur ton bras ouvre une fenêtre pour en choisir une, et ta langue (anglais, français ou allemand).
+Au premier lancement, une fois au menu du titre, la disquette sur ton bras ouvre une fenêtre pour en choisir une, et ta langue (anglais, français ou allemand).
 
 Ce projet inclut maintenant [lol-vr](https://github.com/karmajakk/lol-vr), où la vue classique a
 d'abord été développée (son historique est conservé ici ; son journal des versions est dans
@@ -33,7 +33,7 @@ Jouable, et encore à l'essai dans le casque (une partie complète y reste à fa
 - Les déplacements et les rotations du groupe glissent en douceur ; les portes qui s'ouvrent ou se
   ferment mettent les murs à jour.
 - Tout ce que faisait lol-vr : l'écran du jeu, les fenêtres détachées, les manettes et le clavier. Au
-  poignet gauche : le repos, l'engrenage (menu du jeu) et la disquette (sauvegarde rapide). Le livre de sorts,
+  poignet gauche : le repos, la disquette (menu du jeu) et la plume (sauvegarde rapide). Le livre de sorts,
   l'inventaire, les personnages et les messages flottent dans des fenêtres que tu places où tu veux.
 - Les portes des boutiques et les passages vers d'autres régions restent devant toi, comme un mur
   avec leur image : avance dedans et l'écran du jeu montre la boutique, ou la nouvelle région
@@ -83,9 +83,9 @@ objet), X pour le sort suivant du livre de sorts (niveaux du sort ouverts : le n
 poignées pour changer de personnage, joystick gauche pour marcher, joystick droit pour
 tourner, A pour attaquer, B pour la magie. En mode immersif, le clic du joystick
 gauche ouvre la carte. Regarde ta main gauche et clique sur
-l'engrenage pour le menu du jeu ; on y trouve « Réglages VR », les réglages du casque (mode VR,
-la vue en Classique et en Réalité mixte, confort, manettes et boutons). La disquette, à côté, fait
-une sauvegarde rapide (une nouvelle à chaque fois, nommée de la date et de l'heure, une petite disquette devant son nom) ; tenue 2 s, elle charge la plus récente. Pendant 15 s après un chargement, une flèche à côté l'annule. « Confort »
+la disquette pour le menu du jeu ; on y trouve « Réglages VR », les réglages du casque (mode VR,
+la vue en Classique et en Réalité mixte, confort, manettes et boutons). La plume, à côté, fait
+une sauvegarde rapide (une nouvelle à chaque fois, nommée de la date et de l'heure, une petite plume devant son nom) ; tenue 2 s, elle charge la plus récente. Pendant 8 s après un chargement, une flèche prend sa place et l'annule. « Confort »
 règle la vignette pendant les mouvements, les pas (glissés, en fondu, instantanés), les vibrations,
 la luminosité, ta hauteur et le son 3D (les bruitages du donjon autour de toi) ; enlever le casque ouvre le menu du jeu (le jeu en pause). L'application parle la langue choisie dans les options du jeu (anglais,
 français ou allemand). Le clavier apparaît tout seul pour nommer une sauvegarde.

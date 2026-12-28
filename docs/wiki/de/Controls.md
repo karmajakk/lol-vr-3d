@@ -15,18 +15,18 @@
 | **Y** | **Rechtsklick**, wohin du zielst: Trank trinken, Gegenstand benutzen. Bei offenen Zauberstufen: schließen, ohne zu zaubern |
 | **X** | Der **nächste Zauber** im Zauberbuch; bei offenen Zauberstufen die nächste Stufe |
 | Karte | **Linken Stick klicken (L3)** im immersiven Modus; oder der Atlas an deinem Handgelenk, oder die Oberfläche des Spiels |
-| Menütaste (linker Controller) | Das Spielmenü, wie das Zahnrad. Während einer Szene oder in einem Laden sagt ein Hinweis, dass es danach wiederkommt. 2 Sekunden gehalten: das ScummVM-Menü, ein Notausgang, falls eine Szene hängen bleibt |
-| **Zahnrad, Seite des linken Handgelenks** | Das Spielmenü (laden, speichern, Sprache …), und darin „VR-Optionen“: VR-Modus, Ansicht, Komfort, Steuerung und Tasten |
-| **Diskette, neben dem Zahnrad** | Ein Klick: Schnellspeichern (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt; drei kurze Vibrationen am Ende). 2 s gehalten: lädt den neuesten |
-| **Pfeil, neben der Diskette** | 15 Sekunden nach einem Laden: macht es rückgängig |
-| **ZZZ, neben dem Zahnrad** | Rasten |
+| Menütaste (linker Controller) | Das Spielmenü, wie die Diskette. Während einer Szene oder in einem Laden sagt ein Hinweis, dass es danach wiederkommt. 2 Sekunden gehalten: das ScummVM-Menü, ein Notausgang, falls eine Szene hängen bleibt |
+| **Diskette, Seite des linken Handgelenks** | Das Spielmenü (laden, speichern, Sprache …), und darin „VR-Optionen“: VR-Modus, Ansicht, Komfort, Steuerung und Tasten |
+| **Feder, neben der Diskette** | Ein Klick: Schnellspeichern (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt; drei kurze Vibrationen am Ende). 2 s gehalten: lädt den neuesten |
+| **Pfeil, anstelle der Feder** | 8 Sekunden nach einem Laden: macht es rückgängig |
+| **ZZZ, neben der Diskette** | Rasten |
 | Rechten Stick klicken | Bildschirm, Raum und Fenster vor dir neu ausrichten. Eine Sekunde gehalten, zentriert er auch, wenn dein Profil ihm etwas anderes gibt |
 | Linken Stick kurz klicken (L3) | Immersiver Modus: die Karte, sobald die Gruppe sie hat. Klassisch und Mixed Reality: nächste Ansicht (Großbild → Fenster → 486er-PC) |
 | Linken Stick gedrückt halten + rechter Stick | Auf/ab: Bildschirmgröße; links/rechts: Abstand |
 
-## Zahnrad und Diskette am Handgelenk, die VR-Optionen
+## Diskette und Feder am Handgelenk, die VR-Optionen
 
-Zwei Knöpfe sitzen an der Seite deines linken Handgelenks, wie an einer Uhr: ein Messingzahnrad und daneben, zum Ellbogen hin, eine Diskette. Beim ersten Start weisen dich ein Hinweis unter deinem Blick und ein leichtes Vibrieren des linken Controllers auf das Zahnrad hin, bis du es einmal anklickst. Klicke es mit dem Abzug der rechten Hand an: Das Spielmenü öffnet sich (laden, speichern, ein Spiel löschen, Spiel- und Toneinstellungen, beenden). Klicke erneut auf das Zahnrad, um es zu schließen. Die Diskette (während eines Spiels sichtbar) speichert schnell: jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Diskette vor dem Namen in der Liste des Spiels; 2 Sekunden gehalten, lädt sie den neuesten. 15 Sekunden nach einem Laden macht ein Pfeil daneben es rückgängig. Im Linkshändermodus sitzt das alles am rechten Handgelenk.
+Zwei Knöpfe sitzen an der Seite deines linken Handgelenks, wie an einer Uhr: eine Diskette wie im Spiel und daneben, zum Ellbogen hin, eine Feder. Beim ersten Start weisen dich ein Hinweis unter deinem Blick und ein leichtes Vibrieren des linken Controllers auf die Diskette hin, bis du sie einmal anklickst. Klicke sie mit dem Abzug der rechten Hand an: Das Spielmenü öffnet sich (laden, speichern, ein Spiel löschen, Spiel- und Toneinstellungen, beenden). Klicke erneut auf die Diskette, um es zu schließen. Die Feder (während eines Spiels sichtbar) speichert schnell: jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Feder vor dem Namen in der Liste des Spiels; 2 Sekunden gehalten, lädt sie den neuesten. 8 Sekunden lang nach einem Laden steht ein Pfeil an ihrer Stelle und macht es rückgängig. Im Linkshändermodus sitzt das alles am rechten Handgelenk.
 
 Die Knöpfe am Handgelenk gibt es im immersiven Modus und in der Fensteransicht (Klassisch oder Mixed Reality). Auf der großen Leinwand und am PC 486, wo der ganze Spielbildschirm vor dir steht, sind die Arme leer: Die Menütaste des linken Controllers öffnet das Spielmenü mit den VR-Optionen darin.
 
@@ -48,7 +48,7 @@ Unten in diesem Menü, links von „Resume game“, öffnet **VR-Optionen** die 
   - **Profil** `<` `>`: wähle ein Profil (es gilt sofort). **Klassisch**, die Vorgabe, ist immer da und lässt sich weder ändern noch löschen.
   - A, B, X, Y, die Griffe („Klassisch“: Figur wechseln) und die beiden Stick-Klicks: klicke auf eine Aktion, um zur nächsten zu wechseln (der linke Pfeil geht zurück): Angriff, Magie, Rechtsklick, Karte, Zentrieren, Ansicht, Eingabe, Esc, Atlas-Fenster, nächste Figur, Tastatur oder nichts. Die Tasten gehen sofort so.
   - **Speichern** (eigene Profile), **Neues Profil** (Namen tippen, Eingabe speichert), **Löschen**, **Zurück**. Nicht Gespeichertes wird beim Schließen verworfen.
-  - Abzug, Sticks (gehen, drehen), Menütaste, Zahnrad und Diskette bleiben immer gleich.
+  - Abzug, Sticks (gehen, drehen), Menütaste, Diskette und Feder bleiben immer gleich.
 - **Credits & Voraussetzungen**: ein kurzer Hinweis, worauf die Mod läuft und wer sie möglich gemacht hat (auch im Fenster beim ersten Start).
 - **Schließen**.
 

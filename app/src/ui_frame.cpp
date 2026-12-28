@@ -716,15 +716,16 @@ void Ui::Frame::place() {
 		// Tant que le joueur ne l'a jamais ouverte, la montre bat doucement pour se faire remarquer.
 		const float beat = 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)); // (1.9 : aussi le bouton dont parle l'astuce)
 		slot(gHandPos, gHandRot, gSide, gearQ, in.gearHint && !d->menuOpen ? 0.024f * (1.15f + 0.15f * sinf((float)in.time * 6.0f)) : 0.024f, 1.0f);
-		// La disquette : une sauvegarde rapide (là où elle sert).
+		// La plume : une sauvegarde rapide (là où elle sert).
 		if ((in.quickSaveOk || in.quickSaveShown) && gearHandOk) {
 			floppyVisible = true;
 			slot(gHandPos, gHandRot, gSide, floppyQ, in.tipId == kTipFloppy ? beat : 0.024f, 2.0f);
 		}
-		// (1.6.2) Annuler le dernier chargement : juste après la disquette, vers le coude, 15 s
+		// (1.6.2) Annuler le dernier chargement. (1.21.1) À la place de la plume pendant 8 s, au lieu d'un bouton de plus.
 		if (in.undoButton && gearHandOk) {
 			undoVisible = true;
-			slot(gHandPos, gHandRot, gSide, undoQ, 0.024f, 3.0f);
+			floppyVisible = false;
+			slot(gHandPos, gHandRot, gSide, undoQ, 0.024f, 2.0f);
 		}
 	}
 	d->gearShown = gearVisible;

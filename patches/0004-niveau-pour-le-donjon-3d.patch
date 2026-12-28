@@ -267,7 +267,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..c40509d 100644
+index c4f86a3..0e57f65 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -507,7 +507,7 @@ index c4f86a3..c40509d 100644
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
-+	// lol-vr-3d (1.6): a small floppy in the text font, before the names of the quick saves (again after
++	// lol-vr-3d (1.6): a small quill in the text font, before the names of the quick saves (again after
 +	// each loading of the font)
 +	g_lolvrFloppyChar = _flags.platform == Common::kPlatformDOS ? _screen->lolvrAddFloppyGlyph(Screen::FID_9_FNT) : -1;
  
@@ -1666,7 +1666,7 @@ index c4f86a3..c40509d 100644
 +		{"Schnellspeichern erledigt.", "Schnellspeichern fehlgeschlagen.", "Schnellspeicherstand geladen.", "Kein Schnellspeicherstand.",
 +		 "Laden r\x81" "ckg\x84ngig gemacht.", "Nichts r\x81" "ckg\x84ngig zu machen."}};
 +	const int l = _lang == 1 ? 1 : _lang == 2 ? 2 : 0;
-+	// (1.6) The floppy of the quick saves first; a save done shows its name rather than "done"
++	// (1.6) The quill of the quick saves first; a save done shows its name rather than "done"
 +	Common::String s;
 +	if (g_lolvrFloppyChar > 0)
 +		s = Common::String::format("%c ", (char)g_lolvrFloppyChar);
@@ -2351,7 +2351,7 @@ index c4f86a3..c40509d 100644
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
-+	// lol-vr-3d (1.6): a small floppy in the text font, before the names of the quick saves (again after
++	// lol-vr-3d (1.6): a small quill in the text font, before the names of the quick saves (again after
 +	// each loading of the font)
 +	g_lolvrFloppyChar = _flags.platform == Common::kPlatformDOS ? _screen->lolvrAddFloppyGlyph(Screen::FID_9_FNT) : -1;
  
@@ -3352,7 +3352,7 @@ index efe07ba..91f9d1d 100644
  
  void LoLEngine::timerRunSceneAnimScript(int timerNum) {
 diff --git a/engines/kyra/graphics/screen.cpp b/engines/kyra/graphics/screen.cpp
-index 2ec438c..6f457e8 100644
+index 2ec438c..6780464 100644
 --- a/engines/kyra/graphics/screen.cpp
 +++ b/engines/kyra/graphics/screen.cpp
 @@ -38,8 +38,33 @@
@@ -3516,15 +3516,15 @@ index 2ec438c..6f457e8 100644
 +}
 +
 +int Screen::lolvrAddFloppyGlyph(FontId fontId) {
-+	static const char *const floppy[7] = {
-+		"#######.",
-+		"#.#..#.#",
-+		"#.####.#",
-+		"#......#",
-+		"#.####.#",
-+		"#.####.#",
-+		"########"};
-+	return fontId < FID_NUM && _fonts[fontId] ? _fonts[fontId]->lolvrAddGlyph(0xA9, floppy, 7, 0) : -1;
++	static const char *const quill[7] = { // (1.21.1; a floppy before: in the game, the floppy opens the menu)
++		".....###",
++		"...##.##",
++		"..#.#.#.",
++		".##.##..",
++		".#.##...",
++		".##.....",
++		"#......."};
++	return fontId < FID_NUM && _fonts[fontId] ? _fonts[fontId]->lolvrAddGlyph(0xA9, quill, 7, 0) : -1;
 +}
 +
  int DOSFont::getCharWidth(uint16 c) const {
@@ -3627,7 +3627,7 @@ index a2dd10a..e3158b7 100644
  }
  
 diff --git a/engines/kyra/gui/gui_lol.cpp b/engines/kyra/gui/gui_lol.cpp
-index b2732d2..431fa48 100644
+index b2732d2..8b51ac1 100644
 --- a/engines/kyra/gui/gui_lol.cpp
 +++ b/engines/kyra/gui/gui_lol.cpp
 @@ -36,8 +36,13 @@
@@ -3814,7 +3814,7 @@ index b2732d2..431fa48 100644
  	for (int i = startSlot; i < num && _savegameOffset + i - slotOffs < _savegameListSize; ++i) {
  		if (_savegameList[i + _savegameOffset - slotOffs]) {
 -			Common::strlcpy(s, _savegameList[i + _savegameOffset - slotOffs], buffLeft);
-+			// lol-vr-3d (1.6): the floppy before the names of the quick saves of the headset (980-984)
++			// lol-vr-3d (1.6): the quill before the names of the quick saves of the headset (980-984)
 +			const int lolvrSlot = _saveSlots[i + _savegameOffset - slotOffs];
 +			if (g_lolvrFloppyChar > 0 && lolvrSlot >= 980 && lolvrSlot <= 984 && buffLeft > 2) {
 +				s[0] = (char)g_lolvrFloppyChar;

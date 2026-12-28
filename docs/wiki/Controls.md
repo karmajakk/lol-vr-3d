@@ -15,18 +15,18 @@
 | **Y** | **Right click** where you aim: drink a potion, use an item. With the spell levels open: close them without casting |
 | **X** | The **next spell** of the spellbook; with the spell levels open, the next level |
 | Map | **Left stick click (L3)** in immersive mode; or the atlas on your wrist, or the game's interface |
-| Menu button (left controller) | The game menu, like the gear. During a scene or in a shop, a note says it comes back afterwards. Held 2 seconds: the ScummVM menu, a way out if a scene is ever stuck |
-| **Gear, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, comfort, controller mapping |
-| **Floppy, next to the gear** | A click: quick save (a new one each time, named with the date and time; three short buzzes when done). Held 2 s: loads the newest one |
-| **Arrow, next to the floppy** | For 15 seconds after a load: undoes it |
-| **ZZZ, next to the gear** | Rest |
+| Menu button (left controller) | The game menu, like the floppy. During a scene or in a shop, a note says it comes back afterwards. Held 2 seconds: the ScummVM menu, a way out if a scene is ever stuck |
+| **Floppy, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, comfort, controller mapping |
+| **Quill, next to the floppy** | A click: quick save (a new one each time, named with the date and time; three short buzzes when done). Held 2 s: loads the newest one |
+| **Arrow, in place of the quill** | For 8 seconds after a load: undoes it |
+| **ZZZ, next to the floppy** | Rest |
 | Right stick click | Recenter the screen, the room and the windows in front of you; in immersive mode it also puts your eyes at the party's height, seated or standing. Held one second, it recenters even if your profile gives it another action |
 | Short left stick click (L3) | Immersive mode: the map, once the party has it. Classic and mixed reality: next view (big screen → windows → 486 PC) |
 | Left stick click held + right stick | Up/down: screen size; left/right: distance |
 
-## Gear and floppy on the wrist, VR controls
+## Floppy and quill on the wrist, VR controls
 
-Two buttons sit on the side of your left wrist, as on a watch: a brass gear and, next to it toward the elbow, a floppy disk. At first launch, a note under your gaze and a light buzz in the left controller point you to the gear, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the gear again to close it. The floppy (shown while a game is going on) makes a quick save: a new one each time, named with the date and time ("Quick 12/31 21:05"), with a small floppy before their name in the game's Load menu; held 2 seconds, it loads the newest one. For 15 seconds after a load, an arrow next to it undoes the load. Left-handed mode puts all of these on the right wrist.
+Two buttons sit on the side of your left wrist, as on a watch: a floppy disk, like the game's own, and, next to it toward the elbow, a quill. At first launch, a note under your gaze and a light buzz in the left controller point you to the floppy, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the floppy again to close it. The quill (shown while a game is going on) makes a quick save: a new one each time, named with the date and time ("Quick 12/31 21:05"), with a small quill before their name in the game's Load menu; held 2 seconds, it loads the newest one. For 8 seconds after a load, an arrow takes its place and undoes the load. Left-handed mode puts all of these on the right wrist.
 
 The wrist buttons are there in immersive mode and in the Windows view (Classic or Mixed reality). On the Big screen and the PC 486, where the whole game screen is in front of you, the arms are bare: the menu button of the left controller opens the game menu, with the VR controls in it.
 
@@ -50,7 +50,7 @@ At the bottom of that menu, left of "Resume game", **VR controls** opens the hea
   - **Profile** `<` `>`: choose a profile (it is used at once). **Classic**, the default, is always there and cannot be changed or deleted.
   - A, B, X, Y, the grips (Classic: change character) and the two stick clicks: click an action to switch to the next one (the left arrow goes back): attack, magic, right click, map, recenter, view, Enter, Escape, atlas window, next character, keyboard, next spell or nothing. The buttons work that way right away.
   - **Save** (your own profiles), **Save as new** (type a name on the keyboard, Enter saves), **Delete**, **Back**. Changes not saved are dropped when the panel closes.
-  - The trigger, the sticks (walk, turn), the menu button, the gear and the floppy always stay the same.
+  - The trigger, the sticks (walk, turn), the menu button, the floppy and the quill always stay the same.
 - **Credits & Requirements**: a short note on what the mod runs on and who made it possible (also on the first-launch window).
 - **Close**.
 

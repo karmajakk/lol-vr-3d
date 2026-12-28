@@ -8,14 +8,14 @@ Das Originalspiel läuft in [ScummVM](https://www.scummvm.org); die App bringt z
 - **Immersiver Modus**: Du gehst durch den Dungeon, in 3D um dich herum nachgebaut aus deinen eigenen Spieldateien. Der Spielbildschirm erscheint nur bei Bedarf (Läden, Gespräche, Karte, Menüs).
 - **Klassische Ansicht**: das Originalspiel auf einem großen Bildschirm, in einer mittelalterlichen Bibliothek, in deinem eigenen Zimmer (Mixed Reality) oder auf einem alten 486er-PC, mit einer verschiebbaren Oberfläche.
 
-Beim ersten Start läuft die Einleitung auf dem Großbild. Im Titelmenü zeigt ein Hinweis auf das Zahnrad an deinem linken Handgelenk: Es öffnet ein Fenster mit Modus, Sprache und kurzen Hilfenotizen; „Bestätigen“ übernimmt deine Wahl; du kannst jederzeit unter „VR-Optionen“ im Spielmenü wechseln (das Zahnrad an deinem linken Handgelenk).
+Beim ersten Start läuft die Einleitung auf dem Großbild. Im Titelmenü zeigt ein Hinweis auf die Diskette an deinem linken Handgelenk: Sie öffnet ein Fenster mit Modus, Sprache und kurzen Hilfenotizen; „Bestätigen“ übernimmt deine Wahl; du kannst jederzeit unter „VR-Optionen“ im Spielmenü wechseln (die Diskette an deinem linken Handgelenk).
 
 **Die Spieldateien sind nicht enthalten**: Du brauchst deine eigene Kopie des Spiels (CD- oder GOG-Version).
 
 ## Erste Schritte
 
 - [Installation](Installation.md): die App installieren und die Spieldateien kopieren
-- [Steuerung](Controls.md): Controller, Zahnrad und Diskette, VR-Optionen, Bildschirm und Fenster verschieben
+- [Steuerung](Controls.md): Controller, Diskette und Feder, VR-Optionen, Bildschirm und Fenster verschieben
 - [Immersiver Modus](Immersive-mode.md): der Dungeon in 3D
 - [Fenster](Detached-interface.md): Inventar, Zauber, Nachrichten und Porträts in freien Fenstern
 - [Umgebungen und Bilder](Scenery-and-pictures.md): die Bibliothek, Mixed Reality, deine eigenen Bilder

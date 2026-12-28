@@ -8,7 +8,10 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(debut121|Interface|1.21 : « Première fois » (ou une installation neuve), jusqu'au menu du titre|L'introduction d'abord ; au menu, la note montre l'engrenage du bras, qui ouvre le choix.
+static const char *const kChecklist = R"(disquette1211|Interface|1.21.1 : au bras, la disquette|Elle ouvre le menu du jeu, comme celle de l'écran en grand écran.
+plume1211|Sauvegardes|1.21.1 : la plume : un clic, puis tenue 2 s|Sauvegarde rapide, puis chargement de la plus récente.
+fleche1211|Sauvegardes|1.21.1 : juste après un chargement|La flèche est à la place de la plume pendant 8 s, puis la plume revient. Assez long ?
+debut121|Interface|1.21 : « Première fois » (ou une installation neuve), jusqu'au menu du titre|L'introduction d'abord ; au menu, la note montre la disquette du bras, qui ouvre le choix.
 confirme121|Interface|1.21 : la fenêtre du choix : un mode, une langue, les notes, puis Confirmer|Rien ne se ferme avant « Confirmer » ; la partie commence dans la langue choisie.
 cinema121|Interface|1.21 : immersif, cinéma « Petit, proche », puis « Sans » : une scène, assis puis debout|L'image droit devant les yeux chaque fois.
 cinema121b|Interface|1.21 : déplacer l'image d'une scène, puis en revoir une autre|Elle garde la place choisie.
@@ -37,8 +40,8 @@ menu118|Interface|1.18 : grand écran : ouvrir les réglages VR|La page est deva
 fiche117|Interface|1.17 : immersif : ouvrir la fiche d'un personnage|Pas de cadre doré, pas de bande noire, les icônes restent au bras. Le fond de pierre derrière les personnages est-il parti ?
 choisi117|Interface|1.17 : changer de personnage choisi|Son cadre bleu pâle se voit d'un coup d'œil.
 bras117|Interface|1.17 : classique ou réalité mixte, grand écran puis fenêtres|Rien sur les bras au grand écran ; les boutons du bras reviennent en vue Fenêtres.
-cadre117|Interface|1.17 : classique, vue Fenêtres, ouvrir l'engrenage|Le cadre doré reste autour de la vue du jeu.
-rapide1163|Interface|1.16.3 : sauvegarde rapide, puis disquette tenue 2 s|C'est bien la dernière partie sauvegardée qui revient. La flèche ramène celle d'avant.
+cadre117|Interface|1.17 : classique, vue Fenêtres, ouvrir la disquette|Le cadre doré reste autour de la vue du jeu.
+rapide1163|Interface|1.16.3 : sauvegarde rapide, puis plume tenue 2 s|C'est bien la dernière partie sauvegardée qui revient. La flèche ramène celle d'avant.
 roland1163|Manoir de Roland|1.16.3 : se tourner vers Roland|Son image au fond de la cave, puis la scène.
 sortie1163|Manoir de Roland|1.16.3 : sortir du manoir|Le noir dès le dernier pas, jamais dans un mur, puis la forêt.
 sort1163|Combat|1.16.3 : lancer Spark sur un monstre|Un seul monstre.
@@ -66,7 +69,7 @@ clavier115|Interface|1.15 : sauvegarder depuis le menu au bras|Le clavier est ju
 fenetres114|Interface|1.14 : la vue fenêtres, en classique puis en réalité mixte|L'inventaire est celui de l'immersif (rangées, ouverture, tri).
 grand114|Interface|1.14 : passer de la vue fenêtres au grand écran (L3), aller et retour|Les flèches de l'inventaire du jeu répondent en grand écran, et rien ne manque dans le sac.
 accueil113|Menus|1.13 : « Tout recommencer à neuf »|L'intro est sur le grand écran de la bibliothèque, la fenêtre du choix flotte devant, avec les notes Oui / Non. Le faisceau se voit.
-menus113|Menus|1.13 : dans chaque mode et chaque vue, ouvrir l'engrenage puis les réglages VR|Au bras en immersif et en vue fenêtres, dans l'image en grand écran, dans le moniteur du PC 486. Jamais dans le vide.
+menus113|Menus|1.13 : dans chaque mode et chaque vue, ouvrir la disquette puis les réglages VR|Au bras en immersif et en vue fenêtres, dans l'image en grand écran, dans le moniteur du PC 486. Jamais dans le vide.
 mixte113|Général|1.13 : la réalité mixte|Pas de gants par-dessus tes mains, pas de cadre doré, le faisceau est là.
 cadre113|Interface|1.13 : le grand écran classique|Le cadre est fin, l'or ressort sur la bande sombre.
 scene113|Interface|1.13 : une scène en immersif|L'image est plus loin et un peu plus petite. La distance te convient.
@@ -76,16 +79,16 @@ note1141|Astuces|1.14.1 : « Revoir les astuces », puis jouer : une porte, un l
 fenetre1122|Astuces|1.12.2 : la note qui parle de placer les fenêtres|Elle reste jusqu'à ce que tu cliques dessus.
 tri1122|Astuces|1.12.2 : ouvrir tout le sac, puis l'atlas, la première fois|La note du tri est à côté du sac, avec le vrai onglet. Celle de l'atlas est devant lui.
 rayon1122|Interface|1.12.2 : une scène en réalité mixte, viser l'image|Le faisceau du doigt se voit aussi dans le noir.
-boussole1121|Général|1.12.1 : dans la forêt, cliquer un mur de côté, puis tout de suite ZZZ ou l'engrenage, plusieurs fois|Une à deux secondes après, la boussole montre de nouveau la direction que tu regardes.
+boussole1121|Général|1.12.1 : dans la forêt, cliquer un mur de côté, puis tout de suite ZZZ ou la disquette, plusieurs fois|Une à deux secondes après, la boussole montre de nouveau la direction que tu regardes.
 bloc112|Interface|1.12 : regarder les portraits, l'inventaire, la colonne et le livre de sorts|Tout est aligné, sans trou entre l'inventaire et les portraits.
 titre112|Menus|1.12 : lancer le jeu, passer l'introduction|Une voix dit le titre à l'arrivée au menu principal, une seule fois.
-menu111|Astuces|1.11 : « Tout recommencer à neuf », puis ouvrir l'engrenage la première fois|Une note explique les coins dorés et la barre. Elle se lit sans cacher le menu.
+menu111|Astuces|1.11 : « Tout recommencer à neuf », puis ouvrir la disquette la première fois|Une note explique les coins dorés et la barre. Elle se lit sans cacher le menu.
 atlas111|Astuces|1.11 : recevoir l'atlas, puis l'ouvrir|Une note dit où il est, puis une autre comment le lire.
 timothy111|Astuces|1.11 : Timothy rejoint le groupe|La scène finie, une note dit comment choisir qui se bat.
 dos111|Astuces|1.11 : le premier coup dans le dos|Le jeu s'arrête, une note explique l'éclair rouge. Gâchette dessus ou A : il reprend.
 terre111|Astuces|1.11 : un premier personnage à terre|Le jeu s'arrête, une note dit quels remèdes le relèvent. Gâchette dessus ou A : il reprend.
 ordre1102|Sauvegardes|1.10.2 : une sauvegarde rapide, une sauvegarde par le menu, puis Charger|La plus récente est en haut, quelle que soit sa sorte.
-nom1102|Sauvegardes|1.10.2 : engrenage, Sauvegarder, une case|La fenêtre du nom reste au poignet, le clavier est devant toi.
+nom1102|Sauvegardes|1.10.2 : disquette, Sauvegarder, une case|La fenêtre du nom reste au poignet, le clavier est devant toi.
 onglet1102|Inventaire|1.10.2 : pendant une scène, ouvrir l'inventaire puis le refermer|L'onglet reste à la rangée du bas et le referme.
 feuille1102|Général|1.10.2 : au début, sans livre de sorts, prendre un objet au sol à gauche|L'objet se prend du premier coup.
 zzz1102|Astuces|1.10.2 : « Revoir les astuces », puis perdre un tiers de sa vie|La note du ZZZ arrive peu après le combat.
@@ -95,7 +98,7 @@ neuf1102|Menus|1.10.2 : Réglages VR, « Tout recommencer à neuf », deux clics
 manoir1101|Lieux|1.10.1 : arriver devant le manoir de Roland|La réplique part toute seule dès que l'image paraît. Un clic ou un pas fait entrer.
 auberge1101|Lieux|1.10.1 : une nouvelle partie, arriver devant l'auberge avant d'avoir Timothy|La réplique part toute seule. Un clic sur la porte entre sans attendre.
 marina1101|Lieux|1.10.1 : entrer à la marina, puis sortir par EXIT|Un court noir, puis la forêt : tu tournes le dos à la marina.
-engrenage1101|Lieux|1.10.1 : devant l'image d'un lieu, l'engrenage, puis Reprendre|Le menu s'ouvre. En le fermant, l'image du lieu revient devant toi, jamais au poignet.
+disquette1101|Lieux|1.10.1 : devant l'image d'un lieu, la disquette, puis Reprendre|Le menu s'ouvre. En le fermant, l'image du lieu revient devant toi, jamais au poignet.
 choisi1101|Interface|1.10.1 : à deux personnages, choisir l'un puis l'autre|Les deux restent visibles, le choisi a un bord bleu pâle.
 parchemin1101|Interface|1.10.1 : lancer le jeu, charger une partie, lire un parchemin|Le parchemin paraît sans montrer d'abord la vue du jeu.
 musique1101|Manoir de Roland|1.10.1 : rester plus de deux minutes dans le manoir|La musique s'éteint peu à peu, puis recommence.
@@ -109,30 +112,30 @@ clavier110|Interface|1.10 : nommer une sauvegarde, au doigt puis à la gâchette
 coins110|Interface|1.10 : viser les coins de l'inventaire, fermé puis ouvert|Les équerres font le tour des onglets. Plus de cadre doré autour de la rangée choisie.
 yeux110|Interface|1.10 : déplacer l'inventaire en bas, puis en haut, puis recentrer (R3)|Il reste tourné vers tes yeux où que tu le poses. Après R3, il regarde ta place.
 carte110|Interface|1.10 : agrandir la carte du poignet par un coin|Le coin se prend facilement, et la carte ne bouge pas pendant que tu l'agrandis.
-menu110|Menus|1.10 : engrenage, puis Réglages VR|Le menu VR est aussi large que le menu du jeu, et reste lisible.
+menu110|Menus|1.10 : disquette, puis Réglages VR|Le menu VR est aussi large que le menu du jeu, et reste lisible.
 fleche110|Interface|1.10 : un objet en main, passer sur la ligne de messages|Plus de flèche de déplacement à la place de l'objet.
 fondu193|Scènes|1.9.3 : au menu principal, commencer une partie, choisir un personnage|Le menu puis l'écran des personnages s'éteignent jusqu'au noir, sans image rouge sombre qui reste.
 trone193|Portes|1.9.3 : ouvrir la porte de la salle du trône|La porte ne saute plus vers le haut quand elle s'ouvre.
 lieux193|Lieux|1.9.3 : auberge, marina, hutte de Buck : cliquer à côté de la porte, puis sur la porte, puis revenir et entrer d'un pas|À côté : on n'entre pas. Sur la porte : on entre. Un pas en avant : on entre.
-nom193|Menus|1.9.3 : engrenage, Save this game, choisir une place|La fenêtre du nom s'affiche tout de suite, sans morceau du donjon dedans.
+nom193|Menus|1.9.3 : disquette, Save this game, choisir une place|La fenêtre du nom s'affiche tout de suite, sans morceau du donjon dedans.
 armes192|Astuces|1.9.2 : « Revoir les astuces », puis premier coup d'un combat|La note « Aux armes » paraît et le jeu s'arrête. Il reprend dès l'appui sur le bouton d'attaque, ou quand on ferme la note. Une seule fois.
 sansastuces192|Astuces|1.9.2 : Réglages VR, Confort, « Astuces » sur Non|Plus aucune note, et le jeu ne s'arrête plus au premier combat. « Revoir les astuces » les remet.
 sorts192|Astuces|1.9.2 : après ce combat, la note de la magie|Elle reste jusqu'au sort lancé ou jusqu'à ce qu'on la ferme, et dit comment choisir le niveau.
 profil192|Astuces|1.9.2 : changer un bouton (Manettes et boutons), puis « Revoir les astuces »|Les notes nomment le bouton que tu as choisi.
 poignet192|Astuces|1.9.2 : prendre l'atlas, la boussole ou la lanterne|Deux coups dans la main qui les porte. L'atlas et la lanterne ont leur note, avec le bon poignet.
-premiere191|Outils|1.9.1 : réglages VR, « Rejouer la première fois », quitter l'application et la relancer|Le choix de la vue revient, puis la note de l'engrenage, puis les astuces. Les sauvegardes et les profils de boutons sont toujours là. On peut recommencer autant qu'on veut.
-rapport191|Outils|1.9.1 : devant quelque chose de reconnaissable, ouvrir l'engrenage, Signaler un bug, attendre une minute, Enregistrer|Le ZIP du rapport montre ce qu'on voyait avant le menu (vue.ppm), pas la fenêtre du rapport ; l'ouverture de l'engrenage reste fluide.
-astuces19|Astuces|1.9 : page des contrôles, « Revoir les astuces », Fermer, puis jouer|Une petite note sous le regard, une à la fois : la disquette, puis en combat le bouton d'attaque, les poignées, les sorts. Elle part quand le geste est fait. Lisible, et pas dans le chemin.
+premiere191|Outils|1.9.1 : réglages VR, « Rejouer la première fois », quitter l'application et la relancer|Le choix de la vue revient, puis la note de la disquette, puis les astuces. Les sauvegardes et les profils de boutons sont toujours là. On peut recommencer autant qu'on veut.
+rapport191|Outils|1.9.1 : devant quelque chose de reconnaissable, ouvrir la disquette, Signaler un bug, attendre une minute, Enregistrer|Le ZIP du rapport montre ce qu'on voyait avant le menu (vue.ppm), pas la fenêtre du rapport ; l'ouverture de la disquette reste fluide.
+astuces19|Astuces|1.9 : page des contrôles, « Revoir les astuces », Fermer, puis jouer|Une petite note sous le regard, une à la fois : la plume, puis en combat le bouton d'attaque, les poignées, les sorts. Elle part quand le geste est fait. Lisible, et pas dans le chemin.
 astucesferme19|Astuces|1.9 : viser une note et appuyer sur la gâchette|Elle se ferme et ne revient plus ; rien d'autre n'est cliqué derrière.
 astucesscene19|Astuces|1.9 : une note affichée, entrer dans une boutique ou ouvrir un menu|La note se cache, et revient après.
 allume183|Interface|1.8.3 : ouvrir la page des contrôles et appuyer sur chaque bouton, les poignées, les joysticks et le bouton menu|La ligne du bouton s'allume tant qu'on appuie. Rien ne se passe dans le jeu (pas d'attaque, pas de menu), sauf Recentrer et les joysticks. Après Fermer, tout marche comme avant.
 lyle182|Tour blanche|1.8.2 : se tourner vers Lyle dans sa cellule (sauvegarde d'avant sa scène)|On a le temps de le voir enchaîné, environ deux secondes, puis son gros plan ; la conversation se passe normalement.
-rafale181|Sauvegardes|1.8.1 : sauvegarder avec la disquette en plein combat ou en tournant, plusieurs fois|Trois petites vibrations à chaque fois ; la partie est dans la liste Charger. Aucune sauvegarde ne se perd.
+rafale181|Sauvegardes|1.8.1 : sauvegarder avec la plume en plein combat ou en tournant, plusieurs fois|Trois petites vibrations à chaque fois ; la partie est dans la liste Charger. Aucune sauvegarde ne se perd.
 son181|Son|1.8.1 : brancher puis débrancher des écouteurs pendant le jeu|Le son revient en une ou deux secondes, sans relancer l'application.
 reglages181|Interface|1.8.1 : déplacer une fenêtre, appuyer sur le bouton Meta et fermer l'application, puis la relancer|La fenêtre est là où tu l'avais laissée.
 carte181|Interface|1.8.1 : carte sur « classique » (menu VR), un bouton réglé sur Carte|Le bouton ouvre la carte du jeu, et la referme.
 vue181|Interface|1.8.1 : la page des contrôles en mode immersif, ligne « Clic joystick gauche »|Elle dit « Sort suivant ; maintenu : taille écran », ce que le bouton fait vraiment.
-controles18|Interface|1.8 : ouvrir la page des contrôles (menu VR), puis changer un bouton avec Modifier et revenir|Quatre groupes (se déplacer, combattre, sauvegarder, menus) ; disquette, flèche, ZZZ et engrenage avec la même icône qu'au poignet ; le bouton changé passe dans le groupe de sa nouvelle action. Lisible sans se pencher.
+controles18|Interface|1.8 : ouvrir la page des contrôles (menu VR), puis changer un bouton avec Modifier et revenir|Quatre groupes (se déplacer, combattre, sauvegarder, menus) ; plume, flèche, ZZZ et disquette avec la même icône qu'au poignet ; le bouton changé passe dans le groupe de sa nouvelle action. Lisible sans se pencher.
 entrer172|Lieux|1.7.2 : entrer dans l'auberge, la hutte de Buck, le manoir de Roland et la marina, en avançant puis en cliquant sur l'image|La fenêtre du lieu apparaît devant le mur ; un seul pas, ou un seul clic n'importe où sur l'image, et on entre. Plus de clic de trop.
 gamedat4|Installation|1.7.2 : installer à partir de GAME.DAT (garder une copie sur le PC)|L'avancement va jusqu'à 100 % (écriture puis relecture), le jeu démarre, GAME.DAT est effacé. Une image .iso ou .bin, elle, reste dans le dossier.
 tunnel1|Tour blanche|1.7.1 : approcher l'escalier qui descend, puis descendre|Comme un tunnel qui descend : des marches raides, un plafond en pente dès l'entrée, plus de linteau bas ; on ne se cogne pas la tête.
@@ -140,18 +143,18 @@ tunnel2|Mines|1.7.1 : approcher un escalier qui descend dans les mines (niveau 1
 gamedat1|Installation|1.7.0 : sur une copie de test, déplacer le dossier DATA hors de « lol » (le garder !), copier GAME.DAT seul dans « lol », lancer|« GAME.DAT trouvé », puis l'avancement de l'extraction ; le jeu démarre seul à la fin ; GAME.DAT a disparu, un dossier DATA est revenu. Les sauvegardes sont intactes.
 gamedat2|Installation|1.7.0 : relancer l'application après l'extraction|Le jeu démarre tout de suite, sans nouvelle extraction.
 gamedat3|Installation|1.7.0 (facultatif) : retirer le casque du câble au milieu d'une copie de GAME.DAT, puis lancer|Message « GAME.DAT est incomplet », avec le dossier où le recopier ; pas de jeu à moitié installé.
-annuler1|Sauvegardes|1.6.2 : sauvegarde rapide, avancer de quelques cases, tenir la disquette 2 s, puis cliquer la flèche à côté d'elle|Le chargement ramène à la sauvegarde ; la flèche, 15 s, ramène où on était ; recliquée (dans ses 15 s), elle refait le chargement. Le jeu ne s'arrête pas pendant ces 15 s.
+annuler1|Sauvegardes|1.6.2 : sauvegarde rapide, avancer de quelques cases, tenir la plume 2 s, puis cliquer la flèche, à sa place|Le chargement ramène à la sauvegarde ; la flèche, 8 s, ramène où on était ; recliquée (dans ses 8 s), elle refait le chargement. Le jeu ne s'arrête pas pendant ces 8 s.
 tuiles2|Tour blanche|1.6.1 : regarder le sol d'un couloir de la tour, au loin et de près|Des dalles d'un ton pâle égal, comme dans le jeu, avec leurs joints ; plus de dalles sombres au fond de chaque case.
 sang3|Général|1.6.1 : tuer un monstre et regarder son sang au sol|Un rouge brun plus clair, comme dans le jeu d'origine : bien visible, pas noirâtre.
 quitter2|Général|1.6.1 : menu du jeu > Quitter le jeu > Oui|Le casque passe au noir puis l'application se ferme ; plus de cadre doré un instant.
 cadre3|Interface|1.6 : choisir un personnage (A et B), aussi avec un seul personnage|Le cadre bleu pâle du jeu d'origine autour de son portrait ; plus de cadre jaune.
-menu16|Menus au poignet|1.6 : ouvrir le menu de l'engrenage, puis le menu VR|Le menu VR de la même largeur que celui du jeu, boutons et texte de même taille ; plus haut seulement s'il a plus de lignes.
+menu16|Menus au poignet|1.6 : ouvrir le menu de la disquette, puis le menu VR|Le menu VR de la même largeur que celui du jeu, boutons et texte de même taille ; plus haut seulement s'il a plus de lignes.
 icones16|Interface|1.6 : mode immersif regroupé, carte classique|La boussole, l'atlas, la lanterne et la bourse sur le bras, plus dans l'interface ; l'atlas du bras ouvre la carte du jeu.
 scotia1|Interface|1.6 : mode classique, la scène de Scotia|La bourse entière dans la barre, et pas de cadre en trop pendant la scène.
-scene2|Menus au poignet|1.6 : devant l'auberge, la fenêtre du lieu affichée, cliquer l'engrenage|Le menu du jeu seul : plus l'image de la scène au poignet.
+scene2|Menus au poignet|1.6 : devant l'auberge, la fenêtre du lieu affichée, cliquer la disquette|Le menu du jeu seul : plus l'image de la scène au poignet.
 clavier2|Mode développeur|1.6 : Signaler un bug, fermer le clavier, puis cliquer dans le nom ou la note|Le clavier se rouvre.
 rapport2|Mode développeur|1.6 : faire deux rapports à deux endroits différents|Chaque rapport emporte sa propre sauvegarde, à l'endroit du rapport (je le vérifie à la réception).
-disquette2|Sauvegardes|1.6 : une sauvegarde rapide, puis Charger une partie|Le message montre une disquette et le nom de la sauvegarde ; dans la liste, une disquette devant les sauvegardes rapides.
+disquette2|Sauvegardes|1.6 : une sauvegarde rapide, puis Charger une partie|Le message montre une plume et le nom de la sauvegarde ; dans la liste, une plume devant les sauvegardes rapides.
 onglet1|Inventaire|1.4 : l'onglet de gauche de l'inventaire et le parchemin|Un espace entre les deux.
 mur1|Manoir de Roland|1.5 : sortir du manoir de Roland vers la forêt|Plus de mur de briques traversé avant la forêt : le paysage dès la sortie.
 tuiles1|Manoir de Roland|1.5 : regarder le sol du manoir|Des dalles d'un ton pâle et égal, alignées ; plus de cône répété.
@@ -159,9 +162,9 @@ poignet4|Menus au poignet|1.5 : menu VR > Confort > Fenêtres du poignet ; régl
 bord1|Menus au poignet|1.5 : ouvrir la liste de contrôle, le menu VR et le menu du jeu|Aucune bande noire autour des fenêtres VR.
 defaite1|Général|1.5 : mode immersif, perdre un combat (la défaite)|Les cases des personnages restent découpées, sans pierre autour.
 texte3|Général|1.5 : une longue conversation (plusieurs pages)|Plus de bouton MORE : les pages tournent avec la voix ; un clic les tourne tout de suite.
-menu15|Menus au poignet|1.5 : cliquer l'engrenage, puis « Contrôles VR », puis charger une partie|Le menu va directement au poignet ; les fenêtres changent d'un coup, sans se mêler ; pas de morceau de l'écran du jeu dans la fenêtre au chargement.
+menu15|Menus au poignet|1.5 : cliquer la disquette, puis « Contrôles VR », puis charger une partie|Le menu va directement au poignet ; les fenêtres changent d'un coup, sans se mêler ; pas de morceau de l'écran du jeu dans la fenêtre au chargement.
 lyle1|Tour blanche|1.5.1 : devant Lyle, tourner à gauche et à droite plusieurs fois, lui parler|Plus de plantage.
-poignet1|Menus au poignet|1.2 : ouvrir le menu de l'engrenage (et le menu VR), puis la carte au poignet|Leur bord côté main au-dessus du poignet, sur le milieu de l'avant-bras, plus haut qu'avant ; ils ne dépassent plus loin après le coude.
+poignet1|Menus au poignet|1.2 : ouvrir le menu de la disquette (et le menu VR), puis la carte au poignet|Leur bord côté main au-dessus du poignet, sur le milieu de l'avant-bras, plus haut qu'avant ; ils ne dépassent plus loin après le coude.
 poignet3|Menus au poignet|1.2 : le menu ouvert, ouvrir le coude (l'avant-bras vers l'avant), puis tourner le poignet sur lui-même|Le coude : le menu tourne à moitié avec l'avant-bras. Le poignet : il ne bouge pas. Toujours droit.
 plantage1|Général|1.1 : si le jeu plante (un livre, un parchemin), le relancer puis faire un rapport|Le rapport emporte plantage.txt : ce qui se passait et où le programme a planté.
 )";

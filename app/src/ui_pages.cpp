@@ -354,9 +354,9 @@ void Ui::Impl::renderChooser() {
 		}
 	}
 	int y = 470;
-	for (const std::string &l : Canvas::wrap(latin1(tr(language, "You can change this later: the gear on your left wrist opens the game menu, then \"VR controls\".",
-	                                                   "Tu pourras changer plus tard : l'engrenage sur ton poignet gauche ouvre le menu du jeu, puis \"Réglages VR\".",
-	                                                   "Du kannst das später ändern: Das Zahnrad an deinem linken Handgelenk öffnet das Spielmenü, dann \"VR-Optionen\".")),
+	for (const std::string &l : Canvas::wrap(latin1(tr(language, "You can change this later: the floppy on your left wrist opens the game menu, then \"VR controls\".",
+	                                                   "Tu pourras changer plus tard : la disquette sur ton poignet gauche ouvre le menu du jeu, puis \"Réglages VR\".",
+	                                                   "Du kannst das später ändern: Die Diskette an deinem linken Handgelenk öffnet das Spielmenü, dann \"VR-Optionen\".")),
 	                                         kHelpW - 48, 2)) {
 		cv.gcenter(l, 0, kHelpW, y, 2, kGold);
 		y += 22;
@@ -455,7 +455,7 @@ void Ui::Impl::renderHelp() {
 	slots(1, {kFnAttack, kFnMagic, kFnNextSpell});
 	slots(1, {kFnNextChar, kFnRightClick});
 	add(2, kIcoFloppy, wrist, tr(L, "quick save; held 2 s: quick load", "sauvegarde rapide ; tenue 2 s : la recharger", "Schnellspeichern; 2 s halten: laden"));
-	add(2, kIcoUndo, wrist, tr(L, "undo the load (for 15 s after it)", "annuler le chargement (15 s après)", "Laden rückgängig (15 s danach)"));
+	add(2, kIcoUndo, wrist, tr(L, "undo the load (for 8 s after it)", "annuler le chargement (8 s après)", "Laden rückgängig (8 s danach)"));
 	add(2, kIcoZzz, wrist, tr(L, "rest", "se reposer", "rasten"));
 	add(3, kNoIcon, tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "game menu", "menu du jeu", "Spielmenü"), kHeldMenu);
 	add(3, kIcoGear, wrist, tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen"));
@@ -587,40 +587,6 @@ void Ui::Impl::renderEditor() {
 	editDirty = false;
 }
 
-// Un engrenage d'acier, large et trapu comme une icône de réglages (26 x 26, deux pixels du casque
-// par point) : six grosses dents, un moyeu percé (le bouton se voit au travers), un liseré clair en haut
-// à gauche et sombre en bas à droite. '.' vide, 'G' acier, 'H' reflet, 'S' ombre.
-const int kGearGrid = 26;
-static bool gearSolid(int x, int y) {
-	if (x < 0 || y < 0 || x >= kGearGrid || y >= kGearGrid)
-		return false;
-	const float C = kGearGrid * 0.5f, R0 = 8.84f, R1 = 12.31f, hole = 3.29f, duty = 0.44f, ramp = 0.07f;
-	int cov = 0;
-	for (int sy = 0; sy < 4; sy++)
-		for (int sx = 0; sx < 4; sx++) {
-			const float cx = (float)x + ((float)sx + 0.5f) / 4.0f - C, cy = (float)y + ((float)sy + 0.5f) / 4.0f - C;
-			const float r = sqrtf(cx * cx + cy * cy), a = atan2f(cy, cx) + 1.5707963f;
-			float ph = a * 6.0f / 6.2831853f;
-			ph -= floorf(ph);
-			const float d = fabsf(ph - 0.5f);
-			// (des dents en trapèze : le flanc en pente douce)
-			const float R = d < duty * 0.5f ? R1 : d > duty * 0.5f + ramp ? R0 : R0 + (R1 - R0) * (duty * 0.5f + ramp - d) / ramp;
-			if (r >= hole && r <= R)
-				cov++;
-		}
-	return cov >= 8;
-}
-static char gearCell(int x, int y) {
-	if (!gearSolid(x, y))
-		return '.';
-	if (!gearSolid(x - 1, y) || !gearSolid(x, y - 1))
-		return 'H';
-	if (!gearSolid(x + 1, y) || !gearSolid(x, y + 1))
-		return 'S';
-	return 'G';
-}
-static Rgb gearColor(char c) { return c == 'H' ? Rgb{222, 224, 228} : c == 'S' ? Rgb{88, 90, 98} : Rgb{160, 163, 170}; }
-
 // Une disquette, comme le bouton des options du jeu : un bouton de terre cuite, la disquette bleu
 // nuit à étiquette lavande, ombre à gauche et dessous.
 static const char *const kFloppy[16] = {
@@ -640,6 +606,26 @@ static const char *const kFloppy[16] = {
 	".BBBSSSSSSSSBBBB",
 	".BBBBBBBBBBBBBBB",
 	"................",
+};
+
+// (1.21.1) La sauvegarde rapide : une plume d'écrivain. (Avant, la disquette ; mais dans le jeu, la disquette ouvre le menu.)
+static const char *const kQuill[16] = {
+	"................",
+	".............WW.",
+	"...........WWWWW",
+	".........WWWWLWW",
+	"........WWWWLWW.",
+	".......WWWWLWWW.",
+	"......WWWWLWWG..",
+	".....WWWWLWWG...",
+	".....WWWLWWG....",
+	"....WWWLWWG.....",
+	"....WWLWGG......",
+	"....WLWG........",
+	"....LGG.........",
+	"...N............",
+	"..N..IIII.II....",
+	".N..............",
 };
 
 // (1.6.2) Annuler le chargement : une flèche qui revient en arrière, claire comme l'engrenage
@@ -662,7 +648,16 @@ static const char *const kUndo[16] = {
 	"................",
 };
 
-// L'image d'un bouton du poignet : 0 l'engrenage, 1 la disquette, 2 annuler le chargement. (1.8 : à part, la
+static Rgb glyphColor(int which, char c) {
+	if (which == 1) // la plume : ivoire, sa tige, son ombre, la pointe, l'encre
+		return c == 'W' ? Rgb{240, 234, 214} : c == 'L' ? Rgb{168, 140, 96} : c == 'G' ? Rgb{190, 180, 160} : c == 'N' ? Rgb{236, 190, 90} : Rgb{40, 34, 60};
+	if (which == 2)
+		return Rgb{222, 224, 228};
+	return c == 'L' ? Rgb{184, 176, 216} : c == 'W' ? Rgb{150, 142, 190} : c == 'S' ? Rgb{168, 168, 184} : c == 'D' ? Rgb{48, 48, 64} : Rgb{56, 60, 104};
+}
+
+// L'image d'un bouton du poignet : 0 la disquette (le menu du jeu, comme son bouton d'origine ; un engrenage jusqu'à
+// la 1.21, d'où les noms « gear »), 1 la plume (la sauvegarde rapide ; noms « floppy »), 2 annuler le chargement. (1.8 : à part, la
 // page des contrôles montre les mêmes.)
 Canvas Ui::Impl::wristButton(int which) const {
 	const int N = kGearSize, S = 3, ox = (N - 16 * S) / 2 + 1, oy = (N - 16 * S) / 2;
@@ -682,29 +677,22 @@ Canvas Ui::Impl::wristButton(int which) const {
 		} else {
 			cv.bevel(0, 0, N, N, 3, true);
 		}
-		const int n = which == 0 ? kGearGrid : 16, sc = which == 0 ? 2 : S, gx = which == 0 ? (N - n * sc) / 2 + 1 : ox, gy = which == 0 ? (N - n * sc) / 2 : oy;
 		for (int pass = 0; pass < 2; pass++)
-			for (int y = 0; y < n; y++)
-				for (int x = 0; x < n; x++) {
-					const char c = which == 0 ? gearCell(x, y) : which == 2 ? kUndo[y][x] : kFloppy[y][x];
-					if (c == '.' || (which == 0 && !pass && c == 'D'))
+			for (int y = 0; y < 16; y++)
+				for (int x = 0; x < 16; x++) {
+					const char c = which == 0 ? kFloppy[y][x] : which == 2 ? kUndo[y][x] : kQuill[y][x];
+					if (c == '.')
 						continue;
-					Rgb col = kDark; // ombre
-					if (pass && which == 0)
-						col = gearColor(c);
-					else if (pass && c == 'A')
-						col = Rgb{222, 224, 228};
-					else if (pass)
-						col = c == 'L' ? Rgb{184, 176, 216} : c == 'W' ? Rgb{150, 142, 190} : c == 'S' ? Rgb{168, 168, 184} : c == 'D' ? Rgb{48, 48, 64} : Rgb{56, 60, 104};
-					const int px = gx + x * sc - (pass ? 0 : 2), py = gy + y * sc + (pass ? 0 : 2);
-					cv.rect(px, py, px + sc, py + sc, col);
+					const Rgb col = pass ? glyphColor(which, c) : kDark; // (l'ombre d'abord)
+					const int px = ox + x * S - (pass ? 0 : 2), py = oy + y * S + (pass ? 0 : 2);
+					cv.rect(px, py, px + S, py + S, col);
 				}
 		return cv;
 	}
 }
 
 void Ui::Impl::renderGear() {
-	// Deux boutons de terre cuite, sans cadre : l'engrenage (le menu du jeu) et la disquette (une
+	// Deux boutons de terre cuite, sans cadre : la disquette (le menu du jeu) et la plume (une
 	// sauvegarde rapide) ; et (1.6.2) la flèche qui annule un chargement.
 	const int N = kGearSize;
 	for (int which = 0; which < 3; which++) {
@@ -713,7 +701,7 @@ void Ui::Impl::renderGear() {
 			upload(undoTex, cv.px, N, N, "annuler le chargement");
 			continue;
 		}
-		upload(which == 0 ? gearTex : floppyTex, cv.px, N, N, which == 0 ? "engrenage" : "disquette");
+		upload(which == 0 ? gearTex : floppyTex, cv.px, N, N, which == 0 ? "disquette" : "plume");
 		{ // (1.1 : la disquette aussi, grisée pendant le menu du jeu)
 			// (inactif : tramé d'un damier noir, comme le jeu le fait de son bouton ZZZ quand on ne peut
 			// pas se reposer — un point sur deux, à la taille des points du bouton du jeu)
@@ -725,7 +713,7 @@ void Ui::Impl::renderGear() {
 						uint8_t *q = &off[((size_t)y * N + x) * 4];
 						q[0] = q[1] = q[2] = 0;
 					}
-			upload(which == 0 ? gearOffTex : floppyOffTex, off, N, N, which == 0 ? "engrenage inactif" : "disquette inactive");
+			upload(which == 0 ? gearOffTex : floppyOffTex, off, N, N, which == 0 ? "disquette inactive" : "plume inactive");
 		}
 	}
 }
@@ -1112,7 +1100,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		          "Un combat tourne mal ? Tu peux aussi fuir : recule, ou fais demi-tour, joystick droit vers le bas.",
 		          "Ein Kampf läuft schlecht? Du darfst auch fliehen: zurückgehen oder umdrehen, rechter Stick nach unten.");
 	case kTipFloppy:
-		return tr(L, "The floppy on your ", "La disquette de ton ", "Die Diskette an deinem ") + wrist +
+		return tr(L, "The quill on your ", "La plume de ton ", "Die Feder an deinem ") + wrist +
 		       tr(L, " saves your game in one click. Held 2 seconds, it loads it back.", " sauvegarde ta partie d'un clic. Tenue 2 secondes, elle la recharge.",
 		          " speichert mit einem Klick. 2 Sekunden gehalten, lädt sie den Stand.");
 	case kTipInventory:
@@ -1137,9 +1125,9 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		          "Tu as trouvé une lanterne. Elle éclaire d'elle-même les lieux sombres et faiblit quand l'huile baisse. Clique-la pour voir ce qu'il en reste.",
 		          "Du hast eine Laterne gefunden. Sie erhellt dunkle Orte von selbst und wird schwächer, wenn das Öl zur Neige geht. Klicke sie an, um den Rest zu sehen.");
 	case kTipComfort:
-		return tr(L, "Make yourself at ease: the gear, then VR controls, has the comfort options, the left hand and the buttons.",
-		          "Mets-toi à l'aise : l'engrenage, puis Réglages VR, offre les options de confort, la main gauche et les boutons.",
-		          "Mach es dir bequem: Zahnrad, dann VR-Optionen: Komfort, linke Hand und Tasten.");
+		return tr(L, "Make yourself at ease: the floppy, then VR controls, has the comfort options, the left hand and the buttons.",
+		          "Mets-toi à l'aise : la disquette, puis Réglages VR, offre les options de confort, la main gauche et les boutons.",
+		          "Mach es dir bequem: Diskette, dann VR-Optionen: Komfort, linke Hand und Tasten.");
 	// (1.11) Ce que dit le manuel du jeu, dans nos mots, avec nos boutons.
 	case kTipMenuWin:
 		return tr(L, "A golden corner, trigger held, resizes this window; trigger held on a window or its bar moves it. It works for all of them: scenes, party, bag. Finer settings: VR controls, Comfort.",
@@ -1259,24 +1247,15 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 void Ui::Impl::renderHint() {
 	Canvas cv{kHintW, kHintH, std::vector<uint8_t>((size_t)kHintW * kHintH * 4)};
 	cv.window();
-	// L'engrenage du poignet, à gauche
-	for (int pass = 0; pass < 2; pass++)
-		for (int y = 0; y < kGearGrid; y++)
-			for (int x = 0; x < kGearGrid; x++) {
-				const char c = gearCell(x, y);
-				if (c == '.' || (!pass && c == 'D'))
-					continue;
-				const Rgb col = !pass ? kDark : gearColor(c);
-				const int px = 12 + x * 2 - (pass ? 0 : 2), py = (kHintH - 2 * kGearGrid) / 2 + y * 2 + (pass ? 0 : 2);
-				cv.rect(px, py, px + 2, py + 2, col);
-			}
+	// Le bouton du poignet, à gauche
+	cv.icon(wristButton(0).px, kGearSize, kGearSize, 10, (kHintH - 56) / 2, 56);
 	hintOnArm = dungeonMode || classicView == 1 || hintPending;
 	const std::string l1 = latin1(!hintOnArm ? tr(language, "Menu button, left controller:", "Bouton menu, manette gauche :", "Menütaste, linker Controller:")
 	                              : leftHanded ? tr(language, "Look at your right wrist:", "Regarde ton poignet droit :", "Schau auf dein rechtes Handgelenk:")
 	                                           : tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));
-	const std::string l2 = latin1(hintPending ? tr(language, "click the gear to choose how to play.", "clique l'engrenage pour choisir ton mode de jeu.", "klicke das Zahnrad an und wähle deinen Spielmodus.")
+	const std::string l2 = latin1(hintPending ? tr(language, "click the floppy to choose how to play.", "clique la disquette pour choisir ton mode de jeu.", "klicke die Diskette an und wähle deinen Spielmodus.")
 	                              : !hintOnArm ? tr(language, "it opens the game menu and VR settings.", "il ouvre le menu du jeu et les réglages VR.", "öffnet Spielmenü und VR-Einstellungen.")
-	                                         : tr(language, "the gear opens the game menu.", "l'engrenage ouvre le menu du jeu.", "das Zahnrad öffnet das Spielmenü."));
+	                                         : tr(language, "the floppy opens the game menu.", "la disquette ouvre le menu du jeu.", "die Diskette öffnet das Spielmenü."));
 	cv.gtext(l1, 80, 18, Canvas::fit(l1, kHintW - 92, 2), kWhite);
 	cv.gtext(l2, 80, 46, Canvas::fit(l2, kHintW - 92, 2), kGold);
 	upload(hintTex, cv.px, kHintW, kHintH, "invitation");

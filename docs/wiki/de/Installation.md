@@ -26,7 +26,7 @@ Apps von außerhalb des Meta-Stores nimmt das Headset nur im Entwicklermodus an.
 1. Lade `lol-vr-3d.apk` aus der [neuesten Version](https://github.com/karmajakk/lol-vr-3d/releases/latest) herunter.
 2. Öffne SideQuest. Der Punkt oben links muss grün sein (Headset verbunden). Klicke auf „Install APK file from folder“ und wähle die APK.
 3. Im Headset: Bibliothek → Filter „Unbekannte Quellen“ → **Lands of Lore VR 3D**.
-4. Wähle deine Sprache und den **immersiven Modus** oder die **klassische Ansicht** (später änderbar: Zahnrad an deinem linken Handgelenk, dann „VR-Optionen“).
+4. Wähle deine Sprache und den **immersiven Modus** oder die **klassische Ansicht** (später änderbar: Diskette an deinem linken Handgelenk, dann „VR-Optionen“).
 
 Danach meldet ein Bildschirm, dass die Spieldateien fehlen: Das ist normal. Dieser erste Start legt den Ordner an, in den sie gehören.
 
@@ -68,7 +68,7 @@ Falls du die ältere App `lol-vr` benutzt hast: Diese App wird daneben installie
 
 ## Sprache
 
-Die im ersten Fenster gewählte Sprache gilt für die App und das Spiel (CD-Version, die alle drei hat). Danach folgt die App der Sprache, die in den Optionen des Spiels gewählt ist: Zahnrad an deinem linken Handgelenk, „Game controls“, „Language is“. Bevor das Spiel gestartet ist, nimmt sie die zuletzt gesehene Sprache, und beim allerersten Start die Sprache des Headsets (Englisch, Französisch oder Deutsch).
+Die im ersten Fenster gewählte Sprache gilt für die App und das Spiel (CD-Version, die alle drei hat). Danach folgt die App der Sprache, die in den Optionen des Spiels gewählt ist: Diskette an deinem linken Handgelenk, „Game controls“, „Language is“. Bevor das Spiel gestartet ist, nimmt sie die zuletzt gesehene Sprache, und beim allerersten Start die Sprache des Headsets (Englisch, Französisch oder Deutsch).
 
 ## Aktualisieren
 

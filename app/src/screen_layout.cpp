@@ -754,7 +754,7 @@ void updateScreenShown(App &app, double now) {
 		// (sa place ne dépend plus de la tête : fixe, face au groupe — voir cinemaYawOff)
 		app.cinemaArmed = false;
 	}
-	if (show && !app.screenShown && app.dungeonMode && app.headValid && app.screenPlaced && !app.menuAlone && !app.charSheet) {
+	if (show && !app.screenShown && app.cinemaSize == 3 && app.gameStarted && app.dungeonMode && app.headValid && app.screenPlaced && !app.menuAlone && !app.charSheet) {
 		// (1.21) Cinéma « Sans », en immersif : l'écran d'une scène face au groupe et devant les yeux, comme les autres tailles.
 		const float d = screenDistance(app);
 		app.screenYaw = app.dunYaw;

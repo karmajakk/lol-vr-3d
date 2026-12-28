@@ -3,6 +3,13 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.21.1] — One floppy, one meaning
+
+- The floppy on the arm now opens the game menu, like the game's own floppy button. It replaces the gear.
+- Quick saves have a new button, a quill: a click saves, held 2 s it loads the newest one. A small quill also marks them
+  in the game's lists.
+- After a load, the arrow that undoes it takes the quill's place for 8 seconds, rather than adding a button.
+
 ## [1.21.0] — First choice at the title menu, and scenes in front of you
 
 - First launch: the introduction plays first. At the title menu, a note points to the gear on your arm; it opens the
