@@ -327,6 +327,26 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 				memcpy(px(x, y), px(x, from), 3);
 		}
 	}
+	// (1.25) « Colonne » : le parchemin seul, sans la marge vide autour (il se pose au-dessus des personnages, à leur largeur).
+	if (which == kCompSpells && columnView()) {
+		int x0 = c.w, x1 = -1, y0 = c.h, y1 = -1;
+		for (int y = 0; y < c.h && y < c.texH; y++)
+			for (int x = 0; x < c.w && x < c.texW; x++)
+				if (c.px[((size_t)y * c.texW + x) * 4 + 3]) {
+					x0 = std::min(x0, x); x1 = std::max(x1, x);
+					y0 = std::min(y0, y); y1 = std::max(y1, y);
+				}
+		if (x1 > x0 && y1 > y0) {
+			for (int y = y0; y <= y1; y++)
+				memmove(&c.px[(size_t)(y - y0) * c.texW * 4], &c.px[((size_t)y * c.texW + x0) * 4], (size_t)(x1 - x0 + 1) * 4);
+			c.w = x1 - x0 + 1;
+			c.h = y1 - y0 + 1;
+			for (Piece &pc : c.pieces) {
+				pc.dx -= x0;
+				pc.dy -= y0;
+			}
+		}
+	}
 	// (1.3) Les cases des personnages découpées comme le parchemin (interfaces regroupée et en fenêtres) :
 	// la ligne de messages et chaque case entière (portrait, nom, barres, mains) ; la pierre autour et entre
 	// elles devient transparente. Les cases : le bord noir du haut (ligne 143 du jeu), sinon leur place

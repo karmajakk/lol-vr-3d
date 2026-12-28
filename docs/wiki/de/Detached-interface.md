@@ -27,8 +27,10 @@ Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen f�
 
 **Spalte**, nach Lands of Lore 2, zeigt nur die Figuren, untereinander, auf der rechten Seite. Darunter zwei Knöpfe:
 
-- die Tasche: Ein Klick öffnet eine Reihe, senkrecht neben den Figuren (die beiden kleinen Pfeile wechseln die Reihe); ein zweiter Klick öffnet die ganze Tasche; ein dritter schließt sie;
-- das Buch: öffnet oder schließt die Zauberrolle. Das eine zu öffnen schließt das andere.
+- die Tasche: Ein Klick öffnet eine Reihe, senkrecht neben den Figuren (die Pfeile links und rechts wechseln die Reihe); ein zweiter Klick öffnet die ganze Tasche; ein dritter schließt sie;
+- die verschnürte Schriftrolle: öffnet oder schließt die Zauberrolle, über den Figuren. Öffnet man das eine, schließt sich das andere.
+
+Der Kompass sitzt zwischen beiden und ist immer im Blick. Die Figuren, die Knöpfe und die offene Zauberrolle liegen auf einer Platte aus dem Stein des Spiels; die Tasche nicht.
 
 Die Textzeile hat keinen festen Platz: Sie erscheint unten vor Ihnen, wenn das Spiel etwas schreibt, und verschwindet vier Sekunden später. Der Zeiger geht hindurch. Während einer Szene steht der Text unter dem Bild.
 

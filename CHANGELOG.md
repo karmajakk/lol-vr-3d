@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.25.0] — The Column view, on stone
+
+- The characters and the buttons under them stand on a slab of the game's own stone, slightly larger than them.
+- The compass sits between the bag and the spell book buttons, always in view. It also stays on the arm, with the atlas,
+  the lantern and the purse.
+- New icons, drawn for the mod: a shoulder bag, and a rolled scroll tied with a bow.
+- The spell scroll opens above the characters, at their width, on the same stone. It used to open on their left.
+- One row of the bag: the arrows point left and right. Left shows the next row, the way the rows stand in the whole bag.
+- The bag itself has no stone behind it. A click between two buttons no longer goes through to the dungeon.
+
 ## [1.24.0] — A view on trial: Column
 
 - Immersive mode, "VR controls" → "Interface": a fifth choice, "Column", after Lands of Lore 2. Only the characters stay

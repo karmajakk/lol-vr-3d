@@ -27,8 +27,10 @@ En mode immersif, « Réglages VR » → « Interface » passe par cinq choix : 
 
 **Colonne**, d'après Lands of Lore 2, ne garde en vue que les personnages, l'un sous l'autre, à droite. Dessous, deux boutons :
 
-- le sac : un clic ouvre une rangée, debout à côté des personnages (les deux petites flèches changent de rangée) ; un deuxième clic ouvre tout le sac ; un troisième le ferme ;
-- le livre : ouvre ou ferme le parchemin des sorts. Ouvrir l'un ferme l'autre.
+- le sac : un clic ouvre une rangée, debout à côté des personnages (les flèches gauche et droite changent de rangée) ; un deuxième clic ouvre tout le sac ; un troisième le ferme ;
+- le parchemin noué : ouvre ou ferme le parchemin des sorts, au-dessus des personnages. Ouvrir l'un ferme l'autre.
+
+La boussole est entre les deux, toujours en vue. Les personnages, les boutons et le parchemin des sorts ouvert sont posés sur une plaque de la pierre du jeu ; le sac n'en a pas.
 
 La ligne de texte n'a pas de place fixe : elle paraît en bas devant vous quand le jeu écrit quelque chose, et s'efface quatre secondes après. Le pointeur passe au travers. Pendant une scène, le texte est sous l'image.
 

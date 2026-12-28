@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.24.0, 27 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.25.0, 27 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -27,13 +27,14 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.22.0 (publiée) | Liste du 27 décembre : tri de l'inventaire et option des gestes retirés ; éclairs noirs de la forêt, mur vert avant le château, bateau du retour, éboulement de la grotte, scène noire de Baccata, parchemin des sorts, textes superposés, scènes à leur place d'un coup, sol des grottes. Règles du mod vérifiées sur les 29 niveaux : voir « Audit des règles » |
 | 1.23.0 (publiée) | Vue immersive à l'essai « Grouped-fade » : le bloc regroupé s'efface devant ce que la tête regarde (objet, ou n'importe quel mur tout près) et le doigt passe au travers ; la colonne de personnages attend l'avis du mainteneur |
 | 1.24.0 (publiée) | Vue immersive à l'essai « Colonne », d'après Lands of Lore 2 ; chaque interface garde sa place quand on passe de l'une à l'autre |
+| 1.25.0 (publiée) | « Colonne » : plaque de la pierre du jeu, boussole entre le sac et le livre, livre au-dessus des personnages, flèches gauche-droite, nouvelles icônes |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
 | 1.12.0 (publiée) | Les textes du jeu dans la vue ; la voix du titre |
 | Après la première version annoncée : les gestes | Attaque et sorts par gestes : l'option est retirée en 1.22 ; le code reste (`gestures.h`, réglage forcé à 0) |
 | À l'essai | « Grouped-fade » (1.23) : à garder, ajuster ou retirer selon l'essai dans le casque. |
-| À l'essai | « Colonne » (1.24), d'après Lands of Lore 2 : personnages empilés à droite, sac en trois états, livre de sorts à bouton, texte de passage. Une « LOL2 UI » où tout restait affiché avait été retirée en 0.45 |
+| À l'essai | « Colonne » (1.24, 1.25), d'après Lands of Lore 2 : personnages empilés à droite sur une plaque de pierre, sac en trois états, boussole au milieu, livre de sorts au-dessus, texte de passage. Une « LOL2 UI » où tout restait affiché avait été retirée en 0.45 |
 | Après l'annonce : monde | Marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : les mains, sans manettes | D'abord au grand écran : pincer pour cliquer, les flèches du jeu pour marcher ; l'immersif ensuite, si on nous le demande |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |

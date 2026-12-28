@@ -466,6 +466,8 @@ struct Ui::Impl {
 		for (int y = 0; y < 122 && !arriving; y++)
 			for (int x = 0; x < 32; x++)
 				memcpy(&columnPx[((size_t)y * 32 + x) * 3], at(288 + x, y), 3);
+		if (!arriving && stonePx.empty())
+			readStone(in);
 		std::vector<uint8_t> px((size_t)kStripW * kStripCell * 4, 255);
 		if (arriving)
 			px = stripPx;
@@ -681,6 +683,16 @@ struct Ui::Impl {
 	bool colBook = false;
 	int colCells = 0; // les personnages montrés
 	GLuint colBtnTex = 0;
+	// (1.25) La plaque de pierre du jeu derrière les personnages : dessus, le livre de sorts ouvert ; dessous, le sac, la
+	// boussole et le livre, posés à même la pierre comme dans la colonne du jeu. En pixels du jeu (1,2 fois plus hauts que larges).
+	static const int kPlateW = 74, kPlateRim = 4, kPlateGap = 3, kPlateRow = 26, kPlateBtn = 19;
+	static const int kStoneW = 80, kStoneH = 26;
+	std::vector<uint8_t> stonePx; // la pierre nue, relevée dans l'image du jeu (RGB) : à gauche, au-dessus des flèches
+	void readStone(const UiFrameInput &in);
+	GLuint plateTex = 0;
+	int plateH = 0, plateKey = -1, plateStamp = -1;
+	bool plateStone = false;
+	void makePlate(int partyH, int scrollH, bool bag, bool book, int hot);
 	void makeColumnButtons();
 	void composePartyColumn(const UiFrameInput &in, const uint8_t *game);
 	// La disposition de chaque interface, gardée en passant de l'une à l'autre (jusqu'à la fermeture du jeu)

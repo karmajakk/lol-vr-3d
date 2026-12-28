@@ -39,7 +39,7 @@ struct Ui::Frame {
 
 	static constexpr int kHandleScreen = kUiPanelCount, kHandleCount = kUiPanelCount + 1;
 	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon, kHitStem, kHitTip };
-	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnBag, kBtnBook, kBtnRowPrev, kBtnRowNext, kBtnCount }; // les boutons de l'inventaire et du livre de sorts
+	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnBag, kBtnBook, kBtnCompass, kBtnPlate, kBtnRowLeft, kBtnRowRight, kBtnCount }; // les boutons de l'inventaire et du livre de sorts
 
 	// 0. préparation
 	bool visible[kUiPanelCount];
@@ -62,6 +62,7 @@ struct Ui::Frame {
 	Quad gearQ, menuQ, floppyQ, undoQ;
 	bool palmVisible = false;
 	Quad palmQ;
+	int plateScroll = 0; // (1.25) la hauteur du livre ouvert sur la plaque, en pixels du jeu
 	Quad stripQ;
 	bool stripVisible = false;
 	Quad noticeQ;
@@ -622,58 +623,66 @@ void Ui::Frame::place() {
 		}
 	}
 	if (d->columnView() && visible[kPanelParty]) {
-		// (1.24) La colonne : les personnages ; dessous, le sac et le livre. Ouverts, ils se posent à gauche, le bas au
-		// niveau des boutons, de la hauteur de trois personnages : le sac grandit vers la gauche.
+		// (1.24) La colonne : les personnages ; dessous, le sac, la boussole et le livre (1.25 : sur une plaque de pierre, le livre
+		// ouvert au-dessus des personnages). Le sac ouvert se pose à gauche de la plaque, le bas au même niveau, de la hauteur
+		// de trois personnages : il grandit vers la gauche.
 		const Quad &pq = content[kPanelParty];
 		const float s = 2.0f * pq.hw / 66.0f, sy = s * 1.2f;
-		const float gap = 3.0f * s, bw = 32.0f * s, bh = 18.0f * s;
-		const Vec3 fwd = cross(pq.r, pq.u) * 0.0015f, bl = pq.c - pq.r * pq.hw - pq.u * pq.hh;
-		auto button = [&](int b, Vec3 corner, float w, float h) { // (corner : en haut à gauche)
+		const float gap = (float)Impl::kPlateGap * s, rim = (float)Impl::kPlateRim * s;
+		const Vec3 n = cross(pq.r, pq.u), bl = pq.c - pq.r * pq.hw - pq.u * pq.hh;
+		auto button = [&](int b, Vec3 corner, float w, float h, float front) { // (corner : en haut à gauche)
 			btnQ[b].r = pq.r;
 			btnQ[b].u = pq.u;
 			btnQ[b].hw = w * 0.5f;
 			btnQ[b].hh = h * 0.5f;
-			btnQ[b].c = corner + pq.r * (w * 0.5f) - pq.u * (h * 0.5f) + fwd;
+			btnQ[b].c = corner + pq.r * (w * 0.5f) - pq.u * (h * 0.5f) + n * front;
 			btnVis[b] = true;
 		};
-		if (in.invRgb)
-			button(kBtnBag, bl - pq.u * gap, bw, bh);
-		if (!in.spellsNone)
-			button(kBtnBook, bl - pq.u * gap + pq.r * (2.0f * pq.hw - bw), bw, bh);
-		const float tall = 106.0f * sy + gap + bh; // (trois personnages et les boutons)
-		const Vec3 foot = bl - pq.u * (gap + bh) - pq.r * gap; // (le coin en bas à droite de ce qui s'ouvre)
-		auto open = [&](int id, float w, float h) {
+		auto open = [&](int id, Vec3 c, float w, float h) {
 			Quad &q = content[id];
 			q.r = pq.r;
 			q.u = pq.u;
 			q.hw = w * 0.5f;
 			q.hh = h * 0.5f;
-			q.c = foot - pq.r * (w * 0.5f) + pq.u * (h * 0.5f);
+			q.c = c;
 			note(id, 2.0f * q.hw / (d->comp[d->compOf(id)].w > 0 ? (float)d->comp[d->compOf(id)].w : 1.0f));
 		};
-		if (visible[kPanelInventory]) {
-			const bool all = d->colBag == 2;
-			const float rows = all ? 0.0f : bh * 0.75f + gap * 0.5f; // (une rangée : ses deux flèches dessous)
-			const float cell = (tall - rows) / 8.0f / 1.2f; // (la largeur d'une case ; elles sont 1,2 fois plus hautes)
-			open(kPanelInventory, cell * (all ? 6.0f : 1.0f), cell * 1.2f * 8.0f);
-			if (!all) {
-				content[kPanelInventory].c = content[kPanelInventory].c + pq.u * rows;
-				const Vec3 a = foot - pq.r * cell + pq.u * (bh * 0.75f);
-				button(kBtnRowPrev, a, cell * 0.49f, bh * 0.75f);
-				button(kBtnRowNext, a + pq.r * (cell * 0.51f), cell * 0.49f, bh * 0.75f);
-			}
-		}
+		plateScroll = 0;
 		if (visible[kPanelSpells]) {
 			const Composite &cs = d->comp[kCompSpells];
-			const float h = tall * 0.62f, w = h / 1.2f * (float)(cs.w ? cs.w : 236) / (float)(cs.h ? cs.h : 242);
-			open(kPanelSpells, w, h);
+			plateScroll = (int)(66.0f * (float)cs.h / (float)(cs.w > 0 ? cs.w : 1) + 0.5f);
+			plateScroll = plateScroll < 10 ? 10 : plateScroll > 120 ? 120 : plateScroll;
+			const float h = (float)plateScroll * sy;
+			open(kPanelSpells, pq.c + pq.u * (pq.hh + (float)Impl::kPlateGap * sy + h * 0.5f), 66.0f * s, h);
+		}
+		const Vec3 row = bl - pq.u * ((float)Impl::kPlateGap * sy);
+		const float rowH = (float)Impl::kPlateRow * sy, bw = (float)Impl::kPlateBtn * s;
+		if (in.invRgb)
+			button(kBtnBag, row, bw, rowH, 0.0015f);
+		if (!in.spellsNone)
+			button(kBtnBook, row + pq.r * (2.0f * pq.hw - bw), bw, rowH, 0.0015f);
+		button(kBtnCompass, row + pq.r * bw, 2.0f * pq.hw - 2.0f * bw, rowH, 0.0010f);
+		// (la plaque entière : elle arrête le pointeur, un clic entre deux boutons ne va pas au donjon)
+		const float top = (float)(Impl::kPlateRim + (plateScroll ? plateScroll + Impl::kPlateGap : 0)) * sy;
+		const float foot = (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy;
+		button(kBtnPlate, pq.c - pq.r * (pq.hw + rim) + pq.u * (pq.hh + top), 2.0f * (pq.hw + rim), top + 2.0f * pq.hh + foot, -0.004f);
+		if (visible[kPanelInventory]) {
+			const bool all = d->colBag == 2;
+			const float tall = (float)(Impl::kPlateRim + 106) * sy + foot, ah = 11.0f * s;
+			const Vec3 corner = bl - pq.u * foot - pq.r * (rim + gap * 0.5f); // (son coin en bas à droite)
+			const float rows = all ? 0.0f : ah + gap * 0.5f; // (une rangée : ses deux flèches dessous)
+			const float cell = (tall - rows) / 8.0f / 1.2f; // (la largeur d'une case ; elles sont 1,2 fois plus hautes)
+			const float w = cell * (all ? 6.0f : 1.0f), h = cell * 1.2f * 8.0f;
+			open(kPanelInventory, corner - pq.r * (w * 0.5f) + pq.u * (rows + h * 0.5f), w, h);
+			if (!all) {
+				const Vec3 a = corner - pq.r * cell + pq.u * ah;
+				button(kBtnRowLeft, a, cell * 0.49f, ah, 0.0015f);
+				button(kBtnRowRight, a + pq.r * (cell * 0.51f), cell * 0.49f, ah, 0.0015f);
+			}
 		}
 		frameVis = true;
-		frameQ.r = pq.r;
-		frameQ.u = pq.u;
-		frameQ.hw = pq.hw + blockThin;
-		frameQ.hh = pq.hh + (gap + bh) * 0.5f + blockThin;
-		frameQ.c = pq.c - pq.u * ((gap + bh) * 0.5f);
+		frameQ = btnQ[kBtnPlate];
+		handle[kPanelParty].c = handle[kPanelParty].c - pq.u * foot; // (la barrette sous la plaque)
 	}
 	if (frameVis)
 		frameQ.c = frameQ.c - cross(frameQ.r, frameQ.u) * 0.002f; // (derrière le bloc)
@@ -1538,7 +1547,14 @@ void Ui::Frame::click() {
 		out.hitUp = q.u;
 		out.hitRadius = 0.010f * bestT;
 		hotButton = hitIndex;
-		if (in.triggerPressed) {
+		if (hitIndex == kBtnCompass && !in.compassBlank) { // (1.25) la boussole : le clic du jeu, comme dans sa colonne
+			out.pointerValid = true;
+			out.buttonsToGame = true;
+			out.gu = clampf((305.0f + hx * 14.0f) / 320.0f, 0.0f, 0.999f);
+			out.gv = clampf((12.5f - hy * 12.0f) / 200.0f, 0.0f, 0.999f);
+			out.hitPixel = 0.0f;
+		}
+		if (in.triggerPressed && hitIndex != kBtnPlate && hitIndex != kBtnCompass) {
 			out.clicked = true;
 			out.invTabUsed = true;
 			if (hitIndex == kBtnBag) { // (1.24) fermé, une rangée, tout, fermé
@@ -1550,8 +1566,9 @@ void Ui::Frame::click() {
 				d->colBook = !d->colBook;
 				if (d->colBook)
 					d->colBag = 0;
-			} else if (hitIndex == kBtnRowPrev || hitIndex == kBtnRowNext) {
-				d->invRow = (d->invRow + (hitIndex == kBtnRowPrev ? 5 : 1)) % 6;
+			} else if (hitIndex == kBtnRowLeft || hitIndex == kBtnRowRight) {
+				// (1.25) Vers la gauche, la rangée suivante : elles sont rangées ainsi dans le sac ouvert en entier.
+				d->invRow = (d->invRow + (hitIndex == kBtnRowRight ? 5 : 1)) % 6;
 				d->comp[kCompInv].key = -1;
 			} else if (hitIndex == kBtnExpand) {
 				Composite &cc = d->comp[kCompInv];
@@ -2188,8 +2205,29 @@ void Ui::Frame::draw() {
 		d->makeButtons();
 	if (d->columnView() && !d->colBtnTex)
 		d->makeColumnButtons();
+	if (btnVis[kBtnPlate] && np < SceneState::kMaxPanels - 3) { // (1.25) la pierre derrière les personnages
+		d->makePlate((int)(content[kPanelParty].hh / content[kPanelParty].hw * 66.0f / 1.2f + 0.5f), plateScroll, btnVis[kBtnBag], btnVis[kBtnBook], hotButton == kBtnBag ? 0 : hotButton == kBtnBook ? 1 : -1);
+		const Quad &q = btnQ[kBtnPlate];
+		SceneState::Panel &p = scene.panels[np++];
+		p = SceneState::Panel();
+		p.visible = true;
+		p.center = q.c;
+		p.right = q.r;
+		p.up = q.u;
+		p.halfW = q.hw;
+		p.halfH = q.hh;
+		p.border = 0.0f;
+		// (dessinée avant les personnages et le livre, même quand son milieu est plus près des yeux ; un cran : 4 cm)
+		float far = length(content[kPanelParty].c - in.headPos);
+		if (visible[kPanelSpells])
+			far = fmaxf(far, length(content[kPanelSpells].c - in.headPos));
+		p.layer = -1 - (int)ceilf(fmaxf(0.0f, far - length(q.c - in.headPos)) / 0.04f);
+		p.texture = d->plateTex;
+		p.texW = Impl::kPlateW;
+		p.texH = d->plateH;
+	}
 	for (int b = 0; b < kBtnCount; b++) {
-		if (!btnVis[b] || np >= SceneState::kMaxPanels - 3)
+		if (!btnVis[b] || (b >= kBtnBag && b < kBtnRowLeft) || np >= SceneState::kMaxPanels - 3) // (1.25 : ceux de la colonne sont dessinés sur la pierre)
 			continue;
 		const bool hot = hotButton == b;
 		const int img = (b == kBtnSort ? 0 : b == kBtnExpand ? 2 : b == kBtnUp ? 4 : 6) + (hot ? 1 : 0); // (voir makeButtons)
@@ -2212,13 +2250,13 @@ void Ui::Frame::draw() {
 		p.u1 = (img + 1) / 8.0f;
 		p.v0 = 0.0f;
 		p.v1 = 1.0f;
-		if (b >= kBtnBag) { // (1.24) ceux de la colonne ; ce qui est ouvert garde son bouton allumé
-			const int k = (b - kBtnBag) * 2 + (hot || (b == kBtnBag && d->colBag > 0) || (b == kBtnBook && d->colBook) ? 1 : 0);
+		if (b >= kBtnRowLeft) { // (1.24) les flèches de la rangée debout
+			const int k = (b - kBtnRowLeft) * 2 + (hot ? 1 : 0);
 			p.texture = d->colBtnTex;
-			p.texW = 24 * 8;
+			p.texW = 24 * 4;
 			p.texH = 24;
-			p.u0 = (float)k / 8.0f;
-			p.u1 = (float)(k + 1) / 8.0f;
+			p.u0 = (float)k / 4.0f;
+			p.u1 = (float)(k + 1) / 4.0f;
 		}
 	}
 	if (palmVisible && np < SceneState::kMaxPanels - 3) {

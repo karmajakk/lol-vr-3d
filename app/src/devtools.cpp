@@ -8,7 +8,12 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(colonne1240a|Interface|1.24 : Réglages VR → Interface → Colonne|Les personnages à droite, l'un sous l'autre ; le milieu et le bas de la vue sont libres
+static const char *const kChecklist = R"(colonne1250a|Interface|1.25 (Colonne) : regarder la colonne au repos|La pierre du jeu derrière les personnages et les boutons, qui dépasse un peu ; le sac, la boussole, le parchemin noué
+colonne1250b|Interface|1.25 (Colonne) : tourner sur soi plusieurs fois, dans le jeu|La boussole de la colonne tourne avec celle du bras
+colonne1250c|Interface|1.25 (Colonne) : ouvrir le livre de sorts, choisir un sort|Il s'ouvre au-dessus des personnages, sur la pierre ; lisible sans trop lever la tête, chaque ligne se clique
+colonne1250d|Interface|1.25 (Colonne) : une rangée du sac, puis ses flèches|Gauche : la rangée suivante ; droite : la précédente. Assez grosses pour les viser
+colonne1250e|Interface|1.25 (Colonne) : déplacer et agrandir la colonne, livre ouvert puis fermé|Tout suit ensemble ; la poignée est sous la pierre
+colonne1240a|Interface|1.24 : Réglages VR → Interface → Colonne|Les personnages à droite, l'un sous l'autre ; le milieu et le bas de la vue sont libres
 colonne1240b|Interface|1.24 (Colonne) : cliquer le sac trois fois|Une rangée, tout le sac, fermé ; un objet tenu se range dans la bonne case
 colonne1240c|Interface|1.24 (Colonne) : ouvrir le livre, choisir un sort, le lancer|Le parchemin se clique ; ouvrir le sac le ferme
 colonne1240d|Textes|1.24 (Colonne) : cliquer sur la bourse, ou foncer dans un mur|Le texte paraît en bas devant soi, puis s'efface après 4 secondes ; le clic passe au travers

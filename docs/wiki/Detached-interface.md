@@ -29,8 +29,10 @@ In immersive mode, "VR controls" → "Interface" cycles through five choices: **
 
 **Column**, after Lands of Lore 2, keeps only the characters in view, one above the other, on the right. Under them, two buttons:
 
-- the bag: one click opens one row, standing next to the characters (the two small arrows change the row); a second click opens the whole bag; a third closes it;
-- the book: opens or closes the spell scroll. Opening one closes the other.
+- the bag: one click opens one row, standing next to the characters (the left and right arrows change the row); a second click opens the whole bag; a third closes it;
+- the tied scroll: opens or closes the spell scroll, above the characters. Opening one closes the other.
+
+The compass sits between the two, so it is always in view. The characters, the buttons and the open spell scroll stand on a slab of the game's own stone; the bag has none.
 
 The text line has no place of its own: it appears low in front of you when the game writes something, and goes away four seconds later. The pointer goes through it. During a scene, the text is under the picture.
 

@@ -542,10 +542,29 @@ int main(int argc, char **argv) {
 						k += tmp.panels[i].visible && tmp.panels[i].texW == 176 && tmp.panels[i].texH == 176 ? 1 : 0;
 					return id == 1 ? k > 0 : false;
 				};
-				auto btn = [&](int b) {
+				// (1.25) b : 0 le sac, 1 le livre, 4 la boussole (sur la plaque de pierre) ; 2 et 3 les flèches de la rangée, à gauche, à droite
+				Vec3 at{};
+				auto plate = [&]() {
 					for (int i = 0; i < SceneState::kMaxPanels; i++)
-						if (tmp.panels[i].visible && tmp.panels[i].texW == 192 && tmp.panels[i].texH == 24 && (int)(tmp.panels[i].u0 * 4.0f + 0.01f) == b)
+						if (tmp.panels[i].visible && tmp.panels[i].texW == 74)
 							return i;
+					return -1;
+				};
+				auto btn = [&](int b) {
+					if (b == 0 || b == 1 || b == 4) {
+						const int i = plate();
+						if (i < 0)
+							return -1;
+						const SceneState::Panel &p = tmp.panels[i];
+						const float px = 2.0f * p.halfW / 74.0f, py = 2.0f * p.halfH / (float)p.texH;
+						at = p.center + p.right * ((b == 0 ? -24.0f : b == 1 ? 24.0f : 0.0f) * px) - p.up * (p.halfH - 16.0f * py);
+						return i;
+					}
+					for (int i = 0; i < SceneState::kMaxPanels; i++)
+						if (tmp.panels[i].visible && tmp.panels[i].texW == 96 && tmp.panels[i].texH == 24 && (int)(tmp.panels[i].u0 * 2.0f + 0.01f) == b - 2) {
+							at = tmp.panels[i].center;
+							return i;
+						}
 					return -1;
 				};
 				auto press = [&](int b) {
@@ -553,7 +572,7 @@ int main(int argc, char **argv) {
 					const int i = btn(b);
 					if (i < 0)
 						return false;
-					aimAt(tmp.panels[i].center);
+					aimAt(at);
 					in.triggerDown = in.triggerPressed = true;
 					ui.update(in, o, tmp);
 					in.triggerDown = in.triggerPressed = false;
@@ -582,6 +601,14 @@ int main(int argc, char **argv) {
 					ui.update(in, o, tmp);
 					return slot;
 				};
+				{ // (1.25) la flèche de gauche : la rangée suivante ; celle de droite : retour
+					const int a = cellClick(0.0f, 0.94f);
+					press(2);
+					const int b = cellClick(0.0f, 0.94f);
+					press(3);
+					const int c = cellClick(0.0f, 0.94f);
+					check(b == (a + 8) % 48 && c == a, "colonne : flèches gauche et droite, la rangée suivante et retour");
+				}
 				findBag();
 				const Vec3 right1 = bag->center + bag->right * bag->halfW;
 				check(press(0) && o.colBag == 2 && shown(1), "colonne : un autre clic, tout le sac");
@@ -589,6 +616,27 @@ int main(int argc, char **argv) {
 				check(fabsf(dot(bag->center + bag->right * bag->halfW - right1, bag->right)) < 0.02f && bag->halfW > bag->halfH * 0.5f, "colonne : il grandit vers la gauche");
 				check(cellClick(0.92f, 0.94f) == 0 && cellClick(0.92f, -0.94f) == 7 && cellClick(-0.92f, 0.94f) == 40 && cellClick(-0.92f, -0.94f) == 47, "colonne : chaque case du sac à sa place");
 				check(press(1) && o.colBook && o.colBag == 0 && !shown(1), "colonne : le livre s'ouvre, le sac se ferme");
+				{ // (1.25) le livre au-dessus des personnages, sur la même pierre ; la boussole reçoit le clic du jeu
+					const SceneState::Panel st1 = tmp.panels[plate()];
+					bool above = false;
+					for (int i = 0; i < SceneState::kMaxPanels; i++) {
+						const SceneState::Panel &p = tmp.panels[i];
+						if (!p.visible || p.texW != 300)
+							continue;
+						const Vec3 v = p.center - panel(0).center;
+						above = dot(v, p.up) > panel(0).halfH + p.halfH * 0.99f && fabsf(dot(v, p.right)) < 0.01f && fabsf(dot(p.center - st1.center, p.up)) + p.halfH < st1.halfH && p.halfW < st1.halfW;
+					}
+					check(above, "colonne : le livre au-dessus des personnages, sur la pierre");
+					btn(4);
+					aimAt(at);
+					ui.update(in, o, tmp);
+					check(o.pointerValid && o.buttonsToGame && fabsf(o.gu * 320.0f - 305.0f) < 3.0f && fabsf(o.gv * 200.0f - 12.0f) < 4.0f, "colonne : la boussole, entre les deux boutons, cliquée comme dans le jeu");
+					aimAt(st1.center - st1.right * (st1.halfW * 0.98f));
+					in.triggerDown = in.triggerPressed = true;
+					ui.update(in, o, tmp);
+					in.triggerDown = in.triggerPressed = false;
+					check(!o.pointerValid && o.hitValid && !o.clicked, "colonne : le bord de la pierre arrête le pointeur, sans clic");
+				}
 				check(press(0) && !o.colBook && o.colBag == 1, "colonne : ... et l'inverse");
 				press(0);
 				check(press(0) && o.colBag == 0 && !shown(1), "colonne : un troisième clic, le sac fermé");
@@ -2319,9 +2367,21 @@ int main(int argc, char **argv) {
 					const bool edge = x % 22 == 0 || y % 22 == 0;
 					q[0] = edge ? 30 : (uint8_t)(60 + (y / 22) * 30); q[1] = edge ? 20 : 70; q[2] = edge ? 10 : (uint8_t)(40 + (x / 22) * 20);
 				}
+			if (FILE *vf = getenv("LOLVR_SHOT_INV") ? fopen(getenv("LOLVR_SHOT_INV"), "rb") : nullptr) { // (un vrai sac, relevé par « inv NOM deplie »)
+				int w = 0, h = 0, mx = 0;
+				if (fscanf(vf, "P6 %d %d %d", &w, &h, &mx) == 3 && w >= 176 && h >= 132) {
+					fgetc(vf);
+					std::vector<uint8_t> all((size_t)w * h * 3);
+					if (fread(all.data(), 1, all.size(), vf) == all.size())
+						for (int y = 0; y < 132; y++)
+							memcpy(&shotInv[(size_t)y * 176 * 3], &all[(size_t)y * w * 3], 176 * 3);
+				}
+				fclose(vf);
+			}
 			in.invRgb = shotInv.data();
 			in.invSerial = 3;
 			in.characters = 3;
+			in.partyHas = 15;
 			in.partyMark[0] = 149; in.partyMark[1] = 143; in.partyMark[2] = 66; in.partyMark[3] = 34;
 			ui.setDungeonOption(1);
 			ui.setHudMode(getenv("LOLVR_COLONNE") ? 4 : sh.mode == 8 || sh.mode == 14 ? 2 : 0); // (8 : fenêtres séparées ; 9, 10 : le grand bloc, fermé puis ouvert)
@@ -2423,6 +2483,11 @@ int main(int argc, char **argv) {
 		// Mode cinéma (11 plein, 12 à mi-fondu) : l'image entière sur l'écran courbe, sans calque quad.
 		st.cinema = sh.mode == 12 ? 0.5f : cineShot ? 1.0f : 0.0f;
 		st.screenVisible = st.cinema <= 0.0f;
+		if (getenv("LOLVR_COLONNE")) // (dans le donjon, rien du décor ne passe devant les fenêtres)
+			for (SceneState::Panel &p : st.panels)
+				p.onTop = true;
+		if (getenv("LOLVR_COLONNE") || getenv("LOLVR_SANS_ECRAN")) // (comme en immersif : pas de grand écran)
+			st.screenVisible = false;
 		st.screenCurved = getenv("LOLVR_COURBE") != nullptr; // (1.18) le grand écran courbé
 		if (const char *ge = getenv("LOLVR_GESTE")) { // (essai) les gestes : la lame (1) ou la flèche (2) à droite, la lumière du sort à gauche
 			st.bladeHand = 1;

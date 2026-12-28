@@ -107,25 +107,123 @@ void Ui::Impl::upload(GLuint &tex, const std::vector<uint8_t> &px, int w, int h,
 //  - à gauche, le parchemin des sorts (pixels doublés), et dessous la ligne de messages, à sa largeur.
 // La fenêtre d'inventaire : la barre rapide (les 8 premières cases) toujours, et dépliée les 5
 // autres rangées (40 cases, triables). Les cases sont celles que dessine le jeu.
-// (1.24) Les boutons de la colonne, 24 x 24 chacun, normal puis visé : le sac, le livre de sorts, la rangée d'avant, la suivante.
+// (1.24) Les flèches de la rangée debout, 24 x 24 chacune, normale puis visée : vers la gauche, vers la droite.
 void Ui::Impl::makeColumnButtons() {
-	static const char *const art[4][12] = {
-		{"....####....", "...#....#...", "...#....#...", "..########..", ".##########.", ".#........#.", ".#.######.#.", ".#.#....#.#.", ".#.#....#.#.", ".#.######.#.", ".#........#.", ".##########."},
-		{"............", ".####..####.", "#....##....#", "#.##.##.##.#", "#....##....#", "#.##.##.##.#", "#....##....#", "#.##.##.##.#", "#....##....#", "#.........##", ".####..####.", ".....##....."},
-		{"............", ".....##.....", "....####....", "...######...", "..########..", ".##########.", "############", "............", "............", "............", "............", "............"},
-		{"............", "............", "............", "............", "............", "############", ".##########.", "..########..", "...######...", "....####....", ".....##.....", "............"}};
 	const int N = 24;
-	Canvas cv{N * 8, N, std::vector<uint8_t>((size_t)N * 8 * N * 4)};
-	for (int b = 0; b < 4; b++)
+	Canvas cv{N * 4, N, std::vector<uint8_t>((size_t)N * 4 * N * 4)};
+	for (int b = 0; b < 2; b++)
 		for (int hot = 0; hot < 2; hot++) {
 			const int x0 = (b * 2 + hot) * N;
 			cv.bevel(x0, 0, x0 + N, N, 2, true, hot ? kLight : kFace);
-			for (int y = 0; y < 12; y++)
-				for (int x = 0; x < 12; x++)
-					if (art[b][y][x] == '#')
-						cv.rect(x0 + 6 + x, 6 + y, x0 + 7 + x, 7 + y, hot ? kWhite : kGold);
+			for (int k = 0; k < 8; k++) { // (la pointe, puis de plus en plus haut)
+				const int x = b == 0 ? 7 + k : 16 - k;
+				cv.rect(x0 + x, 11 - k, x0 + x + 1, 13 + k, hot ? kWhite : kGold);
+			}
 		}
-	upload(colBtnTex, cv.px, N * 8, N, "boutons de la colonne");
+	upload(colBtnTex, cv.px, N * 4, N, "boutons de la colonne");
+}
+
+void Ui::Impl::readStone(const UiFrameInput &in) {
+	if (cursorU * 320.0f < 100.0f && cursorV * 200.0f > 80.0f && cursorV * 200.0f < 150.0f)
+		return; // (le curseur du jeu est dessus)
+	std::vector<uint8_t> px((size_t)kStoneW * kStoneH * 3);
+	for (int y = 0; y < kStoneH; y++)
+		for (int x = 0; x < kStoneW; x++) {
+			const uint8_t *q = in.gameRgba + ((size_t)((103 + y) * in.gameH / 200) * in.gameW + (size_t)((1 + x) * in.gameW / 320)) * 4;
+			// (de la pierre brune partout, sinon ce n'est pas l'écran du donjon)
+			if (q[0] < q[1] || q[1] < q[2] || q[0] < 25 || q[0] > 190 || q[0] - q[2] > 70)
+				return;
+			memcpy(&px[((size_t)y * kStoneW + x) * 3], q, 3);
+		}
+	stonePx = px;
+}
+
+// (1.25) Le sac et le parchemin roulé, dessinés pour le mod (18 x 20, en pixels du jeu).
+static const char *const kBagArt[20] = {
+	".......KKKK.......", ".....KKLLLLKK.....", "....KLLKKKKLLK....", "...KLK......KLK...", "..KLK........KLK..",
+	"..KLK........KLK..", "..KLKKKKKKKKKKLK..", ".KKLLLLLLLLLLLLKK.", ".KLLBBBBBBBBBBBDK.", "KLLBBBBBBBBBBBBBDK",
+	"KLBBBBBBBBBBBBBBDK", "KDBBBBBBBBBBBBBBDK", "KBDBBBBBBBBBBBBDBK", "KBKDBBBBGGBBBBDKBK", "KBBKDDBGKKGBDDKBDK",
+	"KBBBKKDGKKGDKKBBDK", "KBBBBBKKGGKKBBBBDK", "KDBBBBBBKKBBBBBBDK", ".KDDBBBBBBBBBBDDK.", "..KKKKKKKKKKKKKK.."};
+static const char *const kScrollArt[20] = {
+	"..................", "..................", "..................", "..................", ".KK............KK.",
+	"KPPKKKKKKKKKKKKPPK", "KPSPPPPPRRPPPPPSPK", "KPSPPPPPRRPPPPPSPK", "KPSPPRRPRRPRRPPSPK", "KPSPRQQRrrRQQRPSPK",
+	"KQSQQRRRrrRRRQQSQK", "KQSQQQQRRRRQQQQSQK", "KQSQQQRQRRQRQQQSQK", "KQSSSRSSRRSSRSSSQK", "KSSKKKKKRRKKKKKSSK",
+	".KK............KK.", "..................", "..................", "..................", ".................."};
+
+// hot : ce qui est visé (0 le sac, 1 le livre, -1 rien). scrollH : la place du livre ouvert, 0 fermé.
+void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) {
+	const int H = kPlateRim + (scrollH > 0 ? scrollH + kPlateGap : 0) + partyH + kPlateGap + kPlateRow + kPlateGap, W = kPlateW;
+	const int key = ((((H * 512 + scrollH) * 2 + (bag ? 1 : 0)) * 2 + (book ? 1 : 0)) * 3 + hot + 1) * 3 + (colBag > 0 ? 1 : colBook ? 2 : 0);
+	if (plateTex && key == plateKey && plateStamp == stripStamp && plateStone == !stonePx.empty())
+		return;
+	plateKey = key;
+	plateStamp = stripStamp;
+	plateStone = !stonePx.empty();
+	plateH = H;
+	Canvas cv{W, H, std::vector<uint8_t>((size_t)W * H * 4)};
+	// La pierre, d'un seul morceau en largeur ; en hauteur, posée à l'endroit puis en miroir : sans couture. (Comptée du bas :
+	// ouvrir le livre ne la fait pas glisser.)
+	for (int y = 0; y < H; y++)
+		for (int x = 0; x < W; x++) {
+			uint8_t *p = &cv.px[((size_t)y * W + x) * 4];
+			const int up = H - 1 - y, k = up % kStoneH, sy = (up / kStoneH) % 2 ? kStoneH - 1 - k : k;
+			if (plateStone)
+				memcpy(p, &stonePx[((size_t)sy * kStoneW + x + 3) * 3], 3);
+			else
+				p[0] = 84, p[1] = 66, p[2] = 50;
+			p[3] = 255;
+			// Le bord : un filet sombre, puis une arête claire en haut et à gauche, sombre en bas et à droite.
+			const int e = std::min(std::min(x, W - 1 - x), std::min(y, H - 1 - y));
+			if (e == 0)
+				p[0] = 24, p[1] = 16, p[2] = 12;
+			else if (e == 1)
+				for (int c = 0; c < 3; c++)
+					p[c] = (uint8_t)std::min(255, y == 1 || (x == 1 && y < H - 2) ? p[c] * 3 / 2 : p[c] * 3 / 5);
+		}
+	const int y0 = H - kPlateGap - kPlateRow;
+	// La boussole du jeu, détourée (un ovale), au milieu. Le groupe ne l'a pas encore : la pierre nue, comme dans le jeu.
+	if (stripPx.size() == (size_t)kStripW * kStripCell * 4 && stripHad >= 0 && (stripHad & (1 << kIconCompass))) {
+		int h = 0;
+		(void)stripRows(kIconCompass, h);
+		const int top = (kStripCell - h) / 2;
+		for (int y = 0; y < kPlateRow; y++)
+			for (int x = 0; x < 32; x++) {
+				const float dx = ((float)x + 0.5f - 17.0f) / 14.6f, dy = ((float)y + 0.5f - 12.5f) / 12.1f;
+				if (dx * dx + dy * dy <= 1.0f)
+					memcpy(&cv.px[((size_t)(y0 + y) * W + (W / 2 - 17 + x)) * 4], &stripPx[((size_t)(top + y) * kStripW + kIconCompass * kStripCell + x) * 4], 3);
+			}
+	}
+	auto icon = [&](const char *const *art, int x0, int which, bool open) {
+		const int iy = y0 + 3;
+		for (int y = 0; y < 20; y++)
+			for (int x = 0; x < 18; x++) {
+				Rgb c = {38, 22, 14};
+				switch (art[y][x]) {
+				case 'K': break;
+				case 'L': c = {190, 126, 68}; break;
+				case 'B': c = {146, 90, 46}; break;
+				case 'D': c = {104, 60, 30}; break;
+				case 'G': c = kGold; break;
+				case 'P': c = {244, 220, 160}; break;
+				case 'Q': c = {216, 180, 110}; break;
+				case 'S': c = {172, 128, 68}; break;
+				case 'R': c = {198, 44, 40}; break;
+				case 'r': c = {122, 20, 26}; break;
+				default: continue;
+				}
+				auto lit = [&](uint8_t v) { return (uint8_t)(hot == which ? std::min(255, v * 5 / 4 + 16) : v); };
+				cv.rect(x0 + x, iy + y, x0 + x + 1, iy + y + 1, lit(c.r), lit(c.g), lit(c.b));
+			}
+		if (open) { // (ouvert : un filet doré dessous)
+			cv.rect(x0 + 2, iy + 21, x0 + 16, iy + 22, kGold);
+			cv.rect(x0 + 2, iy + 22, x0 + 16, iy + 23, Rgb{38, 22, 14});
+		}
+	};
+	if (bag)
+		icon(kBagArt, kPlateRim, 0, colBag > 0);
+	if (book)
+		icon(kScrollArt, W - kPlateRim - 18, 1, colBook);
+	upload(plateTex, cv.px, W, H, "plaque");
 }
 
 void Ui::Impl::makeButtons() {
