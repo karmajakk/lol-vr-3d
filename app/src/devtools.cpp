@@ -8,7 +8,13 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(fondu1230a|Interface|1.23 : Réglages VR → Interface → Grouped-fade, puis regarder un objet au sol caché par l'inventaire|Le bloc s'efface vite ; le doigt prend l'objet au travers
+static const char *const kChecklist = R"(colonne1240a|Interface|1.24 : Réglages VR → Interface → Colonne|Les personnages à droite, l'un sous l'autre ; le milieu et le bas de la vue sont libres
+colonne1240b|Interface|1.24 (Colonne) : cliquer le sac trois fois|Une rangée, tout le sac, fermé ; un objet tenu se range dans la bonne case
+colonne1240c|Interface|1.24 (Colonne) : ouvrir le livre, choisir un sort, le lancer|Le parchemin se clique ; ouvrir le sac le ferme
+colonne1240d|Textes|1.24 (Colonne) : cliquer sur la bourse, ou foncer dans un mur|Le texte paraît en bas devant soi, puis s'efface après 4 secondes ; le clic passe au travers
+colonne1240e|Scènes|1.24 (Colonne) : une conversation, une boutique|Le texte sous l'image, lisible, et les réponses se cliquent
+colonne1240f|Interface|1.24 (Colonne) : le même coffre, le même combat que dans Regroupée|Laquelle se fait le plus oublier ?
+fondu1230a|Interface|1.23 : Réglages VR → Interface → Grouped-fade, puis regarder un objet au sol caché par l'inventaire|Le bloc s'efface vite ; le doigt prend l'objet au travers
 fondu1230b|Interface|1.23 (Grouped-fade) : regarder un mur tout près à travers le bloc, le doigt ailleurs|Il s'efface après presque une seconde ; un bouton caché derrière se clique
 fondu1230c|Interface|1.23 (Grouped-fade) : face à un mur, pointer l'inventaire et s'en servir|Il reste plein tant que le doigt est dessus
 fondu1230d|Interface|1.23 (Grouped-fade) : un combat, puis ranger un objet tenu|Les personnages restent pleins devant un mur ; l'inventaire reste plein tant qu'on tient l'objet

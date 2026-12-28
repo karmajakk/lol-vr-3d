@@ -39,7 +39,7 @@ struct Ui::Frame {
 
 	static constexpr int kHandleScreen = kUiPanelCount, kHandleCount = kUiPanelCount + 1;
 	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon, kHitStem, kHitTip };
-	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnCount }; // les boutons de l'inventaire et du livre de sorts
+	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnBag, kBtnBook, kBtnRowPrev, kBtnRowNext, kBtnCount }; // les boutons de l'inventaire et du livre de sorts
 
 	// 0. préparation
 	bool visible[kUiPanelCount];
@@ -57,7 +57,7 @@ struct Ui::Frame {
 	bool frameVis = false;
 	float blockThin = 0.0f;
 	Quad btnQ[kBtnCount];
-	bool btnVis[kBtnCount] = {false, false, false, false};
+	bool btnVis[kBtnCount] = {};
 	bool gearVisible = false, floppyVisible = false, undoVisible = false;
 	Quad gearQ, menuQ, floppyQ, undoQ;
 	bool palmVisible = false;
@@ -143,7 +143,7 @@ bool Ui::Frame::handleShown(int i) {
 		return false;
 	if (i == kHandleScreen)
 		return !in.screenHidden && !in.screenLocked && !in.screenOnWrist;
-	if (d->grouped() && i != kPanelParty && Impl::isBlock(i))
+	if ((d->grouped() || d->columnView()) && i != kPanelParty && Impl::isBlock(i))
 		return false;
 	if ((i == kPanelKeyboard && keyboardWrist) || (i == kPanelAtlas && atlasWrist) || (i == kPanelHelp && (helpWrist || menuInScreen))) // (0.94 : au poignet, elle suit la main)
 		return false;
@@ -308,6 +308,12 @@ void Ui::Frame::prepare() {
 			out.layoutChanged = true;
 		}
 	}
+	if (d->columnView()) { // (1.24 : fermés, tant qu'un bouton de la colonne ne les ouvre pas)
+		visible[kPanelInventory] = visible[kPanelInventory] && d->colBag > 0 && in.invRgb;
+		visible[kPanelSpells] = visible[kPanelSpells] && d->colBook;
+	}
+	out.colBag = d->columnView() ? d->colBag : 0;
+	out.colBook = d->columnView() && d->colBook;
 	if (visible[kPanelInventory])
 		d->compose(kCompInv, in);
 	// (1.10.2) Le livre de sorts que le jeu ne montre pas encore : rien à voir, mais sa place arrêtait le pointeur (une feuille au
@@ -405,7 +411,7 @@ void Ui::Frame::dragHeld() {
 					pl.eye = in.headPos - in.anchorPos;
 				// Le grand bloc (sorts, personnages, inventaire, colonne) bouge d'une pièce : on déplace les
 				// personnages d'autant, les autres se reposent autour d'eux.
-				if (d->grouped() && !d->classicBar() && d->drag != kPanelParty && Impl::isBlock(d->drag)) {
+				if ((d->grouped() || d->columnView()) && !d->classicBar() && d->drag != kPanelParty && Impl::isBlock(d->drag)) {
 					UiPlacement &pp = placement[kPanelParty];
 					pp.a = wrapAngle(pp.a + (pl.a - before.a));
 					pp.b = clampf(pp.b + (pl.b - before.b), -1.35f, 1.35f);
@@ -615,6 +621,60 @@ void Ui::Frame::place() {
 			frameQ.hw += fmaxf(0.0f, 15.0f * invScale - rightW * 0.5f);
 		}
 	}
+	if (d->columnView() && visible[kPanelParty]) {
+		// (1.24) La colonne : les personnages ; dessous, le sac et le livre. Ouverts, ils se posent à gauche, le bas au
+		// niveau des boutons, de la hauteur de trois personnages : le sac grandit vers la gauche.
+		const Quad &pq = content[kPanelParty];
+		const float s = 2.0f * pq.hw / 66.0f, sy = s * 1.2f;
+		const float gap = 3.0f * s, bw = 32.0f * s, bh = 18.0f * s;
+		const Vec3 fwd = cross(pq.r, pq.u) * 0.0015f, bl = pq.c - pq.r * pq.hw - pq.u * pq.hh;
+		auto button = [&](int b, Vec3 corner, float w, float h) { // (corner : en haut à gauche)
+			btnQ[b].r = pq.r;
+			btnQ[b].u = pq.u;
+			btnQ[b].hw = w * 0.5f;
+			btnQ[b].hh = h * 0.5f;
+			btnQ[b].c = corner + pq.r * (w * 0.5f) - pq.u * (h * 0.5f) + fwd;
+			btnVis[b] = true;
+		};
+		if (in.invRgb)
+			button(kBtnBag, bl - pq.u * gap, bw, bh);
+		if (!in.spellsNone)
+			button(kBtnBook, bl - pq.u * gap + pq.r * (2.0f * pq.hw - bw), bw, bh);
+		const float tall = 106.0f * sy + gap + bh; // (trois personnages et les boutons)
+		const Vec3 foot = bl - pq.u * (gap + bh) - pq.r * gap; // (le coin en bas à droite de ce qui s'ouvre)
+		auto open = [&](int id, float w, float h) {
+			Quad &q = content[id];
+			q.r = pq.r;
+			q.u = pq.u;
+			q.hw = w * 0.5f;
+			q.hh = h * 0.5f;
+			q.c = foot - pq.r * (w * 0.5f) + pq.u * (h * 0.5f);
+			note(id, 2.0f * q.hw / (d->comp[d->compOf(id)].w > 0 ? (float)d->comp[d->compOf(id)].w : 1.0f));
+		};
+		if (visible[kPanelInventory]) {
+			const bool all = d->colBag == 2;
+			const float rows = all ? 0.0f : bh * 0.75f + gap * 0.5f; // (une rangée : ses deux flèches dessous)
+			const float cell = (tall - rows) / 8.0f / 1.2f; // (la largeur d'une case ; elles sont 1,2 fois plus hautes)
+			open(kPanelInventory, cell * (all ? 6.0f : 1.0f), cell * 1.2f * 8.0f);
+			if (!all) {
+				content[kPanelInventory].c = content[kPanelInventory].c + pq.u * rows;
+				const Vec3 a = foot - pq.r * cell + pq.u * (bh * 0.75f);
+				button(kBtnRowPrev, a, cell * 0.49f, bh * 0.75f);
+				button(kBtnRowNext, a + pq.r * (cell * 0.51f), cell * 0.49f, bh * 0.75f);
+			}
+		}
+		if (visible[kPanelSpells]) {
+			const Composite &cs = d->comp[kCompSpells];
+			const float h = tall * 0.62f, w = h / 1.2f * (float)(cs.w ? cs.w : 236) / (float)(cs.h ? cs.h : 242);
+			open(kPanelSpells, w, h);
+		}
+		frameVis = true;
+		frameQ.r = pq.r;
+		frameQ.u = pq.u;
+		frameQ.hw = pq.hw + blockThin;
+		frameQ.hh = pq.hh + (gap + bh) * 0.5f + blockThin;
+		frameQ.c = pq.c - pq.u * ((gap + bh) * 0.5f);
+	}
 	if (frameVis)
 		frameQ.c = frameQ.c - cross(frameQ.r, frameQ.u) * 0.002f; // (derrière le bloc)
 	else if (visible[kPanelInventory] && in.invRgb) // (fenêtre seule, ouverte : devant le reste aussi)
@@ -624,7 +684,7 @@ void Ui::Frame::place() {
 	// (1.3) Les onglets sur les côtés de l'inventaire (la maquette choisie) : à gauche, sur toute la hauteur de
 	// la rangée du haut, ouvrir / fermer ; à droite de la rangée (fermé), ▲ et ▼ l'un sur l'autre, pour
 	// changer de rangée.
-	if (visible[kPanelInventory] && in.invRgb) {
+	if (visible[kPanelInventory] && in.invRgb && !d->columnView()) {
 		const Quad &iq = content[kPanelInventory];
 		const float sc = 2.0f * iq.hw / (float)(d->comp[kCompInv].w > 0 ? d->comp[kCompInv].w : 176);
 		const float depth = 15.0f * sc, cell = 22.0f * sc; // (combien l'onglet sort ; une case)
@@ -653,7 +713,7 @@ void Ui::Frame::place() {
 	if (visible[kPanelParty]) {
 		const Quad &pq = content[kPanelParty];
 		const Composite &cp = d->comp[kCompParty];
-		out.partyBlockValid = cp.w > 0;
+		out.partyBlockValid = cp.w > 0 && !d->columnView(); // (1.24 : la colonne n'a pas de place pour les textes : ils ont leur fenêtre)
 		out.partyBlockTopLeft = pq.c - pq.r * pq.hw + pq.u * pq.hh;
 		out.partyBlockRight = pq.r;
 		out.partyBlockUp = pq.u;
@@ -747,7 +807,7 @@ void Ui::Frame::place() {
 	out.zzzShown = placed && d->zzzTex && zzzLive;
 	out.atlasIconShown = placed && (wristIcons || visible[kPanelColumn]);
 	out.windowsShown = placed && in.split && !d->classicBar() && !in.cinemaOn;
-	out.invRow = visible[kPanelInventory] && in.invRgb && !d->invExpanded ? d->invRow : -1;
+	out.invRow = visible[kPanelInventory] && in.invRgb && !d->invExpanded && !d->columnView() ? d->invRow : -1; // (1.24 : la note du sac parle de ses onglets)
 	const float kMenuScale = 0.00078f; // (1.6 : 0,0009 quand il faisait 360 pixels : la même taille devant soi)
 	// Ouvert depuis le menu du jeu : devant le joueur, un peu sous le regard, tourné vers lui.
 	if (menuWrist)
@@ -912,7 +972,7 @@ void Ui::Frame::place() {
 					UiPlacement &pl = placement[d->resize];
 					pl.scale = clampf(pl.scale * ratio, 0.0004f, 0.02f);
 					// (l'inventaire collé : tout le bloc grandit)
-					if (d->resize != kPanelParty && Impl::isBlock(d->resize) && d->grouped())
+					if (d->resize != kPanelParty && Impl::isBlock(d->resize) && (d->grouped() || d->columnView()))
 						placement[kPanelParty].scale = clampf(placement[kPanelParty].scale * ratio, 0.0004f, 0.02f);
 				}
 			}
@@ -1176,7 +1236,7 @@ void Ui::Frame::aim() {
 			for (int i = 0; i <= kUiPanelCount; i++) {
 				if (i < kUiPanelCount ? !visible[i] || gone(i) : (in.screenHidden || in.screenLocked))
 					continue;
-				const bool openInv = frameVis && d->invExpanded && visible[kPanelInventory] && in.invRgb;
+				const bool openInv = frameVis && d->invExpanded && !d->columnView() && visible[kPanelInventory] && in.invRgb;
 				if (frameVis && i != kPanelParty && Impl::isBlock(i) && !(openInv && i == kPanelInventory))
 					continue; // (les coins du bloc sont ceux de son cadre)
 				const Quad &q = i < kUiPanelCount ? targetQuad(i) : screenQuad;
@@ -1481,7 +1541,19 @@ void Ui::Frame::click() {
 		if (in.triggerPressed) {
 			out.clicked = true;
 			out.invTabUsed = true;
-			if (hitIndex == kBtnExpand) {
+			if (hitIndex == kBtnBag) { // (1.24) fermé, une rangée, tout, fermé
+				d->colBag = (d->colBag + 1) % 3;
+				if (d->colBag > 0)
+					d->colBook = false;
+				d->comp[kCompInv].key = -1;
+			} else if (hitIndex == kBtnBook) {
+				d->colBook = !d->colBook;
+				if (d->colBook)
+					d->colBag = 0;
+			} else if (hitIndex == kBtnRowPrev || hitIndex == kBtnRowNext) {
+				d->invRow = (d->invRow + (hitIndex == kBtnRowPrev ? 5 : 1)) % 6;
+				d->comp[kCompInv].key = -1;
+			} else if (hitIndex == kBtnExpand) {
 				Composite &cc = d->comp[kCompInv];
 				const int oldH = cc.h;
 				d->invExpanded = !d->invExpanded;
@@ -1862,7 +1934,10 @@ void Ui::Frame::click() {
 				out.gu = 160.0f / 320.0f;
 				out.gv = 189.0f / 200.0f;
 				out.hitPixel = c.w > 0 ? 2.0f * q.hw / (float)c.w : 0.0f;
-				if (cx < 176.0f && cy >= 0.0f && cy < (float)c.h)
+				if (d->columnView()) { // (1.24 : debout)
+					const int col = (int)clampf(cx, 0.0f, (float)c.w - 1.0f) / 22, row = (int)clampf(cy, 0.0f, 175.0f) / 22;
+					invHot = (d->colBag == 2 ? 5 - col : d->invRow) * 8 + row;
+				} else if (cx < 176.0f && cy >= 0.0f && cy < (float)c.h)
 					invHot = ((int)cy / 22 + (d->invExpanded ? 0 : d->invRow)) * 8 + (int)cx / 22;
 				if (invHot >= 0 && in.triggerPressed) {
 					out.invSlot = invHot;
@@ -1965,7 +2040,7 @@ void Ui::Frame::draw() {
 				p.alpha = 1.0f - 0.88f * d->fadeAmt[Impl::fadeGroup(i)]; // (1.23)
 			p.border = clampf(0.0035f * panelDist[i], 0.0015f, 0.004f); // (une ligne sombre, comme le jeu)
 			// (dans le grand bloc, un filet : le cadre est celui du bloc ; l'inventaire ouvert a le sien)
-			if (frameVis && Impl::isBlock(i) && !(i == kPanelInventory && d->invExpanded))
+			if (frameVis && Impl::isBlock(i) && !(i == kPanelInventory && d->invExpanded && !d->columnView()))
 				p.border = blockThin;
 			if (i == kPanelSpells && !d->classicBar()) {
 				p.border = 0.0f; // (0.99 : le parchemin découpé, sans cadre)
@@ -2111,6 +2186,8 @@ void Ui::Frame::draw() {
 	}
 	if (!d->buttonTex)
 		d->makeButtons();
+	if (d->columnView() && !d->colBtnTex)
+		d->makeColumnButtons();
 	for (int b = 0; b < kBtnCount; b++) {
 		if (!btnVis[b] || np >= SceneState::kMaxPanels - 3)
 			continue;
@@ -2135,6 +2212,14 @@ void Ui::Frame::draw() {
 		p.u1 = (img + 1) / 8.0f;
 		p.v0 = 0.0f;
 		p.v1 = 1.0f;
+		if (b >= kBtnBag) { // (1.24) ceux de la colonne ; ce qui est ouvert garde son bouton allumé
+			const int k = (b - kBtnBag) * 2 + (hot || (b == kBtnBag && d->colBag > 0) || (b == kBtnBook && d->colBook) ? 1 : 0);
+			p.texture = d->colBtnTex;
+			p.texW = 24 * 8;
+			p.texH = 24;
+			p.u0 = (float)k / 8.0f;
+			p.u1 = (float)(k + 1) / 8.0f;
+		}
 	}
 	if (palmVisible && np < SceneState::kMaxPanels - 3) {
 		// (le ZZZ du bouton du jeu)

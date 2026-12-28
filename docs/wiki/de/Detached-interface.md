@@ -21,8 +21,15 @@ Ein Fenster, das du verschiebst, dreht sich zu deinen Augen. Zum Verschieben ode
 
 ## Gruppiert oder getrennte Fenster
 
-Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen vier Möglichkeiten: **Gruppiert** (der große Block oben, an den vier Ecken seines Rahmens größer oder kleiner), **Grouped-fade** (zum Ausprobieren: derselbe Block, siehe unten), **Fenster** (dieselben Fenster getrennt — Zauberbuch, Figuren mit der Nachrichtenzeile darüber, Inventar mit seinen Reitern, Kompass-Spalte — jedes einzeln platziert und skaliert; das Inventar öffnet sich nach oben) und **Klassisch** (die untere Leiste des Spiels). In den VR-Modi Klassisch und Mixed Reality ist die Ansicht „Fenster“ immer gruppiert.
+Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen fünf Möglichkeiten: **Gruppiert** (der große Block oben, an den vier Ecken seines Rahmens größer oder kleiner), **Grouped-fade** (zum Ausprobieren: derselbe Block, siehe unten), **Spalte** (zum Ausprobieren, siehe unten), **Fenster** (dieselben Fenster getrennt — Zauberbuch, Figuren mit der Nachrichtenzeile darüber, Inventar mit seinen Reitern, Kompass-Spalte — jedes einzeln platziert und skaliert; das Inventar öffnet sich nach oben) und **Klassisch** (die untere Leiste des Spiels). In den VR-Modi Klassisch und Mixed Reality ist die Ansicht „Fenster“ immer gruppiert.
 
 **Grouped-fade** blendet die Fenster aus, wenn sie verdecken, was Sie ansehen: einen Gegenstand am Boden oder in einer Nische oder irgendeine Wand direkt vor Ihnen. Der Zeiger geht dann hindurch ins Verlies. Die Fenster kommen zurück, wenn Sie woanders hinsehen. Sie bleiben sichtbar, solange der Zeiger auf ihnen liegt, solange Sie einen Gegenstand halten und, vor einer Wand, solange ein Monster in der Nähe ist.
+
+**Spalte**, nach Lands of Lore 2, zeigt nur die Figuren, untereinander, auf der rechten Seite. Darunter zwei Knöpfe:
+
+- die Tasche: Ein Klick öffnet eine Reihe, senkrecht neben den Figuren (die beiden kleinen Pfeile wechseln die Reihe); ein zweiter Klick öffnet die ganze Tasche; ein dritter schließt sie;
+- das Buch: öffnet oder schließt die Zauberrolle. Das eine zu öffnen schließt das andere.
+
+Die Textzeile hat keinen festen Platz: Sie erscheint unten vor Ihnen, wenn das Spiel etwas schreibt, und verschwindet vier Sekunden später. Der Zeiger geht hindurch. Während einer Szene steht der Text unter dem Bild.
 
 Die Fenster haben einen dünnen dunklen Rand, wie die Linien um die Bereiche der Spieloberfläche.

@@ -342,6 +342,12 @@ void Ui::placeParty(const UiFrameInput &in) {
 		// La barre du bas du jeu, centrée sous la vue.
 		const float s = 0.0024f, hh = 79.0f * 1.2f * s * 0.5f;
 		set(kPanelParty, 0.0f, bottom - 0.03f - hh, s);
+	} else if (d->columnView()) {
+		// (1.24) La colonne des personnages à droite, un peu sous le regard : le milieu et le bas restent au donjon.
+		set(kPanelParty, 0.0f, 0.0f, 0.0030f);
+		placement[kPanelParty].a = wrapAngle(placement[kPanelParty].a - 0.50f);
+		placement[kPanelParty].b = -0.24f;
+		placement[kPanelParty].eye = {0, 0, 0};
 	} else if (d->splitWins()) {
 		// Des fenêtres séparées, comme avant le grand bloc : le livre de sorts à gauche de la vue, la
 		// colonne de la boussole à sa droite (le haut au niveau du haut de la vue) ; sous la vue, les
@@ -375,22 +381,40 @@ void Ui::setHudClassic(bool classic) { setHudMode(classic ? 1 : 0); }
 bool Ui::hudClassic() const { return d->hudMode == 1; }
 
 void Ui::setHudMode(int mode) {
-	mode = mode < 0 || mode > 3 ? 0 : mode;
+	mode = mode < 0 || mode > 4 ? 0 : mode;
 	if (mode != d->hudMode) {
 		const bool same = (mode == 0 || mode == 3) && (d->hudMode == 0 || d->hudMode == 3); // (le même bloc, à la même place)
+		const int old = d->hudMode;
+		if (placed && d->dungeonMode && !d->partyReplace) {
+			for (int i = 0; i < kUiPanelCount; i++)
+				d->hudPlacement[old][i] = placement[i];
+			d->hudSaved[old] = true;
+		}
 		d->hudMode = mode;
 		d->menuDirty = true;
+		d->colBag = 0;
+		d->colBook = false;
 		if (same)
 			return;
 		d->comp[kCompParty].key = -1;
 		d->comp[kCompSpells].key = -1;
 		d->comp[kCompInv].key = -1;
-		if (placed && d->dungeonMode)
-			d->partyReplace = true;
+		if (placed && d->dungeonMode) {
+			d->partyReplace = !d->hudSaved[mode];
+			if (d->hudSaved[mode])
+				for (int i = 0; i <= kPanelColumn; i++)
+					placement[i] = d->hudPlacement[mode][i];
+		}
 	}
 }
 
 int Ui::hudMode() const { return d->hudMode; }
+
+void Ui::setColumn(int bag, bool book) {
+	d->colBag = bag < 0 || bag > 2 ? 0 : bag;
+	d->colBook = book && d->colBag == 0;
+	d->comp[kCompInv].key = -1;
+}
 
 void Ui::setCinema(int size, bool intro) {
 	size = size < 0 || size > 3 ? 0 : size;

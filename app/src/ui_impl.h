@@ -658,7 +658,7 @@ struct Ui::Impl {
 	bool menuOpen = false;
 	bool menuAhead = false; // à placer devant le joueur à la prochaine image
 	int vrMode = 1, classicView = 0;
-	int hudMode = 0; // mode immersif : 0 tout regroupé, 1 classique (la barre du bas du jeu), 2 fenêtres séparées, 3 regroupé qui s'efface
+	int hudMode = 0; // mode immersif : 0 tout regroupé, 1 classique (la barre du bas du jeu), 2 fenêtres séparées, 3 regroupé qui s'efface, 4 colonne
 	// (1.23) Le bloc regroupé [0] et l'atlas posé dans l'air [1] : effacés ou non, depuis combien de temps la tête
 	// regarde (ou ne regarde plus) derrière, et de combien ils le sont à l'image (0..1).
 	bool fadeOn[2] = {false, false};
@@ -674,6 +674,18 @@ struct Ui::Impl {
 	// la vue « Fenêtres » des modes classique et réalité mixte. Sinon (2), des fenêtres séparées.
 	bool grouped() const { return !dungeonMode || hudMode == 0 || hudMode == 3; }
 	bool splitWins() const { return dungeonMode && hudMode == 2; }
+	// (1.24) « Colonne », d'après Lands of Lore 2 : les personnages l'un sous l'autre, sur le côté ; dessous, deux boutons :
+	// le sac (0 fermé, 1 une rangée debout, 2 toutes les cases) et le livre de sorts. L'un ferme l'autre.
+	bool columnView() const { return dungeonMode && hudMode == 4; }
+	int colBag = 0;
+	bool colBook = false;
+	int colCells = 0; // les personnages montrés
+	GLuint colBtnTex = 0;
+	void makeColumnButtons();
+	void composePartyColumn(const UiFrameInput &in, const uint8_t *game);
+	// La disposition de chaque interface, gardée en passant de l'une à l'autre (jusqu'à la fermeture du jeu)
+	UiPlacement hudPlacement[5][kUiPanelCount];
+	bool hudSaved[5] = {false, false, false, false, false};
 	bool hintOnArm = true;  // (1.17) l'invitation parle de l'engrenage du bras, ou du bouton menu (grand écran)
 	bool gearShown = false; // la disquette du poignet (un peu de marge pour qu'elle ne clignote pas)
 	bool palmShown = false; // le repos sur la paume droite

@@ -533,6 +533,71 @@ int main(int argc, char **argv) {
 				in.headDir = hd0;
 				in.dt = dt0;
 			}
+			{ // (1.24) « Colonne » : les personnages l'un sous l'autre, le sac et le livre fermés
+				const SceneState::Panel g0 = panel(0), i0 = panel(1);
+				auto shown = [&](int id) {
+					ui.update(in, o, tmp);
+					int k = 0;
+					for (int i = 0; i < SceneState::kMaxPanels; i++)
+						k += tmp.panels[i].visible && tmp.panels[i].texW == 176 && tmp.panels[i].texH == 176 ? 1 : 0;
+					return id == 1 ? k > 0 : false;
+				};
+				auto btn = [&](int b) {
+					for (int i = 0; i < SceneState::kMaxPanels; i++)
+						if (tmp.panels[i].visible && tmp.panels[i].texW == 192 && tmp.panels[i].texH == 24 && (int)(tmp.panels[i].u0 * 4.0f + 0.01f) == b)
+							return i;
+					return -1;
+				};
+				auto press = [&](int b) {
+					ui.update(in, o, tmp);
+					const int i = btn(b);
+					if (i < 0)
+						return false;
+					aimAt(tmp.panels[i].center);
+					in.triggerDown = in.triggerPressed = true;
+					ui.update(in, o, tmp);
+					in.triggerDown = in.triggerPressed = false;
+					ui.update(in, o, tmp);
+					return true;
+				};
+				const bool hid0 = in.screenHidden;
+				in.screenHidden = true;
+				ui.setHudMode(4);
+				check(!shown(1) && o.colBag == 0 && !o.colBook && btn(0) >= 0 && btn(1) >= 0 && btn(2) < 0, "colonne : tout fermé au départ, deux boutons");
+				check(press(0) && o.colBag == 1 && shown(1) && btn(2) >= 0 && btn(3) >= 0, "colonne : un clic sur le sac, une rangée debout et ses flèches");
+				const SceneState::Panel *bag = nullptr;
+				auto findBag = [&]() {
+					bag = nullptr;
+					for (int i = 0; i < SceneState::kMaxPanels; i++)
+						if (tmp.panels[i].visible && tmp.panels[i].texW == 176 && tmp.panels[i].texH == 176)
+							bag = &tmp.panels[i];
+				};
+				auto cellClick = [&](float cx, float cy) {
+					findBag();
+					aimAt(bag->center + bag->right * (cx * bag->halfW) + bag->up * (cy * bag->halfH));
+					in.triggerDown = in.triggerPressed = true;
+					ui.update(in, o, tmp);
+					const int slot = o.invSlot;
+					in.triggerDown = in.triggerPressed = false;
+					ui.update(in, o, tmp);
+					return slot;
+				};
+				findBag();
+				const Vec3 right1 = bag->center + bag->right * bag->halfW;
+				check(press(0) && o.colBag == 2 && shown(1), "colonne : un autre clic, tout le sac");
+				findBag();
+				check(fabsf(dot(bag->center + bag->right * bag->halfW - right1, bag->right)) < 0.02f && bag->halfW > bag->halfH * 0.5f, "colonne : il grandit vers la gauche");
+				check(cellClick(0.92f, 0.94f) == 0 && cellClick(0.92f, -0.94f) == 7 && cellClick(-0.92f, 0.94f) == 40 && cellClick(-0.92f, -0.94f) == 47, "colonne : chaque case du sac à sa place");
+				check(press(1) && o.colBook && o.colBag == 0 && !shown(1), "colonne : le livre s'ouvre, le sac se ferme");
+				check(press(0) && !o.colBook && o.colBag == 1, "colonne : ... et l'inverse");
+				press(0);
+				check(press(0) && o.colBag == 0 && !shown(1), "colonne : un troisième clic, le sac fermé");
+				check(!o.partyBlockValid, "colonne : les textes ont leur propre fenêtre");
+				in.screenHidden = hid0;
+				ui.setHudMode(0);
+				ui.update(in, o, tmp);
+				check(length(panel(0).center - g0.center) < 0.01f && length(panel(1).center - i0.center) < 0.01f, "colonne : revenu au bloc, à la place où il était");
+			}
 			in.holdToMove = hold;
 			in.invRgb = nullptr;
 			ui.update(in, o, tmp);
@@ -2259,7 +2324,11 @@ int main(int argc, char **argv) {
 			in.characters = 3;
 			in.partyMark[0] = 149; in.partyMark[1] = 143; in.partyMark[2] = 66; in.partyMark[3] = 34;
 			ui.setDungeonOption(1);
-			ui.setHudMode(sh.mode == 8 || sh.mode == 14 ? 2 : 0); // (8 : fenêtres séparées ; 9, 10 : le grand bloc, fermé puis ouvert)
+			ui.setHudMode(getenv("LOLVR_COLONNE") ? 4 : sh.mode == 8 || sh.mode == 14 ? 2 : 0); // (8 : fenêtres séparées ; 9, 10 : le grand bloc, fermé puis ouvert)
+			if (const char *col = getenv("LOLVR_COLONNE")) { // (1.24 : 0 fermé, 1 une rangée, 2 tout le sac, 3 le livre)
+				ui.setColumn(atoi(col) % 3, atoi(col) == 3);
+				in.screenHidden = true;
+			}
 			ui.setInventoryExpanded(sh.mode == 10);
 			// (1.3) Avec LOLVR_SHOT_GAME (une image du jeu 320 x 200 relevée sur le banc) : les vraies cases
 			// des personnages, découpées.

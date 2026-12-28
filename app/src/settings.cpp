@@ -122,7 +122,7 @@ void loadSettings(App &app, int &environment) {
 				app.cinemaYawOff = wrapAngle(yo);
 		} else if (!strcmp(name, "interface")) {
 			if (sscanf(rest, "%d", &iv) == 1)
-				app.hudMode = iv >= 0 && iv <= 3 ? iv : 0;
+				app.hudMode = iv >= 0 && iv <= 4 ? iv : 0;
 		} else if (!strcmp(name, "carte_classique")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;

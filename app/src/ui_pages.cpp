@@ -107,6 +107,27 @@ void Ui::Impl::upload(GLuint &tex, const std::vector<uint8_t> &px, int w, int h,
 //  - à gauche, le parchemin des sorts (pixels doublés), et dessous la ligne de messages, à sa largeur.
 // La fenêtre d'inventaire : la barre rapide (les 8 premières cases) toujours, et dépliée les 5
 // autres rangées (40 cases, triables). Les cases sont celles que dessine le jeu.
+// (1.24) Les boutons de la colonne, 24 x 24 chacun, normal puis visé : le sac, le livre de sorts, la rangée d'avant, la suivante.
+void Ui::Impl::makeColumnButtons() {
+	static const char *const art[4][12] = {
+		{"....####....", "...#....#...", "...#....#...", "..########..", ".##########.", ".#........#.", ".#.######.#.", ".#.#....#.#.", ".#.#....#.#.", ".#.######.#.", ".#........#.", ".##########."},
+		{"............", ".####..####.", "#....##....#", "#.##.##.##.#", "#....##....#", "#.##.##.##.#", "#....##....#", "#.##.##.##.#", "#....##....#", "#.........##", ".####..####.", ".....##....."},
+		{"............", ".....##.....", "....####....", "...######...", "..########..", ".##########.", "############", "............", "............", "............", "............", "............"},
+		{"............", "............", "............", "............", "............", "############", ".##########.", "..########..", "...######...", "....####....", ".....##.....", "............"}};
+	const int N = 24;
+	Canvas cv{N * 8, N, std::vector<uint8_t>((size_t)N * 8 * N * 4)};
+	for (int b = 0; b < 4; b++)
+		for (int hot = 0; hot < 2; hot++) {
+			const int x0 = (b * 2 + hot) * N;
+			cv.bevel(x0, 0, x0 + N, N, 2, true, hot ? kLight : kFace);
+			for (int y = 0; y < 12; y++)
+				for (int x = 0; x < 12; x++)
+					if (art[b][y][x] == '#')
+						cv.rect(x0 + 6 + x, 6 + y, x0 + 7 + x, 7 + y, hot ? kWhite : kGold);
+		}
+	upload(colBtnTex, cv.px, N * 8, N, "boutons de la colonne");
+}
+
 void Ui::Impl::makeButtons() {
 	// Les onglets, comme dans Lands of Lore 2 : des onglets de livre de la couleur des cases de
 	// l'inventaire, cerclés de laiton, le bas ouvert (ils sortent de l'inventaire), le haut arrondi.
@@ -723,10 +744,10 @@ void Ui::Impl::renderMenu() {
 	static const char *const modes[3][3] = {{"Immersive", "Classic", "Mixed reality"}, {"Immersif", "Classique", "Réalité mixte"}, {"Immersiv", "Klassisch", "Mixed Reality"}};
 	static const char *const views[3][3] = {{"Big screen", "Windows", "486 PC"}, {"Grand écran", "Fenêtres", "PC 486"}, {"Großbild", "Fenster", "486er-PC"}};
 	const int L = language, lg = L == kLangFrench ? 1 : L == kLangGerman ? 2 : 0, mode = dungeonMode ? 0 : vrMode, view = classicView < 0 || classicView > 2 ? 0 : classicView;
-	static const char *const huds[3][4] = {{"Grouped", "Classic", "Windows", "Grouped-fade"}, {"Regroupée", "Classique", "Fenêtres", "Grouped-fade"}, {"Gruppiert", "Klassisch", "Fenster", "Grouped-fade"}};
+	static const char *const huds[3][5] = {{"Grouped", "Classic", "Windows", "Grouped-fade", "Column"}, {"Regroupée", "Classique", "Fenêtres", "Grouped-fade", "Colonne"}, {"Gruppiert", "Klassisch", "Fenster", "Grouped-fade", "Spalte"}};
 	// Mode immersif : à la place de la vue, l'interface (les fenêtres ou la barre du bas du jeu).
 	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), dungeonMode ? tr(L, "Interface", "Interface", "Oberfläche") : tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
-	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? huds[lg][hudMode < 0 || hudMode > 3 ? 0 : hudMode] : views[lg][view]};
+	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? huds[lg][hudMode < 0 || hudMode > 4 ? 0 : hudMode] : views[lg][view]};
 	const int split = 196, th = Canvas::textH(2);
 	auto setting = [&](const std::string &n, const std::string &v, int ty, int by0, int by1) {
 		cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);

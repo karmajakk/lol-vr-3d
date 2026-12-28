@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.24.0] — A view on trial: Column
+
+- Immersive mode, "VR controls" → "Interface": a fifth choice, "Column", after Lands of Lore 2. Only the characters stay
+  in view, one above the other, on the right, with their attack and magic buttons.
+- Under them, a bag and a book. The bag: one click for one standing row, a second for all 48 slots, a third to close.
+  The book opens and closes the spell scroll. Opening one closes the other.
+- Text: a line appears low in front of you when the game writes something, and goes away four seconds later. The pointer
+  goes through it. During a scene, the text is under the picture, never wider than a 4:3 picture.
+- Going from one interface to another no longer loses the place you had given to each, until you close the game.
+
 ## [1.23.0] — A view on trial: Grouped-fade
 
 - Immersive mode, "VR controls" → "Interface": a fourth choice, "Grouped-fade". It is the same block as "Grouped", at the

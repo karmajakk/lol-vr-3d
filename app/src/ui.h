@@ -349,6 +349,7 @@ struct UiFrameOutput {
 	float partyBlockPixel = 0.0f;                // mètres par pixel du jeu (en largeur)
 	float partyBlockGameX = 0.0f, partyBlockGameY = 0.0f; // le coin haut gauche, dans l'image du jeu
 	float partyBlockGameW = 0.0f, partyBlockGameBottom = 0.0f; // sa largeur, sa dernière ligne (+1)
+	int colBag = 0; bool colBook = false;        // (1.24) « Colonne » : le sac (0, 1, 2) et le livre de sorts ouverts
 	bool partyBlockLiveLine = false;             // sa ligne de messages est celle du moment
 	float floppyHold = 0.0f;     // (0.97) la disquette tenue : de 0 à 1, vers le chargement rapide (2 s)
 	bool restClick = false;      // le repos (ZZZ) du dessus de la main droite cliqué : un clic sur le bouton du jeu
@@ -392,6 +393,7 @@ public:
 	// barre du bas du jeu), 2 des fenêtres séparées (chacune se place et se redimensionne seule).
 	void setHudMode(int mode);
 	int hudMode() const;
+	void setColumn(int bag, bool book); // (1.24) « Colonne » : ce qui est ouvert (le banc d'essai)
 	// Le mode cinéma, montré dans les réglages VR : la taille de l'écran (0 moyen, 1 grand, 2 petit,
 	// 3 sans), et l'intro et les menus d'avant la partie dans le noir aussi.
 	void setCinema(int size, bool intro);

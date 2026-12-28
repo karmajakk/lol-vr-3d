@@ -23,8 +23,15 @@ A window you move turns toward your eyes. To move or resize a window, see [Contr
 
 ## Grouped or separate windows
 
-In immersive mode, "VR controls" → "Interface" cycles through four choices: **Grouped** (the big block described above, its corners in the four corners of its frame), **Grouped-fade** (on trial: the same block, see below), **Windows** (the same windows apart — spellbook, characters with the message line above them, inventory with its tabs, compass column — each placed and resized on its own; the inventory opens upwards) and **Classic** (the game's own bottom bar). In the Classic and Mixed reality VR modes, the "Windows" view is always grouped.
+In immersive mode, "VR controls" → "Interface" cycles through five choices: **Grouped** (the big block described above, its corners in the four corners of its frame), **Grouped-fade** (on trial: the same block, see below), **Column** (on trial, see below), **Windows** (the same windows apart — spellbook, characters with the message line above them, inventory with its tabs, compass column — each placed and resized on its own; the inventory opens upwards) and **Classic** (the game's own bottom bar). In the Classic and Mixed reality VR modes, the "Windows" view is always grouped.
 
 **Grouped-fade** fades the windows when they hide what you look at: an object on the ground or in a niche, or any wall right in front of you. The pointer then goes through them, to the dungeon. They come back when you look elsewhere. They stay solid while the pointer is on them, while you hold an object, and, in front of a wall, while a monster is near.
+
+**Column**, after Lands of Lore 2, keeps only the characters in view, one above the other, on the right. Under them, two buttons:
+
+- the bag: one click opens one row, standing next to the characters (the two small arrows change the row); a second click opens the whole bag; a third closes it;
+- the book: opens or closes the spell scroll. Opening one closes the other.
+
+The text line has no place of its own: it appears low in front of you when the game writes something, and goes away four seconds later. The pointer goes through it. During a scene, the text is under the picture.
 
 The windows have a thin dark edge, like the lines around the game's own interface areas.

@@ -83,6 +83,28 @@ float cinemaRadius(const App &app) { return app.cinemaR; }
 // au haut du bloc des personnages, la boîte qui descend sur les portraits, dans le donjon comme pendant une scène.
 // (1.12 à 1.14 : une fenêtre à part, au-dessus du sac ou sous l'image. Retirée en 1.15 : le portrait de celui qui
 // parle y paraissait en double, et sa taille changeait d'une scène à l'autre.)
+// (1.24) Y a-t-il un texte dans la ligne de messages du jeu (83, 122, 234 x 20), et depuis quand est-il le même ?
+static void readMessageLine(App &app, double now) {
+	const int fw = app.frame.width, fh = app.frame.height;
+	if (fw < 320 || fh < 200 || app.frame.rgba.size() < (size_t)fw * fh * 4 || app.frame.serial == app.lineSerial)
+		return;
+	app.lineSerial = app.frame.serial;
+	uint32_t h = 2166136261u;
+	int lit = 0;
+	for (int y = 125; y < 139; y++)
+		for (int x = 88; x < 312; x++) {
+			const uint8_t *q = app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)(x * fw / 320)) * 4;
+			const bool on = std::max({q[0], q[1], q[2]}) > 120;
+			lit += on ? 1 : 0;
+			h = (h ^ (on ? (uint32_t)(y * 320 + x) : 7u)) * 16777619u;
+		}
+	const bool text = lit >= 24;
+	if (text && (!app.lineText || h != app.lineHash))
+		app.lineTextAt = now;
+	app.lineText = text;
+	app.lineHash = h;
+}
+
 void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &out) {
 	if (!app.bandShown || !app.screenPlaced)
 		return;
@@ -137,6 +159,24 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		c = out.partyBlockTopLeft + r * ((bx + bw * 0.5f - out.partyBlockGameX) * pxX) -
 		    u * ((gy + gh * 0.5f - out.partyBlockGameY) * pxb * 1.2f) + n * 0.002f;
 	}
+	const bool column = app.dungeonMode && app.hudMode == 4;
+	if (column && cinemaPlaced(app)) {
+		// (1.24) « Colonne », pendant une scène : sous son image, à la largeur d'une image 4:3 au plus.
+		pxUsed = fminf(app.dispW, app.dispH * 4.0f / 3.0f) / bw;
+		halfW = bw * pxUsed * 0.5f;
+		halfH = bh * pxUsed * 0.6f;
+		c = viewCenter(app) - u * (app.dispH * 0.5f + 0.02f + halfH) + n * 0.02f;
+	} else if (column) {
+		// … et dans le donjon : en bas devant soi, tournée vers les yeux.
+		const Vec3 at = rotate(rot, {0.0f, -0.80f, -2.0f});
+		n = normalize(at * -1.0f);
+		r = normalize(cross(Vec3{0, 1, 0}, n));
+		u = cross(n, r);
+		pxUsed = 1.30f / 234.0f;
+		halfW = bw * pxUsed * 0.5f;
+		halfH = bh * pxUsed * 0.6f;
+		c = in.anchorPos + at;
+	}
 	lolvr::SceneState::Panel &p = app.ss.panels[lolvr::SceneState::kMaxPanels - 2];
 	p = lolvr::SceneState::Panel();
 	p.visible = true;
@@ -159,6 +199,8 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	// personnages, elle passe devant lui)
 	if (!in.aimValid || out.dragging)
 		return;
+	if (column && app.level.textRect == 0 && !app.level.sceneBusy)
+		return; // (1.24 : un simple message ne prend pas les clics : ils vont au donjon)
 	const float den = dot(in.dir, n);
 	if (fabsf(den) < 1e-4f)
 		return;
@@ -276,7 +318,14 @@ void updateLayout(App &app, double now) {
 		app.cropX = cx; app.cropY = cy; app.cropW = cw; app.cropH = ch;
 		// Mode immersif, boutique ou rencontre : la ligne de messages (les choix à faire) est collée
 		// sous la scène, à sa largeur.
-		const bool band = (app.dungeonMode || windowsView(app)) && (app.level.sceneBusy || app.level.textRect != 0 || app.cutscene || app.noteShown) && !app.charSheet && !app.menuAlone;
+		bool band = (app.dungeonMode || windowsView(app)) && (app.level.sceneBusy || app.level.textRect != 0 || app.cutscene || app.noteShown) && !app.charSheet && !app.menuAlone;
+		// (1.24) « Colonne » : la ligne de messages n'est dans aucune fenêtre ; elle paraît quand le jeu y écrit, et
+		// s'efface quatre secondes après le dernier changement. Pendant une scène, tant qu'elle dit quelque chose.
+		if (app.dungeonMode && app.hudMode == 4 && app.level.textRect == 0 && !app.cutscene && !app.noteShown) {
+			readMessageLine(app, now);
+			const bool under = !(app.level.scenePicture && sr && (int)((sr >> 9) & 127) + (int)((sr >> 25) & 127) * 2 > 124); // (pas sous l'image)
+			band = app.lineText && under && app.gameStarted && !app.gameMenuOpen && !app.automapOpen && !app.menuAlone && (app.level.sceneBusy || now - app.lineTextAt < 4.0);
+		}
 		// Une conversation ou la remarque d'un personnage : toute la zone de texte, avec le portrait de
 		// celui qui parle (le moteur dit où elle est). La bande est une fenêtre à part, sous le cadre :
 		// collée dans le cadre, elle bouchait la vue.

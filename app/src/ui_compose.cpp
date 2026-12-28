@@ -6,7 +6,7 @@ namespace lolvr {
 
 void Ui::Impl::composeInv(const UiFrameInput &in) {
 	Composite &c = comp[kCompInv];
-	const int key = 1000 + (invExpanded ? 1 : 0) + invRow * 2;
+	const int key = 1000 + (invExpanded ? 1 : 0) + invRow * 2 + (columnView() ? 2000 + colBag * 100 : 0);
 	if (c.tex && c.serial == in.invSerial && c.key == key)
 		return;
 	c.serial = in.invSerial;
@@ -14,6 +14,26 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 	c.texW = kCompTexW[kCompInv];
 	c.texH = kCompTexH[kCompInv];
 	c.pieces.clear();
+	if (columnView()) {
+		// (1.24) Debout, comme dans Lands of Lore 2 : chaque rangée du sac est une colonne de huit cases. Une rangée : celle
+		// choisie. Toutes : la première à droite, contre les personnages, les suivantes vers la gauche.
+		const int cols = colBag == 2 ? 6 : 1;
+		c.texW = c.texH = 176;
+		c.w = 22 * cols;
+		c.h = 176;
+		c.px.assign((size_t)c.texW * c.texH * 4, 0);
+		for (int k = 0; k < cols; k++) {
+			const int row = cols == 1 ? invRow : k, x0 = (cols - 1 - k) * 22;
+			for (int y = 0; y < 176; y++)
+				for (int x = 0; x < 22; x++) {
+					const uint8_t *s = in.invRgb + ((size_t)(row * 22 + y % 22) * 176 + (size_t)(y / 22) * 22 + x) * 3;
+					uint8_t *p = &c.px[((size_t)y * c.texW + x0 + x) * 4];
+					p[0] = s[0]; p[1] = s[1]; p[2] = s[2]; p[3] = 255;
+				}
+		}
+		upload(c.tex, c.px, c.texW, c.texH, "inventaire debout");
+		return;
+	}
 	c.w = 176; // (les cases seules : les boutons sont à côté, hors de la fenêtre)
 	c.h = invExpanded ? 132 : 22; // (1.3 : fermé, une seule rangée — celle choisie par ▲ ▼)
 	c.px.assign((size_t)c.texW * c.texH * 4, 0);
@@ -37,6 +57,59 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 	upload(c.tex, c.px, c.texW, c.texH, "inventaire");
 }
 
+// (1.24) Les personnages l'un sous l'autre : chaque case du jeu entière (portrait, nom, barres, attaque et magie), sans la
+// ligne de messages (elle a sa propre fenêtre, le temps d'un texte).
+void Ui::Impl::composePartyColumn(const UiFrameInput &in, const uint8_t *game) {
+	Composite &c = comp[kCompParty];
+	const int n = in.characters < 1 ? 1 : in.characters > 4 ? 4 : in.characters;
+	if (!game || in.gameW < 320 || in.gameH < 200)
+		return;
+	auto src = [&](int x, int y) { return game + ((size_t)(y * in.gameH / 200) * in.gameW + (size_t)(x * in.gameW / 320)) * 4; };
+	// Où le jeu les dessine : le bord du haut de chaque case, noir, ou bleu pâle pour le personnage choisi.
+	int bx[4], nb = 0;
+	for (int x = 0; x < 235 && nb < 4;) {
+		const uint8_t *p = src(83 + x, 143);
+		int e = x;
+		while (e < 235) {
+			const uint8_t *q = src(83 + e, 143);
+			if (p[0] + p[1] + p[2] < 30 ? q[0] + q[1] + q[2] >= 30 : abs(q[0] - p[0]) + abs(q[1] - p[1]) + abs(q[2] - p[2]) >= 12)
+				break;
+			e++;
+		}
+		if (e - x >= 60 && e - x <= 70)
+			bx[nb++] = x;
+		x = e > x ? e : x + 1;
+	}
+	if (nb == 0) { // (leurs places, calculées comme le jeu)
+		const int t = (235 - n * 66) / (n + 1);
+		for (int i = 0; i < n; i++)
+			bx[i] = i * 66 + t * (i + 1);
+		nb = n;
+	}
+	colCells = nb;
+	c.texW = 72;
+	c.texH = 144;
+	c.w = 66;
+	c.h = nb * 36 - 2;
+	c.px.assign((size_t)c.texW * c.texH * 4, 0);
+	for (int i = 0; i < nb; i++) {
+		c.pieces.push_back({0, i * 36, 66, 34, 83 + bx[i], 143, 66, 34});
+		const uint8_t *e = src(83 + bx[i], 143);
+		const bool chosen = e[0] + e[1] + e[2] >= 90 && abs(e[0] - e[1]) <= 30 && e[2] >= e[0] + 10;
+		for (int y = 0; y < 34; y++)
+			for (int x = 0; x < 66; x++) {
+				uint8_t *p = &c.px[((size_t)(i * 36 + y) * c.texW + x) * 4];
+				const uint8_t *q = src(83 + bx[i] + x, 143 + y);
+				p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; p[3] = 255;
+				if (chosen && (x == 0 || y == 0 || x == 65 || y == 33)) {
+					p[0] = 160; p[1] = 185; p[2] = 255;
+				}
+			}
+	}
+	partyCut = true;
+	upload(c.tex, c.px, c.texW, c.texH, "groupe debout");
+}
+
 void Ui::Impl::compose(int which, const UiFrameInput &in) {
 	if (which == kCompInv && in.invRgb) {
 		composeInv(in);
@@ -46,7 +119,7 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 	const int n = in.characters < 0 ? 0 : in.characters > 4 ? 4 : in.characters;
 	const bool blank = in.compassBlank;
 	const int key = (which == kCompInv ? 1 : which == kCompParty ? n * 2 + (blank ? 1 : 0) : (spellsCollapsed ? 1 : 0) + language * 2 + (spellTabHot ? 4 : 0) + (blank ? 8 : 0)) + (in.textBoxActive ? 64 : 0) + (in.spellsCovered ? 128 : 0) + (classicBar() ? 256 : 0) + (in.gameModal ? 512 : 0) + (in.sceneOverLine ? 8192 : 0) +
-	                (which == kCompColumn ? (blank ? 4096 : 0) : 0);
+	                (which == kCompColumn ? (blank ? 4096 : 0) : 0) + (columnView() ? 16384 : 0);
 	if (c.tex && in.gameSerial == c.serial && key == c.key && !in.mapOver)
 		return;
 	if (c.tex && in.mapOver && c.key == key && c.serial != 0)
@@ -78,6 +151,10 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 	c.texW = kCompTexW[which];
 	c.texH = kCompTexH[which];
 	c.pieces.clear();
+	if (which == kCompParty && columnView()) {
+		composePartyColumn(in, game);
+		return;
+	}
 	int band = -1; // début du bandeau des boutons (colonne de droite)
 	if (which == kCompInv) {
 		// La ligne d'objets du bas : pendant une grande boîte de texte, le jeu la recouvre ; on garde celle d'avant.

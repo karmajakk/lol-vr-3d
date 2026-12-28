@@ -415,6 +415,11 @@ struct App {
 	float dispW = 2.4f, dispH = 1.8f;
 	float bandH = 0;   // hauteur (pixels du jeu, à la largeur de la vue) de la ligne de messages collée sous la scène
 	float bandRect[4] = {83, 122, 234, 20}; // ce qu'elle montre de l'image du jeu (x, y, largeur, hauteur)
+	// (1.24) « Colonne » : la ligne de messages du jeu, montrée le temps d'un texte
+	bool lineText = false;               // il y a un texte dans cette ligne
+	double lineTextAt = -100.0;          // … depuis quand il n'a pas changé
+	uint32_t lineHash = 0;
+	uint64_t lineSerial = 0;
 	bool bandShown = false;              // la bande (messages, conversation) : fenêtre sous le cadre de l'écran
 	int quadRectW = 0, quadRectH = 0; // zone du calque quad réellement utilisée
 	float quadScaleX = 1.0f, quadScaleY = 1.0f; // marge noire comprise
@@ -422,7 +427,7 @@ struct App {
 	// Interface détachée : l'écran ne garde que la vue du donjon, le reste part sur des panneaux.
 	lolvr::Ui ui;
 	bool detached = false;       // choix du joueur
-	int hudMode = 0;             // mode immersif : 0 tout regroupé, 1 la barre du bas du jeu, 2 des fenêtres séparées, 3 regroupé qui s'efface (1.23)
+	int hudMode = 0;             // mode immersif : 0 tout regroupé, 1 la barre du bas du jeu, 2 des fenêtres séparées, 3 regroupé qui s'efface (1.23), 4 colonne (1.24)
 	bool split = false;          // en vigueur en ce moment
 	bool splitWanted = false;
 	double splitWantedSince = 0;
