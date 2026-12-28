@@ -422,7 +422,7 @@ struct App {
 	// Interface détachée : l'écran ne garde que la vue du donjon, le reste part sur des panneaux.
 	lolvr::Ui ui;
 	bool detached = false;       // choix du joueur
-	int hudMode = 0;             // mode immersif : 0 tout regroupé, 1 la barre du bas du jeu, 2 des fenêtres séparées
+	int hudMode = 0;             // mode immersif : 0 tout regroupé, 1 la barre du bas du jeu, 2 des fenêtres séparées, 3 regroupé qui s'efface (1.23)
 	bool split = false;          // en vigueur en ce moment
 	bool splitWanted = false;
 	double splitWantedSince = 0;

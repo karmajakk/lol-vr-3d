@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.22.0, 27 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.23.0, 27 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -25,12 +25,13 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.21.0 (publiée) | Interface aux bras (1.20) retirée, à la demande du mainteneur ; le mode se choisit au menu du titre, par l'engrenage, avec « Confirmer » ; cinéma : place et hauteur prises sur les yeux au début de chaque scène ; astuce des fenêtres en double retirée |
 | 1.21.1 (publiée) | La disquette ouvre le menu partout, comme dans le jeu (elle remplace l'engrenage au bras) ; la plume fait la sauvegarde rapide ; après un chargement, la flèche prend la place de la plume 8 s, au lieu d'un bouton de plus |
 | 1.22.0 (publiée) | Liste du 27 décembre : tri de l'inventaire et option des gestes retirés ; éclairs noirs de la forêt, mur vert avant le château, bateau du retour, éboulement de la grotte, scène noire de Baccata, parchemin des sorts, textes superposés, scènes à leur place d'un coup, sol des grottes. Règles du mod vérifiées sur les 29 niveaux : voir « Audit des règles » |
+| 1.23.0 (publiée) | Vue immersive à l'essai « Grouped-fade » : le bloc regroupé s'efface devant ce que la tête regarde (objet, ou n'importe quel mur tout près) et le doigt passe au travers ; la colonne de personnages attend l'avis du mainteneur |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
 | 1.12.0 (publiée) | Les textes du jeu dans la vue ; la voix du titre |
 | Après la première version annoncée : les gestes | Attaque et sorts par gestes : l'option est retirée en 1.22 ; le code reste (`gestures.h`, réglage forcé à 0) |
-| En discussion | Une vue immersive à l'essai : colonne de personnages sur le côté, fenêtres qui s'effacent devant ce qu'on vise (analyse de Muse, 27 décembre) |
+| À l'essai | « Grouped-fade » (1.23) : à garder, ajuster ou retirer selon l'essai dans le casque. La colonne de personnages sur le côté (analyse de Muse, 27 décembre) : mise de côté pour l'instant |
 | Après l'annonce : monde | Marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : les mains, sans manettes | D'abord au grand écran : pincer pour cliquer, les flèches du jeu pour marcher ; l'immersif ensuite, si on nous le demande |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
@@ -43,7 +44,7 @@ Les règles du mod comparées aux scripts des 29 niveaux du jeu (lecture automat
 
 | Règle | Résultat |
 |---|---|
-| Pas qui quitte la région (noir) | La règle marquait toute case dont le script *peut* le faire : 19 fausses cases sur 20 au Northwood, 17 sur 18 au Southland. Corrigé : le script est suivi à blanc au moment du pas |
+| Pas qui quitte la région (noir) | La règle marquait toute case dont le script *peut* le faire : 17 cases sur 19 à tort au Northwood, 17 sur 18 au Southland. Corrigé : le script est suivi à blanc au moment du pas |
 | Fin de scène qui mène ailleurs | Aucune règle générale. Ajoutée (`stepLeaves`) |
 | Conversation sans image propre | Seul l'orc du manoir était traité. Règle générale : grotte du Draracle, trois conversations du marais, l'orc |
 | Animation sur le mur d'en face | Par préfixe de nom : « DR » prenait le Draracle et Droek pour des portes ; MELTDOWN manquait. Corrigé |

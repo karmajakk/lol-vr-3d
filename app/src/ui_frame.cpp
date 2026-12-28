@@ -88,6 +88,7 @@ struct Ui::Frame {
 	void dragHeld(); // 1. poignée tenue : l'objet suit le rayon du doigt
 	void place();    // 2. pose des panneaux et de leurs poignées
 	void placeTip(); // (la note d'une astuce)
+	void fade();     // (1.23) les fenêtres qui s'effacent devant ce que l'on regarde
 	void aim();      // 3. que vise le doigt ?
 	void click();    // 3 bis. ce que font la gâchette, le doigt sur le clavier, les boutons
 	void draw();     // 4. ce que la scène doit dessiner
@@ -978,7 +979,56 @@ void Ui::Frame::placeTip() {
 	tipQ.hh = 0.21f * tall;
 }
 
+// (1.23) « Grouped-fade » : le bloc (ou l'atlas) que la tête a devant un objet, ou un mur tout proche, s'efface ; le doigt
+// passe alors au travers. Il reste plein tant que le doigt est dessus (on s'en sert) ou qu'un objet est tenu (l'application
+// donne alors fadeBehind = 0), et revient dès que la tête regarde ailleurs.
+void Ui::Frame::fade() {
+	const bool use = d->hudMode == 3 && d->dungeonMode;
+	auto on = [&](int g, Vec3 o, Vec3 v, float m) {
+		auto in1 = [&](const Quad &q) {
+			float t, x, y;
+			return rayQuad(o, v, q, t, x, y) && fabsf(x) <= m && fabsf(y) <= m;
+		};
+		if (g == 0 && frameVis && in1(frameQ))
+			return true;
+		for (int i = 0; i < kUiPanelCount; i++)
+			if (visible[i] && Impl::fadeGroup(i) == g && !(i == kPanelAtlas && atlasWrist) && in1(content[i]))
+				return true;
+		return false;
+	};
+	for (int g = 0; g < 2; g++) {
+		const bool busy = !use || d->drag != -1 || d->resize != -1 || (in.fadeBehind == 0 && !d->fadeOn[g]);
+		if (busy) {
+			d->fadeOn[g] = false;
+			d->fadeT[g] = 0.0f;
+		} else {
+			const bool seen = in.fadeBehind != 0 && on(g, in.headPos, in.headDir, d->fadeOn[g] ? 1.25f : 1.05f);
+			if (d->fadeOn[g]) {
+				d->fadeT[g] = seen ? 0.0f : d->fadeT[g] + in.dt;
+				if (d->fadeT[g] > 0.35f) {
+					d->fadeOn[g] = false;
+					d->fadeT[g] = 0.0f;
+				}
+			} else {
+				const bool used = in.aimValid && on(g, in.tip, in.dir, 1.0f) && !(in.fadeBehind == 2 && in.fadeAim);
+				d->fadeT[g] = seen && !used ? d->fadeT[g] + in.dt : 0.0f;
+				if (d->fadeT[g] > (in.fadeBehind == 2 ? 0.25f : 0.8f)) {
+					d->fadeOn[g] = true;
+					d->fadeT[g] = 0.0f;
+				}
+			}
+		}
+		const float step = in.dt / 0.2f;
+		d->fadeAmt[g] = !use ? 0.0f : clampf(d->fadeAmt[g] + (d->fadeOn[g] ? step : -step), 0.0f, 1.0f);
+	}
+}
+
 void Ui::Frame::aim() {
+	fade();
+	auto gone = [&](int i) { // (effacée : le doigt passe au travers)
+		const int g = i < 0 || i >= kUiPanelCount ? -1 : Impl::fadeGroup(i);
+		return g >= 0 && d->fadeOn[g] && !(i == kPanelAtlas && atlasWrist);
+	};
 	placeTip();
 	// --- 3. Que vise le doigt ? ---
 	// Repli : quand le doigt passe juste à côté d'une fenêtre, on prend la plus proche.
@@ -1002,7 +1052,7 @@ void Ui::Frame::aim() {
 			}
 		}
 		for (int i = 0; i < kHandleCount; i++) {
-			if (!handleShown(i))
+			if (!handleShown(i) || gone(i))
 				continue;
 			float t, x, y;
 			// Zone de prise un peu plus généreuse que la poignée dessinée
@@ -1012,7 +1062,7 @@ void Ui::Frame::aim() {
 			}
 		}
 		for (int i = 0; i < kUiPanelCount; i++) {
-			if (!visible[i])
+			if (!visible[i] || gone(i))
 				continue;
 			float t, x, y;
 			if (!rayQuad(in.tip, in.dir, content[i], t, x, y))
@@ -1055,7 +1105,7 @@ void Ui::Frame::aim() {
 		}
 		for (int b = 0; b < kBtnCount; b++) {
 			float t, x, y;
-			if (btnVis[b] && rayQuad(in.tip, in.dir, btnQ[b], t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
+			if (btnVis[b] && !gone(kPanelInventory) && rayQuad(in.tip, in.dir, btnQ[b], t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
 				bestT = t; hitKind = kHitButton; hitIndex = b; hx = x; hy = y;
 			}
 		}
@@ -1124,7 +1174,7 @@ void Ui::Frame::aim() {
 		{
 			float cornerT = 1e9f, cornerBest = 1e9f;
 			for (int i = 0; i <= kUiPanelCount; i++) {
-				if (i < kUiPanelCount ? !visible[i] : (in.screenHidden || in.screenLocked))
+				if (i < kUiPanelCount ? !visible[i] || gone(i) : (in.screenHidden || in.screenLocked))
 					continue;
 				const bool openInv = frameVis && d->invExpanded && visible[kPanelInventory] && in.invRgb;
 				if (frameVis && i != kPanelParty && Impl::isBlock(i) && !(openInv && i == kPanelInventory))
@@ -1911,6 +1961,8 @@ void Ui::Frame::draw() {
 			p.up = q.u;
 			p.halfW = q.hw;
 			p.halfH = q.hh;
+			if (Impl::fadeGroup(i) >= 0 && !(i == kPanelAtlas && atlasWrist))
+				p.alpha = 1.0f - 0.88f * d->fadeAmt[Impl::fadeGroup(i)]; // (1.23)
 			p.border = clampf(0.0035f * panelDist[i], 0.0015f, 0.004f); // (une ligne sombre, comme le jeu)
 			// (dans le grand bloc, un filet : le cadre est celui du bloc ; l'inventaire ouvert a le sien)
 			if (frameVis && Impl::isBlock(i) && !(i == kPanelInventory && d->invExpanded))
@@ -2072,6 +2124,7 @@ void Ui::Frame::draw() {
 		p.up = btnQ[b].u;
 		p.halfW = btnQ[b].hw;
 		p.halfH = btnQ[b].hh;
+		p.alpha = 1.0f - 0.88f * d->fadeAmt[0]; // (1.23 : les onglets de l'inventaire, avec le bloc)
 		p.border = 0.0f;
 		p.cutout = true;
 		p.layer = 2; // (par-dessus le cadre de l'inventaire : l'onglet en sort)

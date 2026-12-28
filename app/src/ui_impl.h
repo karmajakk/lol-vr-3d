@@ -658,7 +658,12 @@ struct Ui::Impl {
 	bool menuOpen = false;
 	bool menuAhead = false; // à placer devant le joueur à la prochaine image
 	int vrMode = 1, classicView = 0;
-	int hudMode = 0; // mode immersif : 0 tout regroupé, 1 classique (la barre du bas du jeu), 2 fenêtres séparées
+	int hudMode = 0; // mode immersif : 0 tout regroupé, 1 classique (la barre du bas du jeu), 2 fenêtres séparées, 3 regroupé qui s'efface
+	// (1.23) Le bloc regroupé [0] et l'atlas posé dans l'air [1] : effacés ou non, depuis combien de temps la tête
+	// regarde (ou ne regarde plus) derrière, et de combien ils le sont à l'image (0..1).
+	bool fadeOn[2] = {false, false};
+	float fadeT[2] = {0.0f, 0.0f}, fadeAmt[2] = {0.0f, 0.0f};
+	static int fadeGroup(int id) { return isBlock(id) ? 0 : id == kPanelAtlas ? 1 : -1; }
 	bool partyReplace = false;
 	// (0.89) la disposition des fenêtres de chaque mode (0 classique, 1 immersif), gardée en passant de
 	// l'un à l'autre : en revenant à l'immersif, ses fenêtres reviennent où elles étaient, à leur taille
@@ -667,7 +672,7 @@ struct Ui::Impl {
 	bool classicBar() const { return hudMode == 1 && dungeonMode; } // la barre du bas, comme dans le jeu
 	// Le grand bloc (tout regroupé dans un cadre) : en mode immersif s'il est choisi, et toujours dans
 	// la vue « Fenêtres » des modes classique et réalité mixte. Sinon (2), des fenêtres séparées.
-	bool grouped() const { return !dungeonMode || hudMode == 0; }
+	bool grouped() const { return !dungeonMode || hudMode == 0 || hudMode == 3; }
 	bool splitWins() const { return dungeonMode && hudMode == 2; }
 	bool hintOnArm = true;  // (1.17) l'invitation parle de l'engrenage du bras, ou du bouton menu (grand écran)
 	bool gearShown = false; // la disquette du poignet (un peu de marge pour qu'elle ne clignote pas)

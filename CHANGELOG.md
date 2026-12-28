@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.23.0] — A view on trial: Grouped-fade
+
+- Immersive mode, "VR controls" → "Interface": a fourth choice, "Grouped-fade". It is the same block as "Grouped", at the
+  same place, but it fades when it hides what you look at, and the pointer goes through it to the dungeon.
+- It fades after a quarter of a second in front of an object (on the ground, in a niche), and after 0.8 second in front of
+  a wall right next to you. All near walls count the same, so a hidden button is never given away.
+- It stays solid while the pointer is on it, while you hold an object, and, in front of a wall, while a monster is near.
+- An atlas floating in front of you fades the same way. "Grouped", "Windows" and "Classic" are unchanged.
+
 ## [1.22.0] — 2026-12-27
 
 Fixes from a long play session, and a check of the mod's rules over the 29 levels of the game.

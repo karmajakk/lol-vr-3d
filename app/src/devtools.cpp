@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(flash1220|Monde|1.22 : marcher longtemps dans la forêt du Northwood|Aucun éclair noir. Sortir de la région fait toujours le noir
+static const char *const kChecklist = R"(fondu1230a|Interface|1.23 : Réglages VR → Interface → Grouped-fade, puis regarder un objet au sol caché par l'inventaire|Le bloc s'efface vite ; le doigt prend l'objet au travers
+fondu1230b|Interface|1.23 (Grouped-fade) : regarder un mur tout près à travers le bloc, le doigt ailleurs|Il s'efface après presque une seconde ; un bouton caché derrière se clique
+fondu1230c|Interface|1.23 (Grouped-fade) : face à un mur, pointer l'inventaire et s'en servir|Il reste plein tant que le doigt est dessus
+fondu1230d|Interface|1.23 (Grouped-fade) : un combat, puis ranger un objet tenu|Les personnages restent pleins devant un mur ; l'inventaire reste plein tant qu'on tient l'objet
+flash1220|Monde|1.22 : marcher longtemps dans la forêt du Northwood|Aucun éclair noir. Sortir de la région fait toujours le noir
 cinema1220|Scènes|1.22 : entrer dans plusieurs scènes, avec chaque taille de cinéma|L'écran est là d'un coup, à sa place : il ne grandit pas et ne s'approche pas
 gladstone1220|Scènes|1.22 : retourner à Gladstone depuis la forêt|Du garde au château : le noir, jamais le mur de forêt
 bateau1220|Scènes|1.22 : prendre le bateau du retour, du Southwood au Northwood|La traversée se voit en entier, puis le noir, puis la forêt

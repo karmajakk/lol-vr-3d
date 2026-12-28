@@ -252,6 +252,11 @@ struct UiFrameInput {
 	Vec3 palmPos = {0, 0, 0};
 	Quat palmRot = {0, 0, 0, 1};
 	Vec3 headPos = {0, 0, 0}, headDir = {0, 0, -1};
+	// (1.23) Interface « Grouped-fade » : ce que la tête regarde dans le donjon, derrière les fenêtres (0 rien de
+	// proche, 1 un mur tout près — n'importe lequel : un bouton secret ne se trahit pas —, 2 un objet), et si le
+	// doigt vise lui aussi un objet.
+	int fadeBehind = 0;
+	bool fadeAim = false;
 	// Zone à mettre en valeur dans la fenêtre du groupe (pixels de l'image du jeu ; largeur 0 = aucune) :
 	// le personnage choisi pour les boutons d'attaque et de magie.
 	float partyMark[4] = {0, 0, 0, 0};

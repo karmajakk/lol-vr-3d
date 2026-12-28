@@ -482,6 +482,57 @@ int main(int argc, char **argv) {
 				check(fabsf(inv2.halfW - inv.halfW) < 0.001f && length(inv2.center - inv.center) < 0.01f, "fenêtres séparées : un autre clic le referme, à sa place");
 			}
 			ui.setHudMode(0);
+			ui.update(in, o, tmp);
+			{ // (1.23) « Grouped-fade » : le bloc s'efface devant ce que la tête regarde
+				const Vec3 hp0 = in.headPos, hd0 = in.headDir;
+				const float dt0 = in.dt;
+				in.dt = 0.05f;
+				const SceneState::Panel g0 = panel(1);
+				ui.setHudMode(3);
+				auto run = [&](float s) {
+					for (float t = 0; t < s; t += in.dt) {
+						in.time += in.dt;
+						ui.update(in, o, tmp);
+					}
+				};
+				in.headPos = in.anchorPos;
+				in.headDir = normalize(g0.center - in.headPos);
+				aimAt(g0.center + Vec3{0, 3.0f, 0});
+				run(1.5f);
+				check(length(panel(1).center - g0.center) < 0.01f && panel(1).alpha > 0.99f, "grouped-fade : la même place que le bloc, plein quand rien n'est derrière");
+				in.fadeBehind = 1;
+				run(0.5f);
+				check(panel(1).alpha > 0.99f, "grouped-fade : un mur proche : pas tout de suite");
+				run(1.0f);
+				check(panel(1).alpha < 0.2f && panel(0).alpha < 0.2f, "grouped-fade : regardé un moment, le bloc s'efface");
+				aimAt(g0.center);
+				ui.update(in, o, tmp);
+				check(!o.pointerValid && !o.hitValid, "grouped-fade : effacé, le doigt passe au travers");
+				in.fadeBehind = 0;
+				run(1.0f);
+				check(panel(1).alpha > 0.99f && o.hitValid, "grouped-fade : plus rien derrière, il revient et se clique");
+				in.fadeBehind = 1;
+				run(2.0f);
+				check(panel(1).alpha > 0.99f && o.hitValid, "grouped-fade : le doigt dessus, il reste plein devant un mur");
+				in.fadeBehind = 2;
+				run(1.0f);
+				check(panel(1).alpha > 0.99f, "grouped-fade : ... et devant un objet que le doigt ne vise pas");
+				in.fadeAim = true;
+				run(1.0f);
+				check(panel(1).alpha < 0.2f, "grouped-fade : un objet regardé et visé, il s'efface");
+				in.headDir = Vec3{0, 1, 0};
+				run(1.0f);
+				check(panel(1).alpha > 0.99f, "grouped-fade : la tête ailleurs, il revient");
+				ui.setHudMode(0);
+				in.headDir = normalize(g0.center - in.headPos);
+				run(2.0f);
+				check(panel(1).alpha > 0.99f, "regroupée : jamais effacée");
+				in.fadeBehind = 0;
+				in.fadeAim = false;
+				in.headPos = hp0;
+				in.headDir = hd0;
+				in.dt = dt0;
+			}
 			in.holdToMove = hold;
 			in.invRgb = nullptr;
 			ui.update(in, o, tmp);
@@ -2256,6 +2307,17 @@ int main(int argc, char **argv) {
 		in.dt = 0.1f;
 		for (int k = 0; cineShot && k < 40; k++) // (mode cinéma : les fenêtres descendent)
 			ui.update(in, uo, st);
+		if (getenv("LOLVR_FONDU")) { // (1.23 : le bloc effacé, comme en « Grouped-fade »)
+			ui.setHudMode(3);
+			const Vec3 hd = in.headDir;
+			in.headDir = normalize(st.panels[0].center - in.headPos);
+			in.aimValid = false;
+			in.fadeBehind = 1;
+			for (int k = 0; k < 20; k++)
+				ui.update(in, uo, st);
+			in.fadeBehind = 0;
+			in.headDir = hd;
+		}
 		if (getenv("LOLVR_SHOT_MODAL")) { // (1.5 : un menu du jeu seul par-dessus — la défaite)
 			in.gameModal = true;
 			in.gameSerial++;

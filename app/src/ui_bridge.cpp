@@ -115,6 +115,45 @@ bool dungeonPick(App &app, Vec3 tip, Vec3 dir, float &gu, float &gv, Vec3 &hitW,
 	return true;
 }
 
+// (1.23) « Grouped-fade » : ce que la tête regarde derrière les fenêtres. Un objet posé (par terre, dans une niche) ou planté
+// dans la case voisine : 2. Un mur de la case du groupe : 1, le même pour tous, bouton secret ou non. Rien pendant une scène,
+// un menu, un objet tenu ; pas les murs quand un monstre est près (les personnages restent bien visibles au combat).
+static void fadeBehind(App &app, lolvr::UiFrameInput &in) {
+	const lolvr::LevelSnapshot &l = app.level;
+	if (app.hudMode != 3 || !app.dungeonMode || !app.dungeonVisible || !app.inDungeon || !app.headValid || l.level <= 0 || l.sceneBusy || l.scenePicture ||
+	    l.itemInHand || in.gameModal || in.mapOver || in.cinemaOn || !in.screenHidden)
+		return;
+	const float kNear = 4.5f; // (la case du groupe et celle d'à côté)
+	auto look = [&](Vec3 o, Vec3 v) {
+		float gu, gv;
+		Vec3 hit, r, u;
+		if (dungeonPick(app, o, v, gu, gv, hit, r, u) && app.pickItem > 0 && length(hit - o) < kNear)
+			return 2;
+		const Mat4 model = lolvr::dungeonModel(app.roomPos, app.dunYaw, app.partyX, app.partyZ, app.partyYaw);
+		const Vec3 c0{model.m[0], model.m[1], model.m[2]}, c1{model.m[4], model.m[5], model.m[6]}, c2{model.m[8], model.m[9], model.m[10]};
+		const Vec3 p = o - Vec3{model.m[12], model.m[13], model.m[14]};
+		lolvr::DungeonPick pk;
+		const Vec3 lo{dot(c0, p), dot(c1, p), dot(c2, p)};
+		lolvr::pickDungeon(l.walls, l.block, l.direction, app.dunTex, lo, Vec3{dot(c0, v), dot(c1, v), dot(c2, v)}, pk);
+		if (pk.face < 0 || length(pk.hit - lo) > kNear)
+			return 0;
+		static const int dx[4] = {0, 1, 0, -1}, dz[4] = {-1, 0, 1, 0};
+		const uint8_t t = l.walls[((l.block + dz[pk.face] * 32 + dx[pk.face]) & 1023) * 4 + ((pk.face + 2) & 3)];
+		return app.dunTex.kind[t] == lolvr::kWallObject ? 2 : 1;
+	};
+	const int face0 = app.pickFace, item0 = app.pickItem;
+	in.fadeBehind = look(in.headPos, in.headDir);
+	in.fadeAim = in.aimValid && in.fadeBehind == 2 && look(in.tip, in.dir) == 2;
+	app.pickFace = face0;
+	app.pickItem = item0;
+	if (in.fadeBehind == 1)
+		for (const lolvr::LevelSprite &s : l.sprites) {
+			const int bx = abs(((s.x >> 8) & 31) - (l.block & 31)), by = abs(((s.y >> 8) & 31) - ((l.block >> 5) & 31));
+			if (s.kind == 0 && bx <= 2 && by <= 2)
+				in.fadeBehind = 0;
+		}
+}
+
 // L'engrenage du poignet, ou le bouton menu (1.10) : ouvre le menu du jeu, ou le referme.
 void gameMenuButton(App &app, double now) {
 	if (!app.viewChosen && !app.gameMenuOpen) { // (1.21 : comme l'engrenage : le choix du mode d'abord)
@@ -440,6 +479,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.ui.placement[lolvr::kPanelHelp] = lolvr::Ui::defaultHelpPlacement(wrapAngle(atan2f(-f.x, -f.z) - app.anchorYaw));
 		app.chooserPlaced = true;
 	}
+	fadeBehind(app, in);
 	app.ui.update(in, out, app.ss);
 	placeBand(app, in, out);
 	// Donjon 3D : le doigt qui ne vise ni l'écran ni une fenêtre peut viser le mur droit devant le
@@ -702,8 +742,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.settingsDirty = true;
 		break;
 	case lolvr::kUiActionToggleHud:
-		// Mode immersif : tout regroupé, des fenêtres séparées, puis la barre du bas du jeu.
-		app.hudMode = app.hudMode == 0 ? 2 : app.hudMode == 2 ? 1 : 0;
+		// Mode immersif : tout regroupé, regroupé qui s'efface (1.23), des fenêtres séparées, puis la barre du bas du jeu.
+		app.hudMode = app.hudMode == 0 ? 3 : app.hudMode == 3 ? 2 : app.hudMode == 2 ? 1 : 0;
 		app.ui.setHudMode(app.hudMode);
 		app.settingsDirty = true;
 		break;

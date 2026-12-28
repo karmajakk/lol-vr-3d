@@ -21,6 +21,8 @@ Une fenêtre que tu déplaces se tourne vers tes yeux. Pour déplacer ou redimen
 
 ## Regroupée ou fenêtres séparées
 
-En mode immersif, « Réglages VR » → « Interface » passe par trois choix : **Regroupée** (le grand bloc décrit plus haut, agrandi par les quatre coins de son cadre), **Fenêtres** (les mêmes fenêtres séparées — livre de sorts, personnages avec la ligne de messages au-dessus, inventaire et ses onglets, colonne de la boussole — chacune placée et redimensionnée seule ; l'inventaire s'ouvre vers le haut) et **Classique** (la barre du bas du jeu). Dans les modes VR Classique et Réalité mixte, la vue « Fenêtres » est toujours regroupée.
+En mode immersif, « Réglages VR » → « Interface » passe par quatre choix : **Regroupée** (le grand bloc décrit plus haut, agrandi par les quatre coins de son cadre), **Grouped-fade** (à l'essai : le même bloc, voir plus bas), **Fenêtres** (les mêmes fenêtres séparées — livre de sorts, personnages avec la ligne de messages au-dessus, inventaire et ses onglets, colonne de la boussole — chacune placée et redimensionnée seule ; l'inventaire s'ouvre vers le haut) et **Classique** (la barre du bas du jeu). Dans les modes VR Classique et Réalité mixte, la vue « Fenêtres » est toujours regroupée.
+
+**Grouped-fade** efface les fenêtres quand elles cachent ce que vous regardez : un objet au sol ou dans une niche, ou n'importe quel mur tout près. Le pointeur passe alors au travers, vers le donjon. Elles reviennent quand vous regardez ailleurs. Elles restent pleines tant que le pointeur est dessus, tant que vous tenez un objet et, devant un mur, tant qu'un monstre est près.
 
 Les fenêtres ont un fin bord sombre, comme les lignes qui entourent les zones de l'interface du jeu.
