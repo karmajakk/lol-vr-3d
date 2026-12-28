@@ -547,7 +547,7 @@ int main(int argc, char **argv) {
 				Vec3 at{};
 				auto plate = [&]() {
 					for (int i = 0; i < SceneState::kMaxPanels; i++)
-						if (tmp.panels[i].visible && tmp.panels[i].texW == 74)
+						if (tmp.panels[i].visible && tmp.panels[i].texW == 148)
 							return i;
 					return -1;
 				};
@@ -557,7 +557,7 @@ int main(int argc, char **argv) {
 						if (i < 0)
 							return -1;
 						const SceneState::Panel &p = tmp.panels[i];
-						const float px = 2.0f * p.halfW / 74.0f, py = 2.0f * p.halfH / (float)p.texH;
+						const float px = 2.0f * p.halfW / 74.0f, py = 4.0f * p.halfH / (float)p.texH;
 						const float down = 4.0f + 106.0f + 3.0f + 13.0f; // (du haut de la plaque au milieu des boutons)
 						at = p.center + p.right * ((b == 0 ? -24.0f : b == 1 ? 24.0f : 0.0f) * px) + p.up * (p.halfH - down * py);
 						return i;

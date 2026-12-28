@@ -3,6 +3,11 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.25.2] — The Column view, icon proportions
+
+- Column: the compass is a little smaller, the pouch and the scroll stand away from the edges, and the three line up.
+- Column: the pouch and the scroll are drawn twice as fine. The areas to point at have not changed.
+
 ## [1.25.1] — The Column view, adjusted
 
 - Column: the slab is always as tall as three characters, and the open bag has the same height. One character stands in

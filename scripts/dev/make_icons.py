@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 # lol-vr — les deux icônes de la colonne (1.25.1), dessinées par calcul : une bourse de cuir nouée et un parchemin roulé, ficelé.
-# Formes ombrées en grand, réduites à la taille des pixels du jeu (1,2 fois plus hauts que larges), puis peu de couleurs, comme
-# les objets du jeu. Rien n'est repris du jeu ni d'une image existante.
+# Formes ombrées en grand, réduites à des demi-pixels du jeu (1,2 fois plus hauts que larges ; 1.25.2, avant des pixels entiers),
+# puis peu de couleurs, comme les objets du jeu. Rien n'est repris du jeu ni d'une image existante.
 #   python3 scripts/dev/make_icons.py app/src/column_icons.h [apercu.png]
 import sys
 import numpy as np
 
-W, H, S = 19, 22, 16  # largeur, hauteur en pixels du jeu, finesse du calcul
-AW, AH = 19.0, 22 * 1.2  # la même, en unités carrées
-rng = np.random.default_rng(7)
-Y, X = np.mgrid[0:H * S, 0:W * S]
-X = (X + 0.5) / S
-Y = (Y + 0.5) / S * 1.2
+S = 8  # la finesse du calcul
+
+
+def grid(k):  # les dessins sont faits sur 19 x 22 pixels du jeu ; k : combien de points de l'image par pixel
+    global W, H, X, Y, rng
+    W, H = int(np.ceil(19 * k)), int(np.ceil(22 * k))
+    rng = np.random.default_rng(7)
+    Y, X = np.mgrid[0:H * S, 0:W * S]
+    X = (X + 0.5) / S / k
+    Y = (Y + 0.5) / S / k * 1.2
 
 
 def smooth(a, n):
@@ -133,23 +137,34 @@ def reduce(m, ncol):
     return idx, np.vstack([[0, 0, 0], [22, 14, 10], np.round(pal)]).astype(int)
 
 
-out = ['// Fait par scripts/dev/make_icons.py : ne pas modifier à la main.', '// Les deux icônes de la colonne, en pixels du jeu : 0 transparent, sinon une couleur de la palette.', '#pragma once', '', '#include <cstdint>', '',
-       'namespace lolvr {', '', 'const int kColIconW = %d, kColIconH = %d;' % (W, H)]
+out = ['// Fait par scripts/dev/make_icons.py : ne pas modifier à la main.', '// Les deux icônes de la colonne, en demi-pixels du jeu : 0 transparent, sinon une couleur de la palette.', '#pragma once', '', '#include <cstdint>', '',
+       'namespace lolvr {', '', 'struct ColIcon {', '\tint w, h;', '\tconst uint8_t (*pal)[3];', '\tconst char *const *art;', '};', '']
 shots = []
-for name, fn in (('Pouch', pouch), ('Scroll', scroll)):
-    idx, pal = reduce(fn(), 18)
-    shots.append(pal[idx])
+for name, fn, width in (('Pouch', pouch, 34), ('Scroll', scroll, 38)):  # (width : la largeur voulue, contour compris)
+    k = 2.0
+    for _ in range(6):  # (l'échelle qui donne cette largeur)
+        grid(k)
+        idx, pal = reduce(fn(), 23)
+        ys, xs = np.where(idx > 0)
+        got = xs.max() - xs.min() + 1
+        if got == width:
+            break
+        k *= width / got
+    idx = idx[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    h, w = idx.shape
+    shots.append(np.dstack([pal[idx], (idx > 0) * 255]).astype(np.uint8))
+    print(name, w, h)
     out.append('const uint8_t k%sPal[%d][3] = {%s};' % (name, len(pal), ', '.join('{%d, %d, %d}' % tuple(p) for p in pal)))
-    out.append('const char *const k%sArt[kColIconH] = {' % name)
-    out += ['\t"%s",' % ''.join('.' if v == 0 else chr(ord('a') + v) for v in row) for row in idx]
-    out.append('};')
+    out.append('const char *const k%sArt[%d] = {' % (name, h))
+    out += ['\t"%s",' % ''.join('.' if v == 0 else (chr(ord('a') + v) if v < 26 else '?') for v in row) for row in idx]
+    out += ['};', 'const ColIcon k%s = {%d, %d, k%sPal, k%sArt};' % (name, w, h, name, name)]
 out += ['', '} // namespace lolvr', '']
+assert '?' not in ''.join(out)
 open(sys.argv[1], 'w').write('\n'.join(out))
 if len(sys.argv) > 2:
     from PIL import Image
-    im = np.full((H, W * 2 + 3, 3), (84, 66, 50), np.uint8)
+    im = Image.new('RGB', (860, 560), (84, 66, 50))
     for k, a in enumerate(shots):
-        r = im[:, k * (W + 2) + 1 - k:][:, :W]
-        r[a.sum(2) > 0] = a[a.sum(2) > 0]
-    big = Image.fromarray(im).resize((im.shape[1] * 20, int(H * 24)), 0)
-    big.save(sys.argv[2])
+        q = Image.fromarray(a).resize((a.shape[1] * 10, a.shape[0] * 12), 0)
+        im.paste(q, (20 + k * 420, 20), q)
+    im.save(sys.argv[2])

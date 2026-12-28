@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.25.1, 27 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.25.2, 27 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -29,6 +29,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.24.0 (publiée) | Vue immersive à l'essai « Colonne », d'après Lands of Lore 2 ; chaque interface garde sa place quand on passe de l'une à l'autre |
 | 1.25.0 (publiée) | « Colonne » : plaque de la pierre du jeu, boussole entre le sac et le livre, livre au-dessus des personnages, flèches gauche-droite, nouvelles icônes |
 | 1.25.1 (publiée) | « Colonne » : hauteur fixe, barre rapide encadrée, tout le sac et tri, livre dessous, icônes plus sobres ; boussole sans retard, niveau de sort encadré de nouveau, fondu à la fermeture |
+| 1.25.2 (publiée) | « Colonne » : proportions de la bourse, de la boussole et du parchemin, dessins plus fins |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |

@@ -8,7 +8,8 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(colonne1251a|Interface|1.25.1 (Colonne) : ouvrir le sac, puis tout le sac|La barre rapide encadrée d'or ; le bouton sous les flèches ouvre tout ; le sac a la hauteur de la plaque
+static const char *const kChecklist = R"(colonne1252|Interface|1.25.2 (Colonne) : regarder la bourse, la boussole et le parchemin|Bien proportionnés entre eux ; les lettres de la boussole se lisent encore
+colonne1251a|Interface|1.25.1 (Colonne) : ouvrir le sac, puis tout le sac|La barre rapide encadrée d'or ; le bouton sous les flèches ouvre tout ; le sac a la hauteur de la plaque
 colonne1251b|Interface|1.25.1 (Colonne) : trier tout le sac|La barre rapide ne bouge pas, le reste se range
 colonne1251c|Interface|1.25.1 (Colonne) : une partie à un, puis à deux personnages|La plaque garde sa hauteur ; un seul au milieu, deux bien répartis
 colonne1251d|Interface|1.25.1 (Colonne) : ouvrir le livre de sorts|Il s'ouvre sous les boutons, lisible sans trop baisser la tête

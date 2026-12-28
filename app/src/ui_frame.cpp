@@ -2237,8 +2237,8 @@ void Ui::Frame::draw() {
 			far = fmaxf(far, length(content[kPanelSpells].c - in.headPos));
 		p.layer = -1 - (int)ceilf(fmaxf(0.0f, far - length(q.c - in.headPos)) / 0.04f);
 		p.texture = d->plateTex;
-		p.texW = Impl::kPlateW;
-		p.texH = d->plateH;
+		p.texW = Impl::kPlateW * 2; // (1.25.2 : en demi-pixels du jeu)
+		p.texH = d->plateH * 2;
 	}
 	for (int b = 0; b < kBtnCount; b++) {
 		if (!btnVis[b] || (b >= kBtnBag && b < kBtnRowLeft) || np >= SceneState::kMaxPanels - 3) // (1.25 : ceux de la colonne sont dessinés sur la pierre)

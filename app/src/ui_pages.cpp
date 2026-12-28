@@ -188,38 +188,58 @@ void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) 
 					p[c] = (uint8_t)std::min(255, y == 1 || (x == 1 && y < H - 2) ? p[c] * 3 / 2 : p[c] * 3 / 5);
 		}
 	const int y0 = H0 - kPlateGap - kPlateRow;
+	// (1.25.2) Le reste en demi-pixels du jeu : la boussole un peu réduite, le sac et le parchemin plus fins, à l'écart des bords.
+	Canvas fine{W * 2, H * 2, std::vector<uint8_t>((size_t)W * H * 16)};
+	for (int y = 0; y < H * 2; y++)
+		for (int x = 0; x < W * 2; x++)
+			memcpy(&fine.px[((size_t)y * W * 2 + x) * 4], &cv.px[((size_t)(y / 2) * W + x / 2) * 4], 4);
+	const float rowY = (float)y0 + 13.0f; // (le milieu de la rangée des boutons)
 	// La boussole du jeu, détourée (un ovale), au milieu. Le groupe ne l'a pas encore : la pierre nue, comme dans le jeu.
 	if (stripPx.size() == (size_t)kStripW * kStripCell * 4 && stripHad >= 0 && (stripHad & (1 << kIconCompass))) {
 		int h = 0;
 		(void)stripRows(kIconCompass, h);
-		const int top = (kStripCell - h) / 2;
-		for (int y = 0; y < kPlateRow; y++)
-			for (int x = 0; x < 32; x++) {
-				const float dx = ((float)x + 0.5f - 17.0f) / 14.6f, dy = ((float)y + 0.5f - 12.5f) / 12.1f;
-				if (dx * dx + dy * dy <= 1.0f)
-					memcpy(&cv.px[((size_t)(y0 + y) * W + (W / 2 - 17 + x)) * 4], &stripPx[((size_t)(top + y) * kStripW + kIconCompass * kStripCell + x) * 4], 3);
+		const int top = (kStripCell - h) / 2, F = 4;
+		const float k = 24.0f / 29.2f; // (24 pixels de large, au lieu de 29)
+		for (int y = 0; y < kPlateRow * 2; y++)
+			for (int x = 0; x < 32 * 2; x++) {
+				int sum[3] = {0, 0, 0}, n = 0;
+				for (int s = 0; s < F * F; s++) { // (chaque point : la moyenne de seize prises)
+					const float dx = (((float)x + ((float)(s % F) + 0.5f) / (float)F) * 0.5f - 16.0f) / k;
+					const float dy = (((float)y + ((float)(s / F) + 0.5f) / (float)F) * 0.5f - 13.0f) / k;
+					if (dx * dx / (14.6f * 14.6f) + dy * dy / (12.1f * 12.1f) > 1.0f)
+						continue;
+					const int gx = (int)(17.0f + dx), gy = (int)(12.5f + dy);
+					const uint8_t *q = &stripPx[((size_t)(top + gy) * kStripW + kIconCompass * kStripCell + gx) * 4];
+					for (int c = 0; c < 3; c++)
+						sum[c] += q[c];
+					n++;
+				}
+				uint8_t *p = &fine.px[((size_t)(y0 * 2 + y) * W * 2 + (W - 32 + x)) * 4];
+				for (int c = 0; c < 3; c++)
+					p[c] = (uint8_t)((sum[c] + p[c] * (F * F - n)) / (F * F));
 			}
 	}
-	auto icon = [&](const char *const *art, const uint8_t (*pal)[3], int x0, int which, bool open) {
-		const int iy = y0 + 1;
-		for (int y = 0; y < kColIconH; y++)
-			for (int x = 0; x < kColIconW; x++) {
-				if (art[y][x] == '.')
+	auto icon = [&](const ColIcon &ic, float cx, int which, bool open) {
+		const int x0 = (int)(cx * 2.0f) - ic.w / 2, iy = (int)(rowY * 2.0f) - ic.h / 2;
+		for (int y = 0; y < ic.h; y++)
+			for (int x = 0; x < ic.w; x++) {
+				if (ic.art[y][x] == '.')
 					continue;
-				const uint8_t *c = pal[art[y][x] - 'a'];
+				const uint8_t *c = ic.pal[ic.art[y][x] - 'a'];
 				auto lit = [&](uint8_t v) { return (uint8_t)(hot == which ? std::min(255, v * 5 / 4 + 14) : v); };
-				cv.rect(x0 + x, iy + y, x0 + x + 1, iy + y + 1, lit(c[0]), lit(c[1]), lit(c[2]));
+				fine.rect(x0 + x, iy + y, x0 + x + 1, iy + y + 1, lit(c[0]), lit(c[1]), lit(c[2]));
 			}
 		if (open) { // (ouvert : un filet doré dessous)
-			cv.rect(x0 + 2, iy + 23, x0 + 17, iy + 24, kGold);
-			cv.rect(x0 + 2, iy + 24, x0 + 17, iy + 25, Rgb{38, 22, 14});
+			const int a = (int)(cx * 2.0f) - 15, b = (y0 + 24) * 2;
+			fine.rect(a, b, a + 30, b + 2, kGold);
+			fine.rect(a, b + 2, a + 30, b + 4, Rgb{38, 22, 14});
 		}
 	};
 	if (bag)
-		icon(kPouchArt, kPouchPal, kPlateRim - 1, 0, colBag > 0);
+		icon(kPouch, 13.5f, 0, colBag > 0);
 	if (book)
-		icon(kScrollArt, kScrollPal, W - kPlateRim + 1 - kColIconW, 1, colBook);
-	upload(plateTex, cv.px, W, H, "plaque");
+		icon(kScroll, (float)W - 13.5f, 1, colBook);
+	upload(plateTex, fine.px, W * 2, H * 2, "plaque");
 }
 
 void Ui::Impl::makeButtons() {
