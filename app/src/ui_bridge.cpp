@@ -179,7 +179,6 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	t.floppyShown = app.gameStarted && app.inDungeon && !app.gameMenuOpen && (app.dungeonMode || classicViewOf(app) == 1); // (1.17 : pas au grand écran)
 	t.atlasIconShown = out.atlasIconShown || !app.split; // (grand écran, PC 486 : l'icône du jeu)
 	t.lanternIconShown = t.atlasIconShown;
-	t.sortShown = out.sortShown;
 	t.windowsShown = out.windowsShown;
 	t.invRow = out.invRow;
 	t.mapOpen = app.automapOpen || (app.atlasOn && !app.mapClassic);
@@ -189,8 +188,6 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 		g |= 1u << lolvr::kTipRest;
 	if (out.action == lolvr::kUiActionQuickSave || out.action == lolvr::kUiActionQuickLoad)
 		g |= 1u << lolvr::kTipFloppy;
-	if (out.sortUsed)
-		g |= 1u << lolvr::kTipSort;
 	if (app.ui.settingsOpen())
 		g |= 1u << lolvr::kTipComfort;
 	if (out.invTabUsed)
@@ -565,8 +562,6 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	if (out.invSlot >= 0)
 		CoreHost::get().inventoryClick(out.invSlot);
-	if (out.invSort)
-		CoreHost::get().inventorySort();
 	switch (out.action) {
 	case lolvr::kUiActionToggleFire:
 		app.fireOn = !app.fireOn;

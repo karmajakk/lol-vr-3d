@@ -394,8 +394,8 @@ int main(int argc, char **argv) {
 						}
 					lum = n ? (int)(sum / n * 10 / 765) : -1;
 				}
-				char line[300];
-				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d atlas %d%d note %d", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy, (int)gs.automapOpen, (int)gs.atlasOther, (int)gs.noteShown);
+				char line[420];
+				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d atlas %d%d note %d quitte %d don %08x", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy, (int)gs.automapOpen, (int)gs.atlasOther, (int)gs.noteShown, (int)w.stepLeaves, w.giftRect);
 				snprintf(line + strlen(line), sizeof line - strlen(line), " vue %d persos %d lieu %d eu %d", lum, gs.characters, w.viewPlace, w.partyHas);
 				// (un compagnon blessé : par quel monstre, d'où — sa case)
 				if (gs.hurtSerial != lastHurt) {
@@ -448,10 +448,10 @@ int main(int argc, char **argv) {
 							const uint8_t *q = f.rgba.data() + ((size_t)y * f.width + x) * 4;
 							hash = hash * 31u + (uint32_t)(q[0] >> 5) * 64u + (uint32_t)(q[1] >> 5) * 8u + (uint32_t)(q[2] >> 5);
 						}
-				char line[400];
-				snprintf(line, sizeof line, "niv %d case %d dir %d clarté %d scène %d image %d%d texte %u rect %u anim %d ctrl %d porte %d menu %d note %d fiche %d décor %u | img %08x",
+				char line[460];
+				snprintf(line, sizeof line, "niv %d case %d dir %d clarté %d scène %d image %d%d texte %u rect %u anim %d ctrl %d porte %d menu %d note %d fiche %d décor %u quitte %d don %08x | img %08x",
 				         gs.level, w.block, w.direction, w.light, w.sceneBusy, (int)w.scenePicture, (int)w.sceneCinema, (unsigned)w.textRect, (unsigned)w.sceneRect,
-				         (int)w.animBusy, gs.controlMode, (int)gs.doorAnim, (int)gs.menuOpen, (int)gs.noteShown, (int)gs.charSheet, w.gfxSerial, hash);
+				         (int)w.animBusy, gs.controlMode, (int)gs.doorAnim, (int)gs.menuOpen, (int)gs.noteShown, (int)gs.charSheet, w.gfxSerial, (int)w.stepLeaves, w.giftRect, hash);
 				if (last != line) {
 					last = line;
 					printf("  %5d ms : %s\n", ms, line);
@@ -1264,6 +1264,7 @@ int main(int argc, char **argv) {
 					g.ceilingStyle = ceilingStyleOf(gs.tileset);
 					g.stoneCeiling = !strncmp(gs.tileset, "MINE", 4);
 					g.stairsBlackHole = !strncmp(gs.tileset, "MINE", 4) || !strncmp(gs.tileset, "URBISH", 6);
+					g.floorAsCeiling = !strncmp(gs.tileset, "CAVE", 4);
 					g.floorWholeBlock = !strncmp(gs.tileset, "TOWER", 5);
 					g.floorNearPale = !strncmp(gs.tileset, "MANOR", 5);
 				}

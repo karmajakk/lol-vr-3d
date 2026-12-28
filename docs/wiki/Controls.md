@@ -11,7 +11,6 @@
 | **Grips** | In the dungeon: **left grip** the character above (previous), **right grip** the one below (next) |
 | A | In the dungeon: **attack** with the selected character. Elsewhere: Enter |
 | B | In the dungeon: open the selected character's **spell levels**, then press B again to **cast** the highlighted level. Elsewhere: Escape (skip a cutscene) |
-| *Gestures (trial, off by default)* | Immersive mode, VR controls > Comfort: a **blow** of the main hand attacks (or shoots, at a distance, with a bow or crossbow); **B or X held**, then the hand pushed forward, casts the chosen spell, one level per notch |
 | **Y** | **Right click** where you aim: drink a potion, use an item. With the spell levels open: close them without casting |
 | **X** | The **next spell** of the spellbook; with the spell levels open, the next level |
 | Map | **Left stick click (L3)** in immersive mode; or the atlas on your wrist, or the game's interface |

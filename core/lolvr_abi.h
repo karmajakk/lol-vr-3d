@@ -189,6 +189,11 @@ struct LolvrLevelData {
 	// bits 5-8: the character holds a weapon that shoots; bit 9: a hostile monster farther ahead (2 or 3 blocks), in sight
 	int32_t charReady;
 	int8_t charLevels[4]; // how many levels of the chosen spell each one can cast now
+	// (1.22) the party's last step leads to another level right away: the headset goes dark on such a step, and on no other
+	int32_t stepLeaves;
+	// (1.22) the spell scroll or the compass being given to the party: the place of its animation on the game's screen,
+	// packed as sceneRect (0: none)
+	uint32_t giftRect;
 };
 
 #endif // LOLVR_ABI_H

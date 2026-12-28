@@ -111,7 +111,7 @@ void updateGameEvents(App &app, double now) {
 	app.noteShown = gs.noteShown;
 	app.sleeping = gs.sleeping;
 	if (gs.doorAnim && !app.doorAnim)
-		app.doorLive = !(app.level.sceneBusy || app.level.scenePicture || app.cutscene || app.cinemaWanted || app.cinema > 0.0f || app.exitHold);
+		app.doorLive = !((app.level.sceneBusy && app.level.sceneCinema) || app.level.scenePicture || app.cutscene || app.cinemaWanted || app.cinema > 0.0f || app.exitHold);
 	if (gs.doorAnim)
 		app.doorIsExit = gs.exitGate;
 	app.doorAnim = gs.doorAnim;

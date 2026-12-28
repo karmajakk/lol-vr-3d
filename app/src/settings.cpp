@@ -159,7 +159,7 @@ void loadSettings(App &app, int &environment) {
 				app.mapWrist = iv >= 1 && iv <= 2 ? 1 : 0; // (0.96 : 2, l'ancien poignet droit, devient le poignet)
 		} else if (!strcmp(name, "gestes")) {
 			if (sscanf(rest, "%d", &iv) == 1)
-				app.comfort.gestures = iv >= 0 && iv <= 2 ? iv : 0;
+				app.comfort.gestures = 0; // (1.22 : l'option est retirée ; on y reviendra après la première version annoncée)
 		} else if (!strcmp(name, "confort")) {
 			int v = 0, st = 0, h = 2, b = 0, pp = 1, sp = 0, rl = 0;
 			if (sscanf(rest, "%d %d %d %d %d %d %d", &v, &st, &h, &b, &pp, &sp, &rl) >= 5) {

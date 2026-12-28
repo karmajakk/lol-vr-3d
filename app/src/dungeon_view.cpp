@@ -205,6 +205,7 @@ void updateDungeon(App &app, float dt) {
 	g.stoneCeiling = !strncmp(app.tileset, "MINE", 4);
 	g.stairsBlackHole = !strncmp(app.tileset, "MINE", 4) || !strncmp(app.tileset, "URBISH", 6);
 	g.floorWholeBlock = !strncmp(app.tileset, "TOWER", 5);
+	g.floorAsCeiling = !strncmp(app.tileset, "CAVE", 4);
 	g.floorNearPale = !strncmp(app.tileset, "MANOR", 5);
 	// Un nouveau décor (sortie du château, arrivée devant le garde) : les murs tels que le jeu les
 	// dessine arrivent un instant après ses graphismes. On attend ces dessins, la pièce dans le noir,
@@ -745,7 +746,9 @@ void updateDungeon(App &app, float dt) {
 		app.stepBlock = l.block;
 		app.stepAt = app.clock;
 	}
-	if (l.light == 0 && app.stepLight >= 64 && app.clock - app.stepAt < 0.4 && !hold && !l.sceneBusy && !app.cutscene && !app.gameMenuOpen && !app.sleeping) {
+	// (1.22 : le moteur dit si ce pas mène vraiment ailleurs, maintenant ; avant, chaque case de la forêt dont le script
+	// peut le faire dans une seule direction, ou selon un drapeau, donnait un éclair noir)
+	if (l.stepLeaves && l.light == 0 && app.stepLight >= 64 && app.clock - app.stepAt < 0.4 && !hold && !l.sceneBusy && !app.cutscene && !app.gameMenuOpen && !app.sleeping) {
 		static const int around[5] = {0, -32, 1, 32, -1};
 		leaving = true;
 		for (int d : around)

@@ -267,6 +267,75 @@ bool renderQuad(App &app) {
 	return true;
 }
 
+// (1.22) Le livre des sorts et la boussole, quand le groupe les reçoit : le jeu les fait apparaître sur ses panneaux de
+// pierre, que le casque ne montre pas ; on ne voyait rien pendant une douzaine de secondes. L'image s'anime devant le
+// joueur, dans l'air, sans la pierre : seuls les pixels qui ont changé depuis juste avant sont montrés.
+static void giftPanel(App &app, double now, SceneState::Panel &p) {
+	const int fw = app.frame.width, fh = app.frame.height;
+	const bool frameOk = fw >= 320 && fh >= 200 && app.frame.rgba.size() >= (size_t)fw * fh * 4;
+	const uint32_t r = app.gameStarted && app.split ? app.level.giftRect : 0;
+	auto at = [&](int x, int y) { return app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)(x * fw / 320)) * 4; };
+	static double stoneAt = -10.0;
+	if (!r) {
+		// (la pierre telle qu'elle est, gardée quatre fois par seconde : le parchemin à gauche, la boussole à droite)
+		if (frameOk && app.gameStarted && app.split && now - stoneAt > 0.25) {
+			stoneAt = now;
+			app.giftStone.resize((size_t)320 * 200 * 4);
+			for (int y = 0; y < 200; y++)
+				for (int x = 0; x < 320; x++)
+					memcpy(&app.giftStone[((size_t)y * 320 + x) * 4], at(x, y), 4);
+		}
+		app.giftRect = 0;
+		return;
+	}
+	const int x0 = (int)(r & 511), y0 = (int)((r >> 9) & 127), w = (int)((r >> 16) & 511), h = (int)((r >> 25) & 127) * 2;
+	if (!frameOk || app.giftStone.empty() || w < 8 || h < 8 || x0 + w > 320 || y0 + h > 200 || !app.headValid)
+		return;
+	if (app.giftRect != r) {
+		app.giftRect = r;
+		app.giftYaw = app.dungeonMode ? app.dunYaw : app.screenYaw;
+		app.giftPos = app.headPos + rotate(quatYaw(app.giftYaw), {0, 0, -1}) * 0.90f + Vec3{0, -0.10f, 0};
+		if (!app.giftTex)
+			glGenTextures(1, &app.giftTex);
+		if (x0 >= 112 && x0 < 288) // (dans la vue : telle qu'elle est maintenant, le groupe vient de faire un pas)
+			for (int y = 0; y < 200; y++)
+				for (int x = 0; x < 320; x++)
+					memcpy(&app.giftStone[((size_t)y * 320 + x) * 4], at(x, y), 4);
+	}
+	static std::vector<uint8_t> img;
+	img.assign((size_t)w * h * 4, 0);
+	for (int y = 0; y < h; y++)
+		for (int x = 0; x < w; x++) {
+			const uint8_t *q = at(x0 + x, y0 + y), *o = &app.giftStone[((size_t)(y0 + y) * 320 + x0 + x) * 4];
+			uint8_t *d = &img[((size_t)y * w + x) * 4];
+			if (abs(q[0] - o[0]) + abs(q[1] - o[1]) + abs(q[2] - o[2]) > 6) {
+				memcpy(d, q, 3);
+				d[3] = 255;
+			}
+		}
+	glBindTexture(GL_TEXTURE_2D, app.giftTex);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, img.data());
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glBindTexture(GL_TEXTURE_2D, 0);
+	p = SceneState::Panel();
+	p.visible = true;
+	p.texture = app.giftTex;
+	p.texW = w;
+	p.texH = h;
+	p.center = app.giftPos;
+	p.right = rotate(quatYaw(app.giftYaw), {1, 0, 0});
+	p.up = {0, 1, 0};
+	const float px = x0 >= 112 && x0 < 288 ? 0.0036f : 0.0021f; // (le parchemin : 44 cm ; la boussole : 13 cm ; le gaz d'un piège, à l'échelle de la vue)
+	p.halfW = px * (float)w;
+	p.halfH = px * 1.2f * (float)h;
+	p.cutout = true;
+	p.border = 0.0f;
+}
+
 void fillSceneState(App &app, double now, bool focused) {
 	SceneState &s = app.ss;
 	// (1.13 : au premier lancement, la bibliothèque et l'intro sur son grand écran, la fenêtre du choix devant ; avant,
@@ -490,6 +559,7 @@ void fillSceneState(App &app, double now, bool focused) {
 			p.layer = -1;
 		}
 	}
+	giftPanel(app, now, s.panels[lolvr::SceneState::kMaxPanels - 3]);
 	// Mode cinéma : l'écran plat (calque quad) laisse la place à l'écran courbe.
 	s.screenVisible = app.screenShown && app.cinema <= 0.0f;
 	s.cinema = app.cinema * app.cinema * (3.0f - 2.0f * app.cinema);
@@ -661,7 +731,10 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 		uploadFrame(app);
 		uploadPreview(app);
 		updateDungeon(app, dt);
+		const bool placedBefore = cinemaPlaced(app);
 		updateScreenShown(app, now);
+		if (cinemaPlaced(app) != placedBefore)
+			updateLayout(app, now); // (1.22 : la scène à sa place et à sa taille dès sa première image)
 		fillSceneState(app, now, focused);
 		app.scene.prepare(app.ss);
 

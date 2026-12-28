@@ -557,7 +557,6 @@ struct Ui::Impl {
 		return true;
 	}
 	void makeButtons();
-	std::vector<uint8_t> sortTabPx; // (1.12.2) l'onglet du tri, droit comme on le voit (64 x 64) : l'image de sa note
 	// Le fond des onglets : le grain d'une case vide de l'inventaire du jeu (18 x 18, RGB), relevé
 	// dans l'image de l'inventaire (la case la plus répétée : les cases vides sont identiques).
 	std::vector<uint8_t> tabPatch;
@@ -706,7 +705,7 @@ struct Ui::Impl {
 	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
 	// (1.5) La page « Poignet » (menuPage 2) : le titre, huit réglages (les menus, puis la carte), « Retour » ; le
 	// confort y mène (une ligne de plus).
-	int menuRowsBase() const { return menuPage == 1 ? 13 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 3 : 0); }
+	int menuRowsBase() const { return menuPage == 1 ? 12 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 3 : 0); }
 	int menuRows() const { return menuRowsBase(); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
@@ -747,7 +746,7 @@ struct Ui::Impl {
 	}
 	int menuItemBase(int row) const {
 		if (menuPage == 1)
-			return row == 9 ? 14 : row == 10 ? 30 : row == 11 ? 15 : row == 12 ? 29 : 20 + row; // (1.9.2 : 14, les astuces)
+			return row == 9 ? 14 : row == 10 ? 30 : row == 11 ? 29 : 20 + row; // (1.9.2 : 14, les astuces)
 			// // (0.90 : le relief des monstres retiré ; 0.96 : 28, la main — droitier ou gaucher ; 1.5 : 30, la page « Poignet »)
 		if (menuPage == 2)
 			return row == 9 ? 39 : 30 + row; // (1.5 : 31 à 34 les menus — gauche-droite, haut-bas, avant-arrière, rotation —, 35 à 38 la carte, 39 retour)

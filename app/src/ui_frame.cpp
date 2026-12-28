@@ -622,7 +622,7 @@ void Ui::Frame::place() {
 	// (deux flèches opposées) ; à gauche, trier (les lignes 3 à 6).
 	// (1.3) Les onglets sur les côtés de l'inventaire (la maquette choisie) : à gauche, sur toute la hauteur de
 	// la rangée du haut, ouvrir / fermer ; à droite de la rangée (fermé), ▲ et ▼ l'un sur l'autre, pour
-	// changer de rangée ; ouvert, le tri, accroché à la case du bas à droite.
+	// changer de rangée.
 	if (visible[kPanelInventory] && in.invRgb) {
 		const Quad &iq = content[kPanelInventory];
 		const float sc = 2.0f * iq.hw / (float)(d->comp[kCompInv].w > 0 ? d->comp[kCompInv].w : 176);
@@ -639,13 +639,12 @@ void Ui::Frame::place() {
 			q.c = iq.c + iq.r * (side * (iq.hw + depth * 0.5f)) + iq.u * (iq.hh - yTop - len * 0.5f) + fwd;
 			btnVis[b] = true;
 		};
-		// (1.10.2 : ouvert, l'onglet reste à la rangée du bas, où il était fermé, comme le tri en face)
+		// (1.10.2 : ouvert, l'onglet reste à la rangée du bas, où il était fermé)
 		tab(kBtnExpand, -1.0f, d->invExpanded ? 2.0f * iq.hh - cell : 0.0f, cell);
 		invTabsQ = iq;
 		invTabsQ.hw += depth;
-		if (d->invExpanded) {
-			tab(kBtnSort, 1.0f, 2.0f * iq.hh - cell, cell);
-		} else {
+		// (1.22 : plus de tri, à la demande du mainteneur : il dérangeait les rangées que le joueur avait arrangées)
+		if (!d->invExpanded) {
 			tab(kBtnUp, 1.0f, 0.0f, cell * 0.5f);
 			tab(kBtnDown, 1.0f, cell * 0.5f, cell * 0.5f);
 		}
@@ -747,7 +746,6 @@ void Ui::Frame::place() {
 	out.zzzShown = placed && d->zzzTex && zzzLive;
 	out.atlasIconShown = placed && (wristIcons || visible[kPanelColumn]);
 	out.windowsShown = placed && in.split && !d->classicBar() && !in.cinemaOn;
-	out.sortShown = visible[kPanelInventory] && in.invRgb && d->invExpanded;
 	out.invRow = visible[kPanelInventory] && in.invRgb && !d->invExpanded ? d->invRow : -1;
 	const float kMenuScale = 0.00078f; // (1.6 : 0,0009 quand il faisait 360 pixels : la même taille devant soi)
 	// Ouvert depuis le menu du jeu : devant le joueur, un peu sous le regard, tourné vers lui.
@@ -944,7 +942,7 @@ void Ui::Frame::placeTip() {
 	const float tall = (float)(in.gearHint ? kHintH : d->tipH) / (float)kHintW;
 	// (1.12.2) Une note qui parle d'une fenêtre se pose à côté d'elle, jamais dessus ni derrière : le sac ouvert,
 	// près de son onglet du tri ; sa rangée fermée, juste au-dessus ; l'atlas, sur son bord du bas, devant lui.
-	if (!in.gearHint && (in.tipId == kTipAtlasUse || in.tipId == kTipSort || in.tipId == kTipInventory)) {
+	if (!in.gearHint && (in.tipId == kTipAtlasUse || in.tipId == kTipInventory)) {
 		const int panel = in.tipId == kTipAtlasUse ? kPanelAtlas : kPanelInventory;
 		if (visible[panel]) {
 			const Quad &q = content[panel];
@@ -953,8 +951,6 @@ void Ui::Frame::placeTip() {
 			const Vec3 front = cross(q.r, q.u);
 			if (panel == kPanelAtlas)
 				tipQ.c = q.c - q.u * q.hh + front * 0.02f;
-			else if (in.tipId == kTipSort && !visible[kPanelColumn])
-				tipQ.c = q.c + q.r * (q.hw * (1.0f + 2.0f * 17.0f / 176.0f) + 0.015f + tipQ.hw) - q.u * (q.hh - tipQ.hh) + front * 0.01f;
 			else
 				tipQ.c = q.c + q.u * (q.hh + 0.02f + tipQ.hh) + front * 0.02f;
 			tipQ.r = q.r;
@@ -1446,9 +1442,6 @@ void Ui::Frame::click() {
 				if (d->splitWins()) // (fenêtre seule : elle s'ouvre vers le haut, le bas reste en place)
 					pl.b = clampf(pl.b + atan2f(dh, pl.c), -1.35f, 1.35f);
 				out.layoutChanged = true;
-			} else if (hitIndex == kBtnSort) {
-				out.invSort = true;
-				out.sortUsed = true;
 			} else if (hitIndex == kBtnUp || hitIndex == kBtnDown) {
 				const int row = d->invRow + (hitIndex == kBtnUp ? -1 : 1);
 				if (row >= 0 && row <= 5) {
@@ -1588,10 +1581,6 @@ void Ui::Frame::click() {
 						d->wristAdj[k] = w;
 					}
 					out.wristLiftChanged = true; // (gardés)
-					d->menuDirty = true;
-				} else if (row == 15) {
-					c.gestures = (c.gestures + 1) % 3;
-					out.action = kUiActionComfortChanged;
 					d->menuDirty = true;
 				} else if (row == 14) {
 					c.tips = !c.tips;

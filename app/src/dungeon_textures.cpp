@@ -1418,6 +1418,11 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 			const Rgba *wall = out.baseWallLayer >= 0 ? (const Rgba *)&out.rgba[(size_t)out.baseWallLayer * layerBytes] : nullptr;
 			makeCeiling(g.ceilingStyle, bg.data(), wall, skyCol, ceil);
 		}
+		// (1.22) Les grottes (les bandits du Northwood, le Draracle) : la bande de sol étirée donnait de longues traînées
+		// grises et vertes. La roche du plafond, sans trou ni trappe, tournée d'un demi-tour pour ne pas s'y refléter.
+		if (g.floorAsCeiling)
+			for (int i = 0; i < kDunTexSize * kDunTexSize; i++)
+				floor[i] = ceil[kDunTexSize * kDunTexSize - 1 - i];
 		// Dehors : le ciel, de la couleur du haut de l'image de fond (au centre, entre les arbres),
 		// plus clair au zénith, plus sombre vers l'horizon.
 		if (g.outdoor) {

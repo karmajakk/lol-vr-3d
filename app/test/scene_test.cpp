@@ -474,16 +474,7 @@ int main(int argc, char **argv) {
 				check(fabsf(inv1.halfH / inv1.halfW - 132.0f * 1.2f / 176.0f) < 0.01f &&
 				      length(normalize(inv1.center - inv1.up * inv1.halfH - in.anchorPos) - normalize(inv.center - inv.up * inv.halfH - in.anchorPos)) < 0.01f,
 				      "fenêtres séparées : l'inventaire s'ouvre vers le haut, le bas reste en place");
-				const int ts = findTab(inv1, true);
-				if (ts >= 0) {
-					aimAt(tmp.panels[ts].center);
-					ui.update(in, o, tmp);
-					in.triggerDown = in.triggerPressed = true;
-					ui.update(in, o, tmp);
-					check(o.invSort, "fenêtres séparées : ouvert, l'onglet de droite trie");
-					in.triggerDown = in.triggerPressed = false;
-				} else
-					check(false, "fenêtres séparées : ouvert, l'onglet de droite trie");
+				check(findTab(inv1, true) < 0, "fenêtres séparées (1.22) : ouvert, plus d'onglet de tri");
 				const int tl2 = findTab(inv1, false);
 				if (tl2 >= 0)
 					click(tmp.panels[tl2].center);
@@ -619,17 +610,7 @@ int main(int argc, char **argv) {
 					      "onglet de gauche : l'inventaire s'ouvre vers le haut (six rangées)");
 					corners(inv1, "coins (1.10) : inventaire ouvert, tout en haut, au bord extérieur des onglets");
 					panel(1);
-					const int ts = findTab(inv1, true);
-					if (ts >= 0) {
-						aimAt(tmp.panels[ts].center);
-						ui.update(in, o, tmp);
-						in.triggerDown = in.triggerPressed = true;
-						ui.update(in, o, tmp);
-						check(o.invSort, "ouvert : l'onglet de droite (le tri)");
-						in.triggerDown = in.triggerPressed = false;
-						ui.update(in, o, tmp);
-					} else
-						check(false, "ouvert : l'onglet de droite (le tri)");
+					check(findTab(inv1, true) < 0, "ouvert (1.22) : plus d'onglet de tri");
 				}
 				for (int cine = 0; cine < 2; cine++) { // (1.10.2) ouvert, l'onglet reste en bas ; il referme, aussi pendant une scène
 					const UiFrameInput was = in;
@@ -644,25 +625,6 @@ int main(int argc, char **argv) {
 					if (t >= 0)
 						click(tmp.panels[t].center);
 					check(low && !ui.inventoryExpanded(), cine ? "ouvert, en scène (1.10.2) : l'onglet en bas, et il referme" : "ouvert (1.10.2) : l'onglet en bas, et il referme");
-					in = was;
-					ui.update(in, o, tmp);
-				}
-				{ // (1.12.2) la note du tri : à côté du sac ouvert, sans rien en cacher, face à la même direction
-					const UiFrameInput was = in;
-					ui.setInventoryExpanded(true);
-					in.gearHint = false;
-					in.tipId = kTipSort;
-					const SceneState::Panel iv = panel(1);
-					ui.update(in, o, tmp);
-					ui.update(in, o, tmp);
-					bool found = false, apart = false;
-					for (const SceneState::Panel &b : tmp.panels)
-						if (b.visible && fabsf(b.halfW - 0.21f) < 1e-4f && b.texW > 300 && b.texW != 512) {
-							const float x = dot(b.center - iv.center, iv.right), y = dot(b.center - iv.center, iv.up);
-							found = true;
-							apart = fabsf(x) > iv.halfW + b.halfW || fabsf(y) > iv.halfH + b.halfH;
-						}
-					check(found && apart, "note du tri (1.12.2) : à côté du sac, pas dessus");
 					in = was;
 					ui.update(in, o, tmp);
 				}
@@ -1271,12 +1233,8 @@ int main(int argc, char **argv) {
 					run4(3.0, true);
 					check(t4.shown() == kTipFlee, "astuces (1.18) : au rouge en plein combat, fuir est permis");
 				}
-				ti.sortShown = true;
-				run2(1.0);
-				check(t2.shown() == kTipSort, "astuces : tout le sac ouvert, le tri");
-				ti.closed = true;
+				check(Tips::retired(kTipSort), "astuces (1.22) : la note du tri est retirée");
 				run2(8.0);
-				ti.sortShown = false;
 				ti.lanternIconShown = ti.atlasIconShown = true;
 				lv.partyHas = 4;
 				run2(3.0);
@@ -1692,9 +1650,9 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
-				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (13.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, treize lignes)");
+				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (12.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, douze lignes)");
 				m = pm;
-				rows = 13;
+				rows = 12;
 				UiComfort c0 = ui.comfort();
 				check(c0.vignette == 0 && c0.step == 0 && c0.haptics == 2 && c0.brightness == 0 && c0.presencePause && !c0.spatialAudio && !c0.spriteRelief,
 				      "confort : tout désactivé par défaut (vibrations normales, pause au retrait)");
@@ -1713,7 +1671,6 @@ int main(int argc, char **argv) {
 				check(click(7).action == kUiActionComfortChanged && ui.comfort().spatialAudio, "confort : le son 3D");
 				check(click(8).action == kUiActionToggleHanded, "confort (0.96) : la main, droitier ou gaucher");
 				check(click(9).action == kUiActionComfortChanged && !ui.comfort().tips, "confort (1.9.2) : les astuces, oui ou non");
-				check(click(11).action == kUiActionComfortChanged && ui.comfort().gestures == 1, "confort (essai) : les gestes, non par défaut, puis petits");
 				ui.setComfort(UiComfort());
 				// (1.5) La page « Poignet » : la ligne 10 du confort ; un clic à droite de « Menus : gauche-droite » : +1 cm
 				click(10);
@@ -1728,8 +1685,8 @@ int main(int argc, char **argv) {
 				ui.setWristAdjust(0, WristAdjust());
 				click(9); // (retour au confort)
 				m = pc;
-				rows = 13;
-				UiFrameOutput back = click(12); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
+				rows = 12;
+				UiFrameOutput back = click(11); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
 				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
@@ -1753,7 +1710,7 @@ int main(int argc, char **argv) {
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
-				check(fabsf(pm.halfH / pm.halfW - (13.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
+				check(fabsf(pm.halfH / pm.halfW - (12.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
 				ui.openMenu(); // (rouvert : la page des réglages)
 				ui.update(in, o, tmp);
 			}

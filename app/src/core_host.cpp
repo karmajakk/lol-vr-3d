@@ -406,6 +406,8 @@ void copyLevel() {
 	memcpy(l.invUsed, s->invUsed, sizeof(l.invUsed));
 	l.partyHas = s->partyHas;
 	l.charReady = s->charReady;
+	l.stepLeaves = s->stepLeaves != 0;
+	l.giftRect = s->giftRect;
 	for (int k = 0; k < 4; k++)
 		l.charLevels[k] = s->charLevels[k];
 	if (s->invRgb && l.invSerial != s->invSerial) {
@@ -856,6 +858,8 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	memcpy(out.invUsed, l.invUsed, sizeof(out.invUsed));
 	out.partyHas = l.partyHas;
 	out.charReady = l.charReady;
+	out.stepLeaves = l.stepLeaves;
+	out.giftRect = l.giftRect;
 	memcpy(out.charLevels, l.charLevels, sizeof(out.charLevels));
 	if (out.invSerial != l.invSerial) {
 		out.invSerial = l.invSerial;

@@ -5,7 +5,7 @@
 While exploring, the game interface is spread over windows you place wherever you like (always in immersive mode; in Classic and Mixed reality with the "Windows" view):
 
 - one big block below the view, in a single frame: on the left the spellbook, in the middle the inventory (the same as in immersive mode: one row that opens in full) with the message line and the characters side by side under it, on the right the compass column (compass, atlas, lamp, purse). The block moves as one piece and grows or shrinks by the corners of its frame;
-- above the inventory, two book tabs as in Lands of Lore 2: on the right, two opposed arrows open the whole inventory upwards (six rows), and close it again (the lit arrow shows which way it goes); on the left, three bars sort it (rows 3 to 6; the two quick rows are never sorted). Sorting works with the inventory closed too;
+- on the sides of the inventory, small tabs: on the left, three bars open the whole inventory upwards (six rows) and close it again; on the right, while it is closed, up and down arrows change the row shown;
 - three buttons on the side of your left wrist (thumb side), always there: the rest button (ZZZ), the floppy (game menu, VR controls) and the quill (quick save). Look at the side of your wrist, like a watch, and click with the other hand;
 - on the right, once the party has the map, the **Atlas**: the game's own atlas page (same parchment, symbols, font and legend), updated at every step as you explore. It is closed by default: the atlas icon of the game (open book, in the compass column) or the map button opens it, and the "Close" box on the page closes it. Its arrows open the game's own atlas on the screen, one page turned, to browse the maps of the other levels. You can move it like the other windows.
 
@@ -15,7 +15,7 @@ Each window is **independent**: moving or resizing the screen doesn't move the o
 
 During cutscenes, menus, the map and full-width scenes, the whole image comes back by itself. The ScummVM menu is shown as a whole image too.
 
-The **inventory** is a quick bar of 8 slots (3D dungeon); the button on its right unfolds the 40 other slots, and the second button sorts them by kind. Click an item to take it, click a slot to put it down.
+The **inventory** is a quick bar of 8 slots (3D dungeon); the tab on its left unfolds the 40 other slots. Click an item to take it, click a slot to put it down.
 
 A **character sheet** is shown in full on the screen, which widens to the right while it's open. The windows stay where they are; the atlas column goes dark, because the sheet uses that part of the image.
 

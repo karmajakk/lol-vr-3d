@@ -337,7 +337,6 @@ struct UiFrameOutput {
 	unsigned keys[4] = {0, 0, 0, 0}, keyMods[4] = {0, 0, 0, 0};
 	int action = kUiActionNone;
 	int invSlot = -1;      // la case d'inventaire cliquée (0..47)
-	bool invSort = false;  // le bouton de tri a été cliqué
 	// Le bloc des personnages (la ligne de messages au-dessus) tel qu'il est posé : la bande de texte
 	// du jeu (une conversation) vient s'y poser, à l'endroit où le jeu la dessine.
 	bool partyBlockValid = false;
@@ -352,7 +351,6 @@ struct UiFrameOutput {
 	bool tipClosed = false;      // la note visée, fermée de la gâchette
 	bool zzzShown = false, atlasIconShown = false, windowsShown = false;
 	bool tipShown = false;       // (1.9.2) la note est vraiment à l'écran
-	bool sortShown = false, sortUsed = false; // le bouton de tri (l'inventaire ouvert)
 	int invRow = -1;             // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)
 	bool invTabUsed = false;     // un onglet de l'inventaire cliqué
 	bool gearMenuOpened = false; // le joueur a ouvert le menu du poignet (l'invitation peut disparaître)

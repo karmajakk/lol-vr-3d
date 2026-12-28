@@ -3,6 +3,23 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.22.0] — 2026-12-27
+
+Fixes from a long play session, and a check of the mod's rules over the 29 levels of the game.
+
+- Scenes: the cinema screen is there at once, at its place and size. It used to grow for an instant, as if rushing at you.
+- Northwood forest: no more short black flashes while walking. Only a step that really leaves the region goes dark now.
+- Entering Gladstone (and any scene that leads to another region): it stays dark until you are there. The forest wall
+  behind the picture used to show for a moment.
+- Boat back from Southwood: the crossing shows again, instead of the empty forest.
+- The Draracle's cave: you see the rocks melt when Baccata opens it, and the talk just inside no longer brings up a black
+  screen. Three conversations of the Gorkha swamp follow the same rule.
+- The spell scroll and the compass, when you receive them, appear in front of you. So does the cloud of a gas trap.
+- Taking an object during a scene (Viktor the smith) no longer writes over what the character says.
+- Caves (the bandits', the Draracle's): the floor is made of the same rock as the ceiling.
+- The Draracle and Droek are no longer taken for doors when they move.
+- Removed: the inventory's sort button and its note; the trial option for attacking and casting by gestures.
+
 ## [1.21.1] — One floppy, one meaning
 
 - The floppy on the arm now opens the game menu, like the game's own floppy button. It replaces the gear.

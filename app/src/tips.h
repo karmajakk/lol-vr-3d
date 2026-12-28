@@ -29,7 +29,7 @@ enum TipId {
 	kTipInventory,  // la rangée visible de l'inventaire pleine
 	kTipAtlas,      // l'atlas magique trouvé
 	kTipWindows,    // (retirée en 1.21 : elle répétait kTipMenuWin)
-	kTipSort,       // (1.9.2) l'inventaire ouvert en entier : le bouton de tri
+	kTipSort,       // (retirée en 1.22, avec le bouton de tri)
 	kTipLantern,    // la lanterne trouvée : son huile
 	kTipWall,       // (retirée en 1.14.1 : les leviers ; voir retired)
 	kTipComfort,    // l'engrenage connu : les réglages VR, le confort
@@ -58,7 +58,7 @@ struct TipInputs {
 	// Ce qui est à l'écran ou au poignet dans le mode en cours, et les boutons du profil actif
 	bool attackButton = false, charButton = false, magicButton = false, useButton = false;
 	bool zzzShown = false, floppyShown = false, atlasIconShown = false, windowsShown = false;
-	bool lanternIconShown = false, sortShown = false;
+	bool lanternIconShown = false;
 	int invRow = -1;          // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)
 	bool mapOpen = false;     // la carte est déjà ouverte
 	uint32_t gestures = 0;    // les gestes faits depuis la dernière image (un bit par TipId)
@@ -77,7 +77,7 @@ public:
 	bool takeChanged() { const bool c = changed; changed = false; return c; } // (à enregistrer)
 	// (1.14.1) La règle du mainteneur : sur le jeu, seulement ce que dit son manuel ; sur le mod, ce que la VR change.
 	// Ces quatre-là n'y étaient pas. Leur numéro reste pris (les réglages gardent un bit par note).
-	static bool retired(int tip) { return tip == kTipWall || tip == kTipDoor || tip == kTipForest || tip == kTipCompass || tip == kTipWindows; }
+	static bool retired(int tip) { return tip == kTipWall || tip == kTipDoor || tip == kTipForest || tip == kTipCompass || tip == kTipWindows || tip == kTipSort; }
 	void reset();                                        // « Revoir les astuces »
 
 private:

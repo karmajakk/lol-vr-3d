@@ -13,7 +13,7 @@ static const double kBetween = 5.0;    // un répit entre deux notes
 // (1.12.2) Celles qui ne partent que d'un clic sur elles : placer ses fenêtres.
 static bool needsClick(int tip) { return tip == kTipMenuWin; }
 static const int kOrder[] = {kTipFallen, kTipBehind, kTipAttack, kTipFlee, kTipMenuWin, kTipAtlasUse, kTipGrips, kTipSpell, kTipPotion, kTipRest,
-                                      kTipSort, kTipLantern, kTipAtlas, kTipFloppy, kTipComfort, kTipInventory};
+                                      kTipLantern, kTipAtlas, kTipFloppy, kTipComfort, kTipInventory};
 
 void Tips::reset() {
 	seen = 0;
@@ -64,7 +64,6 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	ready[kTipFloppy] = !fight && in.floppyShown;
 	ready[kTipInventory] = !fight && rowFull;
 	ready[kTipAtlas] = !fight && in.atlasIconShown && l.map.available && !in.mapOpen;
-	ready[kTipSort] = !fight && in.sortShown && used >= 3;
 	ready[kTipLantern] = !fight && in.lanternIconShown && (l.partyHas & 4);
 	ready[kTipComfort] = !fight;
 	// (1.11)

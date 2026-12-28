@@ -8,7 +8,17 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(disquette1211|Interface|1.21.1 : au bras, la disquette|Elle ouvre le menu du jeu, comme celle de l'écran en grand écran.
+static const char *const kChecklist = R"(flash1220|Monde|1.22 : marcher longtemps dans la forêt du Northwood|Aucun éclair noir. Sortir de la région fait toujours le noir
+cinema1220|Scènes|1.22 : entrer dans plusieurs scènes, avec chaque taille de cinéma|L'écran est là d'un coup, à sa place : il ne grandit pas et ne s'approche pas
+gladstone1220|Scènes|1.22 : retourner à Gladstone depuis la forêt|Du garde au château : le noir, jamais le mur de forêt
+bateau1220|Scènes|1.22 : prendre le bateau du retour, du Southwood au Northwood|La traversée se voit en entier, puis le noir, puis la forêt
+eboulement1220|Monde|1.22 : Baccata ouvre la grotte du Draracle|Les rochers fondent sur le mur devant soi
+baccata1220|Scènes|1.22 : le premier pas dans la grotte du Draracle|Baccata parle, la grotte reste visible autour, pas d'écran noir
+parchemin1220|Interface|1.22 : recevoir le livre des sorts (après le conseil, avec Baccata)|Le parchemin apparaît devant soi, sans fond de pierre
+viktor1220|Textes|1.22 : prendre l'objet chez Viktor pendant qu'il parle|Seul son dialogue s'écrit
+sol1220|Monde|1.22 : le sol de la grotte des bandits et de celle du Draracle|De la roche nette, sans traînées ; rien d'imprimé dessus
+tri1220|Interface|1.22 : ouvrir tout l'inventaire|Plus de bouton de tri, plus de note
+disquette1211|Interface|1.21.1 : au bras, la disquette|Elle ouvre le menu du jeu, comme celle de l'écran en grand écran.
 plume1211|Sauvegardes|1.21.1 : la plume : un clic, puis tenue 2 s|Sauvegarde rapide, puis chargement de la plus récente.
 fleche1211|Sauvegardes|1.21.1 : juste après un chargement|La flèche est à la place de la plume pendant 8 s, puis la plume revient. Assez long ?
 debut121|Interface|1.21 : « Première fois » (ou une installation neuve), jusqu'au menu du titre|L'introduction d'abord ; au menu, la note montre la disquette du bras, qui ouvre le choix.

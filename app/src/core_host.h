@@ -184,6 +184,8 @@ struct LevelSnapshot {
 	uint8_t invUsed[48] = {0};
 	int charReady = 0;              // (gestes) bits 0-3 : ce personnage est prêt ; bit 4 : un monstre hostile devant ; 5-8 : une arme qui tire ; 9 : un monstre hostile plus loin, en vue
 	int charLevels[4] = {0};        // les niveaux du sort choisi que chacun peut lancer
+	bool stepLeaves = false;        // (1.22) le dernier pas, ou la scène qui finit, mène tout de suite à une autre région
+	uint32_t giftRect = 0;          // (1.22) le parchemin des sorts ou la boussole qui apparaît : sa place à l'écran du jeu
 	int partyHas = 0; // (1.9.2) bit 0 la boussole, 1 l'atlas, 2 la lanterne
 	uint32_t spriteSerial = 0;
 	std::vector<LevelSprite> sprites;

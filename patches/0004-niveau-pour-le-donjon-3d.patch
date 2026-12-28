@@ -201,10 +201,17 @@ index bbcc300..d4247a7 100644
  #define YEAR0 1900
  #define EPOCH_YR 1970
 diff --git a/engines/kyra/engine/items_lol.cpp b/engines/kyra/engine/items_lol.cpp
-index 4c00889..3ced5d1 100644
+index 4c00889..d87b4ed 100644
 --- a/engines/kyra/engine/items_lol.cpp
 +++ b/engines/kyra/engine/items_lol.cpp
-@@ -328,6 +328,7 @@ void LoLEngine::setHandItem(Item itemIndex) {
+@@ -323,11 +323,13 @@ void LoLEngine::setHandItem(Item itemIndex) {
+ 
+ 	if (itemIndex && !(_flagsTable[31] & 0x02)) {
+ 		mouseOffs = 10;
+-		if (!_currentControlMode || textEnabled())
++		// (lol-vr-3d, 1.22: not during a scene: Viktor's words and "... taken" were written one over the other)
++		if ((!_currentControlMode || textEnabled()) && !_needSceneRestore && !_dialogueField)
+ 			_txt->printMessage(0, getLangString(0x403E), getLangString(_itemProperties[_itemsInPlay[itemIndex].itemPropertyIndex].nameStringId));
  	}
  
  	_itemInHand = itemIndex;
@@ -212,7 +219,7 @@ index 4c00889..3ced5d1 100644
  	_screen->setMouseCursor(mouseOffs, mouseOffs, getItemIconShapePtr(itemIndex));
  }
  
-@@ -438,6 +439,11 @@ bool LoLEngine::launchObject(int objectType, Item item, int startX, int startY,
+@@ -438,6 +440,11 @@ bool LoLEngine::launchObject(int objectType, Item item, int startX, int startY,
  
  	updateObjectFlightPosition(t);
  
@@ -267,7 +274,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..0e57f65 100644
+index c4f86a3..abd9f13 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -617,7 +624,7 @@ index c4f86a3..0e57f65 100644
 +		g_lolvrLevel.inDungeon = 1;
 +		_lolvrTurnPending = false; // the dungeon is running: the headset follows as usual
 +		_lolvrPlaceArmed = true;   // the next scene's first picture may be a place on a wall
-+		g_lolvrLevel.sceneBusy = (_needSceneRestore || _dialogueField) ? 1 : 0;
++		g_lolvrLevel.sceneBusy = lolvrSceneOn() ? 1 : 0;
 +		g_lolvrLevel.textBox = lolvrTextBox(); // lol-vr-3d
 +		g_lolvrLevel.itemInHand = _itemInHand;
 +		lolvrExportMagicMenu();
@@ -692,7 +699,7 @@ index c4f86a3..0e57f65 100644
 +
  void LoLEngine::update() {
 +	lolvrMusicLoop(); // lol-vr-3d
-+	g_lolvrLevel.sceneBusy = (_needSceneRestore || _dialogueField) ? 1 : 0; // lol-vr-3d
++	g_lolvrLevel.sceneBusy = lolvrSceneOn() ? 1 : 0; // lol-vr-3d
 +	if (!g_lolvrLevel.sceneBusy && !_currentControlMode) {
 +		g_lolvrLevel.scenePicture = 0; // lol-vr-3d
 +		g_lolvrLevel.sceneRect = 0;
@@ -744,12 +751,12 @@ index c4f86a3..0e57f65 100644
  	_txt->expandField();
  	setupScreenDims();
  	gui_disableControls(controlMode);
-+	g_lolvrLevel.sceneBusy = (_needSceneRestore || _dialogueField) ? 1 : 0; // lol-vr-3d
++	g_lolvrLevel.sceneBusy = lolvrSceneOn() ? 1 : 0; // lol-vr-3d
 +	g_lolvrLevel.textBox = lolvrTextBox(); // lol-vr-3d
  }
  
  void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
-@@ -1648,7 +1980,66 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
+@@ -1648,7 +1980,73 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
  	_screen->setCurPage(cp);
  }
  
@@ -759,6 +766,13 @@ index c4f86a3..0e57f65 100644
 +bool g_lolvrPlaceFade = false; // lol-vr-3d (1.0): a step onto a place's block (an inn), until its scene ends: cuts too
 +// lol-vr-3d (1.3): a scene picture on screen: its fades to black hold the image (see Screen::fadePalette)
 +bool lolvrHoldFadesArmed() { return g_lolvrLevel.scenePicture != 0 && !g_lolvrQuickFade && !g_lolvrPlaceFade; }
++int g_lolvrTimRunning = 0; // lol-vr-3d (1.22): a script is playing a sequence (olol_runTimScript)
++bool g_lolvrTalkOnly = false; // lol-vr-3d (1.22): the conversation starting has no picture: the dungeon stays
++// lol-vr-3d (1.22): a crossing by boat back from Southwood plays once the lady's conversation is over: neither flag of
++// the game is set, and the headset showed the empty forest for the whole ride
++bool LoLEngine::lolvrSceneOn() const {
++	return _needSceneRestore || _dialogueField || ((g_lolvrTimRunning || g_lolvrLevel.animBusy) && g_lolvrLevel.scenePicture == 2);
++}
 +static uint8 g_lolvrLastView[176 * 120]; // lol-vr-3d: the dungeon's view as last drawn
 +static bool g_lolvrLastViewOk = false;
 +
@@ -803,7 +817,7 @@ index c4f86a3..0e57f65 100644
 +	// inn's picture still counted, the party already outside) is held in the dungeon, like the orc's
 +	const bool lolvrAfterPlace = g_lolvrLevel.scenePicture && _currentBlock != _lolvrPictureBlock;
 +	lolvrForgetOldPicture();
-+	lolvrScenePicture(lolvrOrc || lolvrScotia || lolvrAfterPlace ? 1 : 2); // lol-vr-3d
++	lolvrScenePicture(lolvrOrc || lolvrScotia || lolvrAfterPlace || g_lolvrTalkOnly ? 1 : 2); // lol-vr-3d
 +	if (lolvrScotia) {
 +		g_lolvrSpellType = -1;
 +		lolvrSpellBegin();
@@ -816,7 +830,7 @@ index c4f86a3..0e57f65 100644
  	setSequenceButtons(x, y, w, h, buttonFlags);
  
  	_seqWindowX1 = x;
-@@ -1690,6 +2081,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
+@@ -1690,6 +2088,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
  }
  
  void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
@@ -833,11 +847,11 @@ index c4f86a3..0e57f65 100644
  	gui_enableControls();
  	_txt->setupField(false);
  	_updateFlags &= 0xFFDF;
-@@ -1711,29 +2112,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
+@@ -1711,29 +2119,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
  
  	_needSceneRestore = 0;
  	enableSysTimer(2);
-+	g_lolvrLevel.sceneBusy = (_needSceneRestore || _dialogueField) ? 1 : 0; // lol-vr-3d
++	g_lolvrLevel.sceneBusy = lolvrSceneOn() ? 1 : 0; // lol-vr-3d
 +	g_lolvrLevel.textBox = lolvrTextBox(); // lol-vr-3d
  }
  
@@ -876,13 +890,13 @@ index c4f86a3..0e57f65 100644
  		_currentControlMode = controlMode;
  		calcCharPortraitXpos();
  
-@@ -1758,11 +2164,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
+@@ -1758,11 +2171,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
  
  	_currentControlMode = controlMode;
  	_dialogueField = true;
 +	if (!_needSceneRestore)
 +		lolvrForgetOldPicture(); // lol-vr-3d
-+	g_lolvrLevel.sceneBusy = (_needSceneRestore || _dialogueField) ? 1 : 0; // lol-vr-3d
++	g_lolvrLevel.sceneBusy = lolvrSceneOn() ? 1 : 0; // lol-vr-3d
 +	g_lolvrLevel.textBox = lolvrTextBox(); // lol-vr-3d
  }
  
@@ -895,11 +909,11 @@ index c4f86a3..0e57f65 100644
  
  	stopPortraitSpeechAnim();
  	_currentControlMode = controlMode;
-@@ -1780,9 +2193,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
+@@ -1780,9 +2200,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
  	}
  
  	_dialogueField = false;
-+	g_lolvrLevel.sceneBusy = (_needSceneRestore || _dialogueField) ? 1 : 0; // lol-vr-3d
++	g_lolvrLevel.sceneBusy = lolvrSceneOn() ? 1 : 0; // lol-vr-3d
 +	g_lolvrLevel.textBox = lolvrTextBox(); // lol-vr-3d
  }
  
@@ -908,7 +922,7 @@ index c4f86a3..0e57f65 100644
  	_needSceneRestore = 1;
  	if (!textEnabled() || (!(_currentControlMode & 2)))
  		timerUpdatePortraitAnimations(1);
-@@ -1922,6 +2338,21 @@ void LoLEngine::loadTalkFile(int index) {
+@@ -1922,6 +2345,21 @@ void LoLEngine::loadTalkFile(int index) {
  	_res->loadPakFile(Common::Path(Common::String::format("%02d.TLK", index)));
  }
  
@@ -930,7 +944,7 @@ index c4f86a3..0e57f65 100644
  int LoLEngine::characterSays(int track, int charId, bool redraw) {
  	if (charId == 1) {
  		charId = _selectedCharacter;
-@@ -2011,15 +2442,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
+@@ -2011,15 +2449,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
  
  		} else if (mode == 2) {
  			_txt->clearDim(4);
@@ -949,7 +963,7 @@ index c4f86a3..0e57f65 100644
  
  	return 1;
  }
-@@ -2123,8 +2555,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2123,8 +2562,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  
  	if (charNum < 0) {
  		_activeSpell.charNum = (charNum * -1) - 1;
@@ -965,7 +979,7 @@ index c4f86a3..0e57f65 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2573,1300 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2580,1300 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -2266,7 +2280,7 @@ index c4f86a3..0e57f65 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4930,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4937,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -2277,7 +2291,7 @@ index c4f86a3..0e57f65 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +5249,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +5256,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -2286,7 +2300,7 @@ index c4f86a3..0e57f65 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +5320,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +5327,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -2301,7 +2315,7 @@ index c4f86a3..0e57f65 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +5722,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +5729,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -2312,7 +2326,7 @@ index c4f86a3..0e57f65 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +5754,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +5761,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -2320,7 +2334,7 @@ index c4f86a3..0e57f65 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +5873,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5880,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -2328,7 +2342,7 @@ index c4f86a3..0e57f65 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5916,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5923,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -2347,7 +2361,7 @@ index c4f86a3..0e57f65 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4211,6 +5961,9 @@ void LoLEngine::displayAutomap() {
+@@ -4211,6 +5968,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -2357,7 +2371,7 @@ index c4f86a3..0e57f65 100644
  
  	if (_flags.use16ColorMode)
  		_screen->clearPage(2);
-@@ -4223,7 +5976,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +5983,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -2367,7 +2381,7 @@ index c4f86a3..0e57f65 100644
  
  void LoLEngine::updateAutoMap(uint16 block) {
 diff --git a/engines/kyra/engine/lol.h b/engines/kyra/engine/lol.h
-index a9028a2..843c7ec 100644
+index a9028a2..c09eb35 100644
 --- a/engines/kyra/engine/lol.h
 +++ b/engines/kyra/engine/lol.h
 @@ -32,24 +32,16 @@
@@ -2416,7 +2430,7 @@ index a9028a2..843c7ec 100644
  class Screen_LoL;
  class WSAMovie_v2;
  struct Button;
-@@ -335,6 +333,78 @@ private:
+@@ -335,6 +333,82 @@ private:
  
  	// main loop
  	void runLoop();
@@ -2456,6 +2470,10 @@ index a9028a2..843c7ec 100644
 +	bool _lolvrPlaceArmed = false;    // the first picture a scene loads may be the place on the wall
 +	void lolvrPlaceBitmap(const char *name); // lol-vr-3d: a script loaded a picture
 +	bool lolvrBlockLeavesLevel(int block);  // lol-vr-3d: its script loads another level
++	bool lolvrScriptLeavesLevel(EMCState st); // lol-vr-3d (1.22): this script, from here, loads another level at once
++	bool lolvrScriptAhead(EMCState st, bool picture);
++	bool lolvrSceneOn() const; // lol-vr-3d: a scene is playing (a conversation, a picture, a crossing)
++	bool lolvrStepLeavesLevel(int block);   // lol-vr-3d: ... and does so now, as things stand (a dry run)
 +	void lolvrLeaveChasm();                  // lol-vr-3d: out of the chasm of Yvel Wood, its back to it
 +	bool _lolvrChasmSeen = false;
 +	void lolvrSetupFacePlaces();
@@ -2495,7 +2513,7 @@ index a9028a2..843c7ec 100644
  	void update() override;
  
  	// mouse
-@@ -470,6 +540,9 @@ private:
+@@ -470,6 +544,9 @@ private:
  	int _lastSpeaker;
  	int _lastSfxTrack;
  	int _lastMusicTrack;
@@ -2505,7 +2523,7 @@ index a9028a2..843c7ec 100644
  	int _curMusicFileIndex;
  	char _curMusicFileExt;
  	bool _envSfxUseQueue;
-@@ -1332,6 +1405,7 @@ private:
+@@ -1332,6 +1409,7 @@ private:
  	// save
  	Common::Error loadGameState(int slot) override;
  	Common::Error saveGameStateIntern(int slot, const char *saveName, const Graphics::Surface *thumbnail) override;
@@ -2514,10 +2532,10 @@ index a9028a2..843c7ec 100644
  	const void *generateMonsterTempData(uint8 &monsterDifficulty) const override;
  	void restoreBlockTempData(int levelIndex) override;
 diff --git a/engines/kyra/engine/scene_lol.cpp b/engines/kyra/engine/scene_lol.cpp
-index 1825184..41d6e54 100644
+index 1825184..b6a4c14 100644
 --- a/engines/kyra/engine/scene_lol.cpp
 +++ b/engines/kyra/engine/scene_lol.cpp
-@@ -58,6 +58,10 @@ void LoLEngine::loadLevel(int index) {
+@@ -58,6 +58,11 @@ void LoLEngine::loadLevel(int index) {
  
  	_currentLevel = index;
  	g_lolvrState.level = index; // lol-vr
@@ -2525,10 +2543,11 @@ index 1825184..41d6e54 100644
 +	// led there (the gate of Gladstone: its picture still counted, the castle's inside flashed in cinema)
 +	g_lolvrLevel.scenePicture = 0;
 +	g_lolvrLevel.sceneRect = 0;
++	g_lolvrLevel.stepLeaves = 0; // (1.22)
  	_updateFlags = 0;
  
  	setDefaultButtonState();
-@@ -76,6 +80,17 @@ void LoLEngine::loadLevel(int index) {
+@@ -76,6 +81,17 @@ void LoLEngine::loadLevel(int index) {
  	if (f)
  		restoreBlockTempData(index);
  
@@ -2546,7 +2565,7 @@ index 1825184..41d6e54 100644
  	filename = Common::String::format("LEVEL%d.INF", index);
  	runInfScript(filename.c_str());
  
-@@ -346,6 +361,7 @@ void LoLEngine::loadLevelGraphics(const char *file, int specialColor, int weight
+@@ -346,6 +362,7 @@ void LoLEngine::loadLevelGraphics(const char *file, int specialColor, int weight
  	tlen = READ_LE_UINT16(v);
  	v += 2;
  
@@ -2554,7 +2573,7 @@ index 1825184..41d6e54 100644
  	if (vcnLen == -1)
  		vcnLen = tlen << 5;
  
-@@ -406,6 +422,21 @@ void LoLEngine::loadLevelGraphics(const char *file, int specialColor, int weight
+@@ -406,6 +423,21 @@ void LoLEngine::loadLevelGraphics(const char *file, int specialColor, int weight
  	for (int i = 0; i < vmpLen; i++)
  		_vmpPtr[i] = READ_LE_UINT16(&v[i << 1]);
  
@@ -2576,7 +2595,7 @@ index 1825184..41d6e54 100644
  	Palette tpal(256);
  	if (_flags.use16ColorMode) {
  		uint8 *dst = tpal.getData();
-@@ -652,6 +683,7 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
+@@ -652,6 +684,7 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
  
  	uint16 opos = _currentBlock;
  	uint16 npos = calcNewBlockPosition(_currentBlock, direction);
@@ -2584,20 +2603,22 @@ index 1825184..41d6e54 100644
  
  	if (!checkBlockPassability(npos, direction)) {
  		notifyBlockNotPassable(unk2 ? 0 : 1);
-@@ -661,6 +693,12 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
+@@ -661,6 +694,14 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
  
  	_scriptDirection = direction;
  	_currentBlock = npos;
 +	// lol-vr-3d: a block whose script loads another level (the White Tower's door to Yvel Wood, the
 +	// forest's edges): the 3D dungeon goes dark as the step starts, not after the game's step animation
 +	// (meanwhile the party glided into one more block of the old level)
-+	if (lolvrBlockLeavesLevel(npos))
++	// (1.22: only when the step does lead there now, not for each block whose script could)
++	g_lolvrLevel.stepLeaves = lolvrStepLeavesLevel(npos) ? 1 : 0;
++	if (g_lolvrLevel.stepLeaves)
 +		g_lolvrLevel.light = 0;
 +	lolvrPartyMoved(); // lol-vr-3d: a scene on the new block waits for the step
  	_sceneDefaultUpdate = 1;
  
  	calcCoordinates(_partyPosX, _partyPosY, _currentBlock, 0x80, 0x80);
-@@ -705,6 +743,29 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
+@@ -705,6 +746,29 @@ void LoLEngine::moveParty(uint16 direction, int unk1, int unk2, int buttonShape)
  	}
  
  	updateAutoMap(_currentBlock);
@@ -2627,7 +2648,7 @@ index 1825184..41d6e54 100644
  }
  
  uint16 LoLEngine::calcBlockIndex(uint16 x, uint16 y) {
-@@ -770,6 +831,11 @@ bool LoLEngine::checkBlockPassability(uint16 block, uint16 direction) {
+@@ -770,6 +834,11 @@ bool LoLEngine::checkBlockPassability(uint16 block, uint16 direction) {
  }
  
  void LoLEngine::notifyBlockNotPassable(int scrollFlag) {
@@ -2639,7 +2660,7 @@ index 1825184..41d6e54 100644
  	if (scrollFlag)
  		movePartySmoothScrollBlocked(2);
  
-@@ -1119,6 +1185,10 @@ void LoLEngine::shakeScene(int duration, int width, int height, int restore) {
+@@ -1119,6 +1188,10 @@ void LoLEngine::shakeScene(int duration, int width, int height, int restore) {
  
  		int s1 = width ? (_rnd.getRandomNumber(255) % (width << 1)) - width : 0;
  		int s2 = height ? (_rnd.getRandomNumber(255) % (height << 1)) - height : 0;
@@ -2650,7 +2671,7 @@ index 1825184..41d6e54 100644
  
  		int x1, y1, x2, y2, w, h;
  		if (s1 >= 0) {
-@@ -1234,6 +1304,9 @@ void LoLEngine::drawScene(int pageNum) {
+@@ -1234,6 +1307,9 @@ void LoLEngine::drawScene(int pageNum) {
  		_screen->updateScreen();
  		SWAP(_sceneDrawPage1, _sceneDrawPage2);
  	}
@@ -2660,7 +2681,7 @@ index 1825184..41d6e54 100644
  
  	snd_updateEnvironmentalSfx(0);
  	gui_drawCompass();
-@@ -1284,6 +1357,9 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
+@@ -1284,6 +1360,9 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
  		}
  
  		setSpecialSceneButtons(0, 0, 320, 130, controlMode);
@@ -2670,25 +2691,25 @@ index 1825184..41d6e54 100644
  
  	} else {
  		if (suspendGui)
-@@ -1310,6 +1386,8 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
+@@ -1310,6 +1389,8 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
  
  		setSpecialSceneButtons(112, 0, 176, 120, controlMode);
  	}
-+	g_lolvrLevel.sceneBusy = (_needSceneRestore || _dialogueField) ? 1 : 0; // lol-vr-3d
++	g_lolvrLevel.sceneBusy = lolvrSceneOn() ? 1 : 0; // lol-vr-3d
 +	g_lolvrLevel.textBox = lolvrTextBox(); // lol-vr-3d
  }
  
  int LoLEngine::restoreAfterSpecialScene(int fadeFlag, int redrawPlayField, int releaseTimScripts, int sceneUpdateMode) {
-@@ -1318,6 +1396,8 @@ int LoLEngine::restoreAfterSpecialScene(int fadeFlag, int redrawPlayField, int r
+@@ -1318,6 +1399,8 @@ int LoLEngine::restoreAfterSpecialScene(int fadeFlag, int redrawPlayField, int r
  
  	_needSceneRestore = 0;
  	enableSysTimer(2);
-+	g_lolvrLevel.sceneBusy = (_needSceneRestore || _dialogueField) ? 1 : 0; // lol-vr-3d
++	g_lolvrLevel.sceneBusy = lolvrSceneOn() ? 1 : 0; // lol-vr-3d
 +	g_lolvrLevel.textBox = lolvrTextBox(); // lol-vr-3d
  
  	if (_dialogueField)
  		restoreAfterDialogueSequence(_currentControlMode);
-@@ -1582,6 +1662,262 @@ void LoLEngine::drawSpecialGuiShape(int pageNum) {
+@@ -1582,6 +1665,368 @@ void LoLEngine::drawSpecialGuiShape(int pageNum) {
  		_screen->drawShape(pageNum, _specialGuiShape, _specialGuiShapeX + _specialGuiShape[3], _specialGuiShapeY, 2, 1);
  }
  
@@ -2949,6 +2970,112 @@ index 1825184..41d6e54 100644
 +		if (d.ordr[i] != 0xFFFF && d.ordr[i] > start && d.ordr[i] < end)
 +			end = d.ordr[i];
 +	return lolvrScanLoadLevel(d, start + 1, end, 0);
++}
++
++// lol-vr-3d (1.22): followed from here, does this script load another level at once? Nothing is done: its own arithmetic
++// runs, the calls that only read the game's state are made, the others are skipped, and anything that the player would
++// see or hear first (a scene, a dialogue) stops it. The state is a copy.
++bool LoLEngine::lolvrScriptLeavesLevel(EMCState st) { return lolvrScriptAhead(st, false); }
++
++// The same walk through a script, for one of two questions: (picture = false) another level at once? (picture = true) a
++// picture of its own before the end of the scene (a place, an animation), or only people talking in front of the dungeon?
++bool LoLEngine::lolvrScriptAhead(EMCState st, bool picture) {
++	const EMCData &d = *st.dataPtr;
++	const uint32 words = d.dataSize / 2;
++	int n = 0;
++	for (; n < 4000 && _emc->isValid(&st); n++) {
++		const uint32 at = (uint32)(st.ip - d.data);
++		if (at + 1 >= words || st.sp > EMCState::kStackLastEntry || st.sp < 8)
++			return picture;
++		const uint16 code = *st.ip;
++		if ((code & 0x8000) || ((code >> 8) & 0x1F) != 14) {
++			_emc->run(&st);
++			continue;
++		}
++		st.ip++;
++		int id = 0;
++		if (code & 0x4000)
++			id = (int8)(code & 0xFF);
++		else if (code & 0x2000)
++			id = *st.ip++;
++		id &= 0xFF;
++		if (id == 60)
++			return !picture;
++		if (picture) {
++			switch (id) {
++			case 41: // loadBitmap
++			case 25: // initAnimStruct
++			case 79: // runTimScript
++			case 35: // setupBackgroundAnimationPart
++			case 55: // copyRegion
++			case 26: // playAnimationPart
++				return true;
++			case 82: // restoreAfterSceneWindowDialogue
++				return false;
++			case 88: // processDialogue (an answer: the loop that waits for it ends)
++				st.retValue = 1;
++				continue;
++			default:
++				break;
++			}
++		}
++		st.retValue = 0;
++		switch (id) {
++		case 1: // getWallType
++		case 8: // testGameFlag
++		case 18: // getItemPara
++		case 19: // getCharacterStat
++		case 28: // getDirection
++		case 45: // getGlobalScriptVar
++		case 47: // getGlobalVar
++		case 71: // checkMoney
++		case 83: // getItemInHand
++		case 90: // getWallFlags
++		case 92: // getMonsterStat
++		case 102: // countBlockItems
++		case 104: // countAllMonsters
++		case 110: // checkForCertainPartyMember
++			if (d.sysFuncs && id < (int)d.sysFuncs->size() && (*d.sysFuncs)[id] && (*d.sysFuncs)[id]->isValid())
++				st.retValue = (*(*d.sysFuncs)[id])(&st);
++			break;
++		case 88: // processDialogue
++		case 79: // runTimScript
++		case 26: // playAnimationPart
++		case 81: // initSceneWindowDialogue
++		case 4: // moveParty
++		case 41: // loadBitmap
++		case 94: // playCharacterScriptChat
++		case 69: // setupDialogueButtons
++		case 105: // playEndSequence
++			if (!picture)
++				return false;
++			break;
++		default:
++			break;
++		}
++	}
++	return picture && n >= 4000; // (never at the end: as before, a picture)
++}
++
++// lol-vr-3d (1.22): would a step onto this block, now, load another level at once? Many blocks of the forest have such
++// a script, but only for one direction, one flag, or a click: the headset went dark for a moment on each of them.
++bool LoLEngine::lolvrStepLeavesLevel(int block) {
++	if (!lolvrBlockLeavesLevel(block))
++		return false;
++	for (int flags = 1; flags <= 2; flags++) {
++		EMCState st;
++		memset(&st, 0, sizeof(st));
++		_emc->init(&st, &_scriptData);
++		if (!_emc->start(&st, block))
++			return false;
++		st.regs[0] = flags;
++		st.regs[1] = -1;
++		st.regs[5] = block;
++		st.regs[6] = _scriptDirection;
++		if ((*(st.ip - 1) & flags) && lolvrScriptLeavesLevel(st))
++			return true;
++	}
++	return false;
 +}
 +
 +} // End of namespace Kyra
@@ -4053,7 +4180,7 @@ index 00019e9..26a51d5 100644
  	Button::Callback mainMenuFunctor = BUTTON_FUNCTOR(GUI_LoL, this, &GUI_LoL::clickedMainMenu);
  	for (int i = 0; i < _mainMenu.numberOfItems; ++i)
 diff --git a/engines/kyra/script/script_lol.cpp b/engines/kyra/script/script_lol.cpp
-index 30c59a7..a87040e 100644
+index 30c59a7..7b2fece 100644
 --- a/engines/kyra/script/script_lol.cpp
 +++ b/engines/kyra/script/script_lol.cpp
 @@ -121,6 +121,10 @@ int LoLEngine::olol_rollDice(EMCState *script) {
@@ -4177,16 +4304,45 @@ index 30c59a7..a87040e 100644
  	return 1;
  }
  
-@@ -1118,6 +1168,8 @@ int LoLEngine::olol_loadTimScript(EMCState *script) {
+@@ -1118,7 +1168,15 @@ int LoLEngine::olol_loadTimScript(EMCState *script) {
  
  int LoLEngine::olol_runTimScript(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_runTimScript(%p) (%d, %d)", (const void *)script, stackPos(0), stackPos(1));
+-	return _tim->exec(_activeTim[stackPos(0)], stackPos(1));
 +	lolvrScenePicture(); // lol-vr-3d: the scene window shows its own picture
 +	lolvrTurnPause(); // lol-vr-3d: a scene starting right after a turn waits for it
- 	return _tim->exec(_activeTim[stackPos(0)], stackPos(1));
++	extern int g_lolvrTimRunning;
++	g_lolvrTimRunning++; // lol-vr-3d (1.22)
++	const int res = _tim->exec(_activeTim[stackPos(0)], stackPos(1));
++	g_lolvrTimRunning--;
++	g_lolvrLevel.giftRect = 0;
++	g_lolvrLevel.stepLeaves = lolvrScriptLeavesLevel(*script) ? 1 : 0; // (the boat's arrival: dark until the new region)
++	return res;
  }
  
-@@ -1323,10 +1375,30 @@ int LoLEngine::olol_drawExitButton(EMCState *script) {
+ int LoLEngine::olol_releaseTimScript(EMCState *script) {
+@@ -1129,12 +1187,20 @@ int LoLEngine::olol_releaseTimScript(EMCState *script) {
+ 
+ int LoLEngine::olol_initSceneWindowDialogue(EMCState *script) {
+ 	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_initSceneWindowDialogue(%p) (%d)", (const void *)script, stackPos(0));
++	// lol-vr-3d (1.22): people talking in front of the dungeon, no picture (Baccata, inside the Draracle's cave): the 3D
++	// dungeon stays, with their text; the cinema showed a black screen
++	extern bool g_lolvrTalkOnly;
++	g_lolvrTalkOnly = g_lolvrLevel.viewKind == 0 && !g_lolvrLevel.animBusy && !lolvrScriptAhead(*script, true);
+ 	initSceneWindowDialogue(stackPos(0));
++	g_lolvrTalkOnly = false;
+ 	return 1;
+ }
+ 
+ int LoLEngine::olol_restoreAfterSceneWindowDialogue(EMCState *script) {
+ 	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_restoreAfterSceneWindowDialogue(%p) (%d)", (const void *)script, stackPos(0));
++	// lol-vr-3d (1.22): the scene leads to another region right away (Gladstone, a boat ride): the headset stays dark
++	// until then, instead of showing the forest again for a moment
++	g_lolvrLevel.stepLeaves = lolvrScriptLeavesLevel(*script) ? 1 : 0;
+ 	restoreAfterSceneWindowDialogue(stackPos(0));
+ 	return 1;
+ }
+@@ -1323,10 +1389,30 @@ int LoLEngine::olol_drawExitButton(EMCState *script) {
  		_screen->printText(str, x - (offs >> 1) - w, y - hButton + 2, 0xBB, 0);
  	} else {
  		gui_drawBox(x - offs - w, y - hButton, w + offs, hButton, 136, 251, 252);
@@ -4219,7 +4375,23 @@ index 30c59a7..a87040e 100644
  		_screen->drawGridBox(x - offs - w + 1, y - hButton + 1, w + offs - 2, hButton - 2, 1);
  
  	_screen->setFont(cf);
-@@ -2279,6 +2351,7 @@ int LoLEngine::olol_calcNewBlockPosition(EMCState *script) {
+@@ -1805,6 +1891,7 @@ int LoLEngine::olol_initDialogueSequence(EMCState *script) {
+ 
+ int LoLEngine::olol_restoreAfterDialogueSequence(EMCState *script) {
+ 	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_restoreAfterDialogueSequence(%p) (%d)", (const void *)script, stackPos(0));
++	g_lolvrLevel.stepLeaves = lolvrScriptLeavesLevel(*script) ? 1 : 0; // lol-vr-3d (1.22)
+ 	restoreAfterDialogueSequence(stackPos(0));
+ 	return 1;
+ }
+@@ -1829,6 +1916,7 @@ int LoLEngine::olol_prepareSpecialScene(EMCState *script) {
+ 
+ int LoLEngine::olol_restoreAfterSpecialScene(EMCState *script) {
+ 	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_restoreAfterSpecialScene(%p) (%d, %d, %d, %d)", (const void *)script, stackPos(0), stackPos(1), stackPos(2), stackPos(3));
++	g_lolvrLevel.stepLeaves = lolvrScriptLeavesLevel(*script) ? 1 : 0; // lol-vr-3d (1.22)
+ 	return restoreAfterSpecialScene(stackPos(0), stackPos(1), stackPos(2), stackPos(3));
+ }
+ 
+@@ -2279,6 +2367,7 @@ int LoLEngine::olol_calcNewBlockPosition(EMCState *script) {
  
  int LoLEngine::olol_crossFadeScene(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_crossFadeScene(%p)", (const void *)script);
@@ -4227,7 +4399,7 @@ index 30c59a7..a87040e 100644
  	gui_drawScene(2);
  	_screen->crossFadeRegion(112, 0, 112, 0, 176, 120, 2, 0);
  	updateDrawPage2();
-@@ -2443,12 +2516,14 @@ int LoLEngine::tlol_setPartyPosition(const TIM *tim, const uint16 *param) {
+@@ -2443,12 +2532,14 @@ int LoLEngine::tlol_setPartyPosition(const TIM *tim, const uint16 *param) {
  		_currentBlock = param[1];
  		calcCoordinates(_partyPosX, _partyPosY, _currentBlock, 0x80, 0x80);
  	}
@@ -4243,10 +4415,10 @@ index 30c59a7..a87040e 100644
  	switch (param[0]) {
  	case 0:
 diff --git a/engines/kyra/script/script_tim.cpp b/engines/kyra/script/script_tim.cpp
-index cf69184..d0a08d0 100644
+index cf69184..ea2ee0f 100644
 --- a/engines/kyra/script/script_tim.cpp
 +++ b/engines/kyra/script/script_tim.cpp
-@@ -922,6 +922,33 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
+@@ -922,6 +922,39 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
  		wsa->open(file.c_str(), wsaOpenFlags, &_screen->getPalette(3));
  	}
  
@@ -4255,14 +4427,15 @@ index cf69184..d0a08d0 100644
 +	// - a door opening: the shops of Richard's castle (DRVICTOR...) and of Gladstone (DOR_...), the
 +	//   castle's portcullis (PORTCLLS), the doors of the throne room (THRNDOOR), of the huts (WDR...),
 +	//   of Yvel (Y?D?OPN), of the White Tower (TOW1DOOR);
-+	// - a wall falling down (COLAPSE, SMSHWL);
++	// - a wall falling down (COLAPSE, SMSHWL), the Draracle's cave opened by Baccata (MELTDOWN);
 +	// - Scotia's barrier, warping at each blow of the cube, and vanishing (BARRIER, UNBARIER).
 +	{
 +		const Common::String f(filename);
-+		const bool door = (f.hasPrefixIgnoreCase("DR") && !f.hasPrefixIgnoreCase("DRA_")) || f.hasPrefixIgnoreCase("DOR_") ||
++		// (1.22: by their full names; "DR..." also took the Draracle himself and Droek for doors)
++		const bool door = f.equalsIgnoreCase("DRVICTOR") || f.equalsIgnoreCase("DRNATHAN") || f.equalsIgnoreCase("DRGEREM") || f.hasPrefixIgnoreCase("DOR_") ||
 +		                  f.hasPrefixIgnoreCase("PORTCL") || f.hasPrefixIgnoreCase("WDR") || f.hasSuffixIgnoreCase("DOOR") ||
 +		                  (f.size() == 7 && f.hasSuffixIgnoreCase("OPN") && (f[0] == 'Y' || f[0] == 'y'));
-+		const bool wall = f.hasPrefixIgnoreCase("COLAPSE") || f.hasPrefixIgnoreCase("SMSHWL");
++		const bool wall = f.hasPrefixIgnoreCase("COLAPSE") || f.hasPrefixIgnoreCase("SMSHWL") || f.equalsIgnoreCase("MELTDOWN");
 +		const bool barrier = f.hasPrefixIgnoreCase("BARRIER") || f.hasPrefixIgnoreCase("UNBAR");
 +		if (door || wall || barrier)
 +			g_lolvrState.reserved[2] |= 0x40;
@@ -4277,14 +4450,20 @@ index cf69184..d0a08d0 100644
 +		if ((wsaFlags & 3) && !door && !wall && !barrier)
 +			_vm->lolvrScenePicture(2);
 +	}
++	// lol-vr-3d (1.22): the spell scroll, the compass, given to the party: they appear on the game's stone panels, that the
++	// headset does not show; it draws the animation in front of the player (its place on the screen, packed). The cloud of
++	// a gas trap too (PGAS, nine regions): drawn over the view, it was only heard
++	if (wsa && x >= 0 && y >= 0 && (scumm_strnicmp(filename, "SCROLL", 6) == 0 || scumm_strnicmp(filename, "COMPASS", 7) == 0 || scumm_stricmp(filename, "PGAS") == 0))
++		g_lolvrLevel.giftRect = (uint32)x | ((uint32)y << 9) | ((uint32)wsa->width() << 16) | ((uint32)(wsa->height() >> 1) << 25);
  	if (!_vm->_flags.use16ColorMode) {
  		if (wsaFlags & 1) {
  			if (_screen->_fadeFlag != 1)
-@@ -951,6 +978,8 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
+@@ -951,6 +984,9 @@ int TIMInterpreter_LoL::initAnimStruct(int index, const char *filename, int x, i
  }
  
  int TIMInterpreter_LoL::freeAnimStruct(int index) {
 +	g_lolvrLevel.animBusy = 0; // lol-vr-3d
++	g_lolvrLevel.giftRect = 0;
 +	g_lolvrState.reserved[2] &= ~(0x40 | 0x80000 | 0x800000); // lol-vr-3d: the door is open
  	_animator->reset(index, true);
  	return 1;

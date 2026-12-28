@@ -208,10 +208,6 @@ void Ui::Impl::makeButtons() {
 			put(ox + o.x, o.y, o.r, o.g, o.b);
 	}
 	upload(buttonTex, px, W, H, "onglets");
-	sortTabPx.assign((size_t)TW * TW * 4, 0);
-	for (int y = 0; y < TW; y++)
-		for (int x = 0; x < TH; x++) // (à droite, le haut du monde est vers la gauche de l'image)
-			memcpy(&sortTabPx[((size_t)y * TW + x + (TW - TH) / 2) * 4], &px[((size_t)(TH - 1 - x) * W + y) * 4], 4);
 	tipKey.clear();
 }
 
@@ -767,10 +763,6 @@ void Ui::Impl::renderMenu() {
 				setting(latin1(tr(L, "3D sound", "Son 3D", "3D-Klang")), latin1(yesNo[lg][c.spatialAudio ? 1 : 0]), ty, by0, by1);
 			else if (i == 14)
 				setting(latin1(tr(L, "Tips", "Astuces", "Tipps")), latin1(yesNo[lg][c.tips ? 1 : 0]), ty, by0, by1);
-			else if (i == 15) { // (essai) le mode immersif seulement
-				static const char *const gs[3][3] = {{"No", "Small, wrist", "Wide"}, {"Non", "Petits, poignet", "Amples"}, {"Nein", "Klein, Handgelenk", "Weit"}};
-				setting(latin1(tr(L, "Gestures (trial)", "Gestes (essai)", "Gesten (Test)")), latin1(gs[lg][c.gestures < 0 || c.gestures > 2 ? 0 : c.gestures]), ty, by0, by1);
-			}
 			else if (i == 28) {
 				static const char *const hands[3][2] = {{"Right-handed", "Left-handed"}, {"Droitier", "Gaucher"}, {"Rechtshänder", "Linkshänder"}};
 				setting(latin1(tr(L, "Hand", "Main", "Hand")), latin1(hands[lg][leftHanded ? 1 : 0]), ty, by0, by1);
@@ -1117,9 +1109,6 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 			       tr(L, ". Aim at it and click: it opens the map.", ". Vise-le et clique : il ouvre la carte.", ". Ziele darauf und klicke: Er öffnet die Karte.");
 		return tr(L, "The magic atlas! Click on this book, right of the view: it opens the map.", "L'atlas magique ! Clique sur ce livre, à droite de la vue : il ouvre la carte.",
 		          "Der magische Atlas! Klicke auf dieses Buch rechts neben der Ansicht: Es öffnet die Karte.");
-	case kTipSort:
-		return tr(L, "Your whole bag. This tab, at its bottom right, sorts it for you.", "Voilà tout ton sac. Cet onglet, en bas à droite, le range pour toi.",
-		          "Deine ganze Tasche. Dieser Reiter unten rechts sortiert sie für dich.");
 	case kTipLantern:
 		return tr(L, "You have found a lantern. It lights dark places by itself, and dims as its oil runs low. Click it to see how much is left.",
 		          "Tu as trouvé une lanterne. Elle éclaire d'elle-même les lieux sombres et faiblit quand l'huile baisse. Clique-la pour voir ce qu'il en reste.",
@@ -1224,15 +1213,6 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 			cv.bevel(cx, cy, cx + 22, cy + 22, 2, false);
 			cv.rect(cx + 7, cy + 7, cx + 15, cy + 15, kGold);
 		}
-	} else if (tip == kTipSort) { // (1.12.2) le vrai onglet du tri ⇅
-		if (sortTabPx.empty())
-			makeButtons();
-		for (int v = 0; v < 64; v++)
-			for (int u = 0; u < 64; u++) {
-				const uint8_t *q = &sortTabPx[((size_t)v * 64 + u) * 4];
-				if (q[3])
-					cv.rect(ix - 4 + u, (tipH - 64) / 2 + v, ix - 3 + u, (tipH - 64) / 2 + v + 1, Rgb{q[0], q[1], q[2]});
-			}
 	} else if (tip == kTipBehind || tip == kTipFallen) { // un avertissement
 		cv.bevel(ix, iy, ix + ico, iy + ico, 3, true);
 		cv.gcenter("!", ix, ix + ico, iy + (ico - Canvas::textH(4)) / 2, 4, kWhite);

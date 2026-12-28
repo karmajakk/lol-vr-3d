@@ -331,6 +331,15 @@ void updateLayout(App &app, double now) {
 		if (app.noteShown && app.dungeonMode && app.inDungeon)
 			want *= 0.5f;
 		app.cinemaW = clampf(w * want / app.dispW, 0.2f, 12.0f);
+		// (1.22) À cette taille dès cette image : tout est proportionnel à w. Avant, la première image d'une scène, et celle
+		// où sa largeur change, gardait la taille du grand écran : elle semblait venir vers le joueur.
+		if (w > 1e-3f) {
+			const float k = app.cinemaW / w;
+			app.dispW *= k;
+			app.dispH *= k;
+			app.viewLift *= k;
+			app.viewShift *= k;
+		}
 		// (1.21) Devant les yeux tels qu'ils sont quand la scène commence, puis fixe jusqu'à sa fin. Avant : la place et la
 		// hauteur du début de la partie ; assis plus bas ou un pas plus loin, une scène proche n'était plus en face.
 		if (!app.cinemaHeld && app.headValid) {
@@ -492,7 +501,14 @@ void updateScreenShown(App &app, double now) {
 	}
 	// (la sortie d'un lieu par son EXIT — l'auberge — : le jeu garde un instant l'image du lieu dans
 	// ses drapeaux alors qu'il dessine déjà la forêt ; l'écran de scène la montrait, cadre compris)
-	const bool leavingPlace = app.dungeonMode && now - app.placeExitAt < 0.6 && !app.level.sceneBusy && !app.facePlace; // (0.90 : un pas en arrière, face au lieu : sa fenêtre reste)
+	// (1.22) La scène qui finit mène tout de suite à une autre région (Gladstone, l'arrivée d'un bateau) : le noir jusque-
+	// là. Avant, le mur de forêt derrière l'image du lieu se voyait un instant. (4 s au plus)
+	if (!app.level.stepLeaves)
+		app.leavesSince = -1.0;
+	else if (app.leavesSince < 0.0)
+		app.leavesSince = now;
+	const bool leavesNow = app.level.stepLeaves && app.cinema > 0.0f && app.gameStarted && now - app.leavesSince < 4.0;
+	const bool leavingPlace = !leavesNow && app.dungeonMode && now - app.placeExitAt < 0.6 && !app.level.sceneBusy && !app.facePlace; // (0.90 : un pas en arrière, face au lieu : sa fenêtre reste)
 	if (leavingPlace)
 		scene = false;
 	if (scene)
@@ -626,9 +642,15 @@ void updateScreenShown(App &app, double now) {
 	// y est déjà. Plus d'écran ni de noir : la forêt tout de suite.
 	// (0.82 : l'écran de la scène ne montre jamais le donjon du jeu — son panneau de pierre, sa vue — : la
 	// sortie d'un lieu par EXIT, l'auberge, le laissait un instant à l'écran ; tout de suite le donjon en 3D)
-	const bool showsDungeon = app.dungeonMode && app.frameIsDungeon && app.cinemaScreen > 0.0f && !app.cinemaTexFresh &&
+	const bool showsDungeon = !leavesNow && app.dungeonMode && app.frameIsDungeon && app.cinemaScreen > 0.0f && !app.cinemaTexFresh &&
 	                          !app.previewOn && !app.level.sceneBusy && !mapScene && !noteScene && !app.forceCinema && !app.atlasLive;
-	if (app.placeLeavingStep > 0) {
+	if (leavesNow && !cineSceneNow && cinemaOk) {
+		app.exitHold = true;
+		app.exitHoldSince = now;
+		app.exitSettledSince = -1.0;
+		app.doorSceneBlock = -1;
+		app.cinemaScreen = 0.0f;
+	} else if (app.placeLeavingStep > 0) {
 		// (1.10.1) la sortie de la marina : le noir jusqu'à ce que le groupe lui tourne le dos
 		app.exitHold = true;
 		app.exitHoldSince = now;
@@ -723,6 +745,8 @@ void updateScreenShown(App &app, double now) {
 		// (0,4 s), et l'écran montrait pendant ce temps la vue du jeu d'avant, panneaux compris.
 		if (noteScene && !app.noteReady)
 			screenOn = false;
+		if (leavesNow) // (1.22 : la scène est finie, on part : le noir)
+			screenOn = false;
 		// (le début de la partie : le garde debout dans le couloir, puis son gros plan, faisaient deux
 		// images à la suite ; le noir jusqu'au gros plan, une seule scène)
 		if (app.forceCinema && !app.level.sceneCinema)
@@ -745,7 +769,10 @@ void updateScreenShown(App &app, double now) {
 		} else if (!picture) {
 			app.picWaitSince = -1.0;
 		}
-		app.cinemaScreen = clampf(app.cinemaScreen + (screenOn ? dt : -dt) / 0.4f, 0.0f, 1.0f);
+		// (1.22) L'écran est là d'un coup, à sa place : en fondu, il semblait arriver. (Il s'éteint toujours doucement.)
+		app.cinemaScreen = screenOn ? 1.0f : clampf(app.cinemaScreen - dt / 0.4f, 0.0f, 1.0f);
+		if (screenOn)
+			app.cinema = 1.0f;
 	}
 	// Sa place : fixe, face au groupe (voir cinemaYawOff).
 	if (!app.cinemaWanted && app.cinema <= 0.0f)

@@ -385,6 +385,7 @@ struct App {
 	int doorHoldBlock = -1, doorHoldDir = 0, doorHoldLevel = 0;
 	double exitStepAt = 0.0;
 	bool exitStepPortal = false; // (le pas dans un portail : le noir tout de suite, sans attendre celui du jeu)
+	double leavesSince = -1.0;      // (1.22) depuis quand la scène ou le pas mène à une autre région
 	bool exitStep = false;          // un pas vers la sortie du niveau (un faux mur plein) : la vue reste devant
 	bool exitStepDark = false;      // (1.16.3) la sortie par une case ordinaire : le jeu vient d'éteindre sa vue
 	int stepBlock = -1, stepLight = 0; // le dernier pas : sa case, la clarté du jeu juste avant
@@ -519,6 +520,12 @@ struct App {
 	lolvr::Tips tips;            // (1.9) les astuces en jeu : laquelle montrer, lesquelles sont vues
 	double freshAskedAt = -1.0; // (1.10.2) « Tout recommencer à neuf » cliqué une fois : le second clic, dans les 6 s, le fait
 	std::string defaultSettings;
+	// (1.22) Le parchemin des sorts, la boussole qui apparaît : son image, la pierre du jeu retirée (giftPanel, render.cpp)
+	uint32_t giftRect = 0;
+	std::vector<uint8_t> giftStone; // l'écran du jeu juste avant, 320 x 200
+	unsigned giftTex = 0;
+	Vec3 giftPos = {0, 0, 0};
+	float giftYaw = 0.0f;
 	uint32_t tipGestures = 0;    // les gestes faits à cette image (1 << TipId)
 	bool hitBehind = false;      // (1.11) un coup vient d'arriver de dos
 	bool tipPause = false;       // (1.9.2) le jeu attend devant la note du premier combat
