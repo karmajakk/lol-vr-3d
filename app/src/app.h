@@ -170,7 +170,8 @@ struct App {
 	XrSessionState sessionState = XR_SESSION_STATE_UNKNOWN;
 	bool sessionRunning = false;
 	bool exitRequested = false;
-	bool gameQuitting = false; // (1.6.1) « Quitter » confirmé dans le menu du jeu : le casque reste noir jusqu'à la fermeture
+	bool gameQuitting = false; // (1.6.1) « Quitter » confirmé dans le menu du jeu : le casque passe au noir (1.25.1 : en fondu) jusqu'à la fermeture
+	double quitAt = 0.0;       // … depuis quand
 
 	bool srgb = false;
 	std::vector<XrViewConfigurationView> viewConfigs;

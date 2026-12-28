@@ -542,7 +542,8 @@ int main(int argc, char **argv) {
 						k += tmp.panels[i].visible && tmp.panels[i].texW == 176 && tmp.panels[i].texH == 176 ? 1 : 0;
 					return id == 1 ? k > 0 : false;
 				};
-				// (1.25) b : 0 le sac, 1 le livre, 4 la boussole (sur la plaque de pierre) ; 2 et 3 les flèches de la rangée, à gauche, à droite
+				// (1.25) b : 0 le sac, 1 le livre, 4 la boussole (sur la plaque de pierre) ; 2 et 3 les flèches de la rangée, à gauche, à
+				// droite ; (1.25.1) 5 tout le sac, 6 la barre seule, 7 le tri
 				Vec3 at{};
 				auto plate = [&]() {
 					for (int i = 0; i < SceneState::kMaxPanels; i++)
@@ -557,11 +558,12 @@ int main(int argc, char **argv) {
 							return -1;
 						const SceneState::Panel &p = tmp.panels[i];
 						const float px = 2.0f * p.halfW / 74.0f, py = 2.0f * p.halfH / (float)p.texH;
-						at = p.center + p.right * ((b == 0 ? -24.0f : b == 1 ? 24.0f : 0.0f) * px) - p.up * (p.halfH - 16.0f * py);
+						const float down = 4.0f + 106.0f + 3.0f + 13.0f; // (du haut de la plaque au milieu des boutons)
+						at = p.center + p.right * ((b == 0 ? -24.0f : b == 1 ? 24.0f : 0.0f) * px) + p.up * (p.halfH - down * py);
 						return i;
 					}
 					for (int i = 0; i < SceneState::kMaxPanels; i++)
-						if (tmp.panels[i].visible && tmp.panels[i].texW == 96 && tmp.panels[i].texH == 24 && (int)(tmp.panels[i].u0 * 2.0f + 0.01f) == b - 2) {
+						if (tmp.panels[i].visible && tmp.panels[i].texW == 384 && tmp.panels[i].texH == 24 && (b < 4 ? (int)(tmp.panels[i].u0 * 8.0f + 0.01f) == b - 2 : (int)(tmp.panels[i].u0 * 4.0f + 0.01f) == b - 4)) {
 							at = tmp.panels[i].center;
 							return i;
 						}
@@ -611,7 +613,7 @@ int main(int argc, char **argv) {
 				}
 				findBag();
 				const Vec3 right1 = bag->center + bag->right * bag->halfW;
-				check(press(0) && o.colBag == 2 && shown(1), "colonne : un autre clic, tout le sac");
+				check(btn(5) >= 0 && btn(7) < 0 && press(5) && o.colBag == 2 && shown(1), "colonne : son bouton, tout le sac");
 				findBag();
 				check(fabsf(dot(bag->center + bag->right * bag->halfW - right1, bag->right)) < 0.02f && bag->halfW > bag->halfH * 0.5f, "colonne : il grandit vers la gauche");
 				check(cellClick(0.92f, 0.94f) == 0 && cellClick(0.92f, -0.94f) == 7 && cellClick(-0.92f, 0.94f) == 40 && cellClick(-0.92f, -0.94f) == 47, "colonne : chaque case du sac à sa place");
@@ -624,9 +626,9 @@ int main(int argc, char **argv) {
 						if (!p.visible || p.texW != 300)
 							continue;
 						const Vec3 v = p.center - panel(0).center;
-						above = dot(v, p.up) > panel(0).halfH + p.halfH * 0.99f && fabsf(dot(v, p.right)) < 0.01f && fabsf(dot(p.center - st1.center, p.up)) + p.halfH < st1.halfH && p.halfW < st1.halfW;
+						above = -dot(v, p.up) > panel(0).halfH + p.halfH * 0.99f && fabsf(dot(v, p.right)) < 0.01f && fabsf(dot(p.center - st1.center, p.up)) + p.halfH < st1.halfH && p.halfW < st1.halfW;
 					}
-					check(above, "colonne : le livre au-dessus des personnages, sur la pierre");
+					check(above, "colonne : le livre sous les boutons, sur la pierre");
 					btn(4);
 					aimAt(at);
 					ui.update(in, o, tmp);
@@ -637,9 +639,20 @@ int main(int argc, char **argv) {
 					in.triggerDown = in.triggerPressed = false;
 					check(!o.pointerValid && o.hitValid && !o.clicked, "colonne : le bord de la pierre arrête le pointeur, sans clic");
 				}
-				check(press(0) && !o.colBook && o.colBag == 1, "colonne : ... et l'inverse");
-				press(0);
-				check(press(0) && o.colBag == 0 && !shown(1), "colonne : un troisième clic, le sac fermé");
+				check(press(0) && !o.colBook && o.colBag == 2, "colonne : ... et l'inverse ; le sac se rouvre comme il était");
+				{ // (1.25.1) le tri, dans tout le sac seulement
+					ui.update(in, o, tmp);
+					const bool there = btn(7) >= 0;
+					aimAt(at);
+					in.triggerDown = in.triggerPressed = true;
+					ui.update(in, o, tmp);
+					const bool asked = o.invSort;
+					in.triggerDown = in.triggerPressed = false;
+					ui.update(in, o, tmp);
+					check(there && asked && !o.invSort, "colonne : le tri, demandé une fois");
+				}
+				check(press(6) && o.colBag == 1 && btn(5) >= 0 && btn(6) < 0, "colonne : l'autre bouton, la barre seule");
+				check(press(0) && o.colBag == 0 && !shown(1), "colonne : le bouton du sac le ferme");
 				check(!o.partyBlockValid, "colonne : les textes ont leur propre fenêtre");
 				in.screenHidden = hid0;
 				ui.setHudMode(0);
@@ -2383,6 +2396,10 @@ int main(int argc, char **argv) {
 			in.characters = 3;
 			in.partyHas = 15;
 			in.partyMark[0] = 149; in.partyMark[1] = 143; in.partyMark[2] = 66; in.partyMark[3] = 34;
+			if (getenv("LOLVR_COLONNE")) { // (comme dans le casque)
+				in.partyMark[2] = 0;
+				in.holdToMove = true;
+			}
 			ui.setDungeonOption(1);
 			ui.setHudMode(getenv("LOLVR_COLONNE") ? 4 : sh.mode == 8 || sh.mode == 14 ? 2 : 0); // (8 : fenêtres séparées ; 9, 10 : le grand bloc, fermé puis ouvert)
 			if (const char *col = getenv("LOLVR_COLONNE")) { // (1.24 : 0 fermé, 1 une rangée, 2 tout le sac, 3 le livre)
@@ -2413,6 +2430,9 @@ int main(int argc, char **argv) {
 				in.gameW = 320;
 				in.gameH = 200;
 				in.gameSerial++;
+			}
+			if (const char *mg = getenv("LOLVR_MAGIE")) { // (1.25.1) le menu des niveaux ouvert (l'image du jeu le montre) : le niveau en surbrillance
+				in.magicMark[0] = 167 + 44; in.magicMark[1] = 144.0f + 8.0f * (float)atoi(mg); in.magicMark[2] = 22; in.magicMark[3] = 8;
 			}
 			in.compassBlank = getenv("LOLVR_FICHE") != nullptr; // (1.17) la fiche d'un personnage ouverte
 		}
@@ -2483,6 +2503,22 @@ int main(int argc, char **argv) {
 		// Mode cinéma (11 plein, 12 à mi-fondu) : l'image entière sur l'écran courbe, sans calque quad.
 		st.cinema = sh.mode == 12 ? 0.5f : cineShot ? 1.0f : 0.0f;
 		st.screenVisible = st.cinema <= 0.0f;
+		if (getenv("LOLVR_MAGIE") && getenv("LOLVR_COLONNE")) { // (1.25.1) chaque niveau, visé dans la colonne : l'endroit du jeu qui reçoit le clic
+			for (const SceneState::Panel &p : st.panels)
+				if (p.visible && p.texW == 72)
+					for (int k = 0; k < 4; k++) {
+						UiFrameInput a = in;
+						UiFrameOutput ao;
+						SceneState as;
+						const Vec3 at = p.center + p.right * ((55.0f / 33.0f - 1.0f) * p.halfW) + p.up * ((1.0f - (36.0f + 1.0f + 8.0f * (float)k + 4.0f) / 53.0f) * p.halfH);
+						a.aimValid = true;
+						a.tip = a.headPos;
+						a.dir = normalize(at - a.tip);
+						ui.update(a, ao, as);
+						printf("niveau %d : jeu x %.1f y %.1f, clic %d%s\n", k + 1, ao.gu * 320.0f, ao.gv * 200.0f, (int)(ao.pointerValid && ao.buttonsToGame), (int)(ao.gv * 200.0f - 144.0f) / 8 == k ? "" : " FAUX");
+					}
+			ui.update(in, uo, st);
+		}
 		if (getenv("LOLVR_COLONNE")) // (dans le donjon, rien du décor ne passe devant les fenêtres)
 			for (SceneState::Panel &p : st.panels)
 				p.onTop = true;

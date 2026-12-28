@@ -8,7 +8,14 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(colonne1250a|Interface|1.25 (Colonne) : regarder la colonne au repos|La pierre du jeu derrière les personnages et les boutons, qui dépasse un peu ; le sac, la boussole, le parchemin noué
+static const char *const kChecklist = R"(colonne1251a|Interface|1.25.1 (Colonne) : ouvrir le sac, puis tout le sac|La barre rapide encadrée d'or ; le bouton sous les flèches ouvre tout ; le sac a la hauteur de la plaque
+colonne1251b|Interface|1.25.1 (Colonne) : trier tout le sac|La barre rapide ne bouge pas, le reste se range
+colonne1251c|Interface|1.25.1 (Colonne) : une partie à un, puis à deux personnages|La plaque garde sa hauteur ; un seul au milieu, deux bien répartis
+colonne1251d|Interface|1.25.1 (Colonne) : ouvrir le livre de sorts|Il s'ouvre sous les boutons, lisible sans trop baisser la tête
+sort1251|Combat|1.25.1 : B, puis X pour changer de niveau, puis B|Le niveau choisi est encadré de jaune ; il se choisit aussi au doigt
+boussole1251|Interface|1.25.1 : tourner|L'aiguille part en même temps que le virage. En Colonne, plus de boussole sur le bras
+quitter1251|Menus|1.25.1 : Exit game, Yes|Un fondu au noir, puis plus rien jusqu'à la fermeture
+colonne1250a|Interface|1.25 (Colonne) : regarder la colonne au repos|La pierre du jeu derrière les personnages et les boutons, qui dépasse un peu ; le sac, la boussole, le parchemin noué
 colonne1250b|Interface|1.25 (Colonne) : tourner sur soi plusieurs fois, dans le jeu|La boussole de la colonne tourne avec celle du bras
 colonne1250c|Interface|1.25 (Colonne) : ouvrir le livre de sorts, choisir un sort|Il s'ouvre au-dessus des personnages, sur la pierre ; lisible sans trop lever la tête, chaque ligne se clique
 colonne1250d|Interface|1.25 (Colonne) : une rangée du sac, puis ses flèches|Gauche : la rangée suivante ; droite : la précédente. Assez grosses pour les viser

@@ -160,6 +160,7 @@ void updateGame(App &app) {
 	if (host.finished() && !app.exitRequested) {
 		LOGI("ScummVM s'est terminé : fermeture de l'application");
 		app.exitRequested = true;
+		app.gameQuitting = true; // (1.25.1 : noir tout de suite si le fondu n'a pas eu lieu — quitté par le menu de ScummVM)
 		ANativeActivity_finish(app.androidApp->activity);
 	}
 }

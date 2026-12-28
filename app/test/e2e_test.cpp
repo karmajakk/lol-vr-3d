@@ -789,6 +789,40 @@ int main(int argc, char **argv) {
 			printf("  sauvegarde rapide %d : %s\n", slot, ok ? "faite" : "ÉCHEC");
 			if (!ok)
 				failures++;
+		} else if (op == "fermeture") {
+			// fermeture U V : (1.25.1) le clic qui quitte : le casque est prévenu avant que le jeu ne se ferme, et l'image ne change plus
+			double told = -1, ended = -1;
+			int changes = 0;
+			std::vector<uint8_t> at;
+			float u = 0.5f, v = 0.5f;
+			cs >> u >> v;
+			host.setPointer(u, v);
+			pump(0.3);
+			host.setMouseButtons(true, false);
+			for (int i = 0; i < 12; i++) {
+				usleep(10000);
+				host.fetchFrame(f);
+			}
+			host.setMouseButtons(false, false);
+			for (int i = 0; i < 400 && ended < 0; i++) {
+				usleep(10000);
+				readAud();
+				host.fetchFrame(f);
+				GameState g;
+				if (told < 0 && host.gameState(g) && g.quitting) {
+					told = i * 0.01;
+					at = f.rgba;
+				}
+				if (host.finished())
+					ended = i * 0.01;
+				else if (told >= 0 && f.rgba != at) {
+					changes++;
+					at = f.rgba;
+				}
+			}
+			const bool ok = told >= 0 && ended - told > 0.55 && changes <= 1;
+			printf("  fermeture : prévenu à %.2f s, fermé à %.2f s, image changée %d fois : %s\n", told, ended, changes, ok ? "ok" : "ÉCHEC");
+			failures += ok ? 0 : 1;
 		} else if (op == "invclic") {
 			// invclic N : un clic sur la case N de l'inventaire (prendre, poser)
 			int slot = 0;

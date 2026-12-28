@@ -3,6 +3,19 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.25.1] — The Column view, adjusted
+
+- Column: the slab is always as tall as three characters, and the open bag has the same height. One character stands in
+  the middle, two are evenly spaced.
+- Column: the first row of the bag is the quick bar, framed in gold. A button under the arrows opens the whole bag.
+- Column: under the whole bag, a button sorts it again. The quick bar is never sorted.
+- Column: the spell scroll opens under the buttons, and the column starts a little higher to make room for it.
+- Column: new icons, a leather pouch and a tied scroll, shaded like the game's own items.
+- Column: the compass is no longer on the arm as well. The other views keep it there.
+- All views: the needle of the compass starts with the turn, not after it, and settles sooner.
+- All views: the chosen spell level is outlined in yellow again. The outline had been lost since 1.3.
+- "Exit game" fades to black. The windows no longer change one after the other until the game closes.
+
 ## [1.25.0] — The Column view, on stone
 
 - The characters and the buttons under them stand on a slab of the game's own stone, slightly larger than them.

@@ -31,6 +31,17 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 					p[0] = s[0]; p[1] = s[1]; p[2] = s[2]; p[3] = 255;
 				}
 		}
+		// (1.25.1) La barre rapide, la première rangée, que le tri ne touche jamais : un filet doré autour.
+		if (cols > 1 || invRow == 0)
+			for (int y = 0; y < 176; y++)
+				for (int x = 0; x < 22; x++) {
+					const int e = std::min(std::min(x, 21 - x), std::min(y, 175 - y));
+					if (e > 1)
+						continue;
+					uint8_t *p = &c.px[((size_t)y * c.texW + (cols - 1) * 22 + x) * 4];
+					const Rgb g = e == 0 ? kGold : Rgb{124, 84, 34};
+					p[0] = g.r; p[1] = g.g; p[2] = g.b;
+				}
 		upload(c.tex, c.px, c.texW, c.texH, "inventaire debout");
 		return;
 	}
@@ -62,8 +73,16 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 void Ui::Impl::composePartyColumn(const UiFrameInput &in, const uint8_t *game) {
 	Composite &c = comp[kCompParty];
 	const int n = in.characters < 1 ? 1 : in.characters > 4 ? 4 : in.characters;
-	if (!game || in.gameW < 320 || in.gameH < 200)
+	if (!game || in.gameW < 320 || in.gameH < 200) { // (pas encore d'image du jeu : la place vide, à sa taille)
+		c.texW = 72;
+		c.texH = 144;
+		c.w = 66;
+		c.h = kPartyH;
+		c.px.assign((size_t)c.texW * c.texH * 4, 0);
+		partyCut = true;
+		upload(c.tex, c.px, c.texW, c.texH, "groupe debout");
 		return;
+	}
 	auto src = [&](int x, int y) { return game + ((size_t)(y * in.gameH / 200) * in.gameW + (size_t)(x * in.gameW / 320)) * 4; };
 	// Où le jeu les dessine : le bord du haut de chaque case, noir, ou bleu pâle pour le personnage choisi.
 	int bx[4], nb = 0;
@@ -86,19 +105,20 @@ void Ui::Impl::composePartyColumn(const UiFrameInput &in, const uint8_t *game) {
 			bx[i] = i * 66 + t * (i + 1);
 		nb = n;
 	}
-	colCells = nb;
 	c.texW = 72;
 	c.texH = 144;
 	c.w = 66;
-	c.h = nb * 36 - 2;
+	// (1.25.1) Toujours la hauteur de trois : un personnage au milieu, deux à égale distance des bords et l'un de l'autre.
+	c.h = std::max((int)kPartyH, nb * 36 - 2);
+	auto top = [&](int i) { return nb >= 3 ? i * 36 : (i + 1) * (c.h - nb * 34) / (nb + 1) + i * 34; };
 	c.px.assign((size_t)c.texW * c.texH * 4, 0);
 	for (int i = 0; i < nb; i++) {
-		c.pieces.push_back({0, i * 36, 66, 34, 83 + bx[i], 143, 66, 34});
+		c.pieces.push_back({0, top(i), 66, 34, 83 + bx[i], 143, 66, 34});
 		const uint8_t *e = src(83 + bx[i], 143);
 		const bool chosen = e[0] + e[1] + e[2] >= 90 && abs(e[0] - e[1]) <= 30 && e[2] >= e[0] + 10;
 		for (int y = 0; y < 34; y++)
 			for (int x = 0; x < 66; x++) {
-				uint8_t *p = &c.px[((size_t)(i * 36 + y) * c.texW + x) * 4];
+				uint8_t *p = &c.px[((size_t)(top(i) + y) * c.texW + x) * 4];
 				const uint8_t *q = src(83 + bx[i] + x, 143 + y);
 				p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; p[3] = 255;
 				if (chosen && (x == 0 || y == 0 || x == 65 || y == 33)) {

@@ -680,12 +680,13 @@ struct Ui::Impl {
 	// le sac (0 fermé, 1 une rangée debout, 2 toutes les cases) et le livre de sorts. L'un ferme l'autre.
 	bool columnView() const { return dungeonMode && hudMode == 4; }
 	int colBag = 0;
+	int colLast = 1; // (1.25.1) comment le sac se rouvre : la barre rapide seule, ou tout
 	bool colBook = false;
-	int colCells = 0; // les personnages montrés
 	GLuint colBtnTex = 0;
 	// (1.25) La plaque de pierre du jeu derrière les personnages : dessus, le livre de sorts ouvert ; dessous, le sac, la
 	// boussole et le livre, posés à même la pierre comme dans la colonne du jeu. En pixels du jeu (1,2 fois plus hauts que larges).
 	static const int kPlateW = 74, kPlateRim = 4, kPlateGap = 3, kPlateRow = 26, kPlateBtn = 19;
+	static const int kPartyH = 106; // (1.25.1) la place de trois personnages, toujours : la colonne garde sa hauteur
 	static const int kStoneW = 80, kStoneH = 26;
 	std::vector<uint8_t> stonePx; // la pierre nue, relevée dans l'image du jeu (RGB) : à gauche, au-dessus des flèches
 	void readStone(const UiFrameInput &in);

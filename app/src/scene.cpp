@@ -323,6 +323,12 @@ void main() {
 		vec4 t = texture(uGame, clamp((floor(vUv * uGameSize) + 0.5) / uGameSize, uRect.xy + half_, uRect.zw - half_));
 		if (t.a < 0.5)
 			discard;
+		// (1.25.1) L'encadré jaune (le niveau de sort choisi) : perdu depuis que les personnages sont découpés (1.3)
+		if (uGlow > 3.5 && vUv.x > uHot.x && vUv.x < uHot.z && vUv.y > uHot.y && vUv.y < uHot.w) {
+			vec2 edge = min(vUv - uHot.xy, uHot.zw - vUv) * uGameSize;
+			if (min(edge.x, edge.y) < 1.0)
+				t.rgb = vec3(1.0, 0.85, 0.20);
+		}
 		oColor = vec4(t.rgb * uAlpha, uAlpha);
 		return;
 	}
@@ -1206,7 +1212,7 @@ void Scene::prepare(const SceneState &s) {
 		pd.rect[0] = pn.u0; pd.rect[1] = pn.v0; pd.rect[2] = pn.u1; pd.rect[3] = pn.v1;
 		pd.border[0] = du; pd.border[1] = dv;
 		pd.alpha = pn.alpha;
-		pd.glow = pn.cutout ? 3.0f : pn.blank ? 1.0f : pn.hotKey ? -1.0f : (pn.hotOutline ? 2.0f : 0.0f); // 1 éteint, 2 zone encadrée, 3 découpe, -1 touche visée
+		pd.glow = pn.cutout ? (pn.hotOutline ? 4.0f : 3.0f) : pn.blank ? 1.0f : pn.hotKey ? -1.0f : (pn.hotOutline ? 2.0f : 0.0f); // 1 éteint, 2 zone encadrée, 3 découpe, -1 touche visée
 		for (int k = 0; k < 4; k++)
 			pd.hot[k] = pn.hot[k];
 		pd.texture = tex;
@@ -1634,6 +1640,17 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			glDrawArrays(GL_TRIANGLES, 0, d->fullMesh.count);
 		}
 		glEnable(GL_DEPTH_TEST);
+	}
+	// 6. (1.25.1) Le fondu au noir de la fermeture, par-dessus tout, la vraie pièce et le grand écran compris.
+	if (s.blackout > 0.001f) {
+		glDisable(GL_DEPTH_TEST);
+		glDisable(GL_CULL_FACE);
+		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+		glUseProgram(d->flatProgram);
+		glUniformMatrix4fv(d->flat.mvp, 1, GL_FALSE, ident.m);
+		glUniform4f(d->flat.color, 0.0f, 0.0f, 0.0f, clampf(s.blackout, 0.0f, 1.0f));
+		glBindVertexArray(d->fullMesh.vao);
+		glDrawArrays(GL_TRIANGLES, 0, d->fullMesh.count);
 	}
 	glBindVertexArray(0);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, 0);

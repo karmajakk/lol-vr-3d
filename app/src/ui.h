@@ -358,6 +358,7 @@ struct UiFrameOutput {
 	bool zzzShown = false, atlasIconShown = false, windowsShown = false;
 	bool tipShown = false;       // (1.9.2) la note est vraiment à l'écran
 	int invRow = -1;             // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)
+	bool invSort = false;        // (1.25.1) trier le sac, sans la barre rapide
 	bool invTabUsed = false;     // un onglet de l'inventaire cliqué
 	bool gearMenuOpened = false; // le joueur a ouvert le menu du poignet (l'invitation peut disparaître)
 	bool clicked = false;

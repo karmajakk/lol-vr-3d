@@ -602,6 +602,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	if (out.invSlot >= 0)
 		CoreHost::get().inventoryClick(out.invSlot);
+	if (out.invSort)
+		CoreHost::get().inventorySort();
 	switch (out.action) {
 	case lolvr::kUiActionToggleFire:
 		app.fireOn = !app.fireOn;

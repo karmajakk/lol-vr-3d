@@ -3,6 +3,7 @@
 
 // (1.16) La part du donjon qu'on devine au plus autour d'une scène (perçue ; 1 : en pleine lumière).
 static const float kCinemaAround = 0.26f;
+static const float kQuitFade = 0.50f; // (1.25.1) le fondu au noir de la fermeture (le moteur attend 0,7 s)
 
 namespace lolvrapp {
 
@@ -361,6 +362,7 @@ void fillSceneState(App &app, double now, bool focused) {
 	memcpy(s.dungeonTint, app.dungeonTint, sizeof(s.dungeonTint));
 	// Le confort : la luminosité de la vue du jeu, la vignette pendant que le groupe bouge.
 	s.gamma = brightnessGamma(app.comfort.brightness);
+	s.blackout = app.gameQuitting ? fminf(1.0f, (float)(now - app.quitAt) / kQuitFade) : 0.0f;
 	// Un coup dans le dos : l'éclair rouge au bord de la vue, qui s'éteint en un tiers de seconde.
 	{
 		static double last = now;
@@ -675,7 +677,7 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 	XrCompositionLayerProjectionView projViews[2] = {{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
 	std::vector<const XrCompositionLayerBaseHeader *> layers;
 
-	if (frameState.shouldRender && !app.gameQuitting) {
+	if (frameState.shouldRender && !(app.gameQuitting && (app.exitRequested || nowSeconds() - app.quitAt > kQuitFade + 0.05))) {
 		const XrTime time = frameState.predictedDisplayTime;
 		const double now = nowSeconds();
 		const bool focused = app.sessionState == XR_SESSION_STATE_FOCUSED;

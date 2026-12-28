@@ -150,8 +150,11 @@ void updateGameEvents(App &app, double now) {
 	}
 	// (1.6.1) Le jeu se ferme : plus rien d'affiché jusqu'à la fermeture (on voyait un instant le cadre doré
 	// de l'écran, le donjon déjà quitté)
-	if (gs.quitting)
+	// (1.25.1) En fondu : le moteur attend 0,7 s, son menu à l'écran, avant de fermer le jeu ; rien d'autre ne change
+	if (gs.quitting && !app.gameQuitting) {
 		app.gameQuitting = true;
+		app.quitAt = now;
+	}
 	// La langue de l'application suit celle du jeu (son menu des options).
 	if (gs.gameLang >= 0) {
 		const int lang = gs.gameLang == 1 ? lolvr::kLangFrench : gs.gameLang == 2 ? lolvr::kLangGerman : lolvr::kLangEnglish;

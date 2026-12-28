@@ -344,9 +344,10 @@ void Ui::placeParty(const UiFrameInput &in) {
 		set(kPanelParty, 0.0f, bottom - 0.03f - hh, s);
 	} else if (d->columnView()) {
 		// (1.24) La colonne des personnages à droite, un peu sous le regard : le milieu et le bas restent au donjon.
+		// (1.25.1 : plus haut, 7 degrés sous le regard au lieu de 14 : le livre s'ouvre dessous)
 		set(kPanelParty, 0.0f, 0.0f, 0.0030f);
 		placement[kPanelParty].a = wrapAngle(placement[kPanelParty].a - 0.50f);
-		placement[kPanelParty].b = -0.24f;
+		placement[kPanelParty].b = -0.12f;
 		placement[kPanelParty].eye = {0, 0, 0};
 	} else if (d->splitWins()) {
 		// Des fenêtres séparées, comme avant le grand bloc : le livre de sorts à gauche de la vue, la
@@ -412,6 +413,8 @@ int Ui::hudMode() const { return d->hudMode; }
 
 void Ui::setColumn(int bag, bool book) {
 	d->colBag = bag < 0 || bag > 2 ? 0 : bag;
+	if (d->colBag > 0)
+		d->colLast = d->colBag;
 	d->colBook = book && d->colBag == 0;
 	d->comp[kCompInv].key = -1;
 }

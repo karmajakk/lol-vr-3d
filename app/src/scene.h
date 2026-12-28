@@ -143,6 +143,7 @@ struct SceneState {
 	float gamma = 1.0f;     // luminosité de la vue du jeu (donjon 3D, écran, mode cinéma) : une puissance < 1 l'éclaircit
 	float vignette = 0.0f;  // bords de la vue assombris (0 aucun .. 1), pendant un pas ou un virage
 	float vignetteInner = 0.8f, vignetteOuter = 1.4f; // (en tangente de l'angle depuis l'axe du regard)
+	float blackout = 0.0f;  // (1.25.1) tout au noir (0 .. 1) : le jeu se ferme
 	float flash = 0.0f;     // un coup dans le dos : les bords de la vue rougissent un instant (0 .. 1)
 };
 
