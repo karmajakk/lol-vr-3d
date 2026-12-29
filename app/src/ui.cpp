@@ -415,7 +415,7 @@ void Ui::setColumn(int bag, bool book) {
 	d->colBag = bag < 0 || bag > 2 ? 0 : bag;
 	if (d->colBag > 0)
 		d->colLast = d->colBag;
-	d->colBook = book && d->colBag == 0;
+	d->colBook = book;
 	d->comp[kCompInv].key = -1;
 }
 

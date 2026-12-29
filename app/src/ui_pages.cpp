@@ -109,35 +109,62 @@ void Ui::Impl::upload(GLuint &tex, const std::vector<uint8_t> &px, int w, int h,
 // La fenêtre d'inventaire : la barre rapide (les 8 premières cases) toujours, et dépliée les 5
 // autres rangées (40 cases, triables). Les cases sont celles que dessine le jeu.
 // (1.24) Les boutons du sac debout, normal puis visé : les flèches (24 x 24) vers la gauche et la droite ; (1.25.1) tout le sac,
-// la barre seule, le tri (48 x 24).
+// la barre seule, le tri (48 x 24). (1.25.3) Sur la terre cuite des boutons du jeu, celle du ZZZ et de la disquette.
 void Ui::Impl::makeColumnButtons() {
 	const int N = 24;
 	Canvas cv{N * 16, N, std::vector<uint8_t>((size_t)N * 16 * N * 4)};
-	for (int hot = 0; hot < 2; hot++) {
-		const Rgb ink = hot ? kWhite : kGold;
-		for (int b = 0; b < 2; b++) {
-			const int x0 = (b * 2 + hot) * N;
-			cv.bevel(x0, 0, x0 + N, N, 2, true, hot ? kLight : kFace);
-			for (int k = 0; k < 8; k++) { // (la pointe, puis de plus en plus haut)
-				const int x = b == 0 ? 7 + k : 16 - k;
-				cv.rect(x0 + x, 11 - k, x0 + x + 1, 13 + k, ink);
-			}
+	const bool clay = btnBg.size() == 20 * 20 * 3;
+	auto face = [&](int x0, int w, bool hot) {
+		if (!clay) {
+			cv.bevel(x0, 0, x0 + w, N, 2, true, hot ? kLight : kFace);
+			return;
 		}
-		for (int b = 0; b < 3; b++) {
-			const int x0 = N * 4 + (b * 2 + hot) * N * 2, cx = x0 + N;
-			cv.bevel(x0, 0, x0 + N * 2, N, 2, true, hot ? kLight : kFace);
-			if (b < 2) { // (les cases du sac : six colonnes, ou une)
-				const int n = b == 0 ? 6 : 1;
-				for (int i = 0; i < n; i++)
-					for (int j = 0; j < 3; j++)
-						cv.rect(cx - n * 3 + i * 6 + 1, 4 + j * 6, cx - n * 3 + i * 6 + 5, 8 + j * 6, ink);
-			} else // (deux flèches, vers le haut et vers le bas)
-				for (int k = 0; k < 6; k++) {
-					cv.rect(cx - 8 - k, 5 + k, cx - 6 + k, 6 + k, ink);
-					cv.rect(cx + 6 - k, 18 - k, cx + 8 + k, 19 - k, ink);
-					cv.rect(cx - 8, 11, cx - 6, 19, ink);
-					cv.rect(cx + 6, 5, cx + 8, 13, ink);
+		for (int y = 0; y < N; y++)
+			for (int x = 0; x < w; x++) {
+				// (l'intérieur du bouton du jeu, 16 x 16, à la suite et en miroir : sans couture)
+				const int kx = x % 32, ky = y % 32, sx = 2 + (kx < 16 ? kx : 31 - kx), sy = 2 + (ky < 16 ? ky : 31 - ky);
+				const uint8_t *q = &btnBg[((size_t)sy * 20 + sx) * 3];
+				uint8_t *p = &cv.px[((size_t)y * cv.w + x0 + x) * 4];
+				const int e = std::min(std::min(x, w - 1 - x), std::min(y, N - 1 - y));
+				const bool lit = y == 1 || (x == 1 && y < N - 2);
+				for (int c = 0; c < 3; c++) {
+					int v = hot ? q[c] * 5 / 4 + 10 : q[c];
+					v = e == 0 ? 10 : e == 1 ? (lit ? v * 13 / 10 : v * 6 / 10) : v;
+					p[c] = (uint8_t)std::min(255, v);
 				}
+				p[3] = 255;
+			}
+	};
+	for (int hot = 0; hot < 2; hot++) {
+		// (chaque dessin deux fois : son ombre d'abord, d'un pixel)
+		for (int sh = 1; sh >= 0; sh--) {
+			const Rgb ink = sh ? Rgb{44, 20, 16} : hot ? kWhite : kGold;
+			for (int b = 0; b < 2; b++) {
+				const int x0 = (b * 2 + hot) * N;
+				if (sh)
+					face(x0, N, hot != 0);
+				for (int k = 0; k < 8; k++) { // (la pointe, puis de plus en plus haut)
+					const int x = b == 0 ? 7 + k : 16 - k;
+					cv.rect(x0 + x + sh, 11 - k + sh, x0 + x + 1 + sh, 13 + k + sh, ink);
+				}
+			}
+			for (int b = 0; b < 3; b++) {
+				const int x0 = N * 4 + (b * 2 + hot) * N * 2, cx = x0 + N + sh;
+				if (sh)
+					face(x0, N * 2, hot != 0);
+				if (b < 2) { // (les cases du sac : six colonnes, ou une)
+					const int n = b == 0 ? 6 : 1;
+					for (int i = 0; i < n; i++)
+						for (int j = 0; j < 3; j++)
+							cv.rect(cx - n * 3 + i * 6 + 1, 4 + j * 6 + sh, cx - n * 3 + i * 6 + 5, 8 + j * 6 + sh, ink);
+				} else // (deux flèches, vers le haut et vers le bas)
+					for (int k = 0; k < 6; k++) {
+						cv.rect(cx - 8 - k, 5 + k + sh, cx - 6 + k, 6 + k + sh, ink);
+						cv.rect(cx + 6 - k, 18 - k + sh, cx + 8 + k, 19 - k + sh, ink);
+						cv.rect(cx - 8, 11 + sh, cx - 6, 19 + sh, ink);
+						cv.rect(cx + 6, 5 + sh, cx + 8, 13 + sh, ink);
+					}
+			}
 		}
 	}
 	upload(colBtnTex, cv.px, N * 16, N, "boutons de la colonne");
@@ -161,7 +188,7 @@ void Ui::Impl::readStone(const UiFrameInput &in) {
 // hot : ce qui est visé (0 le sac, 1 le livre, -1 rien). scrollH : la place du livre ouvert, 0 fermé.
 void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) {
 	const int H0 = kPlateRim + partyH + kPlateGap + kPlateRow + kPlateGap, H = H0 + (scrollH > 0 ? scrollH + kPlateGap : 0), W = kPlateW;
-	const int key = ((((H * 512 + scrollH) * 2 + (bag ? 1 : 0)) * 2 + (book ? 1 : 0)) * 3 + hot + 1) * 3 + (colBag > 0 ? 1 : colBook ? 2 : 0);
+	const int key = ((((H * 512 + scrollH) * 2 + (bag ? 1 : 0)) * 2 + (book ? 1 : 0)) * 3 + hot + 1) * 2 + (compassOn ? 1 : 0);
 	if (plateTex && key == plateKey && plateStamp == stripStamp && plateStone == !stonePx.empty())
 		return;
 	plateKey = key;
@@ -195,10 +222,9 @@ void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) 
 			memcpy(&fine.px[((size_t)y * W * 2 + x) * 4], &cv.px[((size_t)(y / 2) * W + x / 2) * 4], 4);
 	const float rowY = (float)y0 + 13.0f; // (le milieu de la rangée des boutons)
 	// La boussole du jeu, détourée (un ovale), au milieu. Le groupe ne l'a pas encore : la pierre nue, comme dans le jeu.
-	if (stripPx.size() == (size_t)kStripW * kStripCell * 4 && stripHad >= 0 && (stripHad & (1 << kIconCompass))) {
-		int h = 0;
-		(void)stripRows(kIconCompass, h);
-		const int top = (kStripCell - h) / 2, F = 4;
+	const bool gift = !giftPx.empty(); // (1.25.3 : pendant qu'elle apparaît, ce que l'animation du jeu dessine)
+	if (gift || compassOn) {
+		const int F = 4;
 		const float k = 24.0f / 29.2f; // (24 pixels de large, au lieu de 29)
 		for (int y = 0; y < kPlateRow * 2; y++)
 			for (int x = 0; x < 32 * 2; x++) {
@@ -206,10 +232,14 @@ void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) 
 				for (int s = 0; s < F * F; s++) { // (chaque point : la moyenne de seize prises)
 					const float dx = (((float)x + ((float)(s % F) + 0.5f) / (float)F) * 0.5f - 16.0f) / k;
 					const float dy = (((float)y + ((float)(s / F) + 0.5f) / (float)F) * 0.5f - 13.0f) / k;
-					if (dx * dx / (14.6f * 14.6f) + dy * dy / (12.1f * 12.1f) > 1.0f)
+					if (!gift && dx * dx / (14.6f * 14.6f) + dy * dy / (12.1f * 12.1f) > 1.0f)
 						continue;
-					const int gx = (int)(17.0f + dx), gy = (int)(12.5f + dy);
-					const uint8_t *q = &stripPx[((size_t)(top + gy) * kStripW + kIconCompass * kStripCell + gx) * 4];
+					const int gx = (int)floorf(17.0f + dx), gy = (int)floorf(12.5f + dy);
+					if (gx < 0 || gx > 31 || gy < 0 || gy > 27)
+						continue;
+					const uint8_t *q = &(gift ? giftPx : compassPx)[((size_t)gy * 32 + gx) * 4];
+					if (!q[3])
+						continue;
 					for (int c = 0; c < 3; c++)
 						sum[c] += q[c];
 					n++;
@@ -219,7 +249,7 @@ void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) 
 					p[c] = (uint8_t)((sum[c] + p[c] * (F * F - n)) / (F * F));
 			}
 	}
-	auto icon = [&](const ColIcon &ic, float cx, int which, bool open) {
+	auto icon = [&](const ColIcon &ic, float cx, int which) {
 		const int x0 = (int)(cx * 2.0f) - ic.w / 2, iy = (int)(rowY * 2.0f) - ic.h / 2;
 		for (int y = 0; y < ic.h; y++)
 			for (int x = 0; x < ic.w; x++) {
@@ -229,16 +259,11 @@ void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) 
 				auto lit = [&](uint8_t v) { return (uint8_t)(hot == which ? std::min(255, v * 5 / 4 + 14) : v); };
 				fine.rect(x0 + x, iy + y, x0 + x + 1, iy + y + 1, lit(c[0]), lit(c[1]), lit(c[2]));
 			}
-		if (open) { // (ouvert : un filet doré dessous)
-			const int a = (int)(cx * 2.0f) - 15, b = (y0 + 24) * 2;
-			fine.rect(a, b, a + 30, b + 2, kGold);
-			fine.rect(a, b + 2, a + 30, b + 4, Rgb{38, 22, 14});
-		}
 	};
 	if (bag)
-		icon(kPouch, 13.5f, 0, colBag > 0);
+		icon(kPouch, 13.5f, 0);
 	if (book)
-		icon(kScroll, (float)W - 13.5f, 1, colBook);
+		icon(kScroll, (float)W - 13.5f, 1);
 	upload(plateTex, fine.px, W * 2, H * 2, "plaque");
 }
 

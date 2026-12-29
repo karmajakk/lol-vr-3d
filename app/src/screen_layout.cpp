@@ -84,21 +84,104 @@ float cinemaRadius(const App &app) { return app.cinemaR; }
 // (1.12 à 1.14 : une fenêtre à part, au-dessus du sac ou sous l'image. Retirée en 1.15 : le portrait de celui qui
 // parle y paraissait en double, et sa taille changeait d'une scène à l'autre.)
 // (1.24) Y a-t-il un texte dans la ligne de messages du jeu (83, 122, 234 x 20), et depuis quand est-il le même ?
+// Le fond brun des textes du jeu, (66, 44, 33), un peu plus sombre pendant un fondu.
+static bool boxBrown(const App &app, int x, int y) {
+	const int fw = app.frame.width, fh = app.frame.height;
+	const uint8_t *q = app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)(x * fw / 320)) * 4;
+	return q[0] >= 24 && q[0] <= 78 && abs(q[1] * 3 - q[0] * 2) <= 18 && abs(q[2] * 2 - q[0]) <= 14;
+}
+
+// Le curseur du jeu, dessiné dans son image, n'est pas du texte : blanc, resté dans la ligne après un clic sur EXIT, il y
+// faisait paraître une boîte vide. Ses quatre dernières places (l'image a un peu de retard sur le doigt).
+struct CursorSpots {
+	float x[4] = {-99, -99, -99, -99}, y[4] = {-99, -99, -99, -99};
+	int next = 0;
+	float w = 20, h = 20, hx = 0, hy = 0;
+	void note(const App &app) {
+		float u, v;
+		CoreHost::get().pointer(u, v);
+		u *= 320.0f;
+		v *= 200.0f;
+		const int last = (next + 3) & 3;
+		if (fabsf(u - x[last]) > 0.5f || fabsf(v - y[last]) > 0.5f) {
+			x[next] = u;
+			y[next] = v;
+			next = (next + 1) & 3;
+		}
+		w = (float)std::max(16, app.level.cursorW);
+		h = (float)std::max(16, app.level.cursorH);
+		hx = (float)app.level.cursorHotX;
+		hy = (float)app.level.cursorHotY;
+	}
+	bool over(int px, int py) const {
+		for (int k = 0; k < 4; k++)
+			if ((float)px >= x[k] - hx - 2 && (float)px <= x[k] - hx + w + 2 && (float)py >= y[k] - hy - 2 && (float)py <= y[k] - hy + h + 2)
+				return true;
+		return false;
+	}
+};
+static CursorSpots gCursor;
+
+// (1.25.3) « Colonne » : la boîte de texte agrandie du jeu couvre la place des portraits, qui ne sont pas là. On n'en
+// montre que ce qui sert : du haut jusqu'à la dernière ligne écrite, rien tant qu'elle est vide ou qu'elle s'ouvre. Elle
+// grandit avec le texte et ne rapetisse qu'une fois vidée. Rend sa hauteur, 0 pour ne rien montrer.
+static float columnBox(App &app, double now, float bx, float by, float bw, float bh) {
+	const int fw = app.frame.width, fh = app.frame.height;
+	if (fw < 320 || fh < 200 || app.frame.rgba.size() < (size_t)fw * fh * 4)
+		return app.boxH;
+	if (app.frame.serial == app.boxSerial && now - app.boxLitAt < 0.4)
+		return app.boxH;
+	app.boxSerial = app.frame.serial;
+	const int x0 = (int)bx + 4, x1 = std::min(319, (int)(bx + bw)) - 6, y0 = (int)by, y1 = std::min(200, (int)(by + bh));
+	int bottom = y0, last = -1, total = 0;
+	for (int y = y0; y < y1; y++) {
+		if (!(boxBrown(app, x0, y) && boxBrown(app, x1, y))) {
+			if (y - y0 < 4)
+				continue; // (son bord du haut)
+			break; // (la boîte s'ouvre : dessous, encore les portraits)
+		}
+		bottom = y + 1;
+		int lit = 0;
+		for (int x = x0 + 2; x < x1 - 2; x++) {
+			const uint8_t *q = app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)(x * fw / 320)) * 4;
+			lit += std::max({q[0], q[1], q[2]}) > 120 && !gCursor.over(x, y) ? 1 : 0;
+		}
+		total += lit;
+		if (lit > 0)
+			last = y;
+	}
+	if (total >= 24) {
+		if (now - app.boxLitAt > 0.4)
+			app.boxH = 0.0f; // (un nouveau texte : à sa taille)
+		app.boxLitAt = now;
+		app.boxH = fmaxf(app.boxH, fminf((float)(bottom - y0), fmaxf(20.0f, (float)(last - y0) + 7.0f)));
+	} else if (now - app.boxLitAt > 0.4) {
+		app.boxH = 0.0f;
+	}
+	return app.boxH;
+}
+
 static void readMessageLine(App &app, double now) {
 	const int fw = app.frame.width, fh = app.frame.height;
 	if (fw < 320 || fh < 200 || app.frame.rgba.size() < (size_t)fw * fh * 4 || app.frame.serial == app.lineSerial)
 		return;
 	app.lineSerial = app.frame.serial;
+	gCursor.note(app);
 	uint32_t h = 2166136261u;
 	int lit = 0;
 	for (int y = 125; y < 139; y++)
 		for (int x = 88; x < 312; x++) {
 			const uint8_t *q = app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)(x * fw / 320)) * 4;
-			const bool on = std::max({q[0], q[1], q[2]}) > 120;
+			const bool on = std::max({q[0], q[1], q[2]}) > 120 && !gCursor.over(x, y);
 			lit += on ? 1 : 0;
 			h = (h ^ (on ? (uint32_t)(y * 320 + x) : 7u)) * 16777619u;
 		}
-	const bool text = lit >= 24;
+	// (1.25.3) Seulement si la ligne est bien là, son fond brun aux deux bouts (à la sortie de l'auberge, le bas de son
+	// image passait un instant pour un texte) ; et pas « vous ne pouvez pas aller par là » : on sent le mur et on l'entend.
+	bool bare = true;
+	for (int y = 126; y < 139 && bare; y += 3)
+		bare = boxBrown(app, 86, y) && boxBrown(app, 314, y);
+	const bool text = lit >= 24 && bare && !app.level.lineWall;
 	if (text && (!app.lineText || h != app.lineHash))
 		app.lineTextAt = now;
 	app.lineText = text;
@@ -129,6 +212,15 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 			return;
 		bx = x0; by = y0; bw = x1 - x0; bh = y1 - y0;
 	}
+	const bool column = app.dungeonMode && app.hudMode == 4;
+	if (column)
+		gCursor.note(app);
+	if (column && app.level.textRect != 0) {
+		bh = fminf(bh, columnBox(app, nowSeconds(), bx, by, bw, bh));
+		if (bh < 8.0f)
+			return;
+	}
+	float bend = 0.0f;
 	const float viewPx = app.dispW / (app.cropW > 0.0f ? app.cropW : 176.0f);
 	const float px = fminf(viewPx, app.dispW * 1.25f / bw); // mètres par pixel du jeu
 	const Quat rot = screenRot(app);
@@ -159,13 +251,13 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		c = out.partyBlockTopLeft + r * ((bx + bw * 0.5f - out.partyBlockGameX) * pxX) -
 		    u * ((gy + gh * 0.5f - out.partyBlockGameY) * pxb * 1.2f) + n * 0.002f;
 	}
-	const bool column = app.dungeonMode && app.hudMode == 4;
 	if (column && cinemaPlaced(app)) {
 		// (1.24) « Colonne », pendant une scène : sous son image, à la largeur d'une image 4:3 au plus.
 		pxUsed = fminf(app.dispW, app.dispH * 4.0f / 3.0f) / bw;
 		halfW = bw * pxUsed * 0.5f;
 		halfH = bh * pxUsed * 0.6f;
 		c = viewCenter(app) - u * (app.dispH * 0.5f + 0.02f + halfH) + n * 0.02f;
+		bend = app.cinema > 0.0f ? cinemaRadius(app) : 0.0f; // (1.25.3 : la courbe de l'image au-dessus)
 	} else if (column) {
 		// … et dans le donjon : en bas devant soi, tournée vers les yeux.
 		const Vec3 at = rotate(rot, {0.0f, -0.80f, -2.0f});
@@ -175,7 +267,7 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		pxUsed = 1.30f / 234.0f;
 		halfW = bw * pxUsed * 0.5f;
 		halfH = bh * pxUsed * 0.6f;
-		c = in.anchorPos + at;
+		c = in.anchorPos + at + u * (halfH - 10.0f * pxUsed * 1.2f); // (1.25.3 : son bas ne bouge pas, qu'il y ait une ligne ou six)
 	}
 	lolvr::SceneState::Panel &p = app.ss.panels[lolvr::SceneState::kMaxPanels - 2];
 	p = lolvr::SceneState::Panel();
@@ -190,6 +282,7 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	p.u1 = (bx + bw) / 320.0f;
 	p.v1 = (by + bh) / 200.0f;
 	p.border = out.partyBlockValid ? 0.002f : 0.004f; // (une ligne sombre, comme les fenêtres)
+	p.bend = bend;
 	p.layer = 1; // (dessinée après le bloc qu'elle recouvre)
 	// (son cadre, dans le jeu, a des lignes claires — sous l'image de l'auberge, avec Timothy — : on les
 	// voyait en blanc autour de la fenêtre ; à la place, une rangée d'un pixel brun, la couleur du fond ;
@@ -201,16 +294,28 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		return;
 	if (column && app.level.textRect == 0 && !app.level.sceneBusy)
 		return; // (1.24 : un simple message ne prend pas les clics : ils vont au donjon)
-	const float den = dot(in.dir, n);
-	if (fabsf(den) < 1e-4f)
-		return;
-	const float t = dot(c - in.tip, n) / den;
+	float t = -1.0f, hx = 0.0f, hy = 0.0f;
+	if (bend > 0.05f) { // (un cylindre debout, celui qui regarde au milieu)
+		const Vec3 o = in.tip - c;
+		const float ox = dot(o, r), oz = dot(o, n) - bend, dx = dot(in.dir, r), dz = dot(in.dir, n);
+		const float a2 = dx * dx + dz * dz, b2 = 2.0f * (ox * dx + oz * dz), c2 = ox * ox + oz * oz - bend * bend, disc = b2 * b2 - 4.0f * a2 * c2;
+		if (a2 < 1e-8f || disc < 0.0f)
+			return;
+		t = (-b2 + sqrtf(disc)) / (2.0f * a2);
+		hx = atan2f(ox + dx * t, -(oz + dz * t)) / atanf(halfW / bend);
+	} else {
+		const float den = dot(in.dir, n);
+		if (fabsf(den) < 1e-4f)
+			return;
+		t = dot(c - in.tip, n) / den;
+		hx = dot(in.tip + in.dir * t - c, r) / halfW;
+	}
 	if (t <= 0.0f)
 		return;
 	if (out.hitValid && length(out.hit - in.tip) < t - 0.002f)
 		return;
 	const Vec3 h = in.tip + in.dir * t;
-	const float hx = dot(h - c, r) / halfW, hy = dot(h - c, u) / halfH;
+	hy = dot(h - c, u) / halfH;
 	if (fabsf(hx) > 1.0f || fabsf(hy) > 1.0f)
 		return;
 	out.pointerValid = true;

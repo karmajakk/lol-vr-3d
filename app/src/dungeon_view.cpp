@@ -514,6 +514,18 @@ void updateDungeon(App &app, float dt) {
 		app.holdDir = l.direction & 3;
 	} else if ((l.direction & 3) != app.holdDir && !l.sceneBusy && l.viewPlace < 0) {
 		app.holdAway = true;
+	} else if (app.holdAway && l.viewPlace >= 0) {
+		// (1.25.3) Retourné vers le lieu sans changer de case (l'auberge, une fois sorti) : le jeu en montre de nouveau
+		// l'image, et la vue 3D gardait la forêt.
+		for (int k = 0; k < 4; k++)
+			if ((int)l.walls[(l.block & 1023) * 4 + k] == l.viewPlace)
+				app.holdAway = false;
+		if (!app.holdAway) {
+			app.holdDir = l.direction & 3;
+			app.cinema = 1.0f; // (d'un coup, comme en y entrant)
+			app.cinemaSeenAt = nowSeconds();
+			app.placeSnapAt = nowSeconds();
+		}
 	}
 	// Un pas dans un grand décor (le gouffre) : le mode cinéma tout de suite (le noir), sa scène suit.
 	if (sceneryBlock && !app.holdAway && !app.atScenery && app.holdFromBlock >= 0 && app.holdFromBlock != (int)l.block && !l.sceneBusy && !l.scenePicture &&

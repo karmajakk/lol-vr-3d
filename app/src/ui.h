@@ -295,6 +295,9 @@ struct UiFrameInput {
 	float curveRadius = 0.0f;
 	bool screenLocked = false;
 	bool sceneOverLine = false;
+	const uint8_t *compassRgb = nullptr; // (1.25.3) la boussole du jeu, 32 x 28, RVB ; change avec compassSerial
+	uint32_t compassSerial = 0;
+	bool compassGift = false;     // (1.25.3) la boussole est en train d'apparaître, dans la colonne du jeu
 	int partyHas = 0;             // (1.16.1) bit 0 la boussole, 1 l'atlas, 2 la lanterne
 	bool stripUnsafe = false;     // (1.15.1) l'image du jeu n'est pas (ou vient de cesser d'être) celle du donjon : ne pas y relever les icônes du bras
 	bool sceneOverColumn = false; // (1.1) l'image d'une scène sur la colonne de la boussole (x 288-320 en haut)   // (0.98) l'image d'une scène descend sur la ligne de messages (les textes du jeu coupés)

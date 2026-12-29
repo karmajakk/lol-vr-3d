@@ -789,6 +789,39 @@ int main(int argc, char **argv) {
 			printf("  sauvegarde rapide %d : %s\n", slot, ok ? "faite" : "ÉCHEC");
 			if (!ok)
 				failures++;
+		} else if (op == "boussole") {
+			// boussole [N C D ...] : (1.25.3) à chaque endroit (niveau, case, direction ; aucun : ici), quatre quarts de tour,
+			// le curseur du jeu posé sur la boussole : le moteur la redessine-t-il à chaque fois ?
+			std::vector<int> v;
+			for (int q; cs >> q;)
+				v.push_back(q);
+			LevelSnapshot w;
+			if (v.empty()) {
+				host.levelSnapshot(w);
+				v = {(int)w.level, (int)w.block, (int)w.direction};
+			}
+			host.setPointer(305.0f / 320.0f, 12.0f / 200.0f);
+			for (size_t i = 0; i + 2 < v.size(); i += 3) {
+				host.levelSnapshot(w);
+				if ((int)w.level != v[i] || (int)w.block != v[i + 1]) {
+					retro_lolvr_teleport(v[i], v[i + 1], v[i + 2]);
+					pump(2.0);
+				}
+				int turned = 0, drawn = 0;
+				for (int k = 0; k < 4; k++) {
+					host.levelSnapshot(w);
+					const uint32_t s0 = w.compassSerial;
+					const int d0 = w.direction;
+					host.key(keyCode("turnl"), true);
+					pump(0.07);
+					host.key(keyCode("turnl"), false);
+					pump(0.9);
+					host.levelSnapshot(w);
+					turned += (int)w.direction != d0 ? 1 : 0;
+					drawn += w.compassSerial != s0 && w.compassRgb.size() == 32 * 28 * 3 ? 1 : 0;
+				}
+				printf("  boussole : niveau %d case %d : %d quarts de tour, redessinée %d fois, donjon à l'image %d, le groupe a %d%s\n", v[i], v[i + 1], turned, drawn, w.viewKind == 0 ? 1 : 0, w.partyHas, drawn == turned || !(w.partyHas & 1) ? "" : "  <<<");
+			}
 		} else if (op == "fermeture") {
 			// fermeture U V : (1.25.1) le clic qui quitte : le casque est prévenu avant que le jeu ne se ferme, et l'image ne change plus
 			double told = -1, ended = -1;

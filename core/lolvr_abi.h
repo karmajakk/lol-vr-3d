@@ -194,6 +194,11 @@ struct LolvrLevelData {
 	// (1.22) the spell scroll or the compass being given to the party: the place of its animation on the game's screen,
 	// packed as sceneRect (0: none)
 	uint32_t giftRect;
+	// (1.25.3) the compass as the game last drew it (32 x 28, RGB, the top of the right column), whatever the screen shows
+	// now; compassSerial changes with each drawing (0: none yet)
+	uint32_t compassSerial;
+	const uint8_t *compassRgb;
+	int32_t lineWall; // the last message printed is "you can't go that way"
 };
 
 #endif // LOLVR_ABI_H

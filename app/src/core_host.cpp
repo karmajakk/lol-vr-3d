@@ -408,6 +408,11 @@ void copyLevel() {
 	l.charReady = s->charReady;
 	l.stepLeaves = s->stepLeaves != 0;
 	l.giftRect = s->giftRect;
+	l.lineWall = s->lineWall != 0;
+	if (s->compassRgb && l.compassSerial != s->compassSerial) {
+		l.compassSerial = s->compassSerial;
+		l.compassRgb.assign(s->compassRgb, s->compassRgb + 32 * 28 * 3);
+	}
 	for (int k = 0; k < 4; k++)
 		l.charLevels[k] = s->charLevels[k];
 	if (s->invRgb && l.invSerial != s->invSerial) {
@@ -706,6 +711,11 @@ bool CoreHost::fetchFrame(Frame &out) {
 	return true;
 }
 
+void CoreHost::pointer(float &u, float &v) const {
+	u = (float)(g.pointerX.load() + 0x7fff) / 65534.0f;
+	v = (float)(g.pointerY.load() + 0x7fff) / 65534.0f;
+}
+
 void CoreHost::setPointer(float u, float v) {
 	if (u < 0.f)
 		u = 0.f;
@@ -860,6 +870,11 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	out.charReady = l.charReady;
 	out.stepLeaves = l.stepLeaves;
 	out.giftRect = l.giftRect;
+	out.lineWall = l.lineWall;
+	if (out.compassSerial != l.compassSerial) {
+		out.compassSerial = l.compassSerial;
+		out.compassRgb = l.compassRgb;
+	}
 	memcpy(out.charLevels, l.charLevels, sizeof(out.charLevels));
 	if (out.invSerial != l.invSerial) {
 		out.invSerial = l.invSerial;

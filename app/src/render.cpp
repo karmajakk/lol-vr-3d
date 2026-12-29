@@ -274,7 +274,8 @@ bool renderQuad(App &app) {
 static void giftPanel(App &app, double now, SceneState::Panel &p) {
 	const int fw = app.frame.width, fh = app.frame.height;
 	const bool frameOk = fw >= 320 && fh >= 200 && app.frame.rgba.size() >= (size_t)fw * fh * 4;
-	const uint32_t r = app.gameStarted && app.split ? app.level.giftRect : 0;
+	// (1.25.3 : plus la boussole, que son bras — ou la colonne — montre apparaître à sa place)
+	const uint32_t r = app.gameStarted && app.split && (app.level.giftRect & 511) < 288 ? app.level.giftRect : 0;
 	auto at = [&](int x, int y) { return app.frame.rgba.data() + ((size_t)(y * fh / 200) * fw + (size_t)(x * fw / 320)) * 4; };
 	static double stoneAt = -10.0;
 	if (!r) {
@@ -330,7 +331,7 @@ static void giftPanel(App &app, double now, SceneState::Panel &p) {
 	p.center = app.giftPos;
 	p.right = rotate(quatYaw(app.giftYaw), {1, 0, 0});
 	p.up = {0, 1, 0};
-	const float px = x0 >= 112 && x0 < 288 ? 0.0036f : 0.0021f; // (le parchemin : 44 cm ; la boussole : 13 cm ; le gaz d'un piège, à l'échelle de la vue)
+	const float px = x0 >= 112 ? 0.0036f : 0.0021f; // (le parchemin : 44 cm ; le gaz d'un piège, à l'échelle de la vue)
 	p.halfW = px * (float)w;
 	p.halfH = px * 1.2f * (float)h;
 	p.cutout = true;

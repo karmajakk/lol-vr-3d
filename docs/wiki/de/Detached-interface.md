@@ -27,8 +27,8 @@ Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen f�
 
 **Spalte**, nach Lands of Lore 2, zeigt nur die Figuren, untereinander, auf der rechten Seite. Darunter zwei Knöpfe:
 
-- der Beutel: öffnet oder schließt die Tasche, neben den Figuren. Sie öffnet sich mit der Schnellleiste, der ersten Reihe, golden umrahmt. Darunter wechseln die Pfeile links und rechts die Reihe, und der Knopf unter ihnen öffnet die ganze Tasche. Unter der ganzen Tasche sortiert ein Knopf sie (nie die Schnellleiste), der andere kehrt zur Schnellleiste zurück;
-- die verschnürte Schriftrolle: öffnet oder schließt die Zauberrolle, unter den Knöpfen. Öffnet man das eine, schließt sich das andere.
+- der Beutel: öffnet oder schließt die Tasche, neben den Figuren. Sie öffnet sich mit der Schnellleiste, der ersten Reihe, golden umrahmt. Darunter wechseln die Pfeile links und rechts die Reihe, und der Knopf links daneben öffnet die ganze Tasche. Unter der ganzen Tasche sortiert ein Knopf sie (nie die Schnellleiste), der andere kehrt zur Schnellleiste zurück;
+- die verschnürte Schriftrolle: öffnet oder schließt die Zauberrolle, unter den Knöpfen. Beide können gleichzeitig offen sein.
 
 Der Kompass sitzt zwischen beiden und ist immer im Blick; in dieser Ansicht verlässt er den Arm. Die Figuren, die Knöpfe und die offene Zauberrolle liegen auf einer Platte aus dem Stein des Spiels, immer so hoch wie drei Figuren; die Tasche nicht.
 

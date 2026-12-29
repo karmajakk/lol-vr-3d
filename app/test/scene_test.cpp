@@ -613,11 +613,18 @@ int main(int argc, char **argv) {
 				}
 				findBag();
 				const Vec3 right1 = bag->center + bag->right * bag->halfW;
+				findBag();
+				const float cell1 = bag->halfW;
 				check(btn(5) >= 0 && btn(7) < 0 && press(5) && o.colBag == 2 && shown(1), "colonne : son bouton, tout le sac");
 				findBag();
+				check(fabsf(bag->halfW / 6.0f - cell1) < 0.0005f, "colonne : les cases à la même taille, une rangée ou tout le sac");
+				{
+					const SceneState::Panel pl = tmp.panels[plate()];
+					check(fabsf(dot(pl.center - bag->center, pl.right) - pl.halfW - bag->halfW) < 0.001f, "colonne : le sac contre la plaque");
+				}
 				check(fabsf(dot(bag->center + bag->right * bag->halfW - right1, bag->right)) < 0.02f && bag->halfW > bag->halfH * 0.5f, "colonne : il grandit vers la gauche");
 				check(cellClick(0.92f, 0.94f) == 0 && cellClick(0.92f, -0.94f) == 7 && cellClick(-0.92f, 0.94f) == 40 && cellClick(-0.92f, -0.94f) == 47, "colonne : chaque case du sac à sa place");
-				check(press(1) && o.colBook && o.colBag == 0 && !shown(1), "colonne : le livre s'ouvre, le sac se ferme");
+				check(press(1) && o.colBook && o.colBag == 2 && shown(1), "colonne : le livre s'ouvre, le sac reste ouvert");
 				{ // (1.25) le livre au-dessus des personnages, sur la même pierre ; la boussole reçoit le clic du jeu
 					const SceneState::Panel st1 = tmp.panels[plate()];
 					bool above = false;
@@ -639,7 +646,7 @@ int main(int argc, char **argv) {
 					in.triggerDown = in.triggerPressed = false;
 					check(!o.pointerValid && o.hitValid && !o.clicked, "colonne : le bord de la pierre arrête le pointeur, sans clic");
 				}
-				check(press(0) && !o.colBook && o.colBag == 2, "colonne : ... et l'inverse ; le sac se rouvre comme il était");
+				check(press(0) && o.colBook && o.colBag == 0 && press(0) && o.colBook && o.colBag == 2, "colonne : le sac se ferme et se rouvre comme il était, le livre ouvert");
 				{ // (1.25.1) le tri, dans tout le sac seulement
 					ui.update(in, o, tmp);
 					const bool there = btn(7) >= 0;
@@ -2402,8 +2409,8 @@ int main(int argc, char **argv) {
 			}
 			ui.setDungeonOption(1);
 			ui.setHudMode(getenv("LOLVR_COLONNE") ? 4 : sh.mode == 8 || sh.mode == 14 ? 2 : 0); // (8 : fenêtres séparées ; 9, 10 : le grand bloc, fermé puis ouvert)
-			if (const char *col = getenv("LOLVR_COLONNE")) { // (1.24 : 0 fermé, 1 une rangée, 2 tout le sac, 3 le livre)
-				ui.setColumn(atoi(col) % 3, atoi(col) == 3);
+			if (const char *col = getenv("LOLVR_COLONNE")) { // (1.24 : 0 fermé, 1 une rangée, 2 tout le sac, 3 le livre, 4 les deux)
+				ui.setColumn(atoi(col) == 4 ? 2 : atoi(col) % 3, atoi(col) >= 3);
 				in.screenHidden = true;
 			}
 			ui.setInventoryExpanded(sh.mode == 10);
@@ -2430,6 +2437,11 @@ int main(int argc, char **argv) {
 				in.gameW = 320;
 				in.gameH = 200;
 				in.gameSerial++;
+				static std::vector<uint8_t> comp((size_t)32 * 28 * 3); // (1.25.3 : la boussole, que le moteur donne à part)
+				for (int i = 0; i < 32 * 28; i++)
+					memcpy(&comp[(size_t)i * 3], &blockGame[((size_t)(i / 32) * 320 + 288 + i % 32) * 4], 3);
+				in.compassRgb = comp.data();
+				in.compassSerial = 1;
 			}
 			if (const char *mg = getenv("LOLVR_MAGIE")) { // (1.25.1) le menu des niveaux ouvert (l'image du jeu le montre) : le niveau en surbrillance
 				in.magicMark[0] = 167 + 44; in.magicMark[1] = 144.0f + 8.0f * (float)atoi(mg); in.magicMark[2] = 22; in.magicMark[3] = 8;

@@ -253,6 +253,8 @@ void Ui::Frame::prepare() {
 		d->renderEditor();
 	if (!d->gearTex || d->btnBgDirty) {
 		d->btnBgDirty = false;
+		if (d->colBtnTex)
+			d->makeColumnButtons(); // (la terre cuite du jeu vient d'être relevée)
 		d->helpDirty = true; // (1.8 : ses icônes)
 		d->renderGear();
 	}
@@ -284,6 +286,7 @@ void Ui::Frame::prepare() {
 	// (0.96) Mode immersif, la carte flottante ou au poignet : la lampe, l'atlas, la boussole et la
 	// bourse deviennent des boutons des poignets, et la colonne quitte l'interface.
 	d->readStrip(in);
+	d->readCompass(in);
 	// (0.98) Sur les bras : en mode immersif, et en réalité mixte vue Fenêtres (l'engrenage, la disquette et
 	// le ZZZ seulement) ; rien en mode classique ni en réalité mixte PC 486 ou grand écran (tout est à l'écran).
 	// (1.13 : la vue Fenêtres aussi en classique, comme en réalité mixte)
@@ -669,22 +672,22 @@ void Ui::Frame::place() {
 		button(kBtnPlate, pq.c - pq.r * (pq.hw + rim) + pq.u * (pq.hh + top), 2.0f * (pq.hw + rim), top + 2.0f * pq.hh + foot + under, -0.004f);
 		if (visible[kPanelInventory]) {
 			const bool all = d->colBag == 2;
-			const float tall = top + 2.0f * pq.hh + foot, ah = 11.0f * s;
-			const Vec3 corner = bl - pq.u * foot - pq.r * (rim + gap * 0.5f); // (son coin en bas à droite)
-			// (1.25.1) Dessous : une rangée, ses deux flèches puis « tout le sac » ; tout le sac, le tri et « la barre seule »
-			const float rows = all ? ah + gap * 0.5f : 2.0f * ah + gap;
+			const float tall = top + 2.0f * pq.hh + foot, ah = 12.0f * s;
+			const Vec3 corner = bl - pq.u * foot - pq.r * rim; // (son coin en bas à droite ; 1.25.3 : contre la plaque)
+			// (1.25.1) Dessous, les boutons. (1.25.3) Les cases ont la même taille, une rangée ou tout le sac ; le bouton qui
+			// passe de l'une à l'autre ne bouge pas, à gauche des deux flèches ; plus à gauche, le tri.
+			const float rows = ah + gap * 0.5f;
 			const float cell = (tall - rows) / 8.0f / 1.2f; // (la largeur d'une case ; elles sont 1,2 fois plus hautes)
 			const float w = cell * (all ? 6.0f : 1.0f), h = cell * 1.2f * 8.0f;
 			open(kPanelInventory, corner - pq.r * (w * 0.5f) + pq.u * (rows + h * 0.5f), w, h);
+			const Vec3 a = corner - pq.r * cell + pq.u * ah;
 			if (!all) {
-				const Vec3 a = corner - pq.r * cell + pq.u * (2.0f * ah + gap * 0.5f);
 				button(kBtnRowLeft, a, cell * 0.49f, ah, 0.0015f);
 				button(kBtnRowRight, a + pq.r * (cell * 0.51f), cell * 0.49f, ah, 0.0015f);
-				button(kBtnBagSize, corner - pq.r * cell + pq.u * ah, cell, ah, 0.0015f);
-			} else {
-				button(kBtnBagSize, corner - pq.r * (2.0f * ah) + pq.u * ah, 2.0f * ah, ah, 0.0015f);
-				button(kBtnBagSort, corner - pq.r * (4.0f * ah + gap) + pq.u * ah, 2.0f * ah, ah, 0.0015f);
 			}
+			button(kBtnBagSize, a - pq.r * (gap * 0.5f + 2.0f * ah), 2.0f * ah, ah, 0.0015f);
+			if (all)
+				button(kBtnBagSort, a - pq.r * (gap + 4.0f * ah), 2.0f * ah, ah, 0.0015f);
 		}
 		frameVis = true;
 		frameQ = btnQ[kBtnPlate];
@@ -1567,8 +1570,6 @@ void Ui::Frame::click() {
 			if (hitIndex == kBtnBag) { // (1.24) le sac ; (1.25.1) ouvert ou fermé, il se rouvre comme il était, sur la barre rapide
 				d->colBag = d->colBag > 0 ? 0 : d->colLast;
 				d->invRow = 0;
-				if (d->colBag > 0)
-					d->colBook = false;
 				d->comp[kCompInv].key = -1;
 			} else if (hitIndex == kBtnBagSort) { // (tout, sauf la barre rapide : voir le moteur)
 				out.invSort = true;
@@ -1578,8 +1579,6 @@ void Ui::Frame::click() {
 				d->comp[kCompInv].key = -1;
 			} else if (hitIndex == kBtnBook) {
 				d->colBook = !d->colBook;
-				if (d->colBook)
-					d->colBag = 0;
 			} else if (hitIndex == kBtnRowLeft || hitIndex == kBtnRowRight) {
 				// (1.25) Vers la gauche, la rangée suivante : elles sont rangées ainsi dans le sac ouvert en entier.
 				d->invRow = (d->invRow + (hitIndex == kBtnRowRight ? 5 : 1)) % 6;

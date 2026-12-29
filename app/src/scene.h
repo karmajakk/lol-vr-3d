@@ -75,6 +75,7 @@ struct SceneState {
 		// largeur ; le bas de l'image de cette bande). nullptr : l'image entière.
 		const float (*bands)[3] = nullptr;
 		int bandCount = 0;
+		float bend = 0.0f;                    // (1.25.3) courbé autour de celui qui regarde, comme l'écran du cinéma : le rayon (0 : plat)
 		int layer = 0;                        // ordre de dessin : rapproché de 4 cm par cran (-1 le cadre d'un groupe, 1 l'inventaire ouvert, 2 les onglets)
 	};
 	static const int kMaxPanels = 24;         // 21 pour l'interface (fenêtres, boutons, poignets : 0.96, les icônes), un mur vivant, la bande de texte, le curseur du jeu

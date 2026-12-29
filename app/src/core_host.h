@@ -186,6 +186,9 @@ struct LevelSnapshot {
 	int charLevels[4] = {0};        // les niveaux du sort choisi que chacun peut lancer
 	bool stepLeaves = false;        // (1.22) le dernier pas, ou la scène qui finit, mène tout de suite à une autre région
 	uint32_t giftRect = 0;          // (1.22) le parchemin des sorts ou la boussole qui apparaît : sa place à l'écran du jeu
+	uint32_t compassSerial = 0;     // (1.25.3) la boussole telle que le jeu l'a dessinée en dernier (32 x 28, RVB)
+	std::vector<uint8_t> compassRgb;
+	bool lineWall = false;          // (1.25.3) le dernier message : « vous ne pouvez pas aller par là »
 	int partyHas = 0; // (1.9.2) bit 0 la boussole, 1 l'atlas, 2 la lanterne
 	uint32_t spriteSerial = 0;
 	std::vector<LevelSprite> sprites;
@@ -233,6 +236,7 @@ public:
 
 	// Pointeur absolu : u,v dans [0,1] sur l'image du jeu (0,0 = coin haut-gauche).
 	void setPointer(float u, float v);
+	void pointer(float &u, float &v) const; // (1.25.3) où il est, le dernier posé
 	void setMouseButtons(bool left, bool right);
 	// Touche clavier (codes RETROK_*, identiques aux codes ScummVM/SDL).
 	void key(unsigned retroKey, bool down, unsigned retroMods = 0);

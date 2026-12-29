@@ -421,6 +421,10 @@ struct App {
 	double lineTextAt = -100.0;          // … depuis quand il n'a pas changé
 	uint32_t lineHash = 0;
 	uint64_t lineSerial = 0;
+	// (1.25.3) La boîte de texte de la colonne, à la taille de ce qu'elle dit (columnBox, screen_layout.cpp)
+	uint64_t boxSerial = 0;
+	double boxLitAt = -100.0;            // … la dernière fois qu'un texte y était
+	float boxH = 0.0f;                   // sa hauteur, en pixels du jeu (0 : rien à montrer)
 	bool bandShown = false;              // la bande (messages, conversation) : fenêtre sous le cadre de l'écran
 	int quadRectW = 0, quadRectH = 0; // zone du calque quad réellement utilisée
 	float quadScaleX = 1.0f, quadScaleY = 1.0f; // marge noire comprise

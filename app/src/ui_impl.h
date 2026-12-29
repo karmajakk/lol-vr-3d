@@ -433,6 +433,70 @@ struct Ui::Impl {
 	uint8_t stripStone[32 * 8 * 3] = {0}; // (1.16.1) voir readStrip
 	int stripHad = -1;                    // les icônes que le groupe avait, relevées au calme (-1 : pas encore)
 	float cursorU = 0.5f, cursorV = 0.5f; // (où le curseur du jeu a été mis la dernière fois)
+	std::vector<uint8_t> compassPx;       // (1.25.3) la boussole donnée par le moteur (RGBA, 32 x 28)
+	uint32_t compassSeen = 0;
+	bool compassOn = false;               // le groupe l'a
+	std::vector<uint8_t> compassBare;     // sa case, à l'image du jeu, avant qu'il ne l'ait (RVB, 32 x 28)
+	std::vector<uint8_t> giftPx;          // … et pendant qu'elle apparaît : ce qui a changé (RGBA)
+	// La boussole : le dessin du jeu lui-même, et non plus sa place à l'écran. Elle se figeait dès que cette place ne
+	// pouvait plus être relevée (le curseur du jeu resté dessus, une image ou une animation dans la vue).
+	void readCompass(const UiFrameInput &in) {
+		const size_t N = 32 * 28;
+		compassOn = (in.partyHas & 1) && !compassPx.empty();
+		if (in.compassRgb && in.compassSerial != compassSeen) {
+			compassSeen = in.compassSerial;
+			compassPx.assign(N * 4, 255);
+			for (size_t i = 0; i < N; i++)
+				memcpy(&compassPx[i * 4], in.compassRgb + i * 3, 3);
+			compassOn = (in.partyHas & 1) != 0;
+			stripStamp++;
+		}
+		if (compassOn && stripPx.size() == (size_t)kStripW * kStripCell * 4) {
+			int h = 0;
+			(void)stripRows(kIconCompass, h);
+			const int top = (kStripCell - h) / 2;
+			bool changed = false;
+			for (int y = 0; y < h && y < 28; y++) {
+				uint8_t *d = &stripPx[((size_t)(top + y) * kStripW + kIconCompass * kStripCell) * 4];
+				if (memcmp(d, &compassPx[(size_t)y * 32 * 4], 32 * 4) != 0) {
+					memcpy(d, &compassPx[(size_t)y * 32 * 4], 32 * 4);
+					changed = true;
+				}
+			}
+			if (changed) {
+				stripStamp++;
+				upload(stripTex, stripPx, kStripW, kStripCell, "bande");
+			}
+		}
+		// Son apparition : dans la colonne, à sa place (sur le bras, readStrip la suit déjà)
+		if (!in.gameRgba || in.gameW < 320 || in.gameH < 200)
+			return;
+		auto at = [&](size_t i) { return in.gameRgba + ((i / 32) * in.gameH / 200 * in.gameW + (288 + i % 32) * in.gameW / 320) * 4; };
+		if (in.compassGift && compassBare.size() == N * 3) {
+			std::vector<uint8_t> px(N * 4, 0);
+			for (size_t i = 0; i < N; i++) {
+				const uint8_t *q = at(i), *o = &compassBare[i * 3];
+				if (abs(q[0] - o[0]) + abs(q[1] - o[1]) + abs(q[2] - o[2]) > 6) {
+					memcpy(&px[i * 4], q, 3);
+					px[i * 4 + 3] = 255;
+				}
+			}
+			if (px != giftPx) {
+				giftPx = px;
+				stripStamp++;
+			}
+		} else {
+			if (!giftPx.empty()) {
+				giftPx.clear();
+				stripStamp++;
+			}
+			if (!in.compassGift && !in.stripUnsafe && !in.gameModal && !in.mapOver && !in.compassBlank && !(in.partyHas & 1)) {
+				compassBare.resize(N * 3);
+				for (size_t i = 0; i < N; i++)
+					memcpy(&compassBare[i * 3], at(i), 3);
+			}
+		}
+	}
 	void readStrip(const UiFrameInput &in) {
 		// (comme la colonne : pas sous un menu du jeu, l'atlas plein écran ou une grande boîte de texte ;
 		// 0.98 : ni quand le curseur du jeu est dans la colonne, pour ne pas le relever avec)

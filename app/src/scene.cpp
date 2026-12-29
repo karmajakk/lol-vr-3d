@@ -1204,6 +1204,17 @@ void Scene::prepare(const SceneState &s) {
 				const Vec3 a = pn.center + r * (2.0f * fa - 1.0f), z = pn.center + r * (2.0f * fb - 1.0f);
 				panel.quad(a - u, z - u, z + u, a + u, mat(kTexWhite), pn.u0 + (pn.u1 - pn.u0) * fa, pn.bands[k][2], pn.u0 + (pn.u1 - pn.u0) * fb, pn.v0);
 			}
+		} else if (pn.bend > 0.05f) {
+			const Vec3 n = normalize(cross(pn.right, pn.up));
+			const float A = atanf((pn.halfW + b) / pn.bend);
+			const int N = 24;
+			for (int k = 0; k < N; k++) {
+				const float f0 = (float)k / N, f1 = (float)(k + 1) / N;
+				const Vec3 p0 = cinemaPoint(pn.bend, (2.0f * f0 - 1.0f) * A, 0.0f), p1 = cinemaPoint(pn.bend, (2.0f * f1 - 1.0f) * A, 0.0f);
+				const Vec3 a = pn.center + pn.right * p0.x + n * p0.z, z = pn.center + pn.right * p1.x + n * p1.z;
+				const float w = pn.u1 - pn.u0 + 2.0f * du;
+				panel.quad(a - u, z - u, z + u, a + u, mat(kTexWhite), pn.u0 - du + w * f0, pn.v1 + dv, pn.u0 - du + w * f1, pn.v0 - dv);
+			}
 		} else {
 			panel.quad(pn.center - r - u, pn.center + r - u, pn.center + r + u, pn.center - r + u, mat(kTexWhite),
 			           pn.u0 - du, pn.v1 + dv, pn.u1 + du, pn.v0 - dv);

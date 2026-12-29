@@ -274,7 +274,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..d78b5e6 100644
+index c4f86a3..2916dc3 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -416,7 +416,7 @@ index c4f86a3..d78b5e6 100644
 +	}
 +	lolvrInvUnlock();
 +	return r;
- }
++}
 +__attribute__((visibility("default"))) void retro_lolvr_inventory(int op, int arg) {
 +	if (op == 0 || op == 4) {
 +		g_lolvrInvMode = op == 0 ? 1 : 0;
@@ -456,10 +456,10 @@ index c4f86a3..d78b5e6 100644
 +	}
 +	lolvrInvPush(op, arg);
 +}
-+}
-+
-+extern uint32 lolvr_save_time(const char *name); // lol-vr-3d (libretro-os-utils.cpp)
+ }
  
++extern uint32 lolvr_save_time(const char *name); // lol-vr-3d (libretro-os-utils.cpp)
++
  namespace Kyra {
  
 +extern bool g_lolvrQuickFade; // lol-vr-3d (0.98), defined below
@@ -979,7 +979,7 @@ index c4f86a3..d78b5e6 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2580,1316 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2580,1335 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1232,6 +1232,25 @@ index c4f86a3..d78b5e6 100644
 +				return true;
 +	}
 +	return false;
++}
++
++// lol-vr-3d (1.25.3): the compass, taken from the page it was just drawn on (without the mouse cursor, which lies over it
++// on the screen when the player points at the column).
++void LoLEngine::lolvrExportCompass() {
++	static uint8 rgb[32 * 28 * 3];
++	const uint8 *page = _screen->getCPagePtr(_screen->_curPage);
++	const uint8 *pal = _screen->getPalette(0).getData();
++	if (!page || !pal)
++		return;
++	uint8 *o = rgb;
++	for (int y = 0; y < 28; y++)
++		for (int x = 0; x < 32; x++)
++			for (int k = 0; k < 3; k++) {
++				const uint8 v = pal[page[y * 320 + 288 + x] * 3 + k] & 0x3F;
++				*o++ = (v << 2) | (v >> 4);
++			}
++	g_lolvrLevel.compassRgb = rgb;
++	g_lolvrLevel.compassSerial++;
 +}
 +
 +// lol-vr-3d (1.25.1): the needle starts with the turn, not after the game's own turn animation.
@@ -2296,7 +2315,7 @@ index c4f86a3..d78b5e6 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +4953,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +4972,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -2307,7 +2326,7 @@ index c4f86a3..d78b5e6 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +5272,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +5291,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -2316,7 +2335,7 @@ index c4f86a3..d78b5e6 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +5343,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +5362,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -2331,7 +2350,7 @@ index c4f86a3..d78b5e6 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +5745,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +5764,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -2342,7 +2361,7 @@ index c4f86a3..d78b5e6 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +5777,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +5796,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -2350,7 +2369,7 @@ index c4f86a3..d78b5e6 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +5896,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +5915,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -2358,7 +2377,7 @@ index c4f86a3..d78b5e6 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +5939,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +5958,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -2377,7 +2396,7 @@ index c4f86a3..d78b5e6 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4211,6 +5984,9 @@ void LoLEngine::displayAutomap() {
+@@ -4211,6 +6003,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -2387,7 +2406,7 @@ index c4f86a3..d78b5e6 100644
  
  	if (_flags.use16ColorMode)
  		_screen->clearPage(2);
-@@ -4223,7 +5999,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +6018,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -2397,7 +2416,7 @@ index c4f86a3..d78b5e6 100644
  
  void LoLEngine::updateAutoMap(uint16 block) {
 diff --git a/engines/kyra/engine/lol.h b/engines/kyra/engine/lol.h
-index a9028a2..abf93cd 100644
+index a9028a2..59c2828 100644
 --- a/engines/kyra/engine/lol.h
 +++ b/engines/kyra/engine/lol.h
 @@ -32,24 +32,16 @@
@@ -2446,7 +2465,7 @@ index a9028a2..abf93cd 100644
  class Screen_LoL;
  class WSAMovie_v2;
  struct Button;
-@@ -335,6 +333,84 @@ private:
+@@ -335,6 +333,85 @@ private:
  
  	// main loop
  	void runLoop();
@@ -2503,6 +2522,7 @@ index a9028a2..abf93cd 100644
 +	void lolvrTurnPause();            // lol-vr-3d: before a scene starts, the time to turn
 +	void lolvrExportInventory(); // lol-vr-3d: the 48 slots as pictures
 +	void lolvrQuit(); // lol-vr-3d: the headset fades to black, then the game quits
++	void lolvrExportCompass(); // lol-vr-3d: the compass just drawn, for the headset
 +	void lolvrCompassTurn(); // lol-vr-3d: the needle starts with the turn
 +	void lolvrInventoryService(bool savesOnly = false); // lol-vr-3d: a click on a slot, a sort, asked by the headset
 +	void lolvrSaveService();      // lol-vr-3d: only the saves asked by the headset (while the game menu waits)
@@ -2531,7 +2551,7 @@ index a9028a2..abf93cd 100644
  	void update() override;
  
  	// mouse
-@@ -470,6 +546,9 @@ private:
+@@ -470,6 +547,9 @@ private:
  	int _lastSpeaker;
  	int _lastSfxTrack;
  	int _lastMusicTrack;
@@ -2541,7 +2561,7 @@ index a9028a2..abf93cd 100644
  	int _curMusicFileIndex;
  	char _curMusicFileExt;
  	bool _envSfxUseQueue;
-@@ -1332,6 +1411,7 @@ private:
+@@ -1332,6 +1412,7 @@ private:
  	// save
  	Common::Error loadGameState(int slot) override;
  	Common::Error saveGameStateIntern(int slot, const char *saveName, const Graphics::Surface *thumbnail) override;
@@ -2550,7 +2570,7 @@ index a9028a2..abf93cd 100644
  	const void *generateMonsterTempData(uint8 &monsterDifficulty) const override;
  	void restoreBlockTempData(int levelIndex) override;
 diff --git a/engines/kyra/engine/scene_lol.cpp b/engines/kyra/engine/scene_lol.cpp
-index 1825184..538c08f 100644
+index 1825184..e6ba169 100644
 --- a/engines/kyra/engine/scene_lol.cpp
 +++ b/engines/kyra/engine/scene_lol.cpp
 @@ -58,6 +58,11 @@ void LoLEngine::loadLevel(int index) {
@@ -2675,7 +2695,7 @@ index 1825184..538c08f 100644
  }
  
  uint16 LoLEngine::calcBlockIndex(uint16 x, uint16 y) {
-@@ -770,6 +834,11 @@ bool LoLEngine::checkBlockPassability(uint16 block, uint16 direction) {
+@@ -770,11 +834,17 @@ bool LoLEngine::checkBlockPassability(uint16 block, uint16 direction) {
  }
  
  void LoLEngine::notifyBlockNotPassable(int scrollFlag) {
@@ -2687,7 +2707,13 @@ index 1825184..538c08f 100644
  	if (scrollFlag)
  		movePartySmoothScrollBlocked(2);
  
-@@ -1012,6 +1081,7 @@ void LoLEngine::movePartySmoothScrollTurnLeft(int speed) {
+ 	snd_stopSpeech(true);
+ 	_txt->printMessage(0x8002, "%s", getLangString(0x403F));
++	g_lolvrLevel.lineWall = 1; // lol-vr-3d (1.25.3)
+ 	snd_playSoundEffect(19, -1);
+ }
+ 
+@@ -1012,6 +1082,7 @@ void LoLEngine::movePartySmoothScrollTurnLeft(int speed) {
  	if (d)
  		_screen->copyGuiShapeToSurface(14, dp);
  	_screen->restoreSceneWindow(dp, 0);
@@ -2695,7 +2721,7 @@ index 1825184..538c08f 100644
  	_screen->updateScreen();
  	fadeText();
  	delayUntil(delayTimer);
-@@ -1021,6 +1091,7 @@ void LoLEngine::movePartySmoothScrollTurnLeft(int speed) {
+@@ -1021,6 +1092,7 @@ void LoLEngine::movePartySmoothScrollTurnLeft(int speed) {
  	if (d)
  		_screen->copyGuiShapeToSurface(14, dp);
  	_screen->restoreSceneWindow(dp, 0);
@@ -2703,7 +2729,7 @@ index 1825184..538c08f 100644
  	_screen->updateScreen();
  	fadeText();
  	delayUntil(delayTimer);
-@@ -1030,6 +1101,7 @@ void LoLEngine::movePartySmoothScrollTurnLeft(int speed) {
+@@ -1030,6 +1102,7 @@ void LoLEngine::movePartySmoothScrollTurnLeft(int speed) {
  	if (d)
  		_screen->copyGuiShapeToSurface(14, dp);
  	_screen->restoreSceneWindow(dp, 0);
@@ -2711,7 +2737,7 @@ index 1825184..538c08f 100644
  	_screen->updateScreen();
  	fadeText();
  	delayUntil(delayTimer);
-@@ -1056,6 +1128,7 @@ void LoLEngine::movePartySmoothScrollTurnRight(int speed) {
+@@ -1056,6 +1129,7 @@ void LoLEngine::movePartySmoothScrollTurnRight(int speed) {
  	if (d)
  		_screen->copyGuiShapeToSurface(14, dp);
  	_screen->restoreSceneWindow(dp, 0);
@@ -2719,7 +2745,7 @@ index 1825184..538c08f 100644
  	_screen->updateScreen();
  	fadeText();
  	delayUntil(delayTimer);
-@@ -1065,6 +1138,7 @@ void LoLEngine::movePartySmoothScrollTurnRight(int speed) {
+@@ -1065,6 +1139,7 @@ void LoLEngine::movePartySmoothScrollTurnRight(int speed) {
  	if (d)
  		_screen->copyGuiShapeToSurface(14, dp);
  	_screen->restoreSceneWindow(dp, 0);
@@ -2727,7 +2753,7 @@ index 1825184..538c08f 100644
  	_screen->updateScreen();
  	fadeText();
  	delayUntil(delayTimer);
-@@ -1074,6 +1148,7 @@ void LoLEngine::movePartySmoothScrollTurnRight(int speed) {
+@@ -1074,6 +1149,7 @@ void LoLEngine::movePartySmoothScrollTurnRight(int speed) {
  	if (d)
  		_screen->copyGuiShapeToSurface(14, dp);
  	_screen->restoreSceneWindow(dp, 0);
@@ -2735,7 +2761,7 @@ index 1825184..538c08f 100644
  	_screen->updateScreen();
  	fadeText();
  	delayUntil(delayTimer);
-@@ -1119,6 +1194,10 @@ void LoLEngine::shakeScene(int duration, int width, int height, int restore) {
+@@ -1119,6 +1195,10 @@ void LoLEngine::shakeScene(int duration, int width, int height, int restore) {
  
  		int s1 = width ? (_rnd.getRandomNumber(255) % (width << 1)) - width : 0;
  		int s2 = height ? (_rnd.getRandomNumber(255) % (height << 1)) - height : 0;
@@ -2746,7 +2772,7 @@ index 1825184..538c08f 100644
  
  		int x1, y1, x2, y2, w, h;
  		if (s1 >= 0) {
-@@ -1234,6 +1313,9 @@ void LoLEngine::drawScene(int pageNum) {
+@@ -1234,6 +1314,9 @@ void LoLEngine::drawScene(int pageNum) {
  		_screen->updateScreen();
  		SWAP(_sceneDrawPage1, _sceneDrawPage2);
  	}
@@ -2756,7 +2782,7 @@ index 1825184..538c08f 100644
  
  	snd_updateEnvironmentalSfx(0);
  	gui_drawCompass();
-@@ -1284,6 +1366,9 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
+@@ -1284,6 +1367,9 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
  		}
  
  		setSpecialSceneButtons(0, 0, 320, 130, controlMode);
@@ -2766,7 +2792,7 @@ index 1825184..538c08f 100644
  
  	} else {
  		if (suspendGui)
-@@ -1310,6 +1395,8 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
+@@ -1310,6 +1396,8 @@ void LoLEngine::prepareSpecialScene(int fieldType, int hasDialogue, int suspendG
  
  		setSpecialSceneButtons(112, 0, 176, 120, controlMode);
  	}
@@ -2775,7 +2801,7 @@ index 1825184..538c08f 100644
  }
  
  int LoLEngine::restoreAfterSpecialScene(int fadeFlag, int redrawPlayField, int releaseTimScripts, int sceneUpdateMode) {
-@@ -1318,6 +1405,8 @@ int LoLEngine::restoreAfterSpecialScene(int fadeFlag, int redrawPlayField, int r
+@@ -1318,6 +1406,8 @@ int LoLEngine::restoreAfterSpecialScene(int fadeFlag, int redrawPlayField, int r
  
  	_needSceneRestore = 0;
  	enableSysTimer(2);
@@ -2784,7 +2810,7 @@ index 1825184..538c08f 100644
  
  	if (_dialogueField)
  		restoreAfterDialogueSequence(_currentControlMode);
-@@ -1582,6 +1671,368 @@ void LoLEngine::drawSpecialGuiShape(int pageNum) {
+@@ -1582,6 +1672,368 @@ void LoLEngine::drawSpecialGuiShape(int pageNum) {
  		_screen->drawShape(pageNum, _specialGuiShape, _specialGuiShapeX + _specialGuiShape[3], _specialGuiShapeY, 2, 1);
  }
  
@@ -3829,7 +3855,7 @@ index a2dd10a..e3158b7 100644
  }
  
 diff --git a/engines/kyra/gui/gui_lol.cpp b/engines/kyra/gui/gui_lol.cpp
-index b2732d2..bee0e48 100644
+index b2732d2..f5d4ef0 100644
 --- a/engines/kyra/gui/gui_lol.cpp
 +++ b/engines/kyra/gui/gui_lol.cpp
 @@ -36,8 +36,13 @@
@@ -3870,7 +3896,15 @@ index b2732d2..bee0e48 100644
  	if (_flags.use16ColorMode)
  		col = (charNum != _selectedCharacter || countActiveCharacters() == 1) ? 0x44 : 0x22;
  	_screen->drawBox(0, 0, 65, 33, col);
-@@ -988,6 +998,8 @@ int LoLEngine::clickedTurnLeftArrow(Button *button) {
+@@ -603,6 +613,7 @@ void LoLEngine::gui_drawCompass() {
+ 	_screen->drawShape(_screen->_curPage, _gameShapes[compassShp], 294, 3, 0, 0);
+ 	_screen->drawShape(_screen->_curPage, _gameShapes[compassPtr + c->shapeIndex], 298 + c->x, c->y + 9, 0, c->flags | 0x300, _screen->_paletteOverlay1, 1);
+ 	_screen->drawShape(_screen->_curPage, _gameShapes[compassPtr + c->shapeIndex], 299 + c->x, c->y + 8, 0, c->flags);
++	lolvrExportCompass(); // lol-vr-3d
+ 
+ 	if (!_screen->_curPage)
+ 		_screen->showMouse();
+@@ -988,6 +999,8 @@ int LoLEngine::clickedTurnLeftArrow(Button *button) {
  
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 79 : 77, 1);
  	_currentDirection = (_currentDirection - 1) & 3;
@@ -3879,7 +3913,7 @@ index b2732d2..bee0e48 100644
  
  	_sceneDefaultUpdate = 1;
  
-@@ -1010,6 +1022,8 @@ int LoLEngine::clickedTurnRightArrow(Button *button) {
+@@ -1010,6 +1023,8 @@ int LoLEngine::clickedTurnRightArrow(Button *button) {
  
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 81 : 79, 1);
  	_currentDirection = (_currentDirection + 1) & 3;
@@ -3888,7 +3922,7 @@ index b2732d2..bee0e48 100644
  
  	_sceneDefaultUpdate = 1;
  
-@@ -1085,6 +1099,7 @@ int LoLEngine::clickedMagicButton(Button *button) {
+@@ -1085,6 +1100,7 @@ int LoLEngine::clickedMagicButton(Button *button) {
  	gui_drawCharPortraitWithStats(c);
  	gui_initMagicSubmenu(c);
  	_activeMagicMenu = c;
@@ -3896,7 +3930,7 @@ index b2732d2..bee0e48 100644
  
  	return 1;
  }
-@@ -1112,6 +1127,7 @@ int LoLEngine::clickedMagicSubmenu(Button *button) {
+@@ -1112,6 +1128,7 @@ int LoLEngine::clickedMagicSubmenu(Button *button) {
  	}
  
  	_activeMagicMenu = -1;
@@ -3904,7 +3938,7 @@ index b2732d2..bee0e48 100644
  	return 1;
  }
  
-@@ -1119,6 +1135,7 @@ int LoLEngine::clickedScreen(Button *button) {
+@@ -1119,6 +1136,7 @@ int LoLEngine::clickedScreen(Button *button) {
  	_characters[_activeMagicMenu].flags &= 0xFFEF;
  	gui_drawCharPortraitWithStats(_activeMagicMenu);
  	_activeMagicMenu = -1;
@@ -3912,7 +3946,7 @@ index b2732d2..bee0e48 100644
  
  	if (!(button->flags2 & 0x80)) {
  		if (button->flags2 & 0x100)
-@@ -1414,9 +1431,19 @@ int LoLEngine::clickedWall(Button *button) {
+@@ -1414,9 +1432,19 @@ int LoLEngine::clickedWall(Button *button) {
  
  	int res = 0;
  	switch (type) {
@@ -3934,7 +3968,7 @@ index b2732d2..bee0e48 100644
  
  	case 2:
  		res = clickedLeverOn(block, dir);
-@@ -1612,6 +1639,7 @@ int LoLEngine::clickedRestParty(Button *button) {
+@@ -1612,6 +1640,7 @@ int LoLEngine::clickedRestParty(Button *button) {
  
  	if (needHealingFlags || needMagicGainFlags) {
  		_screen->fillRect(112, 0, 288, 120, _flags.use16ColorMode ? 0x44 : 1);
@@ -3942,7 +3976,7 @@ index b2732d2..bee0e48 100644
  		gui_drawAllCharPortraitsWithStats();
  
  		_txt->printMessage(0x8000, "%s", getLangString(0x4057));
-@@ -1740,6 +1768,7 @@ int LoLEngine::clickedRestParty(Button *button) {
+@@ -1740,6 +1769,7 @@ int LoLEngine::clickedRestParty(Button *button) {
  
  		_updateFlags &= 0xFFFE;
  		_partyAwake = true;
@@ -3950,7 +3984,7 @@ index b2732d2..bee0e48 100644
  		updateDrawPage2();
  		gui_drawScene(0);
  		_txt->printMessage(0x8000, "%s", getLangString(0x4059));
-@@ -2212,7 +2241,7 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2212,7 +2242,7 @@ int GUI_LoL::runMenu(Menu &menu) {
  	// lol-vr: a game menu covers the middle of the screen while this function runs
  	struct LolvrMenuFlag {
  		LolvrMenuFlag() { g_lolvrState.reserved[2] |= 2; }
@@ -3959,7 +3993,7 @@ index b2732d2..bee0e48 100644
  	} lolvrMenuFlag;
  	_currentMenu = &menu;
  	_lastMenu = _currentMenu;
-@@ -2312,6 +2341,13 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2312,6 +2342,13 @@ int GUI_LoL::runMenu(Menu &menu) {
  		}
  
  		initMenu(*_currentMenu);
@@ -3973,7 +4007,7 @@ index b2732d2..bee0e48 100644
  
  		if (_currentMenu == &_loadMenu || _currentMenu == &_deleteMenu) {
  			if (_saveSlots.begin() == _saveSlots.end())
-@@ -2369,7 +2405,7 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2369,7 +2406,7 @@ int GUI_LoL::runMenu(Menu &menu) {
  			_screen->updateScreen();
  		}
  
@@ -3982,7 +4016,7 @@ index b2732d2..bee0e48 100644
  			Screen::FontId f = _screen->setFont(Screen::FID_6_FNT);
  			_screen->fprintString("v%s", menu.x + 8, menu.y + menu.height - 12, 204, 0, 8, _vm->_versionString.c_str());
  			_screen->setFont(f);
-@@ -2460,6 +2496,9 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2460,6 +2497,9 @@ int GUI_LoL::runMenu(Menu &menu) {
  				// Restore keyboard keymap after text input (save menu)
  				lolKeyboardKeymap->setEnabled(true);
  			}
@@ -3992,7 +4026,7 @@ index b2732d2..bee0e48 100644
  			restorePage0();
  		}
  
-@@ -2471,6 +2510,20 @@ int GUI_LoL::runMenu(Menu &menu) {
+@@ -2471,6 +2511,20 @@ int GUI_LoL::runMenu(Menu &menu) {
  		_newMenu = 0;
  	}
  
@@ -4013,7 +4047,7 @@ index b2732d2..bee0e48 100644
  	if (_savegameList) {
  		for (int i = 0; i < _savegameListSize; i++)
  			delete[] _savegameList[i];
-@@ -2531,7 +2584,15 @@ void GUI_LoL::setupSaveMenuSlots(Menu &menu, int num) {
+@@ -2531,7 +2585,15 @@ void GUI_LoL::setupSaveMenuSlots(Menu &menu, int num) {
  
  	for (int i = startSlot; i < num && _savegameOffset + i - slotOffs < _savegameListSize; ++i) {
  		if (_savegameList[i + _savegameOffset - slotOffs]) {
@@ -4030,7 +4064,7 @@ index b2732d2..bee0e48 100644
  
  			// Trim long GMM save descriptions to fit our save slots
  			int fC = _screen->getTextWidth(s);
-@@ -2568,7 +2629,19 @@ void GUI_LoL::setupSaveMenuSlots(Menu &menu, int num) {
+@@ -2568,7 +2630,19 @@ void GUI_LoL::setupSaveMenuSlots(Menu &menu, int num) {
  }
  
  void GUI_LoL::sortSaveSlots() {
@@ -4050,7 +4084,7 @@ index b2732d2..bee0e48 100644
  }
  
  void GUI_LoL::printMenuText(const Common::String &str, int x, int y, uint8 c0, uint8 c1, uint8 flags) {
-@@ -2592,6 +2665,12 @@ int GUI_LoL::getInput() {
+@@ -2592,6 +2666,12 @@ int GUI_LoL::getInput() {
  	_vm->_mouseX = p.x;
  	_vm->_mouseY = p.y;
  
@@ -4063,7 +4097,7 @@ index b2732d2..bee0e48 100644
  	if (_currentMenu == &_savenameMenu) {
  		_vm->updateInput();
  
-@@ -2656,6 +2735,13 @@ int GUI_LoL::clickedMainMenu(Button *button) {
+@@ -2656,6 +2736,13 @@ int GUI_LoL::clickedMainMenu(Button *button) {
  	case 0x4005:
  		_displayMenu = false;
  		break;
@@ -4077,7 +4111,7 @@ index b2732d2..bee0e48 100644
  	default:
  		break;
  	}
-@@ -2694,7 +2780,11 @@ int GUI_LoL::clickedSaveMenu(Button *button) {
+@@ -2694,7 +2781,11 @@ int GUI_LoL::clickedSaveMenu(Button *button) {
  	_saveDescription = (char *)_vm->_tempBuffer5120 + 1000;
  	_saveDescription[0] = 0;
  	if (_saveMenu.item[-s - 2].saveSlot != -3) {
@@ -4090,7 +4124,7 @@ index b2732d2..bee0e48 100644
  	} else if (_vm->_autoSaveNamesEnabled) {
  		TimeDate td;
  		g_system->getTimeAndDate(td);
-@@ -2756,6 +2846,7 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
+@@ -2756,6 +2847,7 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
  		break;
  	case 0xFFF4:
  		_vm->_lang = (_vm->_lang + 1) % 3;
@@ -4098,7 +4132,7 @@ index b2732d2..bee0e48 100644
  		break;
  	case 0xFFF3:
  		_vm->_configVoice ^= 3;
-@@ -2846,7 +2937,7 @@ int GUI_LoL::clickedAudioMenu(Button *button) {
+@@ -2846,7 +2938,7 @@ int GUI_LoL::clickedAudioMenu(Button *button) {
  int GUI_LoL::clickedDeathMenu(Button *button) {
  	updateMenuButton(button);
  	if (button->arg == _deathMenu.item[0].itemId) {
@@ -4107,7 +4141,7 @@ index b2732d2..bee0e48 100644
  	} else if (button->arg == _deathMenu.item[1].itemId) {
  		_newMenu = &_loadMenu;
  	}
-@@ -2879,17 +2970,20 @@ int GUI_LoL::clickedChoiceMenu(Button *button) {
+@@ -2879,17 +2971,20 @@ int GUI_LoL::clickedChoiceMenu(Button *button) {
  	updateMenuButton(button);
  	if (button->arg == _choiceMenu.item[0].itemId) {
  		if (_lastMenu == &_mainMenu) {
@@ -4136,7 +4170,7 @@ index b2732d2..bee0e48 100644
  				_vm->_saveFileMan->renameSavefile(oldName, newName);
  			}
  			_newMenu = &_mainMenu;
-@@ -2934,6 +3028,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
+@@ -2934,6 +3029,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
  }
  
  Common::String GUI_LoL::getMenuItemTitle(const MenuItem &menuItem) {
@@ -4739,7 +4773,7 @@ index cfbc810..a79a1c2 100644
  		if (_sound->isPlaying()) {
  			_sound->beginFadeOut();
 diff --git a/engines/kyra/text/text_lol.cpp b/engines/kyra/text/text_lol.cpp
-index 22882f4..a0053bc 100644
+index 22882f4..63a72e5 100644
 --- a/engines/kyra/text/text_lol.cpp
 +++ b/engines/kyra/text/text_lol.cpp
 @@ -31,6 +31,8 @@
@@ -4768,11 +4802,12 @@ index 22882f4..a0053bc 100644
  		_vm->_fadeText = false;
  		_vm->_textColorFlag = 0;
  		_vm->_timer->disable(11);
-@@ -174,6 +179,7 @@ void TextDisplayer_LoL::printDialogueText2(int dim, const char *str, EMCState *s
+@@ -174,6 +179,8 @@ void TextDisplayer_LoL::printDialogueText2(int dim, const char *str, EMCState *s
  }
  
  void TextDisplayer_LoL::printMessage(uint16 type, const char *str, ...) {
 +	g_lolvrPrinted++; // lol-vr-3d
++	g_lolvrLevel.lineWall = 0; // lol-vr-3d (1.25.3)
  	static const uint8 textColors256[] = { 0xFE, 0xA2, 0x84, 0x97, 0x9F };
  	static const uint8 textColors16[] = { 0x33, 0xAA, 0x88, 0x55, 0x99 };
  	static const uint8 soundEffect[] = { 0x0B, 0x00, 0x2B, 0x1B, 0x00 };

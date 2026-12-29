@@ -284,6 +284,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 			app.stripUnsafeUntil = now + 0.3;
 		in.stripUnsafe = now < app.stripUnsafeUntil;
 		in.partyHas = app.level.partyHas;
+		in.compassRgb = app.level.compassRgb.size() == 32 * 28 * 3 ? app.level.compassRgb.data() : nullptr;
+		in.compassSerial = app.level.compassSerial;
+		in.compassGift = app.level.giftRect != 0 && (app.level.giftRect & 511) >= 288;
 	}
 	in.stickX = rightStick.x;
 	in.stickY = rightStick.y;

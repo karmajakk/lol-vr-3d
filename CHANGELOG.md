@@ -3,6 +3,23 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.25.3] — The Column view and its texts
+
+- All views: the compass no longer freezes. The mod read it off the game's screen, and stopped when something hid it (the
+  game's cursor left on it, a picture in the view). It now comes straight from the game's engine.
+- All views: just out of the inn, turning round to face it again shows the inn, not a wall of forest. The same goes for
+  every place with a picture of its own.
+- All views: the compass appears in its own place when the party gets it, not in front of the eyes.
+- Column: the bag and the spell scroll can be open at the same time.
+- Column: the bag touches the stone slab. The slots have the same size in one row and in the whole bag, and the button that
+  goes from one to the other stays in the same place.
+- Column: the buttons under the bag have the clay of the game's own buttons. No more yellow line under the pouch and the
+  scroll.
+- Column: the text box is as tall as its text. It kept room for the portraits it covers in the game, and opened over them.
+- Column: under a scene, the text follows the curve of the picture.
+- Column: no more empty text box on leaving the inn (the game's white cursor was taken for a text).
+- Column: "you can't go that way" is no longer shown. The bump is felt and heard.
+
 ## [1.25.2] — The Column view, icon proportions
 
 - Column: the compass is a little smaller, the pouch and the scroll stand away from the edges, and the three line up.
