@@ -297,6 +297,7 @@ struct UiFrameInput {
 	bool sceneOverLine = false;
 	const uint8_t *compassRgb = nullptr; // (1.25.3) la boussole du jeu, 32 x 28, RVB ; change avec compassSerial
 	uint32_t compassSerial = 0;
+	bool scrollGift = false;      // (1.26) le livre de sorts est en train d'apparaître, sur la pierre du jeu
 	bool compassGift = false;     // (1.25.3) la boussole est en train d'apparaître, dans la colonne du jeu
 	int partyHas = 0;             // (1.16.1) bit 0 la boussole, 1 l'atlas, 2 la lanterne
 	bool stripUnsafe = false;     // (1.15.1) l'image du jeu n'est pas (ou vient de cesser d'être) celle du donjon : ne pas y relever les icônes du bras
@@ -340,6 +341,7 @@ struct UiFrameOutput {
 	float screenZoom = 1.0f;      // facteur à appliquer à sa taille
 	bool layoutChanged = false;   // à mémoriser
 	bool grabbed = false, released = false; // retours haptiques
+	bool snapped = false;                   // (1.26) le sac ou le livre vient de se décoller ou de se recoller
 	// Clavier
 	int keyCount = 0;
 	unsigned keys[4] = {0, 0, 0, 0}, keyMods[4] = {0, 0, 0, 0};
@@ -353,6 +355,10 @@ struct UiFrameOutput {
 	float partyBlockGameX = 0.0f, partyBlockGameY = 0.0f; // le coin haut gauche, dans l'image du jeu
 	float partyBlockGameW = 0.0f, partyBlockGameBottom = 0.0f; // sa largeur, sa dernière ligne (+1)
 	int colBag = 0; bool colBook = false;        // (1.24) « Colonne » : le sac (0, 1, 2) et le livre de sorts ouverts
+	// (1.26) « Colonne » : où montrer le livre de sorts qui apparaît, à la place du livre ouvert (l'image du jeu, 104 sur 64)
+	bool giftValid = false;
+	Vec3 giftCenter = {0, 0, 0}, giftRight = {1, 0, 0}, giftUp = {0, 1, 0};
+	float giftHalfW = 0.0f, giftHalfH = 0.0f;
 	bool partyBlockLiveLine = false;             // sa ligne de messages est celle du moment
 	float floppyHold = 0.0f;     // (0.97) la disquette tenue : de 0 à 1, vers le chargement rapide (2 s)
 	bool restClick = false;      // le repos (ZZZ) du dessus de la main droite cliqué : un clic sur le bouton du jeu
@@ -397,6 +403,8 @@ public:
 	// barre du bas du jeu), 2 des fenêtres séparées (chacune se place et se redimensionne seule).
 	void setHudMode(int mode);
 	int hudMode() const;
+	void setColumnOff(bool bag, bool book, int last); // (1.26) … ce qui est décollé, et comment le sac se rouvre (réglages)
+	void columnOff(bool &bag, bool &book, int &last) const;
 	void setColumn(int bag, bool book); // (1.24) « Colonne » : ce qui est ouvert (le banc d'essai)
 	// Le mode cinéma, montré dans les réglages VR : la taille de l'écran (0 moyen, 1 grand, 2 petit,
 	// 3 sans), et l'intro et les menus d'avant la partie dans le noir aussi.

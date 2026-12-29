@@ -286,6 +286,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		in.partyHas = app.level.partyHas;
 		in.compassRgb = app.level.compassRgb.size() == 32 * 28 * 3 ? app.level.compassRgb.data() : nullptr;
 		in.compassSerial = app.level.compassSerial;
+		in.scrollGift = app.gameStarted && app.split && app.level.giftRect != 0 && (app.level.giftRect & 511) < 112;
 		in.compassGift = app.level.giftRect != 0 && (app.level.giftRect & 511) >= 288;
 	}
 	in.stickX = rightStick.x;
@@ -747,8 +748,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.settingsDirty = true;
 		break;
 	case lolvr::kUiActionToggleHud:
-		// Mode immersif : tout regroupé, regroupé qui s'efface (1.23), colonne (1.24), des fenêtres séparées, puis la barre du bas du jeu.
-		app.hudMode = app.hudMode == 0 ? 3 : app.hudMode == 3 ? 4 : app.hudMode == 4 ? 2 : app.hudMode == 2 ? 1 : 0;
+		// Mode immersif : tout regroupé, colonne (1.24), puis la barre du bas du jeu. (1.26 : plus de fenêtres séparées ni
+		// de bloc qui s'efface ; leur code dort, voir docs/suivi.md)
+		app.hudMode = app.hudMode == 0 ? 4 : app.hudMode == 4 ? 1 : 0;
 		app.ui.setHudMode(app.hudMode);
 		app.settingsDirty = true;
 		break;
@@ -858,6 +860,14 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		pulse(app, hand, 0.08f + 0.6f * out.floppyHold, 0.03f);
 		app.floppyPulseAt = now + 0.10;
 	}
+	app.giftHeld = out.giftValid;
+	app.giftC = out.giftCenter;
+	app.giftR = out.giftRight;
+	app.giftU = out.giftUp;
+	app.giftHW = out.giftHalfW;
+	app.giftHH = out.giftHalfH;
+	if (out.snapped) // (1.26 : le sac ou le livre, contre la colonne ou libre)
+		pulse(app, hand, 0.45f, 0.03f);
 	if (out.grabbed)
 		pulse(app, hand, 0.45f, 0.03f);
 	if (out.released)

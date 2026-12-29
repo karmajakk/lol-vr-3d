@@ -19,11 +19,9 @@ Ein **Figurenbogen** wird vollständig auf dem Bildschirm gezeigt, der sich nach
 
 Ein Fenster, das du verschiebst, dreht sich zu deinen Augen. Zum Verschieben oder Vergrößern eines Fensters siehe [Steuerung](Controls.md).
 
-## Gruppiert oder getrennte Fenster
+## Gruppiert, Spalte oder Klassisch
 
-Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen fünf Möglichkeiten: **Gruppiert** (der große Block oben, an den vier Ecken seines Rahmens größer oder kleiner), **Grouped-fade** (zum Ausprobieren: derselbe Block, siehe unten), **Spalte** (zum Ausprobieren, siehe unten), **Fenster** (dieselben Fenster getrennt — Zauberbuch, Figuren mit der Nachrichtenzeile darüber, Inventar mit seinen Reitern, Kompass-Spalte — jedes einzeln platziert und skaliert; das Inventar öffnet sich nach oben) und **Klassisch** (die untere Leiste des Spiels). In den VR-Modi Klassisch und Mixed Reality ist die Ansicht „Fenster“ immer gruppiert.
-
-**Grouped-fade** blendet die Fenster aus, wenn sie verdecken, was Sie ansehen: einen Gegenstand am Boden oder in einer Nische oder irgendeine Wand direkt vor Ihnen. Der Zeiger geht dann hindurch ins Verlies. Die Fenster kommen zurück, wenn Sie woanders hinsehen. Sie bleiben sichtbar, solange der Zeiger auf ihnen liegt, solange Sie einen Gegenstand halten und, vor einer Wand, solange ein Monster in der Nähe ist.
+Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen drei Möglichkeiten: **Gruppiert** (der große Block oben, an den vier Ecken seines Rahmens größer oder kleiner), **Spalte** (zum Ausprobieren, siehe unten) und **Klassisch** (die untere Leiste des Spiels). In den VR-Modi Klassisch und Mixed Reality ist die Ansicht „Fenster“ immer gruppiert.
 
 **Spalte**, nach Lands of Lore 2, zeigt nur die Figuren, untereinander, auf der rechten Seite. Darunter zwei Knöpfe:
 
@@ -31,6 +29,8 @@ Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen f�
 - die verschnürte Schriftrolle: öffnet oder schließt die Zauberrolle, unter den Knöpfen. Beide können gleichzeitig offen sein.
 
 Der Kompass sitzt zwischen beiden und ist immer im Blick; in dieser Ansicht verlässt er den Arm. Die Figuren, die Knöpfe und die offene Zauberrolle liegen auf einer Platte aus dem Stein des Spiels, immer so hoch wie drei Figuren; die Tasche nicht.
+
+Der offene Beutel und die offene Zauberrolle lassen sich ablösen: Abzug darauf gedrückt halten und wegziehen. Das Teil bleibt, wo Sie es loslassen, mit seinen Knöpfen, und seine Ecken ändern nur seine Größe. In die Nähe seines Platzes zurückgebracht, rastet es wieder ein; der Controller vibriert beide Male kurz. Mit gedrücktem Abzug auf den Figuren bewegt sich die ganze Spalte.
 
 Die Textzeile hat keinen festen Platz: Sie erscheint unten vor Ihnen, wenn das Spiel etwas schreibt, und verschwindet vier Sekunden später. Der Zeiger geht hindurch. Während einer Szene steht der Text unter dem Bild.
 

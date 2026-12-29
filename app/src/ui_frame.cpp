@@ -89,6 +89,8 @@ struct Ui::Frame {
 	void prepare();  // 0. les fenêtres de l'application redessinées, ce qui est visible, les bras
 	void dragHeld(); // 1. poignée tenue : l'objet suit le rayon du doigt
 	void place();    // 2. pose des panneaux et de leurs poignées
+	void setPlace(int id, Vec3 c); // la place retenue d'une fenêtre, d'après son milieu
+	bool pieceFree(int id, bool &off, Vec3 dock, float reach); // (1.26) sac ou livre : décollé de la colonne ?
 	void placeTip(); // (la note d'une astuce)
 	void fade();     // (1.23) les fenêtres qui s'effacent devant ce que l'on regarde
 	void aim();      // 3. que vise le doigt ?
@@ -313,6 +315,14 @@ void Ui::Frame::prepare() {
 			out.layoutChanged = true;
 		}
 	}
+	// (1.26) Le livre de sorts apparaît dans l'histoire : ouvert d'office, à sa place, pour qu'on le voie se former.
+	if (in.scrollGift && !d->scrollGift && d->columnView()) {
+		d->colBook = true;
+		d->bookOff = false;
+	}
+	d->scrollGift = in.scrollGift;
+	if (in.scrollGift)
+		d->giftUntil = in.time + 1.0; // (la pierre l'attend un instant : le jeu met un moment à le compter)
 	if (d->columnView()) { // (1.24 : fermés, tant qu'un bouton de la colonne ne les ouvre pas)
 		visible[kPanelInventory] = visible[kPanelInventory] && d->colBag > 0 && in.invRgb;
 		visible[kPanelSpells] = visible[kPanelSpells] && d->colBook;
@@ -416,7 +426,8 @@ void Ui::Frame::dragHeld() {
 					pl.eye = in.headPos - in.anchorPos;
 				// Le grand bloc (sorts, personnages, inventaire, colonne) bouge d'une pièce : on déplace les
 				// personnages d'autant, les autres se reposent autour d'eux.
-				if ((d->grouped() || d->columnView()) && !d->classicBar() && d->drag != kPanelParty && Impl::isBlock(d->drag)) {
+				// (1.26 : dans la colonne, le sac et le livre se décollent : seuls les personnages la déplacent)
+				if (d->grouped() && !d->classicBar() && d->drag != kPanelParty && Impl::isBlock(d->drag)) {
 					UiPlacement &pp = placement[kPanelParty];
 					pp.a = wrapAngle(pp.a + (pl.a - before.a));
 					pp.b = clampf(pp.b + (pl.b - before.b), -1.35f, 1.35f);
@@ -437,6 +448,33 @@ void Ui::Frame::dragHeld() {
 		}
 	}
 
+}
+
+void Ui::Frame::setPlace(int id, Vec3 c) {
+	UiPlacement &pl = placement[id];
+	const Vec3 v = c - in.anchorPos;
+	pl.c = clampf(length(v), 0.20f, 6.0f);
+	pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)), -1.35f, 1.35f);
+	// (disposition des scènes : le lacet est relatif à l'écran courbe)
+	pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - 0.0f);
+}
+
+// (1.26) Tenus de la gâchette, le sac et le livre se décollent en s'éloignant de leur place, et s'y recollent en s'en
+// approchant : on le voit et on le sent avant de lâcher.
+bool Ui::Frame::pieceFree(int id, bool &off, Vec3 dock, float reach) {
+	if (d->drag == id) {
+		const bool was = off;
+		// (vu des yeux : plus près ou plus loin, il compte comme posé là où on le voit)
+		// (là où la main le tient : une pièce trop basse est retenue par le sol, sa place ne l'est pas)
+		const UiPlacement &pl = placement[id];
+		const Vec3 v = in.anchorPos + directionFor(in.anchorYaw + pl.a, pl.b) * pl.c - in.headPos;
+		off = length(v) < 0.05f || length(v * (length(dock - in.headPos) / length(v)) - (dock - in.headPos)) > reach * (was ? 0.9f : 1.0f);
+		if (off != was) {
+			out.snapped = true;
+			out.layoutChanged = true;
+		}
+	}
+	return off;
 }
 
 void Ui::Frame::place() {
@@ -561,13 +599,8 @@ void Ui::Frame::place() {
 	};
 	auto note = [&](int id, float scale) {
 		panelDist[id] = length(content[id].c - in.anchorPos);
-		UiPlacement &pl = placement[id];
-		const Vec3 v = content[id].c - in.anchorPos;
-		pl.c = clampf(length(v), 0.20f, 6.0f);
-		pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)), -1.35f, 1.35f);
-		// (disposition des scènes : le lacet est relatif à l'écran courbe)
-		pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw - 0.0f);
-		pl.scale = scale;
+		setPlace(id, content[id].c);
+		placement[id].scale = scale;
 	};
 	if (d->grouped() && visible[kPanelParty]) {
 		// Fenêtres : l'inventaire en haut, les personnages (la ligne de messages, les portraits) en bas ;
@@ -633,13 +666,14 @@ void Ui::Frame::place() {
 		const Quad &pq = content[kPanelParty];
 		const float s = 2.0f * pq.hw / 66.0f, sy = s * 1.2f;
 		const float gap = (float)Impl::kPlateGap * s, rim = (float)Impl::kPlateRim * s;
-		const Vec3 n = cross(pq.r, pq.u), bl = pq.c - pq.r * pq.hw - pq.u * pq.hh;
+		const Vec3 bl = pq.c - pq.r * pq.hw - pq.u * pq.hh;
+		Quad on = pq; // (le plan des boutons)
 		auto button = [&](int b, Vec3 corner, float w, float h, float front) { // (corner : en haut à gauche)
-			btnQ[b].r = pq.r;
-			btnQ[b].u = pq.u;
+			btnQ[b].r = on.r;
+			btnQ[b].u = on.u;
 			btnQ[b].hw = w * 0.5f;
 			btnQ[b].hh = h * 0.5f;
-			btnQ[b].c = corner + pq.r * (w * 0.5f) - pq.u * (h * 0.5f) + n * front;
+			btnQ[b].c = corner + on.r * (w * 0.5f) - on.u * (h * 0.5f) + cross(on.r, on.u) * front;
 			btnVis[b] = true;
 		};
 		auto open = [&](int id, Vec3 c, float w, float h) {
@@ -654,10 +688,26 @@ void Ui::Frame::place() {
 		plateScroll = 0;
 		if (visible[kPanelSpells]) {
 			const Composite &cs = d->comp[kCompSpells];
-			plateScroll = (int)(66.0f * (float)cs.h / (float)(cs.w > 0 ? cs.w : 1) + 0.5f);
-			plateScroll = plateScroll < 10 ? 10 : plateScroll > 120 ? 120 : plateScroll;
-			const float h = (float)plateScroll * sy;
-			open(kPanelSpells, pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy + h * 0.5f), 66.0f * s, h);
+			int tall = (int)(66.0f * (float)cs.h / (float)(cs.w > 0 ? cs.w : 1) + 0.5f);
+			tall = tall < 10 ? 10 : tall > 120 ? 120 : tall;
+			const float h = (float)tall * sy;
+			const Vec3 dock = pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy + h * 0.5f);
+			if (!pieceFree(kPanelSpells, d->bookOff, dock, pq.hw)) {
+				plateScroll = tall;
+				open(kPanelSpells, dock, 66.0f * s, h);
+			}
+		} else if ((in.scrollGift || in.time < d->giftUntil) && d->colBook && !d->bookOff) {
+			// (1.26) Le livre qui se forme : la pierre lui fait déjà sa place. L'image du jeu fait 104 sur 64 ; le parchemin
+			// y va de 14 à 97 et de 1 à 54 : il tombe juste où le livre s'ouvre ensuite.
+			plateScroll = 42;
+			const float k = 66.0f / 84.0f * s, ky = k * 1.2f;
+			const Vec3 top = pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy) - pq.r * pq.hw;
+			out.giftValid = in.scrollGift;
+			out.giftHalfW = 52.0f * k;
+			out.giftHalfH = 32.0f * ky;
+			out.giftCenter = top + pq.r * ((52.0f - 14.0f) * k) - pq.u * ((32.0f - 1.0f) * ky) + cross(pq.r, pq.u) * 0.002f;
+			out.giftRight = pq.r;
+			out.giftUp = pq.u;
 		}
 		const Vec3 row = bl - pq.u * ((float)Impl::kPlateGap * sy);
 		const float rowH = (float)Impl::kPlateRow * sy, bw = (float)Impl::kPlateBtn * s;
@@ -679,15 +729,21 @@ void Ui::Frame::place() {
 			const float rows = ah + gap * 0.5f;
 			const float cell = (tall - rows) / 8.0f / 1.2f; // (la largeur d'une case ; elles sont 1,2 fois plus hautes)
 			const float w = cell * (all ? 6.0f : 1.0f), h = cell * 1.2f * 8.0f;
-			open(kPanelInventory, corner - pq.r * (w * 0.5f) + pq.u * (rows + h * 0.5f), w, h);
-			const Vec3 a = corner - pq.r * cell + pq.u * ah;
+			const Vec3 dock = corner - pq.r * (w * 0.5f) + pq.u * (rows + h * 0.5f);
+			if (!pieceFree(kPanelInventory, d->bagOff, dock, pq.hw))
+				open(kPanelInventory, dock, w, h);
+			// (1.26) Les boutons suivent le sac, collé ou non, à sa taille.
+			on = content[kPanelInventory];
+			const float k = 2.0f * on.hw / w;
+			const float ck = cell * k, hk = ah * k, gk = gap * k;
+			const Vec3 a = on.c + on.r * (on.hw - ck) - on.u * (on.hh + gk * 0.5f);
 			if (!all) {
-				button(kBtnRowLeft, a, cell * 0.49f, ah, 0.0015f);
-				button(kBtnRowRight, a + pq.r * (cell * 0.51f), cell * 0.49f, ah, 0.0015f);
+				button(kBtnRowLeft, a, ck * 0.49f, hk, 0.0015f);
+				button(kBtnRowRight, a + on.r * (ck * 0.51f), ck * 0.49f, hk, 0.0015f);
 			}
-			button(kBtnBagSize, a - pq.r * (gap * 0.5f + 2.0f * ah), 2.0f * ah, ah, 0.0015f);
+			button(kBtnBagSize, a - on.r * (gk * 0.5f + 2.0f * hk), 2.0f * hk, hk, 0.0015f);
 			if (all)
-				button(kBtnBagSort, a - pq.r * (gap + 4.0f * ah), 2.0f * ah, ah, 0.0015f);
+				button(kBtnBagSort, a - on.r * (gk + 4.0f * hk), 2.0f * hk, hk, 0.0015f);
 		}
 		frameVis = true;
 		frameQ = btnQ[kBtnPlate];
@@ -991,7 +1047,7 @@ void Ui::Frame::place() {
 					UiPlacement &pl = placement[d->resize];
 					pl.scale = clampf(pl.scale * ratio, 0.0004f, 0.02f);
 					// (l'inventaire collé : tout le bloc grandit)
-					if (d->resize != kPanelParty && Impl::isBlock(d->resize) && (d->grouped() || d->columnView()))
+					if (d->resize != kPanelParty && Impl::isBlock(d->resize) && (d->grouped() || d->columnView()) && !d->pieceOff(d->resize))
 						placement[kPanelParty].scale = clampf(placement[kPanelParty].scale * ratio, 0.0004f, 0.02f);
 				}
 			}
@@ -1256,7 +1312,7 @@ void Ui::Frame::aim() {
 				if (i < kUiPanelCount ? !visible[i] || gone(i) : (in.screenHidden || in.screenLocked))
 					continue;
 				const bool openInv = frameVis && d->invExpanded && !d->columnView() && visible[kPanelInventory] && in.invRgb;
-				if (frameVis && i != kPanelParty && Impl::isBlock(i) && !(openInv && i == kPanelInventory))
+				if (frameVis && i != kPanelParty && Impl::isBlock(i) && !(openInv && i == kPanelInventory) && !d->pieceOff(i))
 					continue; // (les coins du bloc sont ceux de son cadre)
 				const Quad &q = i < kUiPanelCount ? targetQuad(i) : screenQuad;
 				float t, x, y;
@@ -1575,6 +1631,16 @@ void Ui::Frame::click() {
 				out.invSort = true;
 			} else if (hitIndex == kBtnBagSize) {
 				d->colBag = d->colLast = d->colBag == 2 ? 1 : 2;
+				if (d->bagOff) { // (1.26 : décollé, il grandit aussi vers la gauche ; la barre rapide ne bouge pas)
+					const Quad &iq = content[kPanelInventory];
+					const Vec3 edge = iq.c + iq.r * iq.hw, eye = in.anchorPos + placement[kPanelInventory].eye;
+					const float half = (d->colBag == 2 ? 66.0f : 11.0f) * placement[kPanelInventory].scale;
+					Vec3 c = edge - iq.r * half; // (il se tourne vers les yeux : son bord droit, lui, ne doit pas bouger)
+					for (int k = 0; k < 6; k++)
+						c = edge - normalize(cross({0, 1, 0}, normalize(eye - c))) * half;
+					setPlace(kPanelInventory, c);
+					out.layoutChanged = true;
+				}
 				d->invRow = 0;
 				d->comp[kCompInv].key = -1;
 			} else if (hitIndex == kBtnBook) {
@@ -2070,7 +2136,7 @@ void Ui::Frame::draw() {
 				p.alpha = 1.0f - 0.88f * d->fadeAmt[Impl::fadeGroup(i)]; // (1.23)
 			p.border = clampf(0.0035f * panelDist[i], 0.0015f, 0.004f); // (une ligne sombre, comme le jeu)
 			// (dans le grand bloc, un filet : le cadre est celui du bloc ; l'inventaire ouvert a le sien)
-			if (frameVis && Impl::isBlock(i) && !(i == kPanelInventory && d->invExpanded && !d->columnView()))
+			if (frameVis && Impl::isBlock(i) && !(i == kPanelInventory && d->invExpanded && !d->columnView()) && !d->pieceOff(i))
 				p.border = blockThin;
 			if (i == kPanelSpells && !d->classicBar()) {
 				p.border = 0.0f; // (0.99 : le parchemin découpé, sans cadre)
@@ -2232,7 +2298,7 @@ void Ui::Frame::draw() {
 		p.border = 0.0f;
 		// (dessinée avant les personnages et le livre, même quand son milieu est plus près des yeux ; un cran : 4 cm)
 		float far = length(content[kPanelParty].c - in.headPos);
-		if (visible[kPanelSpells])
+		if (visible[kPanelSpells] && !d->bookOff)
 			far = fmaxf(far, length(content[kPanelSpells].c - in.headPos));
 		p.layer = -1 - (int)ceilf(fmaxf(0.0f, far - length(q.c - in.headPos)) / 0.04f);
 		p.texture = d->plateTex;

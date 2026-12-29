@@ -20,7 +20,7 @@ Switch to the classic view in "VR controls" (game menu, floppy on the left wrist
 
 ## Classic interface
 
-In "VR controls" (game menu, floppy on the left wrist), "Interface" switches between **Grouped**, **Windows** (the characters, the spellbook, the inventory and the compass column each in their own window) and **Classic**: the game's own bottom bar under the view, as in the original — messages, movement arrows, floppy and rest, the characters, the item strip with its arrows — and the compass column (compass, atlas, lamp, purse) at its right. The bar can be moved and resized like any window. "Interface" also offers **Grouped** (one big block) and **Windows** (separate windows), see [Windows](Detached-interface.md#grouped-or-separate-windows).
+In "VR controls" (game menu, floppy on the left wrist), "Interface" switches between **Grouped** (one big block), **Column** (the characters on the right, on trial) and **Classic**: the game's own bottom bar under the view, as in the original — messages, movement arrows, floppy and rest, the characters, the item strip with its arrows — and the compass column (compass, atlas, lamp, purse) at its right. The bar can be moved and resized like any window. For the other two, see [Windows](Detached-interface.md#grouped-column-or-classic).
 
 ## Picking up items
 

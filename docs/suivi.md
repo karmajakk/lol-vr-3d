@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.25.3, 29 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.26.0, 29 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -31,17 +31,20 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.25.1 (publiée) | « Colonne » : hauteur fixe, barre rapide encadrée, tout le sac et tri, livre dessous, icônes plus sobres ; boussole sans retard, niveau de sort encadré de nouveau, fondu à la fermeture |
 | 1.25.2 (publiée) | « Colonne » : proportions de la bourse, de la boussole et du parchemin, dessins plus fins |
 | 1.25.3 (publiée) | « Colonne » : sac et livre ouverts ensemble, sac contre la plaque, cases à la même taille, textes à la bonne taille et courbés ; boussole qui ne se fige plus, auberge retrouvée en se retournant |
+| 1.26.0 (publiée) | « Colonne » : le sac et le livre se décollent et se recollent, livre reçu dans l'histoire montré à sa place ; Fenêtres et Grouped-fade retirées du mode immersif ; places gardées au redémarrage |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
 | 1.12.0 (publiée) | Les textes du jeu dans la vue ; la voix du titre |
 | Après la première version annoncée : les gestes | Attaque et sorts par gestes : l'option est retirée en 1.22 ; le code reste (`gestures.h`, réglage forcé à 0) |
-| À l'essai | « Grouped-fade » (1.23) : à garder, ajuster ou retirer selon l'essai dans le casque. |
 | À l'essai | « Colonne » (1.24 à 1.25.3), d'après Lands of Lore 2 : personnages empilés à droite sur une plaque de pierre, sac en trois états, boussole au milieu (plus sur le bras), livre de sorts dessous, barre rapide encadrée et jamais triée, texte de passage. Le tri n'est revenu que dans cette vue. Une « LOL2 UI » où tout restait affiché avait été retirée en 0.45 |
 | Après l'annonce : monde | Marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : les mains, sans manettes | D'abord au grand écran : pincer pour cliquer, les flèches du jeu pour marcher ; l'immersif ensuite, si on nous le demande |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
-| Plus tard | Le dessin de la manette, style laiton, dans la page des contrôles |
+| À approuver | Le dessin de la manette, style laiton, en pixels, dans la page des contrôles : images proposées le 29 décembre 2026, rien d'intégré |
+| Après l'annonce : vraies manettes | Leur modèle 3D, fourni par le casque pendant que l'application tourne, dans la page des contrôles (à vérifier : faisabilité dans notre moteur) |
+| Après l'annonce : aide et bestiaire | Bouton « ? » au poignet ; page du bestiaire proposée après un combat |
+| Fin du projet | Consolider les principes de `CLAUDE.md` (environ 45, un noyau en tête), avec un tableau avant / après à approuver, avant Eye of the Beholder |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
 
 ## Audit des règles (27 décembre 2026, 1.22.0)
@@ -108,6 +111,16 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 - Essayé puis retiré (1.12 à 1.14) : une fenêtre à part, au-dessus du sac ou sous l'image. Le portrait de celui qui parle
   y était en double, sa taille changeait d'une scène à l'autre, et elle restait vide un instant. Ne pas y revenir.
 - Pendant une scène, le bloc ne bouge pas : au joueur de le déplacer.
+
+**Les vues du mode immersif (29 décembre 2026)**
+
+- Restent : Regroupée, Colonne, Classique. Quand la Colonne sera au point, elle remplacera Regroupée ; c'est au mainteneur de
+  dire quand.
+- « Grouped-fade » (1.23 à 1.25.3), retirée en 1.26.0 : elle existait parce que le bloc est dans le chemin du regard ; la
+  Colonne règle la cause en le mettant sur le côté. Retirée sans avoir été essayée dans le casque.
+- « Fenêtres », retirée du mode immersif seulement en 1.26.0 : le sac et le livre de la Colonne se décollent, ce qui rend
+  l'essentiel de sa liberté. Elle reste en classique et en réalité mixte.
+- Leur code dort (interfaces 2 et 3) ; qui y était passe à la Colonne.
 
 **Règle des notes (23 décembre 2026)**
 

@@ -746,6 +746,10 @@ struct Ui::Impl {
 	int colBag = 0;
 	int colLast = 1; // (1.25.1) comment le sac se rouvre : la barre rapide seule, ou tout
 	bool colBook = false;
+	bool bagOff = false, bookOff = false; // (1.26) décollés de la colonne : chacun à sa place, jusqu'à ce qu'on les y rapporte
+	double giftUntil = -1.0;
+	bool scrollGift = false;              // (1.26) le livre de sorts est en train d'apparaître dans le jeu
+	bool pieceOff(int id) const { return columnView() && ((id == 1 && bagOff) || (id == 2 && bookOff)); }
 	GLuint colBtnTex = 0;
 	// (1.25) La plaque de pierre du jeu derrière les personnages : dessus, le livre de sorts ouvert ; dessous, le sac, la
 	// boussole et le livre, posés à même la pierre comme dans la colonne du jeu. En pixels du jeu (1,2 fois plus hauts que larges).

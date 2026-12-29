@@ -661,6 +661,160 @@ int main(int argc, char **argv) {
 				check(press(6) && o.colBag == 1 && btn(5) >= 0 && btn(6) < 0, "colonne : l'autre bouton, la barre seule");
 				check(press(0) && o.colBag == 0 && !shown(1), "colonne : le bouton du sac le ferme");
 				check(!o.partyBlockValid, "colonne : les textes ont leur propre fenêtre");
+				{ // (1.26) le sac et le livre se décollent à la gâchette tenue, et se recollent à leur place
+					in.holdToMove = true;
+					in.time = 90.0;
+					auto book = [&]() {
+						for (int i = 0; i < SceneState::kMaxPanels; i++)
+							if (tmp.panels[i].visible && tmp.panels[i].texW == 300)
+								return tmp.panels[i];
+						return SceneState::Panel();
+					};
+					auto tap = [&](int b) {
+						ui.update(in, o, tmp);
+						if (btn(b) < 0)
+							return false;
+						aimAt(at);
+						in.triggerDown = in.triggerPressed = true;
+						ui.update(in, o, tmp);
+						in.triggerPressed = in.triggerDown = false;
+						ui.update(in, o, tmp);
+						ui.update(in, o, tmp);
+						return true;
+					};
+					auto hold = [&](Vec3 from) {
+						aimAt(from);
+						ui.update(in, o, tmp);
+						in.triggerDown = in.triggerPressed = true;
+						ui.update(in, o, tmp);
+						in.triggerPressed = false;
+						in.time += 0.5;
+						ui.update(in, o, tmp);
+						return o.dragging;
+					};
+					auto pull = [&](Vec3 to) {
+						aimAt(to);
+						ui.update(in, o, tmp);
+						return o.snapped;
+					};
+					auto drop = [&]() {
+						in.triggerDown = false;
+						in.time += 0.05;
+						ui.update(in, o, tmp);
+						ui.update(in, o, tmp);
+					};
+					bool offBag = false, offBook = false;
+					int last = 0;
+					tap(0);
+					findBag();
+					check(bag != nullptr, "décoller : le sac ouvert");
+					const SceneState::Panel dock = *bag, party0 = panel(0);
+					const Vec3 left = dock.right * -0.30f;
+					hold(dock.center);
+					check(!pull(dock.center + left * 0.1f), "décoller : à peine bougé, le sac reste collé");
+					findBag();
+					check(length(bag->center - dock.center) < 0.002f, "décoller : … exactement à sa place");
+					const bool snap = pull(dock.center + left);
+					drop();
+					ui.columnOff(offBag, offBook, last);
+					findBag();
+					const SceneState::Panel away = *bag;
+					check(snap && offBag && !offBook && length(away.center - dock.center) > 0.2f && fabsf(away.halfW - dock.halfW) < 0.001f, "décoller : tiré à gauche, le sac reste là, à la même taille");
+					check(length(panel(0).center - party0.center) < 0.001f, "décoller : les personnages n'ont pas bougé");
+					btn(2);
+					check(btn(2) >= 0 && length(at - away.center) < away.halfH * 1.4f, "décoller : ses flèches le suivent");
+					{
+						findBag();
+						aimAt(bag->center + bag->up * (bag->halfH * 0.94f));
+						in.time += 1.0;
+						in.triggerDown = in.triggerPressed = true;
+						ui.update(in, o, tmp);
+						in.triggerDown = in.triggerPressed = false;
+						ui.update(in, o, tmp);
+						check(o.invSlot >= 0 && o.invSlot % 8 == 0, "décoller : un clic bref prend toujours la case");
+					}
+					findBag();
+					const Vec3 edge = bag->center + bag->right * bag->halfW;
+					check(tap(5) && o.colBag == 2, "décoller : tout le sac, loin de la colonne");
+					findBag();
+					check(length(bag->center + bag->right * bag->halfW - edge) < 0.02f, "décoller : il grandit vers la gauche, la barre rapide reste où elle est");
+					tap(6);
+					tap(0);
+					tap(0);
+					findBag();
+					check(bag && length(bag->center - away.center) < 0.02f, "décoller : fermé puis rouvert, il revient où on l'a laissé");
+					in.time += 1.0;
+					hold(bag->center);
+					const bool back = pull(dock.center + left * 0.05f);
+					drop();
+					ui.columnOff(offBag, offBook, last);
+					findBag();
+					check(back && !offBag && length(bag->center - dock.center) < 0.002f, "recoller : rapporté près de sa place, le sac s'y remet");
+					tap(0);
+					// le livre
+					if (!o.colBook)
+						tap(1);
+					const SceneState::Panel bk = book();
+					const float tallOpen = tmp.panels[plate()].halfH;
+					in.time += 1.0;
+					hold(bk.center);
+					const bool bsnap = pull(bk.center + bk.right * -0.35f);
+					drop();
+					ui.columnOff(offBag, offBook, last);
+					const SceneState::Panel bk2 = book();
+					check(bk.visible && bsnap && offBook && !offBag && length(bk2.center - bk.center) > 0.2f && fabsf(bk2.halfW - bk.halfW) < 0.001f && fabsf(bk2.halfH - bk.halfH) < 0.002f, "décoller : le livre de sorts, à la même taille");
+					check(tmp.panels[plate()].halfH < tallOpen - 0.01f && length(panel(0).center - party0.center) < 0.001f, "décoller : la pierre se referme, les personnages n'ont pas bougé");
+					{ // une nouvelle application, avec ces réglages : tout revient où c'était
+						const SceneState::Panel keepP = panel(0);
+						Ui again;
+						again.setDungeonOption(1);
+						again.setHudMode(4);
+						again.setColumnOff(offBag, offBook, last);
+						for (int i = 0; i < kUiPanelCount; i++) {
+							again.placement[i] = {ui.placement[i].a, ui.placement[i].b, ui.placement[i].c, ui.placement[i].scale};
+						}
+						again.setHasLayout(true);
+						again.setColumn(0, true);
+						UiFrameOutput o2;
+						static SceneState t2;
+						again.update(in, o2, t2);
+						again.update(in, o2, t2);
+						bool samePlace = false, sameBook = false;
+						for (int i = 0; i < SceneState::kMaxPanels; i++) {
+							const SceneState::Panel &p = t2.panels[i];
+							samePlace |= p.visible && length(p.center - keepP.center) < 0.01f;
+							sameBook |= p.visible && p.texW == 300 && length(p.center - bk2.center) < 0.01f;
+						}
+						check(samePlace && sameBook, "décoller : après un redémarrage, la colonne et le livre sont où on les a laissés");
+					}
+					ui.update(in, o, tmp);
+					in.time += 1.0;
+					hold(book().center);
+					const bool bback = pull(bk.center);
+					drop();
+					ui.columnOff(offBag, offBook, last);
+					check(bback && !offBook && length(book().center - bk.center) < 0.002f && fabsf(tmp.panels[plate()].halfH - tallOpen) < 0.002f, "recoller : le livre retrouve la pierre");
+					// le livre reçu dans l'histoire : ouvert d'office, l'image du jeu là où il s'ouvrira
+					tap(1);
+					const bool shut = !o.colBook;
+					ui.setColumnOff(false, true, 1);
+					const bool none0 = in.spellsNone;
+					in.spellsNone = true;
+					in.scrollGift = true;
+					ui.update(in, o, tmp);
+					ui.update(in, o, tmp);
+					ui.columnOff(offBag, offBook, last);
+					const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 14.0f / 104.0f)) + o.giftUp * (o.giftHalfH * (1.0f - 2.0f / 64.0f));
+					check(shut && o.giftValid && o.colBook && !offBook, "livre reçu : ouvert d'office dans la colonne, son apparition à sa place");
+					check(length(gl - (bk.center - bk.right * bk.halfW + bk.up * bk.halfH)) < 0.004f, "livre reçu : le parchemin qui se forme tombe sur le livre ouvert");
+					in.scrollGift = false;
+					in.spellsNone = none0;
+					ui.update(in, o, tmp);
+					ui.update(in, o, tmp);
+					check(!o.giftValid && book().visible && length(book().center - bk.center) < 0.002f, "livre reçu : il reste ouvert ensuite");
+					tap(1);
+					in.holdToMove = false;
+				}
 				in.screenHidden = hid0;
 				ui.setHudMode(0);
 				ui.update(in, o, tmp);
@@ -2515,6 +2669,15 @@ int main(int argc, char **argv) {
 		// Mode cinéma (11 plein, 12 à mi-fondu) : l'image entière sur l'écran courbe, sans calque quad.
 		st.cinema = sh.mode == 12 ? 0.5f : cineShot ? 1.0f : 0.0f;
 		st.screenVisible = st.cinema <= 0.0f;
+		if (getenv("LOLVR_DECOLLE") && getenv("LOLVR_COLONNE")) { // (1.26) le sac et le livre décollés
+			ui.update(in, uo, st);
+			ui.placement[kPanelInventory].a += 0.25f;
+			ui.placement[kPanelSpells].a += 0.95f;
+			ui.placement[kPanelSpells].b += 0.25f;
+			ui.setColumnOff(true, true, 2);
+			ui.update(in, uo, st);
+			ui.update(in, uo, st);
+		}
 		if (getenv("LOLVR_MAGIE") && getenv("LOLVR_COLONNE")) { // (1.25.1) chaque niveau, visé dans la colonne : l'endroit du jeu qui reçoit le clic
 			for (const SceneState::Panel &p : st.panels)
 				if (p.visible && p.texW == 72)

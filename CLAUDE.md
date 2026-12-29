@@ -51,7 +51,7 @@
 19. **Construire dès le début les outils de signalement dans le casque** : liste de contrôle de validation intégrée (points cochables, exportables, identifiants uniques jamais réutilisés), bouton « Signaler un bug » produisant un seul ZIP (note nommée, sauvegarde, capture VR, image du jeu, journal des dernières secondes, état de la checklist), journal de plantage avec symboles. Parce que ces outils, ajoutés en semaine 4, auraient économisé des dizaines d'allers-retours dès la semaine 1.
 20. **Instrumenter quand on ne peut pas reproduire**, au lieu de corriger à l'aveugle : journal, écran de diagnostic, rapport de crash, outil de surveillance mémoire. « Sans reproduire le plantage, je ne peux pas trouver le coupable. » Le rapport montre la victime; l'outil mémoire trouve le coupable.
 21. **Reformuler la demande retenue avant tout lot de plus de trois changements**, et signaler doublons et références ambiguës. Les messages tronqués (« 2) »), envoyés deux fois ou avec la mauvaise sauvegarde coûtent un aller-retour chacun.
-22. **Définir un vocabulaire spatial partagé dès le départ** : axes, sens, point de référence, bras concerné, posture de test. « Reculer », « vers le pouce », « anti-horaire » ont produit plusieurs versions de micro-ajustements; une capture annotée vaut mieux qu'un adverbe.
+22. **Définir un vocabulaire spatial partagé dès le départ** : axes, sens, point de référence, bras concerné, posture de test. « Reculer », « vers le pouce », « anti-horaire » ont produit plusieurs versions de micro-ajustements; une capture annotée vaut mieux qu'un adverbe. (« Le livre au-dessus » voulait dire en dessous : une version pour rien.)
 23. **Quand la géométrie est subjective, exposer un réglage persistant** (position X/Y/Z, rotation) plutôt que deviner des centimètres pendant trois versions. Claude ne voit pas le corps réel du mainteneur.
 
 **Don't**
@@ -114,7 +114,7 @@
 **Do**
 
 48. **Réutiliser le moteur existant plutôt que réécrire le jeu.** Le moteur décide (logique, scripts, combats, sauvegardes); l'application VR rend et interagit. Faire dessiner par le moteur lui-même ce qui doit rester fidèle (murs, décors, sprites) au lieu de réinterpréter les formats.
-49. **Le moteur dit ce qu'il affiche; l'application ne le devine pas.** Dès qu'un même type de transition échoue deux fois, investir dans un signal explicite (type de vue, empreinte d'image, état de scène) plutôt qu'ajouter un seuil de luminosité ou une temporisation. Les transitions devinées depuis les pixels ont été le poste de coût n° 1 du projet.
+49. **Le moteur dit ce qu'il affiche; l'application ne le devine pas.** Dès qu'un même type de transition échoue deux fois, investir dans un signal explicite (type de vue, empreinte d'image, état de scène) plutôt qu'ajouter un seuil de luminosité ou une temporisation. Les transitions devinées depuis les pixels ont été le poste de coût n° 1 du projet. (Encore fin décembre : la boussole figée et la boîte de texte vide venaient toutes deux d'une lecture de l'écran du jeu.)
 50. **Chaque scène déclare son type** (dialogue, boutique, cinématique, choix requis, interaction dans le monde) au lieu de laisser l'UI déduire l'intention d'indices visuels. Chaque exception devinée crée le cas limite suivant : flash noir, choix hors champ, ancienne image affichée une fraction de seconde.
 51. **Contrat de données moteur ↔ application en un seul en-tête partagé**, avec vérification d'égalité des tailles au démarrage et refus de lire en cas d'écart. Des structures recopiées à la main des deux côtés divergent en silence. *(Fait dans lol-vr-3d depuis la 1.5.5 : `core/lolvr_abi.h`.)*
 52. **Patchs moteur isolés et séparés dès le début** : vrais bugs du moteur (à signaler au projet du moteur selon ses règles de contribution, qui peuvent refuser le code écrit par une IA, comme ScummVM) d'un côté, crochets propres au mod de l'autre. Lister dans la doc les cas codés en dur (niveaux, cases, version du jeu testée), sinon personne ne saura ce qui casse à la prochaine mise à jour du moteur.
@@ -146,6 +146,13 @@
 65. **Aucun fichier du jeu dans le dépôt ni dans l'APK, jamais** : ni assets, ni captures, ni sauvegarde de test contenant une image du jeu. Le joueur fournit sa copie légale; le guide d'installation couvre chaque variante d'édition (CD, GOG, Steam) testée depuis une installation propre, parce que l'onboarding a été le premier mur rencontré.
 66. **Trancher licence et provenance avant d'écrire beaucoup de code** : licence imposée par le moteur, chaque fichier tiers vérifié, `THIRD_PARTY_NOTICES.md` et textes de licence embarqués, crédits exacts. Réécrire une idée n'est pas reprendre une implémentation; ne pas copier de code externe sans vérifier licence et obligation de crédit. Projet de fan non commercial, mentions légales partout, en cas de demande de retrait : arrêter la distribution plutôt que discuter publiquement.
 67. **Documentation dans les langues des joueurs, mais un seul changelog** pour limiter le coût de maintenance; vérifier les liens entre traductions. Et ne pas annoncer publiquement avant une session longue sans problème bloquant, une vidéo et un parcours représentatif : « ça compile » n'est pas un critère de sortie.
+
+### 2.7 Ajouts de fin décembre 2026
+
+68. **Montrer avant de construire quand c'est une question de goût** : deux ou trois variantes en image, le mainteneur choisit, puis on code. Les icônes de la Colonne ont coûté deux versions avant qu'une image de variantes tranche en un message.
+69. **Tout essai a une question précise et une date de fin, un seul à la fois.** « Grouped-fade » est resté à l'essai de la 1.23 à la 1.25.3 sans être essayé, pendant que la Colonne avançait à côté.
+70. **Noter pourquoi une idée est retirée, pas seulement qu'elle l'est.** La Colonne de la 1.24 avait un ancêtre, retiré en 0.45 avec pour toute raison « ne va pas avec le jeu » : rien pour savoir ce qui avait gêné, ni s'il fallait y revenir.
+71. **Chaque repère visible a son test.** Le cadre du niveau de sort choisi a disparu en 1.3 et n'est revenu qu'en 1.25.1 : rien ne vérifiait qu'il était là.
 
 ---
 

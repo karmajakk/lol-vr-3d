@@ -11,6 +11,7 @@ void loadSettings(App &app, int &environment) {
 		return;
 	char line[256];
 	int screenIndex = 0, aimIndex = 0, loadedPanels = 0, cineLoaded = 0;
+	bool hudGone = false; // (l'interface enregistrée n'existe plus)
 	std::string activeProfile;
 	// La disposition (écran, fenêtres) n'est reprise que si elle a été enregistrée avec la disposition
 	// d'origine actuelle (« disposition 2 » : écran plus petit et plus proche, pour le donjon en 3D).
@@ -121,8 +122,18 @@ void loadSettings(App &app, int &environment) {
 			if (sscanf(rest, "%f", &yo) == 1)
 				app.cinemaYawOff = wrapAngle(yo);
 		} else if (!strcmp(name, "interface")) {
-			if (sscanf(rest, "%d", &iv) == 1)
+			if (sscanf(rest, "%d", &iv) == 1) {
 				app.hudMode = iv >= 0 && iv <= 4 ? iv : 0;
+				// (1.26) Les fenêtres séparées et le bloc qui s'efface sont retirés du mode immersif : la colonne.
+				if (iv == 2 || iv == 3) {
+					app.hudMode = 4;
+					hudGone = true;
+				}
+			}
+		} else if (!strcmp(name, "colonne_decollee")) { // (1.26) le sac, le livre ; comment le sac se rouvre
+			int bk = 0, last = 1;
+			if (sscanf(rest, "%d %d %d", &iv, &bk, &last) == 3)
+				app.ui.setColumnOff(iv != 0, bk != 0, last);
 		} else if (!strcmp(name, "carte_classique")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;
@@ -216,6 +227,12 @@ void loadSettings(App &app, int &environment) {
 		app.ui.placement[lolvr::kPanelHelp] = lolvr::Ui::defaultHelpPlacement(0.0f);
 	app.layoutLoaded = (loadedPanels & needed) == needed;
 	if (app.layoutLoaded) {
+		// (1.26) L'interface d'abord, la disposition ensuite : les places lues sont les siennes. Avant, la colonne et la
+		// barre classique revenaient à leur place d'origine à chaque démarrage.
+		if (app.dungeonMode && !hudGone) {
+			app.ui.setDungeonOption(app.dungeonMode);
+			app.ui.setHudMode(app.hudMode);
+		}
 		app.ui.setHasLayout(true);
 		app.ui.setColumnGrouped(colGrouped || !(loadedPanels & (1 << lolvr::kPanelColumn)));
 	}
@@ -241,6 +258,12 @@ static std::string settingsText(App &app) {
 	fprintf(f, "feu %d\n", app.fireOn ? 1 : 0);
 	fprintf(f, "panneaux %d\n", app.detached ? 1 : 0);
 	fprintf(f, "interface %d\n", app.hudMode);
+	{
+		bool bag = false, book = false;
+		int last = 1;
+		app.ui.columnOff(bag, book, last);
+		fprintf(f, "colonne_decollee %d %d %d\n", bag ? 1 : 0, book ? 1 : 0, last);
+	}
 	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);
 	fprintf(f, "carte_poignet %d\n", app.mapWrist);
 	fprintf(f, "carte_poignet_largeur %.3f\n", app.ui.wristMapWidth());

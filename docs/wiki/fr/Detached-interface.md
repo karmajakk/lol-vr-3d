@@ -19,11 +19,9 @@ Une **fiche de personnage** est montrée en entier sur l'écran, qui s'élargit 
 
 Une fenêtre que tu déplaces se tourne vers tes yeux. Pour déplacer ou redimensionner une fenêtre, voir [Commandes](Controls.md).
 
-## Regroupée ou fenêtres séparées
+## Regroupée, Colonne ou Classique
 
-En mode immersif, « Réglages VR » → « Interface » passe par cinq choix : **Regroupée** (le grand bloc décrit plus haut, agrandi par les quatre coins de son cadre), **Grouped-fade** (à l'essai : le même bloc, voir plus bas), **Colonne** (à l'essai, voir plus bas), **Fenêtres** (les mêmes fenêtres séparées — livre de sorts, personnages avec la ligne de messages au-dessus, inventaire et ses onglets, colonne de la boussole — chacune placée et redimensionnée seule ; l'inventaire s'ouvre vers le haut) et **Classique** (la barre du bas du jeu). Dans les modes VR Classique et Réalité mixte, la vue « Fenêtres » est toujours regroupée.
-
-**Grouped-fade** efface les fenêtres quand elles cachent ce que vous regardez : un objet au sol ou dans une niche, ou n'importe quel mur tout près. Le pointeur passe alors au travers, vers le donjon. Elles reviennent quand vous regardez ailleurs. Elles restent pleines tant que le pointeur est dessus, tant que vous tenez un objet et, devant un mur, tant qu'un monstre est près.
+En mode immersif, « Réglages VR » → « Interface » passe par trois choix : **Regroupée** (le grand bloc décrit plus haut, agrandi par les quatre coins de son cadre), **Colonne** (à l'essai, voir plus bas) et **Classique** (la barre du bas du jeu). Dans les modes VR Classique et Réalité mixte, la vue « Fenêtres » est toujours regroupée.
 
 **Colonne**, d'après Lands of Lore 2, ne garde en vue que les personnages, l'un sous l'autre, à droite. Dessous, deux boutons :
 
@@ -31,6 +29,8 @@ En mode immersif, « Réglages VR » → « Interface » passe par cinq choix : 
 - le parchemin noué : ouvre ou ferme le parchemin des sorts, sous les boutons. Les deux peuvent rester ouverts.
 
 La boussole est entre les deux, toujours en vue ; dans cette vue, elle quitte le bras. Les personnages, les boutons et le parchemin des sorts ouvert sont posés sur une plaque de la pierre du jeu, toujours haute de trois personnages ; le sac n'en a pas.
+
+Le sac et le livre ouverts se décollent : gâchette maintenue dessus, tirez. La pièce reste où vous la lâchez, avec ses boutons, et ses coins la redimensionnent seule. Rapportée près de sa place, elle s'y recolle ; la manette vibre un peu les deux fois. Gâchette maintenue sur les personnages, toute la colonne se déplace.
 
 La ligne de texte n'a pas de place fixe : elle paraît en bas devant vous quand le jeu écrit quelque chose, et s'efface quatre secondes après. Le pointeur passe au travers. Pendant une scène, le texte est sous l'image.
 

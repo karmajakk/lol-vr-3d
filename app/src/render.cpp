@@ -334,6 +334,14 @@ static void giftPanel(App &app, double now, SceneState::Panel &p) {
 	const float px = x0 >= 112 ? 0.0036f : 0.0021f; // (le parchemin : 44 cm ; le gaz d'un piège, à l'échelle de la vue)
 	p.halfW = px * (float)w;
 	p.halfH = px * 1.2f * (float)h;
+	if (app.giftHeld && x0 < 112) { // (1.26) « Colonne » : le livre se forme à sa place, sur la pierre
+		p.center = app.giftC;
+		p.right = app.giftR;
+		p.up = app.giftU;
+		p.halfW = app.giftHW;
+		p.halfH = app.giftHH;
+		p.layer = 3;
+	}
 	p.cutout = true;
 	p.border = 0.0f;
 }

@@ -343,6 +343,7 @@ void Ui::placeParty(const UiFrameInput &in) {
 		const float s = 0.0024f, hh = 79.0f * 1.2f * s * 0.5f;
 		set(kPanelParty, 0.0f, bottom - 0.03f - hh, s);
 	} else if (d->columnView()) {
+		d->bagOff = d->bookOff = false; // (1.26 : tout recollé)
 		// (1.24) La colonne des personnages à droite, un peu sous le regard : le milieu et le bas restent au donjon.
 		// (1.25.1 : plus haut, 7 degrés sous le regard au lieu de 14 : le livre s'ouvre dessous)
 		set(kPanelParty, 0.0f, 0.0f, 0.0030f);
@@ -419,6 +420,18 @@ void Ui::setColumn(int bag, bool book) {
 	d->comp[kCompInv].key = -1;
 }
 
+void Ui::setColumnOff(bool bag, bool book, int last) {
+	d->bagOff = bag;
+	d->bookOff = book;
+	d->colLast = last == 2 ? 2 : 1;
+}
+
+void Ui::columnOff(bool &bag, bool &book, int &last) const {
+	bag = d->bagOff;
+	book = d->bookOff;
+	last = d->colLast;
+}
+
 void Ui::setCinema(int size, bool intro) {
 	size = size < 0 || size > 3 ? 0 : size;
 	if (size != d->cinemaSize || intro != d->cinemaIntro) {
@@ -443,6 +456,7 @@ UiPlacement Ui::defaultHelpPlacement(float yaw) {
 
 void Ui::resetLayout(const UiFrameInput &in) {
 	cineCustom = false; // (la disposition des scènes repart de l'automatique)
+	d->bagOff = d->bookOff = false;
 	// Au départ, tout est dans le plan de l'écran, autour de la vue du donjon. Chaque fenêtre est
 	// ensuite indépendante : sa position est notée par rapport au joueur (lacet, tangage, distance),
 	// et plus rien ne la lie à l'écran. Unités de travail : fractions de la largeur de l'image entière.

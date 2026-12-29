@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.26.0] — The bag and the spell scroll come off the Column
+
+- Column: hold the trigger on the open bag or the open spell scroll and pull it away. It stays where you let go, its buttons
+  with it, and its corners resize it alone. Brought back near its place, it snaps on again. The controller ticks both times.
+- Column: holding the trigger on the characters moves the whole column. The bag and the scroll no longer drag it along.
+- Column: when the story gives the party its spells, the scroll opens by itself and forms in its own place on the stone. It
+  used to form in the air, in front of the eyes.
+- Column and Classic: their place and size are kept when the app is started again. They went back to the default place.
+- Immersive mode: the Windows and Grouped-fade interfaces are gone. Grouped, Column and Classic remain; whoever used one of
+  the two is now in Column. The Windows view stays in Classic and Mixed reality.
+
 ## [1.25.3] — The Column view and its texts
 
 - All views: the compass no longer freezes. The mod read it off the game's screen, and stopped when something hid it (the

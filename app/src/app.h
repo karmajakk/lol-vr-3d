@@ -532,6 +532,9 @@ struct App {
 	std::string defaultSettings;
 	// (1.22) Le parchemin des sorts, la boussole qui apparaît : son image, la pierre du jeu retirée (giftPanel, render.cpp)
 	uint32_t giftRect = 0;
+	bool giftHeld = false; // (1.26) … à la place du livre de sorts, dans la colonne (sinon devant le joueur)
+	lolvr::Vec3 giftC = {0, 0, 0}, giftR = {1, 0, 0}, giftU = {0, 1, 0};
+	float giftHW = 0.0f, giftHH = 0.0f;
 	std::vector<uint8_t> giftStone; // l'écran du jeu juste avant, 320 x 200
 	unsigned giftTex = 0;
 	Vec3 giftPos = {0, 0, 0};
