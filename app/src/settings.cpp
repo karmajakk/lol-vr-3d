@@ -123,13 +123,14 @@ void loadSettings(App &app, int &environment) {
 				app.cinemaYawOff = wrapAngle(yo);
 		} else if (!strcmp(name, "interface")) {
 			if (sscanf(rest, "%d", &iv) == 1) {
-				app.hudMode = iv >= 0 && iv <= 4 ? iv : 0;
-				// (1.26) Les fenêtres séparées sont retirées du mode immersif : la colonne.
-				if (iv == 2) {
-					app.hudMode = 4;
-					hudGone = true;
-				}
+				// (1.27.1) En immersif, la colonne seulement. Une place enregistrée pour une autre interface ne sert plus.
+				app.hudMode = 4;
+				hudGone = iv != 4;
 			}
+		} else if (!strcmp(name, "boite_texte")) { // (1.27.1) où le joueur a mis la boîte de texte, et sa taille
+			lolvr::UiPlacement t;
+			if (sscanf(rest, "%f %f %f %f", &t.a, &t.b, &t.c, &t.scale) == 4 && fabsf(t.a) <= 3.2f && fabsf(t.b) <= 1.31f && t.c >= 0.5f && t.c <= 5.0f && t.scale >= 0.0017f && t.scale <= 0.013f)
+				app.textPl = {t.a, t.b, t.c, t.scale};
 		} else if (!strcmp(name, "colonne_decollee")) { // (1.26) le sac, le livre ; comment le sac se rouvre
 			int bk = 0, last = 1;
 			if (sscanf(rest, "%d %d %d", &iv, &bk, &last) == 3)
@@ -258,6 +259,7 @@ static std::string settingsText(App &app) {
 	fprintf(f, "feu %d\n", app.fireOn ? 1 : 0);
 	fprintf(f, "panneaux %d\n", app.detached ? 1 : 0);
 	fprintf(f, "interface %d\n", app.hudMode);
+	fprintf(f, "boite_texte %.4f %.4f %.4f %.5f\n", app.textPl.a, app.textPl.b, app.textPl.c, app.textPl.scale);
 	{
 		bool bag = false, book = false;
 		int last = 1;

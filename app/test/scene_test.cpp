@@ -262,6 +262,25 @@ static void modelTests(Check check) {
 				both = both && q.verts[(size_t)k * 8].kind == (float)k;
 		}
 		check(both, "manette 3D : gâchette, grip, joystick et boutons repérés, à gauche et à droite");
+		bool turned = true;
+		for (int h = 0; h < 2; h++)
+			for (int way = 0; way < 3; way++) { // (1.27.1 : à l'envers, tête en bas, couchée ; et décalée)
+				Model3D q = boxes(h, -1);
+				q.lo = {1, 1, 1};
+				q.hi = {-1, -1, -1};
+				for (Model3D::Vert &v : q.verts) {
+					const Vec3 a = {v.pos[0], v.pos[1], v.pos[2]};
+					const Vec3 b = (way == 0 ? Vec3{a.x, -a.y, -a.z} : way == 1 ? Vec3{-a.x, a.y, -a.z} : Vec3{a.x, -a.z, a.y}) + Vec3{0.01f, 0.02f, -0.03f};
+					v.pos[0] = b.x; v.pos[1] = b.y; v.pos[2] = b.z;
+					q.lo = {fminf(q.lo.x, b.x), fminf(q.lo.y, b.y), fminf(q.lo.z, b.z)};
+					q.hi = {fmaxf(q.hi.x, b.x), fmaxf(q.hi.y, b.y), fmaxf(q.hi.z, b.z)};
+				}
+				const Model3D ref = boxes(h, -1);
+				turned = turned && findControllerPieces(q, h);
+				for (size_t i = 0; i < q.verts.size(); i++)
+					turned = turned && fabsf(q.verts[i].pos[0] - ref.verts[i].pos[0]) < 0.006f && fabsf(q.verts[i].pos[2] - ref.verts[i].pos[2]) < 0.006f;
+			}
+		check(turned, "manette 3D : donnée à l'envers ou couchée, remise d'aplomb");
 		Model3D q = boxes(0, kPieceTrigger), w = boxes(1, -1);
 		check(!findControllerPieces(q, 0) && q.verts[8].kind == 0.0f, "manette 3D : une pièce manque, la manette garde son aspect");
 		check(!findControllerPieces(w, 0), "manette 3D : une droite à la place d'une gauche, non reconnue");
@@ -852,6 +871,40 @@ int main(int argc, char **argv) {
 					check(tap(5) && o.colBag == 2, "décoller : tout le sac, loin de la colonne");
 					findBag();
 					check(length(bag->center + bag->right * bag->halfW - edge) < 0.02f, "décoller : il grandit vers la gauche, la barre rapide reste où elle est");
+					{ // (1.27.1) décollé, il se redimensionne seul, par n'importe quel coin ; la colonne ne change pas
+						auto grab = [&](const SceneState::Panel p, float sx, float sy, float k) {
+							auto corner = [&](float out2) {
+								// (le sac et son socle : 16 pixels de haut sous des cases de 15,75)
+								const float foot = p.halfH * 16.0f / 126.0f;
+								const Vec3 v = p.right * (sx * p.halfW) + p.up * (sy * (p.halfH + foot));
+								return p.center - p.up * foot + v * out2 + normalize(v) * 0.010f;
+							};
+							in.time += 1.0;
+							aimAt(corner(1.0f));
+							ui.update(in, o, tmp);
+							in.triggerDown = in.triggerPressed = true;
+							ui.update(in, o, tmp);
+							in.triggerPressed = false;
+							for (int n = 1; n <= 12; n++) {
+								aimAt(corner(1.0f + (k - 1.0f) * (float)n / 12.0f));
+								in.time += 0.05;
+								ui.update(in, o, tmp);
+							}
+							in.triggerDown = false;
+							ui.update(in, o, tmp);
+							ui.update(in, o, tmp);
+						};
+						for (int c = 0; c < 4; c++) {
+							findBag();
+							const float w0 = bag->halfW, party = panel(0).halfW;
+							grab(*bag, c & 1 ? 1.0f : -1.0f, c & 2 ? 1.0f : -1.0f, 1.3f);
+							findBag();
+							const float w1 = bag->halfW;
+							grab(*bag, c & 1 ? 1.0f : -1.0f, c & 2 ? 1.0f : -1.0f, 0.77f);
+							findBag();
+							check(w1 > w0 * 1.15f && bag->halfW < w1 * 0.9f && fabsf(panel(0).halfW - party) < 0.0005f, "décoller : un coin agrandit et rapetisse le sac, lui seul");
+						}
+					}
 					tap(6);
 					tap(0);
 					tap(0);
@@ -908,6 +961,55 @@ int main(int argc, char **argv) {
 					drop();
 					ui.columnOff(offBag, offBook, last);
 					check(bback && !offBook && length(book().center - bk.center) < 0.002f && fabsf(tmp.panels[plate()].halfH - tallOpen) < 0.002f, "recoller : le livre retrouve la pierre");
+					{ // (1.27.1) une scène : la colonne à côté de son image, le sac vers l'extérieur ; puis tout revient
+						ui.setColumn(2, true);
+						ui.update(in, o, tmp);
+						ui.update(in, o, tmp);
+						const SceneState::Panel p0 = panel(0);
+						const UiPlacement pl0 = ui.placement[kPanelParty];
+						const Vec3 sp = in.screenPos;
+						const float w0 = in.dispW, r0 = in.curveRadius;
+						for (int side = 0; side < 2; side++) {
+							ui.placement[kPanelParty].a = side ? 0.2f : -0.2f; // (en plein dans l'image)
+							ui.setColumnOff(true, true, 2);
+							const UiPlacement mine = ui.placement[kPanelParty], bagPl = ui.placement[kPanelInventory];
+							in.cinemaOn = true;
+							in.curveRadius = 2.5f;
+							in.dispW = 2.0f * 2.5f * tanf(0.40f);
+							in.screenPos = in.anchorPos + Vec3{-sinf(in.anchorYaw), 0.0f, -cosf(in.anchorYaw)} * 2.5f;
+							ui.update(in, o, tmp);
+							ui.update(in, o, tmp);
+							bool clear = true, there = false;
+							for (int i = 0; i < SceneState::kMaxPanels; i++) {
+								const SceneState::Panel &p = tmp.panels[i];
+								if (!p.visible || !(p.texW == 148 || p.texW == 300 || (p.texW == 176 && p.texH == 176)))
+									continue;
+								there = there || p.texW == 176;
+								for (float k : {-1.0f, 1.0f}) { // (chaque bord, vu des yeux : hors de l'image)
+									const Vec3 v = p.center + p.right * (k * p.halfW) - in.anchorPos;
+									const float a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw);
+									clear = clear && (side ? a > 0.40f : a < -0.40f);
+								}
+							}
+							check(clear && there, side ? "scène : la colonne, le sac et le livre à gauche de l'image" : "scène : la colonne, le sac et le livre à droite de l'image");
+							in.cinemaOn = false;
+							in.screenPos = sp;
+							in.dispW = w0;
+							in.curveRadius = r0;
+							bool a1, b1;
+							int l1;
+							ui.columnOff(a1, b1, l1);
+							const bool kept = fabsf(ui.placement[kPanelParty].a - mine.a) < 1e-5f && fabsf(ui.placement[kPanelInventory].a - bagPl.a) < 1e-5f && a1 && b1;
+							ui.update(in, o, tmp);
+							check(kept, "scène finie : chaque pièce à sa place d'avant");
+						}
+						ui.placement[kPanelParty] = pl0;
+						ui.setColumnOff(false, false, 1);
+						ui.setColumn(0, true);
+						ui.update(in, o, tmp);
+						ui.update(in, o, tmp);
+						check(length(panel(0).center - p0.center) < 0.002f, "scène finie : la colonne n'a pas bougé");
+					}
 					// le livre reçu dans l'histoire : ouvert d'office, l'image du jeu là où il s'ouvrira
 					tap(1);
 					const bool shut = !o.colBook;
@@ -1468,7 +1570,19 @@ int main(int argc, char **argv) {
 				in.heldButtons = 0;
 				ui.update(in, o, tmp);
 			}
-			check(clickAt(helpAt(320, 486)).action == kUiActionTipsAgain, "aide : Revoir les astuces");
+			{ // (1.27.1) la liste des astuces : on la lit, rien ne revient en jeu
+				const unsigned page0 = tmp.panels[4].texture;
+				const int act = clickAt(helpAt(320, 486)).action;
+				ui.update(in, o, tmp);
+				const unsigned list = tmp.panels[4].texture;
+				check(act == kUiActionNone && list != page0, "aide : la liste des astuces, sans rien changer au jeu");
+				clickAt(helpAt(320, 486));
+				ui.update(in, o, tmp);
+				check(tmp.panels[4].texture == list, "astuces : la page suivante");
+				clickAt(helpAt(530, 486));
+				ui.update(in, o, tmp);
+				check(tmp.panels[4].texture == page0 && o.action != kUiActionCloseHelp, "astuces : retour aux contrôles");
+			}
 			// Modifier : la fenêtre des boutons
 			clickAt(helpAt(110, 486));
 			ui.update(in, o, tmp);
@@ -2105,8 +2219,8 @@ int main(int argc, char **argv) {
 				ui.setWristMenuLift(lift0);
 				ui.update(in, o, tmp);
 			}
-			int rows = 10; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, confort, manettes, crédits, fermer
-			check(fabsf(m.halfH / m.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : mode immersif, dix lignes (l'interface, le cinéma, la carte, le confort)");
+			int rows = 9; // mode immersif : titre, mode VR, cinéma, avant-partie, carte, confort, manettes, crédits, fermer
+			check(fabsf(m.halfH / m.halfW - (9.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : mode immersif, neuf lignes (plus le choix de l'interface ; le cinéma, la carte, le confort)");
 			auto row = [&](int r) { return m.center + m.up * ((1.0f - 2.0f * (r + 0.5f) * (float)kMenuRowH / ((float)kMenuRowH * rows + (float)kMenuFootH)) * m.halfH); };
 			in.tip = in.headPos + Vec3{0.15f, -0.15f, 0.0f};
 			float clickX = 180.0f; // (où viser dans la ligne, en pixels de la fenêtre : le milieu)
@@ -2121,15 +2235,12 @@ int main(int argc, char **argv) {
 			};
 			UiFrameOutput c1 = click(1);
 			check(c1.action == kUiActionToggleDungeon && !c1.buttonsToGame, "réglages VR : première ligne, le mode VR suivant");
-			check(click(2).action == kUiActionToggleHud, "réglages VR (immersif) : deuxième ligne, l'interface (fenêtres ou classique)");
-			ui.openMenu();
-			ui.update(in, o, tmp);
-			check(click(3).action == kUiActionCycleCinema, "réglages VR (immersif) : troisième ligne, la taille du mode cinéma");
-			check(click(4).action == kUiActionToggleCinemaIntro, "réglages VR (immersif) : quatrième ligne, l'avant-partie dans le noir");
-			check(click(5).action == kUiActionToggleMapClassic, "réglages VR (immersif) : cinquième ligne, la carte (minicarte ou classique)");
+			check(click(2).action == kUiActionCycleCinema, "réglages VR (immersif) : deuxième ligne, la taille du mode cinéma");
+			check(click(3).action == kUiActionToggleCinemaIntro, "réglages VR (immersif) : troisième ligne, l'avant-partie dans le noir");
+			check(click(4).action == kUiActionToggleMapClassic, "réglages VR (immersif) : quatrième ligne, la carte (minicarte ou classique)");
 			// Le confort : un sous-menu (titre, six réglages, retour)
 			{
-				UiFrameOutput cf = click(6);
+				UiFrameOutput cf = click(5);
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
@@ -2172,11 +2283,11 @@ int main(int argc, char **argv) {
 				UiFrameOutput back = click(11); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
-				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
+				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (9.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
 				m = pm;
-				rows = 10;
+				rows = 9;
 			}
-			check(click(7).action == kUiActionToggleHelp, "réglages VR (immersif) : septième ligne, les manettes");
+			check(click(6).action == kUiActionToggleHelp, "réglages VR (immersif) : sixième ligne, les manettes");
 			ui.setDungeonOption(0);
 			ui.setVrState(1, 0);
 			ui.openMenu();
@@ -2561,6 +2672,8 @@ int main(int argc, char **argv) {
 		}
 		ui.setInfo("Images : fenetre OUI, portrait OUI, tableau1 non, tableau2 non", "Dossier decor : fenetre.png portrait.png");
 		in.helpOpen = sh.mode == 4;
+		if (in.helpOpen && getenv("LOLVR_ASTUCES")) // (1.27.1) la liste des astuces, page N
+			ui.showTips(atoi(getenv("LOLVR_ASTUCES")));
 		ui.setLanguage(sh.mode == 4 ? kLangFrench : kLangEnglish);
 		if (sh.mode == 5) {
 			// La main gauche levée devant le visage, l'engrenage puis le menu

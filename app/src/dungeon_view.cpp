@@ -514,6 +514,11 @@ void updateDungeon(App &app, float dt) {
 		app.holdDir = l.direction & 3;
 	} else if ((l.direction & 3) != app.holdDir && !l.sceneBusy && l.viewPlace < 0) {
 		app.holdAway = true;
+	} else if (app.holdAway && l.viewPlace < 0 && !l.sceneBusy && app.placeFaceLevel == l.level && app.placeFaceBlock == (int)l.block && app.placeFaceDir == (l.direction & 3)) {
+		// (1.27.1) … sans attendre qu'il l'ait redessinée : une demi-seconde à l'auberge, où l'on voyait le mur de forêt.
+		app.holdAway = false;
+		app.holdDir = l.direction & 3;
+		app.placeBack = true;
 	} else if (app.holdAway && l.viewPlace >= 0) {
 		// (1.25.3) Retourné vers le lieu sans changer de case (l'auberge, une fois sorti) : le jeu en montre de nouveau
 		// l'image, et la vue 3D gardait la forêt.
@@ -548,6 +553,20 @@ void updateDungeon(App &app, float dt) {
 		// (0.88 : dit par le moteur — la vue montre exactement les pixels de l'image de ce lieu —, et non
 		// plus deviné en comparant l'image du jeu à celle du lieu)
 		app.holdPlaceShown = pic >= 0 && (size_t)pic < l.placeTypes.size() && l.viewPlace == l.placeTypes[pic];
+		if (hold && app.holdPlaceShown && !app.holdAway) {
+			app.placeFaceLevel = l.level;
+			app.placeFaceBlock = l.block;
+			app.placeFaceDir = l.direction & 3;
+		}
+		if (app.placeBack && hold && pic >= 0) {
+			app.previewOn = app.previewEntered = true;
+			app.previewPic = pic;
+			app.previewSince = app.clock;
+			app.cinema = 1.0f;
+			app.cinemaSeenAt = nowSeconds();
+			app.placeSnapAt = nowSeconds();
+		}
+		app.placeBack = false;
 		// Un pas qui y entre, en marchant (pas la sortie d'une scène : le groupe sort de l'auberge et se
 		// retrouve sur ce bloc, tourné vers la forêt) : l'image du lieu en mode cinéma, tout de suite.
 		if (hold && !app.holdAway && !app.atHold && pic >= 0 && !gfxChanged && app.shownLevel == l.level && app.holdFromBlock >= 0 &&

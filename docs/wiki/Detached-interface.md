@@ -21,21 +21,19 @@ A **character sheet** is shown in full on the screen, which widens to the right 
 
 A window you move turns toward your eyes. To move or resize a window, see [Controls](Controls.md).
 
-## Grouped, Column or Classic
+## Immersive mode: the Column
 
-In immersive mode, "VR controls" → "Interface" cycles through four choices: **Grouped** (the big block described above, its corners in the four corners of its frame), **Grouped-fade** (on trial: the same block, see below), **Column** (on trial, see below) and **Classic** (the game's own bottom bar). In the Classic and Mixed reality VR modes, the "Windows" view is always grouped.
+In immersive mode, the interface is a **column**, after Lands of Lore 2: only the characters stay in view, one above the other, on the right. (The block described above belongs to the "Windows" view of Classic and Mixed reality.) Under the characters, two buttons:
 
-**Grouped-fade** fades the windows when they hide what you look at: an object on the ground or in a niche, or any wall right in front of you. The pointer then goes through them, to the dungeon. They come back when you look elsewhere. They stay solid while the pointer is on them, while you hold an object, and, in front of a wall, while a monster is near.
-
-**Column**, after Lands of Lore 2, keeps only the characters in view, one above the other, on the right. Under them, two buttons:
-
-- the pouch: opens or closes the bag, next to the characters. It opens on the quick bar, the first row, framed in gold. Under it, the left and right arrows change the row, and the button to their left opens the whole bag. Under the whole bag, one button sorts it (never the quick bar), the other goes back to the quick bar;
+- the pouch: opens or closes the bag, next to the characters. It opens on the quick bar, the first row, framed in gold. Under it, on a strip of stone, the left and right arrows change the row, and the button below them opens the whole bag. Under the whole bag, one button sorts it (never the quick bar), the other goes back to the quick bar;
 - the tied scroll: opens or closes the spell scroll, under the buttons. Both can be open at once.
 
-The compass sits between the two, so it is always in view; in this view it leaves the arm. The characters, the buttons and the open spell scroll stand on a slab of the game's own stone, always as tall as three characters; the bag has none.
+The compass sits between the two, so it is always in view; in this view it leaves the arm. The characters, the buttons and the open spell scroll stand on a slab of the game's own stone, always as tall as three characters.
 
-The open bag and the open spell scroll come off: hold the trigger on one and pull it away. It stays where you let go, with its buttons, and its corners resize it on its own. Bring it back near its place and it snaps on again; the controller ticks both times. Holding the trigger on the characters moves the whole column.
+The open bag and the open spell scroll come off: hold the trigger on one and pull it away. It stays where you let go, with its buttons, and its corners resize it on its own. Bring it back near its place and it snaps on again; at its own size; the controller ticks both times. Holding the trigger on the characters moves the whole column.
 
-The text line has no place of its own: it appears low in front of you when the game writes something, and goes away four seconds later. The pointer goes through it. During a scene, the text is under the picture.
+The text line has no place of its own: it appears low in front of you when the game writes something, and goes away four seconds later. A short click goes through it. Hold the trigger on it to move it: it stays as long as you hold it, and the next texts appear where you left it. Its corners resize it.
+
+During a scene, the column stands right beside the picture, on the side where you had it, the bag and the scroll against it, and the text is under the picture. Your own layout comes back afterwards.
 
 The windows have a thin dark edge, like the lines around the game's own interface areas.

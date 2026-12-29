@@ -16,7 +16,7 @@
 | Karte | **Linken Stick klicken (L3)** im immersiven Modus; oder der Atlas an deinem Handgelenk, oder die Oberfläche des Spiels |
 | Menütaste (linker Controller) | Das Spielmenü, wie die Diskette. Während einer Szene oder in einem Laden sagt ein Hinweis, dass es danach wiederkommt. 2 Sekunden gehalten: das ScummVM-Menü, ein Notausgang, falls eine Szene hängen bleibt |
 | **Diskette, Seite des linken Handgelenks** | Das Spielmenü (laden, speichern, Sprache …), und darin „VR-Optionen“: VR-Modus, Ansicht, Komfort, Steuerung und Tasten |
-| **Feder, neben der Diskette** | Ein Klick: Schnellspeichern (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt; drei kurze Vibrationen am Ende). 2 s gehalten: lädt den neuesten |
+| **Feder, neben der Diskette** | Ein Klick: Schnellspeichern (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt; drei kurze Vibrationen am Ende). 1 s gehalten: lädt den neuesten |
 | **Pfeil, anstelle der Feder** | 8 Sekunden nach einem Laden: macht es rückgängig |
 | **ZZZ, neben der Diskette** | Rasten |
 | Rechten Stick klicken | Bildschirm, Raum und Fenster vor dir neu ausrichten. Eine Sekunde gehalten, zentriert er auch, wenn dein Profil ihm etwas anderes gibt |
@@ -43,7 +43,7 @@ Unten in diesem Menü, links von „Resume game“, öffnet **VR-Optionen** die 
   - **Monster-Relief** (immersiver Modus): Monster wölben sich dir entgegen, statt flach zu sein. Ein Versuch.
   - **Tipps**: Bei Nein erscheint kein kurzer Hinweis, und das Spiel wartet nie auf dich (bei drei Hinweisen tut es das: beim ersten Kampf, beim ersten Treffer in den Rücken und wenn die erste Figur zu Boden geht).
   - **3D-Klang** (immersiver Modus): Die Geräusche des Dungeons kommen von dort, wo sie entstehen.
-- **Steuerung und Tasten**: ein Feld mit allen Tasten des aktiven Profils. Solange es offen ist, drücke eine Taste: ihre Zeile leuchtet auf, und die Taste tut im Spiel nichts (außer Zentrieren; mit den Sticks gehst und drehst du weiterhin). **Tipps neu zeigen** bringt die kurzen Hinweise zurück, die beim Spielen erscheinen (jeder kommt einmal und nennt die Taste deines Profils; ziele auf einen Hinweis und drücke den Abzug, um ihn zu schließen). **Anpassen** öffnet den Tasten-Editor: Deine eigenen Controller schweben zu beiden Seiten der Tafel und drehen sich langsam, mit ihren Tasten (zum Ausprobieren): Die Brille gibt der App ihr 3D-Modell.
+- **Steuerung und Tasten**: ein Feld mit allen Tasten des aktiven Profils. Solange es offen ist, drücke eine Taste: ihre Zeile leuchtet auf, und die Taste tut im Spiel nichts (außer Zentrieren; mit den Sticks gehst und drehst du weiterhin). **Tipps lesen** zeigt die Liste der kurzen Hinweise, die beim Spielen erscheinen, zum Nachlesen. Deine eigenen Controller schweben zu beiden Seiten der Tafel und drehen sich langsam, mit ihren Tasten (zum Ausprobieren): Die Brille gibt der App ihr 3D-Modell.
   - **Profil** `<` `>`: wähle ein Profil (es gilt sofort). **Klassisch**, die Vorgabe, ist immer da und lässt sich weder ändern noch löschen.
   - A, B, X, Y, die Griffe („Klassisch“: Figur wechseln) und die beiden Stick-Klicks: klicke auf eine Aktion, um zur nächsten zu wechseln (der linke Pfeil geht zurück): Angriff, Magie, Rechtsklick, Karte, Zentrieren, Ansicht, Eingabe, Esc, Atlas-Fenster, nächste Figur, Tastatur oder nichts. Die Tasten gehen sofort so.
   - **Speichern** (eigene Profile), **Neues Profil** (Namen tippen, Eingabe speichert), **Löschen**, **Zurück**. Nicht Gespeichertes wird beim Schließen verworfen.

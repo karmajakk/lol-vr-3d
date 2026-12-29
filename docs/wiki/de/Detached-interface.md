@@ -19,21 +19,19 @@ Ein **Figurenbogen** wird vollständig auf dem Bildschirm gezeigt, der sich nach
 
 Ein Fenster, das du verschiebst, dreht sich zu deinen Augen. Zum Verschieben oder Vergrößern eines Fensters siehe [Steuerung](Controls.md).
 
-## Gruppiert, Spalte oder Klassisch
+## Immersiver Modus: die Spalte
 
-Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen vier Möglichkeiten: **Gruppiert** (der große Block oben, an den vier Ecken seines Rahmens größer oder kleiner), **Grouped-fade** (zum Ausprobieren: derselbe Block, siehe unten), **Spalte** (zum Ausprobieren, siehe unten) und **Klassisch** (die untere Leiste des Spiels). In den VR-Modi Klassisch und Mixed Reality ist die Ansicht „Fenster“ immer gruppiert.
+Im immersiven Modus ist die Oberfläche eine **Spalte**, nach Lands of Lore 2: Nur die Figuren bleiben im Blick, untereinander, auf der rechten Seite. (Der oben beschriebene Block gehört zur Ansicht „Fenster“ in Klassisch und Mixed Reality.) Unter den Figuren zwei Knöpfe:
 
-**Grouped-fade** blendet die Fenster aus, wenn sie verdecken, was Sie ansehen: einen Gegenstand am Boden oder in einer Nische oder irgendeine Wand direkt vor Ihnen. Der Zeiger geht dann hindurch ins Verlies. Die Fenster kommen zurück, wenn Sie woanders hinsehen. Sie bleiben sichtbar, solange der Zeiger auf ihnen liegt, solange Sie einen Gegenstand halten und, vor einer Wand, solange ein Monster in der Nähe ist.
-
-**Spalte**, nach Lands of Lore 2, zeigt nur die Figuren, untereinander, auf der rechten Seite. Darunter zwei Knöpfe:
-
-- der Beutel: öffnet oder schließt die Tasche, neben den Figuren. Sie öffnet sich mit der Schnellleiste, der ersten Reihe, golden umrahmt. Darunter wechseln die Pfeile links und rechts die Reihe, und der Knopf links daneben öffnet die ganze Tasche. Unter der ganzen Tasche sortiert ein Knopf sie (nie die Schnellleiste), der andere kehrt zur Schnellleiste zurück;
+- der Beutel: öffnet oder schließt die Tasche, neben den Figuren. Sie öffnet sich mit der Schnellleiste, der ersten Reihe, golden umrahmt. Darunter, auf einem Steinsockel, wechseln die Pfeile links und rechts die Reihe, und der Knopf unter ihnen öffnet die ganze Tasche. Unter der ganzen Tasche sortiert ein Knopf sie (nie die Schnellleiste), der andere kehrt zur Schnellleiste zurück;
 - die verschnürte Schriftrolle: öffnet oder schließt die Zauberrolle, unter den Knöpfen. Beide können gleichzeitig offen sein.
 
-Der Kompass sitzt zwischen beiden und ist immer im Blick; in dieser Ansicht verlässt er den Arm. Die Figuren, die Knöpfe und die offene Zauberrolle liegen auf einer Platte aus dem Stein des Spiels, immer so hoch wie drei Figuren; die Tasche nicht.
+Der Kompass sitzt zwischen beiden und ist immer im Blick; in dieser Ansicht verlässt er den Arm. Die Figuren, die Knöpfe und die offene Zauberrolle liegen auf einer Platte aus dem Stein des Spiels, immer so hoch wie drei Figuren.
 
-Der offene Beutel und die offene Zauberrolle lassen sich ablösen: Abzug darauf gedrückt halten und wegziehen. Das Teil bleibt, wo Sie es loslassen, mit seinen Knöpfen, und seine Ecken ändern nur seine Größe. In die Nähe seines Platzes zurückgebracht, rastet es wieder ein; der Controller vibriert beide Male kurz. Mit gedrücktem Abzug auf den Figuren bewegt sich die ganze Spalte.
+Der offene Beutel und die offene Zauberrolle lassen sich ablösen: Abzug darauf gedrückt halten und wegziehen. Das Teil bleibt, wo Sie es loslassen, mit seinen Knöpfen, und seine Ecken ändern nur seine Größe. In die Nähe seines Platzes zurückgebracht, rastet es in seiner ursprünglichen Größe wieder ein; der Controller vibriert beide Male kurz. Mit gedrücktem Abzug auf den Figuren bewegt sich die ganze Spalte.
 
-Die Textzeile hat keinen festen Platz: Sie erscheint unten vor Ihnen, wenn das Spiel etwas schreibt, und verschwindet vier Sekunden später. Der Zeiger geht hindurch. Während einer Szene steht der Text unter dem Bild.
+Die Textzeile hat keinen festen Platz: Sie erscheint unten vor Ihnen, wenn das Spiel etwas schreibt, und verschwindet vier Sekunden später. Ein kurzer Klick geht hindurch. Mit gedrücktem Abzug verschieben Sie sie: Sie bleibt sichtbar, solange Sie sie halten, und die nächsten Texte erscheinen dort, wo Sie sie losgelassen haben. Ihre Ecken ändern die Größe.
+
+Während einer Szene steht die Spalte direkt neben dem Bild, auf der Seite, wo Sie sie hatten, Tasche und Schriftrolle daran, und der Text steht unter dem Bild. Danach ist Ihre Anordnung wieder da.
 
 Die Fenster haben einen dünnen dunklen Rand, wie die Linien um die Bereiche der Spieloberfläche.

@@ -85,7 +85,7 @@ tourner, A pour attaquer, B pour la magie. En mode immersif, le clic du joystick
 gauche ouvre la carte. Regarde ta main gauche et clique sur
 la disquette pour le menu du jeu ; on y trouve « Réglages VR », les réglages du casque (mode VR,
 la vue en Classique et en Réalité mixte, confort, manettes et boutons). La plume, à côté, fait
-une sauvegarde rapide (une nouvelle à chaque fois, nommée de la date et de l'heure, une petite plume devant son nom) ; tenue 2 s, elle charge la plus récente. Pendant 8 s après un chargement, une flèche prend sa place et l'annule. « Confort »
+une sauvegarde rapide (une nouvelle à chaque fois, nommée de la date et de l'heure, une petite plume devant son nom) ; tenue 1 s, elle charge la plus récente. Pendant 8 s après un chargement, une flèche prend sa place et l'annule. « Confort »
 règle la vignette pendant les mouvements, les pas (glissés, en fondu, instantanés), les vibrations,
 la luminosité, ta hauteur et le son 3D (les bruitages du donjon autour de toi) ; enlever le casque ouvre le menu du jeu (le jeu en pause). L'application parle la langue choisie dans les options du jeu (anglais,
 français ou allemand). Le clavier apparaît tout seul pour nommer une sauvegarde.

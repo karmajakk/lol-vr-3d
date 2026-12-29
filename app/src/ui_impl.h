@@ -341,6 +341,7 @@ inline std::string latin1(const char *utf8) {
 
 // Boutons du bas de l'aide, et de la fenêtre de modification (pixels de leur image).
 const int kHelpBtnY0 = 466, kHelpBtnY1 = 506;
+const float kQuillHold = 1.0f; // (1.27.1 : 2 s avant) la plume tenue : la sauvegarde rapide se recharge
 const int kHelpBtnX[3][2] = {{12, 210}, {221, 419}, {430, 628}}; // Modifier, Revoir les astuces, Fermer
 const int kEditProfY0 = 50, kEditProfY1 = 88, kEditRowY0 = 100, kEditRowH = 40, kEditValX0 = 300, kEditValX1 = 618;
 const int kEditArrowX[2][2] = {{232, 272}, {578, 618}};
@@ -680,7 +681,10 @@ struct Ui::Impl {
 	GLuint tipTex = 0;
 	int tipH = 84;
 	std::string tipKey;
-	bool tipsReset = false; // « Revoir les astuces » cliqué (le bouton le dit, jusqu'à la fermeture de la page)
+	GLuint tipListTex = 0; // (1.27.1) la liste des astuces (helpMode 2)
+	int tipPage = 0, tipPages = 1;
+	bool tipListDirty = true;
+	void renderTipList();
 	void renderTip(int tip, bool many, bool onArm);
 	// Invitation du premier lancement : elle suit doucement le regard.
 	bool hintPlaced = false;
@@ -760,6 +764,11 @@ struct Ui::Impl {
 	bool colBook = false;
 	bool bagOff = false, bookOff = false; // (1.26) décollés de la colonne : chacun à sa place, jusqu'à ce qu'on les y rapporte
 	double giftUntil = -1.0;
+	// (1.27.1) Pendant une scène, la colonne se pose à côté de son image, du côté où le joueur l'avait ; le sac et le livre
+	// contre elle, le sac vers l'extérieur. Sa place à lui revient après, telle quelle (Ui::update).
+	bool sceneCol = false, sceneRight = true, sceneMoved = false;
+	UiPlacement scenePl;
+	void sceneColumn(const UiFrameInput &in, const UiPlacement &own);
 	bool scrollGift = false;              // (1.26) le livre de sorts est en train d'apparaître dans le jeu
 	bool pieceOff(int id) const { return columnView() && ((id == 1 && bagOff) || (id == 2 && bookOff)); }
 	GLuint colBtnTex = 0;
@@ -773,6 +782,10 @@ struct Ui::Impl {
 	GLuint plateTex = 0;
 	int plateH = 0, plateKey = -1, plateStamp = -1;
 	bool plateStone = false;
+	GLuint bagPlateTex = 0; // (1.27.1) le socle de pierre sous le sac, qui porte ses boutons
+	int bagPlateW = 0;
+	bool bagPlateStone = false;
+	void makeBagPlate(int w, int h);
 	void makePlate(int partyH, int scrollH, bool bag, bool book, int hot);
 	void makeColumnButtons();
 	void composePartyColumn(const UiFrameInput &in, const uint8_t *game);
@@ -815,7 +828,7 @@ struct Ui::Impl {
 	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
 	// (1.5) La page « Poignet » (menuPage 2) : le titre, huit réglages (les menus, puis la carte), « Retour » ; le
 	// confort y mène (une ligne de plus).
-	int menuRowsBase() const { return menuPage == 1 ? 12 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 3 : 0); }
+	int menuRowsBase() const { return menuPage == 1 ? 12 : menuPage == 2 ? 10 : (dungeonMode ? 9 : 7) + (devMode ? 3 : 0); }
 	int menuRows() const { return menuRowsBase(); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
@@ -871,7 +884,7 @@ struct Ui::Impl {
 			return 7;
 		// (mode immersif : 10, la carte, après l'avant-partie)
 		if (dungeonMode)
-			return row <= 4 ? row : row == 5 ? 10 : row == 6 ? 11 : row - 2;
+			return row <= 1 ? row : row <= 3 ? row + 1 : row == 4 ? 10 : row == 5 ? 11 : row - 1; // (1.27.1 : plus le choix de l'interface, il n'y a que la colonne)
 		return row < 3 ? row : row == 3 ? 11 : row + 1;
 	}
 	// Colonne du groupe recomposée

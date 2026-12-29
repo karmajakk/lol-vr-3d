@@ -78,7 +78,7 @@ next spell of the spellbook (with the spell levels open: the next level), left s
 stick to turn, A to attack, B for magic, the grips to change character. In immersive mode, clicking the left
 stick opens the map. Look at your left hand and click the floppy for the game menu; in it, "VR controls" holds the
 headset settings (VR mode, the view in Classic and Mixed reality, comfort, controller mapping). The
-quill next to it makes a quick save (a new one each time, named with the date and time, a small quill before its name); held 2 s, it loads the newest one. For 8 s after a load, an arrow takes its place and undoes the load. "Comfort"
+quill next to it makes a quick save (a new one each time, named with the date and time, a small quill before its name); held 1 s, it loads the newest one. For 8 s after a load, an arrow takes its place and undoes the load. "Comfort"
 sets the vignette while moving, the steps (glide, fade, instant), vibrations, brightness, your
 height and 3D sound (the dungeon's sound effects around you); taking the headset off opens the game menu (the game pauses). The app speaks the language set in the game's options (English, French or German). The
 keyboard comes up by itself to name a save.

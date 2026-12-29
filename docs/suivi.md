@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.27.0, 29 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.27.1, 29 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -33,6 +33,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.25.3 (publiée) | « Colonne » : sac et livre ouverts ensemble, sac contre la plaque, cases à la même taille, textes à la bonne taille et courbés ; boussole qui ne se fige plus, auberge retrouvée en se retournant |
 | 1.26.0 (publiée) | « Colonne » : le sac et le livre se décollent et se recollent, livre reçu dans l'histoire montré à sa place ; Fenêtres et Grouped-fade retirées du mode immersif ; places gardées au redémarrage |
 | 1.27.0 (publiée) | Page des contrôles : les vraies manettes du casque en 3D, à l'essai ; « Grouped-fade » remise |
+| 1.27.1 (publiée) | Colonne seule en immersif : socle sous le sac, boîte de texte déplaçable, place à côté des scènes ; liste des astuces ; plume à 1 s ; auberge et marina en se retournant ; manettes habillées et étiquetées |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -43,9 +44,8 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | Après l'annonce : les mains, sans manettes | D'abord au grand écran : pincer pour cliquer, les flèches du jeu pour marcher ; l'immersif ensuite, si on nous le demande |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
 | À l'essai | Les vraies manettes en 3D de chaque côté de la page des contrôles (1.27), données par le casque (`XR_FB_render_model`) |
-| Prête, non publiée : 1.28 | Leur habillage (plaque de fer rivetée, poignée de cuir à sangles, boutons, gâchette et grip en laiton), une étiquette par bouton, le bouton enfoncé s'allume. Attend un rapport de la 1.27 (`manettes.txt`) : les pièces sont repérées par leur place, essayée sur un modèle public |
-| Ensuite : 1.29 | Une liste sur chaque étiquette. A, B, X, Y : Attaquer, Magie, Sort suivant, Clic droit, Carte, Rien. Clic des joysticks : Recentrer, Carte, Atlas, Clavier, Rien. Grips ensemble : Changer de personnage, Rien. Gâchette, menu et déplacement fixes. Une action déjà prise s'échange avec l'autre bouton. Changer « Classique » crée la copie « Mon profil ». La page « Modifier » reste |
-| À l'essai | « Grouped-fade » (1.23), remise en 1.27 |
+| À l'essai | L'habillage des manettes 3D, une étiquette par bouton, le bouton enfoncé s'allume (1.27.1). Si leurs pièces ne sont pas reconnues, elles gardent l'aspect du casque ; un rapport (`manettes.txt`) dit alors pourquoi |
+| Ensuite | Une liste sur chaque étiquette. A, B, X, Y : Attaquer, Magie, Sort suivant, Clic droit, Carte, Rien. Clic des joysticks : Recentrer, Carte, Atlas, Clavier, Rien. Grips ensemble : Changer de personnage, Rien. Gâchette, menu et déplacement fixes. Une action déjà prise s'échange avec l'autre bouton. Changer « Classique » crée la copie « Mon profil ». La page « Modifier » reste |
 | Après l'annonce : aide et bestiaire | Bouton « ? » au poignet ; page du bestiaire proposée après un combat |
 | Fin du projet | Consolider les principes de `CLAUDE.md` (environ 45, un noyau en tête), avec un tableau avant / après à approuver, avant Eye of the Beholder |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
@@ -113,17 +113,17 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
   dans le jeu de 1993. Immersif et vue fenêtres.
 - Essayé puis retiré (1.12 à 1.14) : une fenêtre à part, au-dessus du sac ou sous l'image. Le portrait de celui qui parle
   y était en double, sa taille changeait d'une scène à l'autre, et elle restait vide un instant. Ne pas y revenir.
-- Pendant une scène, le bloc ne bouge pas : au joueur de le déplacer.
+- Vue Fenêtres (classique, mixte) : pendant une scène, le bloc ne bouge pas. En immersif, voir plus haut.
 
 **Les vues du mode immersif (29 décembre 2026)**
 
-- Restent : Regroupée, Grouped-fade, Colonne, Classique. Quand la Colonne sera au point, elle remplacera Regroupée ; c'est au
-  mainteneur de dire quand.
-- « Grouped-fade » : retirée en 1.26.0, trop tôt, le mainteneur ne l'avait pas encore essayée ; remise en 1.27.0. La question de
-  l'essai : est-ce que l'effacement suffit quand le bloc cache ce qu'on regarde ? À garder ou à retirer après cet essai.
-- « Fenêtres », retirée du mode immersif seulement en 1.26.0 : le sac et le livre de la Colonne se décollent, ce qui rend
-  l'essentiel de sa liberté. Elle reste en classique et en réalité mixte.
-- Son code dort (interface 2) ; qui y était passe à la Colonne.
+- Depuis la 1.27.1, la **Colonne seule**, à la demande du mainteneur. Le code des autres dort (interfaces 0 à 3) ; le bloc
+  regroupé sert encore à la vue Fenêtres, en classique et en réalité mixte.
+- « Grouped-fade », retirée après essai dans le casque (29 décembre 2026) : elle ne marche pas. Elle voulait corriger un bloc
+  posé dans le chemin du regard ; la Colonne, sur le côté, règle la cause.
+- « Regroupée », « Classique » et « Fenêtres », retirées : la Colonne, dont le sac et le livre se décollent, les remplace.
+- Pendant une scène, la Colonne se pose à côté de l'image, d'un coup, puis reprend sa place. (En novembre, l'interface qui
+  bougeait à chaque scène avait été retirée ; à juger dans le casque.)
 
 **Règle des notes (23 décembre 2026)**
 

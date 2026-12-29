@@ -3,6 +3,23 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.27.1] — One interface, the Column, and fixes
+
+- Immersive mode: the Column is the only interface. Grouped, Grouped-fade and Classic are gone, and so is the "Interface"
+  setting. Classic and Mixed reality keep their views.
+- Column: the buttons of the bag stand on a strip of stone, under the slots, within their width.
+- Column: the bag and the scroll, once pulled away, are easier to take by a corner. Back in place, they have their own size again.
+- Column: hold the trigger on the text box to move it. It stays while you hold it, and the next texts appear there. Its corners
+  resize it. A short click still goes through.
+- Column: during a scene, it stands beside the picture, on the side where you had it, and never covers it. Your layout
+  comes back afterwards.
+- The inn, the marina: turning round to face them again shows their picture at once. A wall of forest showed for half a second.
+- The marina: turning away from it no longer goes through black.
+- Quill: held one second, instead of two, to load the quick save.
+- "Read the tips" replaces "See the tips again": a list to read, nothing comes back in the game.
+- Controls page: it opens in front of you, large, no longer on the arm. The headset's controllers wear the leather and iron of the
+  gloves, with a label for each button; a button you press glows. They were upside down.
+
 ## [1.27.0] — The headset's own controllers, in 3D
 
 - Controls page, on trial: your own controllers float on each side of the panel and turn slowly, buttons and letters in view.

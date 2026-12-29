@@ -83,7 +83,7 @@ Griffe zum Wechseln der Figur, linker Stick zum Gehen, rechter Stick zum Drehen,
 für Magie. Im immersiven Modus öffnet der Klick auf den linken Stick die Karte. Schau auf deine linke Hand und klicke auf das
 Diskette für das Spielmenü; dort findest du „VR-Optionen“, die Einstellungen des Headsets (VR-Modus,
 die Ansicht in Klassisch und Mixed Reality, Komfort, Steuerung und Tasten). Die Feder daneben
-speichert schnell (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Feder vor dem Namen); 2 s gehalten, lädt sie den neuesten. 8 s lang nach einem Laden steht ein Pfeil an ihrer Stelle und macht es rückgängig. „Komfort“
+speichert schnell (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Feder vor dem Namen); 1 s gehalten, lädt sie den neuesten. 8 s lang nach einem Laden steht ein Pfeil an ihrer Stelle und macht es rückgängig. „Komfort“
 regelt die Vignette beim Bewegen, die Schritte (gleiten, Blende, sofort), die Vibration, die
 Helligkeit, deine Höhe und den 3D-Klang (die Geräusche des Dungeons um dich herum); das Headset abnehmen öffnet das Spielmenü (das Spiel pausiert). Die App spricht die Sprache, die in den Optionen des Spiels gewählt
 ist (Englisch, Französisch oder Deutsch). Die Tastatur erscheint von selbst, um einen Spielstand zu

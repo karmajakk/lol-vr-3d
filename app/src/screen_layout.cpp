@@ -189,6 +189,7 @@ static void readMessageLine(App &app, double now) {
 }
 
 void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &out) {
+	app.bandAim = app.bandCorner = false;
 	if (!app.bandShown || !app.screenPlaced)
 		return;
 	float bx = app.bandRect[0], by = app.bandRect[1], bw = app.bandRect[2], bh = app.bandRect[3];
@@ -213,6 +214,7 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		bx = x0; by = y0; bw = x1 - x0; bh = y1 - y0;
 	}
 	const bool column = app.dungeonMode && app.hudMode == 4;
+	bool movable = false;
 	if (column)
 		gCursor.note(app);
 	if (column && app.level.textRect != 0) {
@@ -259,15 +261,32 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		c = viewCenter(app) - u * (app.dispH * 0.5f + 0.02f + halfH) + n * 0.02f;
 		bend = app.cinema > 0.0f ? cinemaRadius(app) : 0.0f; // (1.25.3 : la courbe de l'image au-dessus)
 	} else if (column) {
-		// … et dans le donjon : en bas devant soi, tournée vers les yeux.
-		const Vec3 at = rotate(rot, {0.0f, -0.80f, -2.0f});
+		// … et dans le donjon : en bas devant soi, tournée vers les yeux. (1.27.1 : ou là où le joueur l'a mise)
+		movable = true;
+		if (app.bandHold == 2 && in.aimValid) {
+			const Vec3 want = in.tip + in.dir * app.bandAimT + app.bandOff - in.anchorPos;
+			const float d = clampf(length(want), 0.5f, 5.0f);
+			app.textPl.c = d;
+			app.textPl.b = clampf(asinf(clampf(want.y / d, -1.0f, 1.0f)), -1.3f, 1.3f);
+			app.textPl.a = wrapAngle(atan2f(-want.x, -want.z) - in.anchorYaw);
+		}
+		const lolvr::UiPlacement &pl = app.textPl;
+		const float yaw = in.anchorYaw + pl.a, cb = cosf(pl.b);
+		const Vec3 at = Vec3{-sinf(yaw) * cb, sinf(pl.b), -cosf(yaw) * cb} * pl.c;
 		n = normalize(at * -1.0f);
 		r = normalize(cross(Vec3{0, 1, 0}, n));
 		u = cross(n, r);
-		pxUsed = 1.30f / 234.0f;
+		app.bandAnchor = in.anchorPos + at;
+		if (app.bandHold == 3 && in.aimValid) {
+			const float den = dot(in.dir, n);
+			const float t = fabsf(den) > 1e-4f ? dot(app.bandAnchor - in.tip, n) / den : -1.0f;
+			if (t > 0.0f)
+				app.textPl.scale = clampf(2.0f * fabsf(dot(in.tip + in.dir * t - app.bandAnchor, r)) / bw, 0.0018f, 0.012f);
+		}
+		pxUsed = pl.scale;
 		halfW = bw * pxUsed * 0.5f;
 		halfH = bh * pxUsed * 0.6f;
-		c = in.anchorPos + at + u * (halfH - 10.0f * pxUsed * 1.2f); // (1.25.3 : son bas ne bouge pas, qu'il y ait une ligne ou six)
+		c = app.bandAnchor + u * (halfH - 10.0f * pxUsed * 1.2f); // (1.25.3 : son bas ne bouge pas, qu'il y ait une ligne ou six)
 	}
 	lolvr::SceneState::Panel &p = app.ss.panels[lolvr::SceneState::kMaxPanels - 2];
 	p = lolvr::SceneState::Panel();
@@ -290,6 +309,38 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	p.edgeBrown = app.cinema > 0.5f ? 1.0f : 0.0f;
 	// Le pointeur sur la bande (si rien d'autre n'est visé devant elle ; posée sur le bloc des
 	// personnages, elle passe devant lui)
+	if (movable && in.aimValid && !out.dragging) { // (1.27.1) la prendre : son milieu la déplace, ses coins la redimensionnent
+		const float den = dot(in.dir, n), t = fabsf(den) > 1e-4f ? dot(c - in.tip, n) / den : -1.0f;
+		const Vec3 h = in.tip + in.dir * (t > 0.0f ? t : 0.0f) - c;
+		const float x = fabsf(dot(h, r)), y = fabsf(dot(h, u)), reach = fminf(0.045f * t, 0.09f);
+		const bool front = t > 0.0f && !(out.hitValid && length(out.hit - in.tip) < t - 0.002f);
+		app.bandCorner = front && x > halfW - reach * 0.4f && x < halfW + reach && y > halfH - reach * 0.4f && y < halfH + reach;
+		app.bandAim = front && (app.bandCorner || (x <= halfW && y <= halfH));
+		if (app.bandHold == 0 && app.bandAim)
+			app.bandAimT = t;
+		if (app.bandCorner || app.bandHold == 3) { // l'équerre de laiton, comme aux fenêtres
+			const float sx = dot(h, r) < 0.0f ? -1.0f : 1.0f, sy = dot(h, u) < 0.0f ? -1.0f : 1.0f, len = 0.07f, th = 0.005f;
+			const Vec3 at = c + r * (sx * (halfW + 0.010f)) + u * (sy * (halfH + 0.010f)) + n * 0.004f;
+			for (int k = 0, i = 0; k < 2 && i < lolvr::SceneState::kMaxHandles; i++) {
+				lolvr::SceneState::Handle &hd = app.ss.handles[i];
+				if (hd.visible)
+					continue;
+				hd = lolvr::SceneState::Handle();
+				hd.visible = true;
+				hd.right = r;
+				hd.up = u;
+				hd.center = k == 0 ? at - r * (sx * (len * 0.5f - th)) : at - u * (sy * (len * 0.5f - th));
+				hd.halfW = k == 0 ? len * 0.5f : th;
+				hd.halfH = k == 0 ? th : len * 0.5f;
+				hd.glow = app.bandHold == 3 ? 1.0f : 0.7f;
+				k++;
+			}
+		}
+	}
+	if (app.bandHold >= 2) {
+		out.dragging = true; // (ni clic ni virage pendant qu'on la tient)
+		return;
+	}
 	if (!in.aimValid || out.dragging)
 		return;
 	if (column && app.level.textRect == 0 && !app.level.sceneBusy)
@@ -429,7 +480,7 @@ void updateLayout(App &app, double now) {
 		if (app.dungeonMode && app.hudMode == 4 && app.level.textRect == 0 && !app.cutscene && !app.noteShown) {
 			readMessageLine(app, now);
 			const bool under = !(app.level.scenePicture && sr && (int)((sr >> 9) & 127) + (int)((sr >> 25) & 127) * 2 > 124); // (pas sous l'image)
-			band = app.lineText && under && app.gameStarted && !app.gameMenuOpen && !app.automapOpen && !app.menuAlone && (app.level.sceneBusy || now - app.lineTextAt < 4.0);
+			band = (app.lineText || app.bandHold > 0) && under && app.gameStarted && !app.gameMenuOpen && !app.automapOpen && !app.menuAlone && (app.level.sceneBusy || app.bandHold > 0 || now - app.lineTextAt < 4.0); // (1.27.1 : tenue, elle reste)
 		}
 		// Une conversation ou la remarque d'un personnage : toute la zone de texte, avec le portrait de
 		// celui qui parle (le moteur dit où elle est). La bande est une fenêtre à part, sous le cadre :
@@ -661,8 +712,11 @@ void updateScreenShown(App &app, double now) {
 		app.leavesSince = -1.0;
 	else if (app.leavesSince < 0.0)
 		app.leavesSince = now;
-	const bool leavesNow = app.level.stepLeaves && app.cinema > 0.0f && app.gameStarted && now - app.leavesSince < 4.0;
-	const bool leavingPlace = !leavesNow && app.dungeonMode && now - app.placeExitAt < 0.6 && !app.level.sceneBusy && !app.facePlace; // (0.90 : un pas en arrière, face au lieu : sa fenêtre reste)
+	// (1.27.1) Sur la case d'un lieu, tourné ailleurs : la forêt d'un coup, même si un pas en avant y mènerait à une autre
+	// région (la marina et son bateau) ; elle passait par le noir.
+	const bool turnedAway = app.dungeonMode && app.gameStarted && app.atHold && app.holdAway && !app.level.sceneBusy && !app.previewOn && app.placeLeavingStep == 0;
+	const bool leavesNow = app.level.stepLeaves && app.cinema > 0.0f && app.gameStarted && now - app.leavesSince < 4.0 && !turnedAway;
+	const bool leavingPlace = !leavesNow && app.dungeonMode && (now - app.placeExitAt < 0.6 || turnedAway) && !app.level.sceneBusy && !app.facePlace; // (0.90 : un pas en arrière, face au lieu : sa fenêtre reste)
 	if (leavingPlace)
 		scene = false;
 	if (scene)

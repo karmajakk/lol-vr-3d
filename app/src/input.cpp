@@ -167,6 +167,33 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	}
 	lolvr::UiFrameOutput ui;
 	updateUi(app, time, dt, now, true, clicked[hand] && app.triggerDown[hand], right, ui);
+	// (1.27.1) La boîte de texte de la colonne : gâchette tenue, elle suit le doigt (par un coin, elle grandit) ; un clic bref
+	// va où il serait allé sans elle, au relâcher.
+	bool bandClick = false;
+	if (app.bandHold == 0) {
+		if (clicked[hand] && app.triggerDown[hand] && app.bandAim && !ui.dragging) {
+			app.bandHold = app.bandCorner ? 3 : 1;
+			app.bandHoldAt = now;
+			app.bandOff = app.bandAnchor - (app.rayTip + app.rayDir * app.bandAimT);
+			clicked[hand] = false;
+			app.holdTrigger = true;
+			if (app.bandHold == 3)
+				pulse(app, hand, 0.45f, 0.03f);
+		}
+	} else if (!app.triggerDown[hand] || !app.aimValid[hand] || !app.inDungeon) {
+		if (app.bandHold == 1 && app.triggerDown[hand] == false) {
+			bandClick = clicked[hand] = true;
+			app.holdTrigger = false;
+		} else {
+			app.lineTextAt = now; // (posée : elle s'efface quatre secondes plus tard)
+			app.settingsDirty = true;
+			pulse(app, hand, 0.25f, 0.02f);
+		}
+		app.bandHold = 0;
+	} else if (app.bandHold == 1 && now - app.bandHoldAt > 0.35) {
+		app.bandHold = 2;
+		pulse(app, hand, 0.45f, 0.03f);
+	}
 	bool toGame = ui.buttonsToGame && !ui.dragging;
 	if (ui.keyPressed) // (1.10 : chaque touche tapée, au doigt ou à la gâchette, et plus nettement)
 		pulse(app, ui.pokeHand >= 0 ? ui.pokeHand : hand, 0.85f, 0.045f);
@@ -315,6 +342,12 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.synthClickUntil = now + 0.16;
 			app.placeHail = false;
 		}
+	}
+	if (bandClick && toGame && ui.pointerValid && !app.holdTrigger) {
+		app.synthU = ui.gu;
+		app.synthV = ui.gv;
+		app.synthClickUntil = now + 0.16;
+		app.clickPulse = 1.0f;
 	}
 	if (app.holdTrigger) {
 		if (!app.triggerDown[hand])

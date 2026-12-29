@@ -487,6 +487,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	fadeBehind(app, in);
 	app.ui.update(in, out, app.ss);
+	app.rayTip = in.tip;
+	app.rayDir = in.dir;
 	placeBand(app, in, out);
 	// Donjon 3D : le doigt qui ne vise ni l'écran ni une fenêtre peut viser le mur droit devant le
 	// groupe (boutons, leviers, serrures, portes) ou le sol devant lui (objets à ramasser). Le clic
@@ -718,13 +720,6 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 			typeKey(app, RETROK_m, 0, now);
 		}
 		break;
-	case lolvr::kUiActionTipsAgain:
-		// (1.9) « Revoir les astuces » : toutes, et le rappel de L3 (vues classique et réalité mixte)
-		app.tips.reset();
-		app.comfort.tips = true;
-		app.viewNotices = 0;
-		app.settingsDirty = true;
-		break;
 	case lolvr::kUiActionFirstTime:
 		// (1.10.2) Tout recommencer comme après une installation : au second clic (le premier prévient), les réglages
 		// VR et les astuces d'origine, et le jeu repart avec son introduction. Les sauvegardes restent.
@@ -747,13 +742,6 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	case lolvr::kUiActionToggleLanguage:
 		app.language = app.language == lolvr::kLangFrench ? lolvr::kLangEnglish : lolvr::kLangFrench;
 		app.imagesCheckedAt = 0; // refaire les lignes d'information dans la nouvelle langue
-		app.settingsDirty = true;
-		break;
-	case lolvr::kUiActionToggleHud:
-		// Mode immersif : tout regroupé, regroupé qui s'efface (1.23), colonne (1.24), puis la barre du bas du jeu.
-		// (1.26 : plus de fenêtres séparées ; leur code dort, voir docs/suivi.md)
-		app.hudMode = app.hudMode == 0 ? 3 : app.hudMode == 3 ? 4 : app.hudMode == 4 ? 1 : 0;
-		app.ui.setHudMode(app.hudMode);
 		app.settingsDirty = true;
 		break;
 	case lolvr::kUiActionCycleCinema:

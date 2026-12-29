@@ -478,7 +478,7 @@ Vec3 controllerAnchor(int hand, int piece) {
 	return {hand ? -c.x : c.x, c.y, c.z};
 }
 
-bool findControllerPieces(Model3D &m, int hand) {
+static bool piecesAsPlaced(Model3D &m, int hand, bool say) {
 	const float side = hand ? -1.0f : 1.0f, tol = 0.0025f;
 	auto fits = [&](Vec3 lo, Vec3 hi, const PieceBox &b, float t) {
 		return lo.x >= b.lo.x - t && lo.y >= b.lo.y - t && lo.z >= b.lo.z - t && hi.x <= b.hi.x + t && hi.y <= b.hi.y + t && hi.z <= b.hi.z + t;
@@ -488,7 +488,8 @@ bool findControllerPieces(Model3D &m, int hand) {
 	};
 	const Vec3 wlo = hand ? Vec3{-m.hi.x, m.lo.y, m.lo.z} : m.lo, whi = hand ? Vec3{-m.lo.x, m.hi.y, m.hi.z} : m.hi;
 	if (!fits(wlo, whi, kBoxes[kPieceBody], 0.006f) || !covers(wlo, whi, kBoxes[kPieceBody], 0.85f)) {
-		m.notes += "  repérage : pas la forme d'une manette Touch Plus\n";
+		if (say)
+			m.notes += "  repérage : pas la forme d'une manette Touch Plus\n";
 		return false;
 	}
 	// Les morceaux d'un seul tenant : les sommets au même endroit n'en font qu'un, puis ceux d'un même triangle.
@@ -532,12 +533,14 @@ bool findControllerPieces(Model3D &m, int hand) {
 	for (int k = kPieceTrigger; k <= kPieceUpper; k++) {
 		const bool ok = covers(found[k].lo, found[k].hi, kBoxes[k], 0.7f);
 		all = all && ok;
-		m.notes += std::string("  repérage : ") + kBoxes[k].name + (ok ? " trouvé\n" : " absent\n");
+		if (say)
+			m.notes += std::string("  repérage : ") + kBoxes[k].name + (ok ? " trouvé\n" : " absent\n");
 	}
-	m.notes += "  morceaux d'un seul tenant : " + std::to_string(boxes.size()) + "\n";
+	if (say)
+		m.notes += "  morceaux d'un seul tenant : " + std::to_string(boxes.size()) + "\n";
 	int listed = 0;
 	for (const auto &b : boxes) // (pour ajuster les places si une pièce manque)
-		if (!all && listed++ < 60) {
+		if (say && !all && listed++ < 60) {
 			char line[160];
 			snprintf(line, sizeof(line), "    de %.3f %.3f %.3f à %.3f %.3f %.3f\n", b.second.lo.x, b.second.lo.y, b.second.lo.z, b.second.hi.x, b.second.hi.y, b.second.hi.z);
 			m.notes += line;
@@ -547,6 +550,46 @@ bool findControllerPieces(Model3D &m, int hand) {
 		m.verts[i].kind = all && k != kinds.end() ? (float)k->second : 0.0f;
 	}
 	return all;
+}
+
+// (1.27.1) Le casque ne donne pas forcément le modèle dans le repère attendu (chez le mainteneur, il était à l'envers) : on
+// essaie les 24 orientations droites, son coin ramené au bon endroit, et on garde celle où toutes les pièces sont à leur place.
+bool findControllerPieces(Model3D &m, int hand) {
+	if (piecesAsPlaced(m, hand, false))
+		return piecesAsPlaced(m, hand, true);
+	const std::vector<Model3D::Vert> verts = m.verts;
+	const Vec3 lo0 = m.lo, hi0 = m.hi;
+	const PieceBox &body = kBoxes[kPieceBody];
+	const Vec3 mid = {(hand ? -0.5f : 0.5f) * (body.lo.x + body.hi.x), 0.5f * (body.lo.y + body.hi.y), 0.5f * (body.lo.z + body.hi.z)};
+	static const int perm[6][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
+	for (int p = 0; p < 6; p++)
+		for (int s = 0; s < 8; s++) {
+			const float sg[3] = {s & 1 ? -1.0f : 1.0f, s & 2 ? -1.0f : 1.0f, s & 4 ? -1.0f : 1.0f};
+			const bool odd = p == 1 || p == 2 || p == 5;
+			if ((sg[0] * sg[1] * sg[2] < 0.0f) != odd)
+				continue; // (une rotation, pas un miroir)
+			auto turn = [&](const float *v) { return Vec3{v[perm[p][0]] * sg[0], v[perm[p][1]] * sg[1], v[perm[p][2]] * sg[2]}; };
+			const float a[3] = {lo0.x, lo0.y, lo0.z}, b[3] = {hi0.x, hi0.y, hi0.z};
+			const Vec3 ta = turn(a), tb = turn(b), move = mid - (ta + tb) * 0.5f;
+			for (size_t i = 0; i < verts.size(); i++) {
+				const Vec3 q = turn(verts[i].pos) + move, n = turn(verts[i].normal);
+				Model3D::Vert &v = m.verts[i];
+				v.pos[0] = q.x; v.pos[1] = q.y; v.pos[2] = q.z;
+				v.normal[0] = n.x; v.normal[1] = n.y; v.normal[2] = n.z;
+			}
+			m.lo = {fminf(ta.x, tb.x) + move.x, fminf(ta.y, tb.y) + move.y, fminf(ta.z, tb.z) + move.z};
+			m.hi = {fmaxf(ta.x, tb.x) + move.x, fmaxf(ta.y, tb.y) + move.y, fmaxf(ta.z, tb.z) + move.z};
+			if (piecesAsPlaced(m, hand, false)) {
+				char line[120];
+				snprintf(line, sizeof(line), "  repérage : modèle tourné (sens %d%d) et déplacé de %.3f %.3f %.3f\n", p, s, move.x, move.y, move.z);
+				m.notes += line;
+				return piecesAsPlaced(m, hand, true);
+			}
+		}
+	m.verts = verts;
+	m.lo = lo0;
+	m.hi = hi0;
+	return piecesAsPlaced(m, hand, true);
 }
 
 } // namespace lolvr

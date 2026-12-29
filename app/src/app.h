@@ -159,6 +159,9 @@ struct DevMoment {
 	int viewW = 0, viewH = 0;
 };
 
+// (1.27.1) La boîte de texte, d'origine : en bas devant soi (0,8 m sous les yeux, à 2 m).
+const lolvr::UiPlacement kTextPlace = {0.0f, -0.3805f, 2.1541f, 1.30f / 234.0f};
+
 struct App {
 	android_app *androidApp = nullptr;
 	bool resumed = false;
@@ -289,6 +292,8 @@ struct App {
 	// que l'écran s'éteigne sur elle (et non sur la vue du donjon qui revient derrière).
 	bool cinemaLive = false, cinemaTexFresh = false;
 	float aroundLight = 1.0f;  // (1.16) la clarté du donjon à peine éclairé autour d'une scène (voir render.cpp)
+	int placeFaceLevel = -1, placeFaceBlock = -1, placeFaceDir = -1; // (1.27.1) d'où l'on a vu l'image du dernier lieu, sur sa case
+	bool placeBack = false;    // (1.27.1) on vient de se retourner vers elle : son image tout de suite
 	bool holdAway = false;     // (1.16.1) sur la case d'un lieu, sans lui faire face
 	int holdDir = 0;           // la direction du groupe en y arrivant
 	lolvr::Gestures gestures;        // (essai) l'attaque et les sorts par gestes
@@ -445,6 +450,15 @@ struct App {
 	uint64_t boxSerial = 0;
 	double boxLitAt = -100.0;            // … la dernière fois qu'un texte y était
 	float boxH = 0.0f;                   // sa hauteur, en pixels du jeu (0 : rien à montrer)
+	// (1.27.1) « Colonne » : la boîte de texte, dans le donjon, se déplace à la gâchette tenue et se redimensionne par ses coins.
+	// Sa place, par rapport au joueur (lacet, tangage, distance du milieu de son bord du bas), et sa largeur par pixel du jeu.
+	lolvr::UiPlacement textPl = kTextPlace;
+	int bandHold = 0;            // 0 rien, 1 la gâchette vient d'être enfoncée dessus, 2 tenue, 3 un coin tenu
+	double bandHoldAt = 0.0;
+	bool bandAim = false, bandCorner = false; // ce que vise le doigt sur elle
+	float bandAimT = 1.0f;       // … à quelle distance
+	Vec3 bandAnchor = {0, 0, 0}, bandOff = {0, 0, 0}; // son point d'attache dans le monde ; de la main à lui
+	Vec3 rayTip = {0, 0, 0}, rayDir = {0, 0, -1}; // le rayon du doigt de cette image
 	bool bandShown = false;              // la bande (messages, conversation) : fenêtre sous le cadre de l'écran
 	int quadRectW = 0, quadRectH = 0; // zone du calque quad réellement utilisée
 	float quadScaleX = 1.0f, quadScaleY = 1.0f; // marge noire comprise
@@ -452,7 +466,7 @@ struct App {
 	// Interface détachée : l'écran ne garde que la vue du donjon, le reste part sur des panneaux.
 	lolvr::Ui ui;
 	bool detached = false;       // choix du joueur
-	int hudMode = 0;             // mode immersif : 0 tout regroupé, 1 la barre du bas du jeu, 2 des fenêtres séparées, 3 regroupé qui s'efface (1.23), 4 colonne (1.24)
+	int hudMode = 4;             // mode immersif : 4 depuis la 1.27.1, la colonne seule (les autres dorment) ; 0 tout regroupé, 1 la barre du bas du jeu, 2 des fenêtres séparées, 3 regroupé qui s'efface (1.23), 4 colonne (1.24)
 	bool split = false;          // en vigueur en ce moment
 	bool splitWanted = false;
 	double splitWantedSince = 0;

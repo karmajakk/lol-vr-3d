@@ -378,6 +378,22 @@ void Ui::placeParty(const UiFrameInput &in) {
 	d->placeAtlas(placement);
 }
 
+void Ui::Impl::sceneColumn(const UiFrameInput &in, const UiPlacement &own) {
+	const Vec3 v = in.screenPos - in.anchorPos;
+	const float dist = length(v);
+	if (dist < 0.1f)
+		return;
+	const float yaw = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw), pitch = asinf(clampf(v.y / dist, -0.9f, 0.9f));
+	if (!sceneCol)
+		sceneRight = wrapAngle(own.a - yaw) < 0.0f; // (le côté où il l'avait)
+	const float edge = atanf(in.dispW * 0.5f / (in.curveRadius > 0.05f ? in.curveRadius : dist)); // (la demi-largeur de l'image, vue des yeux)
+	const int w = comp[kCompParty].w > 0 ? comp[kCompParty].w : 66;
+	const float px = (float)w * own.scale / 66.0f, half = (33.0f + (float)kPlateRim) * px;
+	scenePl = own;
+	scenePl.a = wrapAngle(yaw + (sceneRight ? -1.0f : 1.0f) * (edge + 0.05f + atanf(half / own.c)));
+	scenePl.b = clampf(pitch + 14.0f * 1.2f * px / own.c, -1.0f, 1.0f); // (la plaque entière à la hauteur de l'image, le livre fermé)
+}
+
 void Ui::setHudClassic(bool classic) { setHudMode(classic ? 1 : 0); }
 
 bool Ui::hudClassic() const { return d->hudMode == 1; }
@@ -418,6 +434,12 @@ void Ui::setColumn(int bag, bool book) {
 		d->colLast = d->colBag;
 	d->colBook = book;
 	d->comp[kCompInv].key = -1;
+}
+
+void Ui::showTips(int page) {
+	d->helpMode = 2;
+	d->tipPage = page;
+	d->tipListDirty = true;
 }
 
 void Ui::setColumnOff(bool bag, bool book, int last) {
@@ -540,7 +562,34 @@ void Ui::update(const UiFrameInput &in0, UiFrameOutput &out, SceneState &scene) 
 	};
 	if (cineSwap)
 		swapCine();
+	// (1.27.1) La colonne à côté de la scène : une autre place, le temps qu'elle dure.
+	const bool sceneCol = in.cinemaOn && placed && d->columnView() && !d->partyReplace && in.dispW > 0.05f;
+	if (sceneCol != d->sceneCol) {
+		if ((d->drag >= 0 && d->drag < kUiPanelCount && Impl::isBlock(d->drag)) || (d->resize >= 0 && d->resize < kUiPanelCount && Impl::isBlock(d->resize)))
+			d->drag = d->resize = -1;
+		d->sceneMoved = false;
+	}
+	const UiPlacement own[3] = {placement[kPanelParty], placement[kPanelInventory], placement[kPanelSpells]};
+	const bool ownBag = d->bagOff, ownBook = d->bookOff;
+	if (sceneCol) {
+		if (!d->sceneMoved)
+			d->sceneColumn(in, own[0]);
+		d->sceneCol = true;
+		placement[kPanelParty] = d->scenePl;
+		d->bagOff = d->bookOff = false;
+	}
+	d->sceneCol = sceneCol;
 	updateFrame(in, out, scene);
+	if (sceneCol) {
+		if (d->drag == kPanelParty || d->resize == kPanelParty)
+			d->sceneMoved = true; // (déplacée pendant la scène : pour cette scène seulement)
+		d->scenePl = placement[kPanelParty];
+		placement[kPanelParty] = own[0];
+		placement[kPanelInventory] = own[1];
+		placement[kPanelSpells] = own[2];
+		d->bagOff = ownBag;
+		d->bookOff = ownBook && !in.scrollGift;
+	}
 	if (cineSwap)
 		swapCine();
 	// (la première fenêtre du jeu saisie pendant une scène : la disposition des scènes part de ce

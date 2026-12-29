@@ -268,6 +268,31 @@ void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) 
 	upload(plateTex, fine.px, W * 2, H * 2, "plaque");
 }
 
+void Ui::Impl::makeBagPlate(int W, int H) {
+	if (bagPlateTex && bagPlateW == W && bagPlateStone == !stonePx.empty())
+		return;
+	bagPlateW = W;
+	bagPlateStone = !stonePx.empty();
+	Canvas cv{W * 2, H * 2, std::vector<uint8_t>((size_t)W * H * 16)};
+	for (int y = 0; y < H * 2; y++)
+		for (int x = 0; x < W * 2; x++) {
+			uint8_t *p = &cv.px[((size_t)y * W * 2 + x) * 4];
+			const int gx = x / 2, k = gx % kStoneW, sx = (gx / kStoneW) % 2 ? kStoneW - 1 - k : k; // (la même pierre, en miroir au besoin)
+			if (bagPlateStone)
+				memcpy(p, &stonePx[((size_t)(y / 2) * kStoneW + sx) * 3], 3);
+			else
+				p[0] = 84, p[1] = 66, p[2] = 50;
+			p[3] = 255;
+			const int e = std::min(std::min(x, W * 2 - 1 - x), std::min(y, H * 2 - 1 - y));
+			if (e == 0)
+				p[0] = 24, p[1] = 16, p[2] = 12;
+			else if (e == 1)
+				for (int c = 0; c < 3; c++)
+					p[c] = (uint8_t)std::min(255, y == 1 || (x == 1 && y < H * 2 - 2) ? p[c] * 3 / 2 : p[c] * 3 / 5);
+		}
+	upload(bagPlateTex, cv.px, W * 2, H * 2, "socle du sac");
+}
+
 void Ui::Impl::makeButtons() {
 	// Les onglets, comme dans Lands of Lore 2 : des onglets de livre de la couleur des cases de
 	// l'inventaire, cerclés de laiton, le bas ouvert (ils sortent de l'inventaire), le haut arrondi.
@@ -586,6 +611,8 @@ static std::string profileLabel(int lang, const std::string &name) {
 // (1.8) La page des contrôles, rangée par intention (se déplacer, combattre, sauvegarder, les fenêtres) et
 // non plus par bouton : on y cherche « comment je sauvegarde ». Chaque bouton va dans le groupe de ce qu'il
 // fait dans le profil actif ; les boutons du poignet y ont leur vraie icône (les mêmes pixels, wristButton).
+static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool immersive, bool many, bool onArm, bool screen);
+
 void Ui::Impl::renderHelp() {
 	const int L = language;
 	enum { kNoIcon = -1, kIcoGear = 0, kIcoFloppy, kIcoUndo, kIcoZzz };
@@ -611,7 +638,7 @@ void Ui::Impl::renderHelp() {
 	add(1, kNoIcon, tr(L, "Aim + trigger", "Viser + gâchette", "Zielen + Abzug"), tr(L, "left click (take, open)", "clic gauche (prendre, ouvrir)", "Linksklick (nehmen, öffnen)"), kHeldTrigger);
 	slots(1, {kFnAttack, kFnMagic, kFnNextSpell});
 	slots(1, {kFnNextChar, kFnRightClick});
-	add(2, kIcoFloppy, wrist, tr(L, "quick save; held 2 s: quick load", "sauvegarde rapide ; tenue 2 s : la recharger", "Schnellspeichern; 2 s halten: laden"));
+	add(2, kIcoFloppy, wrist, tr(L, "quick save; held 1 s: quick load", "sauvegarde rapide ; tenue 1 s : la recharger", "Schnellspeichern; 1 s halten: laden"));
 	add(2, kIcoUndo, wrist, tr(L, "undo the load (for 8 s after it)", "annuler le chargement (8 s après)", "Laden rückgängig (8 s danach)"));
 	add(2, kIcoZzz, wrist, tr(L, "rest", "se reposer", "rasten"));
 	add(3, kNoIcon, tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "game menu", "menu du jeu", "Spielmenü"), kHeldMenu);
@@ -679,7 +706,7 @@ void Ui::Impl::renderHelp() {
 	}
 	// En bas : modifier les boutons, fermer.
 	const char *labels[3] = {tr(L, "Customize", "Modifier", "Anpassen"),
-	                         tipsReset ? tr(L, "Tips are back", "Astuces remises", "Tipps sind zurück") : tr(L, "See the tips again", "Revoir les astuces", "Tipps neu zeigen"),
+	                         tr(L, "Read the tips", "Lire les astuces", "Tipps lesen"),
 	                         tr(L, "Close", "Fermer", "Schließen")};
 	for (int k = 0; k < 3; k++) {
 		cv.bevel(kHelpBtnX[k][0], kHelpBtnY0, kHelpBtnX[k][1], kHelpBtnY1, 2, true);
@@ -688,6 +715,7 @@ void Ui::Impl::renderHelp() {
 	}
 	upload(helpTex, cv.px, kHelpW, kHelpH, "aide");
 	helpDirty = false;
+	tipListDirty = true; // (la langue, les boutons ont pu changer)
 }
 
 // (1.28) Une action en deux mots, pour une étiquette.
@@ -741,6 +769,63 @@ void Ui::Impl::renderTags(int hand, uint32_t held) {
 		cv.gtext(t[i].right, kTagW - 10 - Canvas::textW(t[i].right, sc), ty, sc, on ? kWhite : kPale);
 	}
 	upload(tagTex[hand], cv.px, kTagW, tagTexH(hand), hand ? "etiquettes_d" : "etiquettes_g");
+}
+
+// (1.27.1) Les astuces, à lire quand on veut : rien ne revient en jeu. (Avant, « Revoir les astuces » les remontrait toutes, une
+// après l'autre, sans retour possible.) Cinq par page ; les textes sont ceux des notes, avec les boutons du profil actif.
+void Ui::Impl::renderTipList() {
+	const int L = language;
+	static const struct { int tip; const char *en, *fr, *de; } list[] = {
+		{kTipAttack, "Fighting", "Combattre", "Kämpfen"}, {kTipGrips, "Changing character", "Changer de personnage", "Figur wechseln"}, {kTipSpell, "Magic", "La magie", "Magie"},
+		{kTipFlee, "Fleeing", "Fuir", "Fliehen"}, {kTipBehind, "Hit from behind", "Frappé dans le dos", "Treffer im Rücken"}, {kTipFallen, "A fallen character", "Un personnage à terre", "Eine gefallene Figur"},
+		{kTipRest, "Resting", "Se reposer", "Rasten"}, {kTipPotion, "Using an item", "Utiliser un objet", "Etwas benutzen"}, {kTipInventory, "The bag", "Le sac", "Die Tasche"},
+		{kTipFloppy, "Quick save", "Sauvegarde rapide", "Schnellspeichern"}, {kTipAtlas, "The atlas", "L'atlas", "Der Atlas"}, {kTipAtlasUse, "Reading the map", "Lire la carte", "Die Karte lesen"},
+		{kTipLantern, "The lantern", "La lanterne", "Die Laterne"}, {kTipMenuWin, "The windows", "Les fenêtres", "Die Fenster"}, {kTipComfort, "Comfort", "Le confort", "Komfort"}};
+	const int count = (int)(sizeof(list) / sizeof(list[0])), perPage = 5;
+	tipPages = (count + perPage - 1) / perPage;
+	tipPage = ((tipPage % tipPages) + tipPages) % tipPages;
+	Canvas cv{kHelpW, kHelpH, std::vector<uint8_t>((size_t)kHelpW * kHelpH * 4)};
+	cv.window();
+	cv.gtext(latin1(tr(L, "TIPS", "LES ASTUCES", "TIPPS")), 14, 13, 2, kWhite);
+	const std::string pg = std::to_string(tipPage + 1) + " / " + std::to_string(tipPages);
+	cv.gtext(pg, kHelpW - 14 - Canvas::textW(pg, 2), 13, 2, kPale);
+	cv.rect(10, 34, kHelpW - 10, 35, kDark);
+	cv.rect(10, 35, kHelpW - 10, 36, kLight);
+	// Le texte de chacune ; plus petit si la page déborde.
+	const int top = 42, bottom = kHelpBtnY0 - 6;
+	std::vector<std::vector<std::string>> texts;
+	int sc = 2, lineH = 0, used = 0;
+	for (; sc >= 1; sc--) {
+		lineH = Canvas::textH(sc) + 2;
+		texts.clear();
+		used = 0;
+		for (int i = tipPage * perPage; i < std::min(count, (tipPage + 1) * perPage); i++) {
+			texts.push_back(Canvas::wrap(latin1(tipText(L, list[i].tip, draft, leftHanded, dungeonMode, true, dungeonMode || classicView == 1, !dungeonMode && classicView != 1).c_str()), kHelpW - 48, sc));
+			used += Canvas::textH(2) + 3 + (int)texts.back().size() * lineH;
+		}
+		if (used + 4 * 4 <= bottom - top)
+			break;
+	}
+	const int gap = texts.size() > 1 ? std::max(2, std::min(16, (bottom - top - used) / (int)(texts.size() - 1))) : 0;
+	int y = top;
+	for (size_t k = 0; k < texts.size(); k++) {
+		const auto &e = list[tipPage * perPage + (int)k];
+		cv.gtext(latin1(tr(L, e.en, e.fr, e.de)), 14, y, 2, kGold);
+		y += Canvas::textH(2) + 3;
+		for (const std::string &l : texts[k]) {
+			cv.gtext(l, 26, y, sc < 1 ? 1 : sc, kPale);
+			y += lineH;
+		}
+		y += gap;
+	}
+	const char *labels[3] = {tr(L, "< Previous", "< Précédentes", "< Zurück"), tr(L, "Next >", "Suivantes >", "Weiter >"), tr(L, "Controls", "Les contrôles", "Steuerung")};
+	for (int k = 0; k < 3; k++) {
+		cv.bevel(kHelpBtnX[k][0], kHelpBtnY0, kHelpBtnX[k][1], kHelpBtnY1, 2, true);
+		const int s2 = Canvas::fit(latin1(labels[k]), kHelpBtnX[k][1] - kHelpBtnX[k][0] - 8, 2);
+		cv.gcenter(latin1(labels[k]), kHelpBtnX[k][0], kHelpBtnX[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(s2)) / 2, s2, kGold);
+	}
+	upload(tipListTex, cv.px, kHelpW, kHelpH, "astuces");
+	tipListDirty = false;
 }
 
 // La fenêtre de modification : le profil (flèches pour en changer), chaque bouton et ce qu'il fait
@@ -937,10 +1022,8 @@ void Ui::Impl::renderMenu() {
 	static const char *const modes[3][3] = {{"Immersive", "Classic", "Mixed reality"}, {"Immersif", "Classique", "Réalité mixte"}, {"Immersiv", "Klassisch", "Mixed Reality"}};
 	static const char *const views[3][3] = {{"Big screen", "Windows", "486 PC"}, {"Grand écran", "Fenêtres", "PC 486"}, {"Großbild", "Fenster", "486er-PC"}};
 	const int L = language, lg = L == kLangFrench ? 1 : L == kLangGerman ? 2 : 0, mode = dungeonMode ? 0 : vrMode, view = classicView < 0 || classicView > 2 ? 0 : classicView;
-	static const char *const huds[3][5] = {{"Grouped", "Classic", "Windows", "Grouped-fade", "Column"}, {"Regroupée", "Classique", "Fenêtres", "Grouped-fade", "Colonne"}, {"Gruppiert", "Klassisch", "Fenster", "Grouped-fade", "Spalte"}};
-	// Mode immersif : à la place de la vue, l'interface (les fenêtres ou la barre du bas du jeu).
-	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), dungeonMode ? tr(L, "Interface", "Interface", "Oberfläche") : tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
-	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? huds[lg][hudMode < 0 || hudMode > 4 ? 0 : hudMode] : views[lg][view]};
+	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
+	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], views[lg][view]};
 	const int split = 196, th = Canvas::textH(2);
 	auto setting = [&](const std::string &n, const std::string &v, int ty, int by0, int by1) {
 		cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
@@ -1307,9 +1390,13 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		          "Ein Kampf läuft schlecht? Du darfst auch fliehen: zurückgehen oder umdrehen, rechter Stick nach unten.");
 	case kTipFloppy:
 		return tr(L, "The quill on your ", "La plume de ton ", "Die Feder an deinem ") + wrist +
-		       tr(L, " saves your game in one click. Held 2 seconds, it loads it back.", " sauvegarde ta partie d'un clic. Tenue 2 secondes, elle la recharge.",
-		          " speichert mit einem Klick. 2 Sekunden gehalten, lädt sie den Stand.");
+		       tr(L, " saves your game in one click. Held one second, it loads it back.", " sauvegarde ta partie d'un clic. Tenue une seconde, elle la recharge.",
+		          " speichert mit einem Klick. Eine Sekunde gehalten, lädt sie den Stand.");
 	case kTipInventory:
+		if (immersive) // (1.27.1 : la colonne, la seule interface de l'immersif)
+			return tr(L, "This row of your bag is full. Under the bag, the arrows show the other rows, and the button below them opens the whole bag.",
+			          "Cette rangée de ton sac est pleine. Sous le sac, les flèches montrent les autres rangées, et le bouton dessous ouvre tout le sac.",
+			          "Diese Reihe deiner Tasche ist voll. Unter der Tasche zeigen die Pfeile die anderen Reihen, der Knopf darunter öffnet die ganze Tasche.");
 		return tr(L, "This row of your bag is full. The arrows on its right show the others. The tab on its left opens the whole bag.",
 		          "Cette rangée de ton sac est pleine. Les flèches à sa droite montrent les autres. L'onglet à sa gauche ouvre tout le sac.",
 		          "Diese Reihe deiner Tasche ist voll. Die Pfeile rechts zeigen die anderen. Der Reiter links öffnet die ganze Tasche.");

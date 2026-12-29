@@ -8,16 +8,25 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(manettes1270a|Interface|1.27 : Réglages VR → Manettes et boutons|Tes vraies manettes de chaque côté de la page, la gauche à gauche, les boutons visibles ; elles pivotent doucement
+static const char *const kChecklist = R"(colonne1271a|Interface|1.27.1 : ouvrir le sac, puis tout le sac|Les boutons sont sous les cases, sur un socle de pierre ; rien ne dépasse
+colonne1271b|Interface|1.27.1 : décoller le sac, l'agrandir par un coin, le recoller ; pareil pour le livre|L'équerre paraît au coin ; recollé, il reprend sa taille
+texte1271a|Textes|1.27.1 : foncer dans une porte fermée ou cliquer la bourse, gâchette tenue sur le texte, le déplacer|Il suit le doigt et reste tant que tu tiens ; le texte suivant paraît là
+texte1271b|Textes|1.27.1 : le même texte, par un coin|Il grandit et rapetisse
+texte1271c|Textes|1.27.1 : un clic bref à travers le texte|Il agit sur le donjon derrière
+scene1271|Scènes|1.27.1 : l'auberge, puis une boutique, sac ouvert|La Colonne est à côté de l'image, sans la couvrir ; après, elle est où tu l'avais
+auberge1271|Lieux|1.27.1 : face à l'auberge, deux quarts de tour, puis deux autres|Son image d'un coup, jamais le mur de forêt
+marina1271|Lieux|1.27.1 : la même chose à la marina|Pas de noir en se détournant, pas de forêt en revenant
+plume1271|Menus|1.27.1 : la plume tenue une seconde|La sauvegarde rapide se recharge
+astuces1271|Astuces|1.27.1 : Manettes et boutons → Lire les astuces|Trois pages à lire ; rien ne revient en jeu
+manettes1271|Interface|1.27.1 : Réglages VR → Manettes et boutons|La page devant toi ; les manettes à l'endroit, habillées, avec leurs étiquettes ; un bouton enfoncé s'allume
+manettes1270a|Interface|1.27 : Réglages VR → Manettes et boutons|Tes vraies manettes de chaque côté de la page, la gauche à gauche, les boutons visibles ; elles pivotent doucement
 manettes1270b|Interface|1.27 : fermer la page, la rouvrir, au bras puis au grand écran|Les manettes suivent la page, à sa taille, et disparaissent avec elle
-fondu1270|Interface|1.27 : Réglages VR → Interface|Quatre choix : Regroupée, Grouped-fade, Colonne, Classique
 colonne1260a|Interface|1.26 (Colonne) : gâchette tenue sur le sac ouvert, le tirer, le lâcher|Il se décolle avec une petite vibration et reste là ; les personnages ne bougent pas ; ses boutons le suivent
 colonne1260b|Interface|1.26 (Colonne) : rapporter le sac près de sa place|Il se recolle à la pierre, une vibration
 colonne1260c|Interface|1.26 (Colonne) : la même chose avec le livre de sorts|Il se décolle et se recolle ; la pierre se referme et se rouvre
 colonne1260d|Interface|1.26 (Colonne) : sac décollé, passer d'une rangée à tout le sac, l'agrandir par un coin, le fermer et le rouvrir|La barre rapide ne bouge pas ; il garde sa place et sa taille
 colonne1260e|Interface|1.26 (Colonne) : tout placer, quitter, relancer|La colonne, le sac et le livre sont où tu les as laissés
 livre1260|Scènes|1.26 (Colonne) : recevoir les sorts après l'empoisonnement de Richard|Le livre s'ouvre seul et se forme sur la pierre, sous les boutons ; il reste ouvert
-vues1260|Interface|1.26 : Réglages VR → Interface|Trois choix : Regroupée, Colonne, Classique
 colonne1253a|Interface|1.25.3 : montrer la boussole du doigt, puis marcher et tourner ; continuer dans plusieurs lieux|L'aiguille suit toujours
 colonne1253b|Interface|1.25.3 : sortir de l'auberge, puis se retourner vers elle sans bouger|L'image de l'auberge revient. Pareil pour la hutte, la marina
 colonne1253c|Interface|1.25.3 (Colonne) : ouvrir le sac et le livre ensemble, puis tout le sac|Les deux restent ouverts ; le sac touche la plaque ; les cases gardent leur taille
@@ -38,16 +47,10 @@ colonne1250b|Interface|1.25 (Colonne) : tourner sur soi plusieurs fois, dans le 
 colonne1250c|Interface|1.25 (Colonne) : ouvrir le livre de sorts, choisir un sort|Il s'ouvre au-dessus des personnages, sur la pierre ; lisible sans trop lever la tête, chaque ligne se clique
 colonne1250d|Interface|1.25 (Colonne) : une rangée du sac, puis ses flèches|Gauche : la rangée suivante ; droite : la précédente. Assez grosses pour les viser
 colonne1250e|Interface|1.25 (Colonne) : déplacer et agrandir la colonne, livre ouvert puis fermé|Tout suit ensemble ; la poignée est sous la pierre
-colonne1240a|Interface|1.24 : Réglages VR → Interface → Colonne|Les personnages à droite, l'un sous l'autre ; le milieu et le bas de la vue sont libres
 colonne1240b|Interface|1.24 (Colonne) : cliquer le sac trois fois|Une rangée, tout le sac, fermé ; un objet tenu se range dans la bonne case
 colonne1240c|Interface|1.24 (Colonne) : ouvrir le livre, choisir un sort, le lancer|Le parchemin se clique ; ouvrir le sac le ferme
 colonne1240d|Textes|1.24 (Colonne) : cliquer sur la bourse, ou foncer dans un mur|Le texte paraît en bas devant soi, puis s'efface après 4 secondes ; le clic passe au travers
 colonne1240e|Scènes|1.24 (Colonne) : une conversation, une boutique|Le texte sous l'image, lisible, et les réponses se cliquent
-colonne1240f|Interface|1.24 (Colonne) : le même coffre, le même combat que dans Regroupée|Laquelle se fait le plus oublier ?
-fondu1230a|Interface|1.23 : Réglages VR → Interface → Grouped-fade, puis regarder un objet au sol caché par l'inventaire|Le bloc s'efface vite ; le doigt prend l'objet au travers
-fondu1230b|Interface|1.23 (Grouped-fade) : regarder un mur tout près à travers le bloc, le doigt ailleurs|Il s'efface après presque une seconde ; un bouton caché derrière se clique
-fondu1230c|Interface|1.23 (Grouped-fade) : face à un mur, pointer l'inventaire et s'en servir|Il reste plein tant que le doigt est dessus
-fondu1230d|Interface|1.23 (Grouped-fade) : un combat, puis ranger un objet tenu|Les personnages restent pleins devant un mur ; l'inventaire reste plein tant qu'on tient l'objet
 flash1220|Monde|1.22 : marcher longtemps dans la forêt du Northwood|Aucun éclair noir. Sortir de la région fait toujours le noir
 cinema1220|Scènes|1.22 : entrer dans plusieurs scènes, avec chaque taille de cinéma|L'écran est là d'un coup, à sa place : il ne grandit pas et ne s'approche pas
 gladstone1220|Scènes|1.22 : retourner à Gladstone depuis la forêt|Du garde au château : le noir, jamais le mur de forêt
