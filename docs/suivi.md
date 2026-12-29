@@ -154,10 +154,11 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 | Bogue | État | Ce qu'il manque |
 |---|---|---|
-| Ligne mince à la place de Lyle | Jamais reproduit sur PC | Un rapport pendant que la ligne est visible |
 | Sortie du manoir de Roland | À reproduire | Une sauvegarde juste avant |
-| Portes du château | À reproduire | Une sauvegarde juste avant |
 | Mauvaise sauvegarde jointe à un rapport | Ne peut plus arriver depuis la 1.6.0, cause jamais trouvée | Rien |
+
+Fermés le 29 décembre 2026, constaté par le mainteneur dans le casque : la ligne mince à la place de Lyle, les portes du
+château. Jamais reproduits sur PC : on ne sait pas quelle version les a réglés.
 
 ## À vérifier dans le casque
 
