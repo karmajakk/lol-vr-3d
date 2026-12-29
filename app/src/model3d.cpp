@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <unordered_map>
 #include <utility>
 
 namespace lolvr {
@@ -440,6 +441,112 @@ bool loadModel(const uint8_t *data, size_t size, Model3D &out, std::string &why)
 	}
 	Loader l{j, bin, binSize, out, why};
 	return l.run();
+}
+
+// --- (1.28) Les pièces d'une manette ---
+namespace {
+struct PieceBox {
+	const char *name;
+	Vec3 lo, hi; // (la gauche ; la droite est son miroir)
+};
+const PieceBox kBoxes[kPieceCount] = {
+	{"corps", {-0.030f, -0.039f, -0.050f}, {0.038f, 0.022f, 0.074f}},
+	{"gâchette", {-0.006f, -0.039f, -0.043f}, {0.025f, -0.018f, -0.009f}},
+	{"grip", {0.001f, -0.011f, 0.004f}, {0.012f, 0.013f, 0.025f}},
+	{"joystick", {-0.018f, -0.011f, -0.041f}, {0.000f, 0.007f, -0.023f}},
+	{"bouton du bas", {-0.003f, 0.004f, -0.023f}, {0.007f, 0.013f, -0.013f}},
+	{"bouton du haut", {0.008f, -0.004f, -0.033f}, {0.018f, 0.005f, -0.023f}},
+	{"menu", {0, 0, 0}, {0, 0, 0}},
+};
+uint32_t rootOf(std::vector<uint32_t> &up, uint32_t i) {
+	while (up[i] != i) {
+		up[i] = up[up[i]];
+		i = up[i];
+	}
+	return i;
+}
+} // namespace
+
+Vec3 controllerAnchor(int hand, int piece) {
+	Vec3 c = {0, 0, 0};
+	if (piece == kPieceMenu)
+		c = {-0.0118f, 0.0101f, -0.0172f};
+	else if (piece > kPieceBody && piece < kPieceCount)
+		c = (kBoxes[piece].lo + kBoxes[piece].hi) * 0.5f;
+	if (piece == kPieceStick)
+		c = {-0.009f, 0.0045f, -0.0375f}; // (le dessus du joystick)
+	return {hand ? -c.x : c.x, c.y, c.z};
+}
+
+bool findControllerPieces(Model3D &m, int hand) {
+	const float side = hand ? -1.0f : 1.0f, tol = 0.0025f;
+	auto fits = [&](Vec3 lo, Vec3 hi, const PieceBox &b, float t) {
+		return lo.x >= b.lo.x - t && lo.y >= b.lo.y - t && lo.z >= b.lo.z - t && hi.x <= b.hi.x + t && hi.y <= b.hi.y + t && hi.z <= b.hi.z + t;
+	};
+	auto covers = [&](Vec3 lo, Vec3 hi, const PieceBox &b, float part) {
+		return hi.x - lo.x >= part * (b.hi.x - b.lo.x) && hi.y - lo.y >= part * (b.hi.y - b.lo.y) && hi.z - lo.z >= part * (b.hi.z - b.lo.z);
+	};
+	const Vec3 wlo = hand ? Vec3{-m.hi.x, m.lo.y, m.lo.z} : m.lo, whi = hand ? Vec3{-m.lo.x, m.hi.y, m.hi.z} : m.hi;
+	if (!fits(wlo, whi, kBoxes[kPieceBody], 0.006f) || !covers(wlo, whi, kBoxes[kPieceBody], 0.85f)) {
+		m.notes += "  repérage : pas la forme d'une manette Touch Plus\n";
+		return false;
+	}
+	// Les morceaux d'un seul tenant : les sommets au même endroit n'en font qu'un, puis ceux d'un même triangle.
+	const size_t n = m.verts.size();
+	std::vector<uint32_t> up(n);
+	std::unordered_map<uint64_t, uint32_t> seen;
+	for (const Model3D::Part &p : m.parts) {
+		seen.clear(); // (deux formes qui se touchent restent deux morceaux)
+		for (uint32_t i = p.first; i < p.first + p.count; i++) {
+			const uint32_t v = m.index[i];
+			const Model3D::Vert &q = m.verts[v];
+			auto grid = [](float x) { return (uint64_t)((int64_t)lroundf(clampf(x, -1.0f, 1.0f) * 100000.0f) + 200000) & 0xFFFFF; };
+			up[v] = seen.emplace(grid(q.pos[0]) | grid(q.pos[1]) << 20 | grid(q.pos[2]) << 40, v).first->second;
+		}
+	}
+	for (size_t i = 0; i + 2 < m.index.size(); i += 3)
+		for (int k = 1; k < 3; k++)
+			up[rootOf(up, m.index[i + (size_t)k])] = rootOf(up, m.index[i]);
+	struct Box {
+		Vec3 lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
+		void add(Vec3 a, Vec3 b) {
+			lo = {fminf(lo.x, a.x), fminf(lo.y, a.y), fminf(lo.z, a.z)};
+			hi = {fmaxf(hi.x, b.x), fmaxf(hi.y, b.y), fmaxf(hi.z, b.z)};
+		}
+	};
+	std::unordered_map<uint32_t, Box> boxes;
+	for (uint32_t i : m.index) {
+		const Vec3 p = {m.verts[i].pos[0] * side, m.verts[i].pos[1], m.verts[i].pos[2]};
+		boxes[rootOf(up, i)].add(p, p);
+	}
+	std::unordered_map<uint32_t, int> kinds;
+	Box found[kPieceCount];
+	for (const auto &b : boxes)
+		for (int k = kPieceTrigger; k <= kPieceUpper; k++)
+			if (fits(b.second.lo, b.second.hi, kBoxes[k], tol)) {
+				kinds[b.first] = k;
+				found[k].add(b.second.lo, b.second.hi);
+				break;
+			}
+	bool all = true;
+	for (int k = kPieceTrigger; k <= kPieceUpper; k++) {
+		const bool ok = covers(found[k].lo, found[k].hi, kBoxes[k], 0.7f);
+		all = all && ok;
+		m.notes += std::string("  repérage : ") + kBoxes[k].name + (ok ? " trouvé\n" : " absent\n");
+	}
+	m.notes += "  morceaux d'un seul tenant : " + std::to_string(boxes.size()) + "\n";
+	int listed = 0;
+	for (const auto &b : boxes) // (pour ajuster les places si une pièce manque)
+		if (!all && listed++ < 60) {
+			char line[160];
+			snprintf(line, sizeof(line), "    de %.3f %.3f %.3f à %.3f %.3f %.3f\n", b.second.lo.x, b.second.lo.y, b.second.lo.z, b.second.hi.x, b.second.hi.y, b.second.hi.z);
+			m.notes += line;
+		}
+	for (uint32_t i : m.index) {
+		const auto k = kinds.find(rootOf(up, i));
+		m.verts[i].kind = all && k != kinds.end() ? (float)k->second : 0.0f;
+	}
+	return all;
 }
 
 } // namespace lolvr

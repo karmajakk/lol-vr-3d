@@ -715,6 +715,18 @@ struct Ui::Impl {
 		int y0, y1;
 	};
 	std::vector<HelpRow> helpRows; // (1.8.3) les lignes de la page qu'un bouton allume
+	// (1.28) Les étiquettes des vraies manettes, à côté de la page des contrôles : une ligne par bouton
+	struct Tag {
+		int piece;     // la pièce de la manette (ControllerPiece)
+		uint32_t held; // le bouton qui l'allume
+		std::string left, right;
+	};
+	static const int kTagW = 204, kTagH = 28, kTagGap = 7;
+	std::vector<Tag> tags[2];
+	GLuint tagTex[2] = {0, 0};
+	std::string tagKey[2];
+	int tagTexH(int h) const { return (int)tags[h].size() * (kTagH + kTagGap) - kTagGap; }
+	void renderTags(int hand, uint32_t held);
 	uint32_t helpLit = 0, helpHeldWas = 0; // … le dernier appuyé, encore allumé
 	double helpLitUntil = 0.0;
 	bool helpWindows = true; // (1.8) la page des contrôles parle des fenêtres : il y en a à l'écran

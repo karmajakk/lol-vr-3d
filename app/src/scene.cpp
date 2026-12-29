@@ -448,38 +448,141 @@ void main() {
 }
 )";
 
-// (1.27) Les manettes du casque : leur image porte déjà sa lumière ; à peine plus claire du côté des yeux.
+// (1.27) Les manettes du casque. (1.28) Reconnues, elles s'habillent comme les gants : la plaque de fer rivetée, la poignée de
+// cuir et ses sangles cousues, le laiton pour ce qu'on enfonce ; les lettres restent celles de leur image. Sinon, telles que
+// le casque les donne.
 const char *kModelVs = R"(
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aUv;
+layout(location = 3) in float aKind;
 uniform mat4 uViewProj;
 uniform mat4 uModel;
 uniform vec3 uCamPos;
+uniform float uSide;
 out vec2 vUv;
-out float vLight;
+out float vKind;
+out vec3 vP, vN, vW, vWn;
 void main() {
 	vec4 p = uModel * vec4(aPos, 1.0);
-	vec3 n = mat3(uModel) * aNormal;
-	float l = length(n);
-	vLight = l > 0.0001 ? 0.68 + 0.34 * max(dot(n / l, normalize(uCamPos + vec3(0.0, 0.35, 0.0) - p.xyz)), 0.0) : 1.0;
+	vP = vec3(aPos.x * uSide, aPos.yz);
+	vN = vec3(aNormal.x * uSide, aNormal.yz);
+	vW = uCamPos - p.xyz;
+	vWn = mat3(uModel) * aNormal;
 	vUv = aUv;
+	vKind = aKind;
 	gl_Position = uViewProj * p;
 }
 )";
 
 const char *kModelFs = R"(
-precision mediump float;
+precision highp float;
+precision mediump sampler2DArray;
 uniform sampler2D uTex;
+uniform sampler2DArray uMat;
+uniform vec2 uLayers;
 uniform vec4 uColor;
+uniform float uDress;
+uniform float uLit[7];
 in vec2 vUv;
-in float vLight;
+in float vKind;
+in vec3 vP, vN, vW, vWn;
 out vec4 oColor;
+vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 layer(vec2 uv, float l) {
+	vec3 c = texture(uMat, vec3(uv, l)).rgb;
+#ifdef MANUAL_SRGB
+	c = lin(c);
+#endif
+	return c;
+}
+vec3 matter(float l, float k, vec3 n) {
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= w.x + w.y + w.z;
+	return layer(vP.zy * k, l) * w.x + layer(vP.xz * k, l) * w.y + layer(vP.xy * k, l) * w.z;
+}
 void main() {
-	vec4 c = texture(uTex, vUv) * uColor;
-	if (c.a < 0.35)
+	vec4 t = texture(uTex, vUv) * uColor;
+	if (t.a < 0.35)
 		discard;
-	oColor = vec4(c.rgb * vLight, 1.0);
+	vec3 n = length(vN) > 0.0001 ? normalize(vN) : vec3(0.0, 1.0, 0.0), wn = length(vWn) > 0.0001 ? normalize(vWn) : vec3(0.0, 1.0, 0.0);
+	vec3 v = normalize(vW);
+	if (uDress < 0.5) {
+		oColor = vec4(t.rgb * (length(vN) > 0.0001 ? 0.68 + 0.34 * max(dot(wn, normalize(vW + vec3(0.0, 0.35, 0.0))), 0.0) : 1.0), 1.0);
+		return;
+	}
+	vec3 src = t.rgb;
+#ifdef MANUAL_SRGB
+	src = lin(src);
+#endif
+	float lum = dot(src, vec3(0.33));
+	// Le plan du plateau : h au-dessus de la paume, e le long de la poignée
+	const vec3 up = vec3(0.0, 0.7915, -0.6112), along = vec3(0.0, 0.6112, 0.7915);
+	float h = dot(vP, up), e = dot(vP, along), facing = dot(n, up);
+	int kind = int(vKind + 0.5);
+	vec3 leather = matter(uLayers.x, 26.0, n) * lin(vec3(0.47, 0.265, 0.145));
+	vec3 dark = matter(uLayers.x, 26.0, n) * lin(vec3(0.33, 0.20, 0.125));
+	vec3 steel = matter(uLayers.y, 16.0, n) * lin(vec3(0.42, 0.42, 0.43));
+	vec3 brass = matter(uLayers.y, 14.0, n) * lin(vec3(0.90, 0.66, 0.31));
+	const vec3 ink = vec3(0.012, 0.007, 0.004);
+	float letter = smoothstep(0.10, 0.28, lum) * step(0.94, facing);
+	float menu = length(vec2(vP.x + 0.0118, e + 0.0075)); // (le bouton menu fait partie du plateau)
+	vec3 c = leather;
+	float metal = 0.0, lit = uLit[kind];
+	if (kind == 1 || kind == 2) {
+		c = brass;
+		metal = 1.0;
+	} else if (kind == 3) {
+		c = dark * 0.9;
+	} else if (kind == 4 || kind == 5) {
+		c = mix(brass, ink, letter);
+		metal = 1.0 - letter;
+	} else if (h > 0.0145 && facing > 0.80) {
+		float well = length(vec2(vP.x + 0.009, e + 0.0265));
+		if (well < 0.0098) {
+			c = well > 0.0086 ? brass : dark * 0.9;
+			metal = well > 0.0086 ? 1.0 : 0.0;
+		} else {
+			c = mix(steel, ink, letter);
+			metal = 1.0 - letter;
+			// des rivets de laiton près du bord, comme sur la plaque du gant
+			vec2 f = vec2(vP.x - 0.0040, e + 0.0163);
+			float eighth = 6.2831853 / 8.0, a = (floor(atan(f.y, f.x) / eighth) + 0.5) * eighth, d = length(f - 0.0268 * vec2(cos(a), sin(a)));
+			if (d < 0.0017) {
+				c = brass * (1.15 - 0.45 * smoothstep(0.0, 0.0017, d));
+				metal = 1.0;
+			} else {
+				c *= mix(0.55, 1.0, smoothstep(0.0017, 0.0026, d));
+			}
+			if (menu < 0.0052) {
+				lit = uLit[6];
+				if (menu > 0.0046)
+					c = brass * 0.8;
+			}
+		}
+	} else if (h > 0.0125) {
+		c = brass; // (le bord du plateau)
+		metal = 1.0;
+	} else {
+		// deux sangles, comme aux doigts et au poignet du gant, cousues de clair
+		float d = min(abs(vP.z - 0.034 + vP.y * 0.25), abs(vP.z - 0.056 + vP.y * 0.15));
+		c = d < 0.0032 ? dark * 0.75 : leather;
+		c *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.0009, abs(d - 0.0034)));
+		if (abs(d - 0.0024) < 0.00028 && fract(atan(vP.y + 0.004, vP.x - 0.004) * 9.0) > 0.45)
+			c = lin(vec3(0.72, 0.60, 0.42)) * 0.8;
+		c *= mix(0.55, 1.0, smoothstep(0.25, 0.85, lum)); // (les creux dessinés dans l'image d'origine)
+	}
+	vec3 l1 = normalize(vec3(-0.45, 0.85, 0.55)), l2 = normalize(vec3(0.8, 0.1, 0.5));
+	float dif = 0.42 + 0.95 * max(dot(wn, l1), 0.0) + 0.30 * max(dot(wn, l2), 0.0) + 0.25 * max(dot(wn, v), 0.0);
+	float sp = pow(max(dot(wn, normalize(l1 + v)), 0.0), 26.0);
+	c = c * dif * vec3(1.06, 1.0, 0.90) + c * sp * (metal > 0.5 ? 2.2 : 0.35);
+	c = c * (1.0 + c * 0.16) / (1.0 + c) * 1.45;
+	// Enfoncé : il rougeoie, sa lettre reste sombre
+	c = mix(c, (0.55 + 0.45 * max(dot(wn, v), 0.0)) * vec3(1.0, 0.22, 0.03) * (1.0 - 0.9 * letter * step(3.5, vKind)), 0.85 * lit);
+#ifdef MANUAL_SRGB
+	c = pow(c, vec3(1.0 / 2.2));
+#endif
+	oColor = vec4(c, 1.0);
 }
 )";
 
@@ -833,9 +936,9 @@ void Scene::setController(int hand, const Model3D &model) {
 	glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(model.verts.size() * sizeof(Model3D::Vert)), model.verts.data(), GL_STATIC_DRAW);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m.ibo);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)(model.index.size() * 4), model.index.data(), GL_STATIC_DRAW);
-	static const int sizes[3] = {3, 3, 2};
+	static const int sizes[4] = {3, 3, 2, 1};
 	size_t at = 0;
-	for (int k = 0; k < 3; k++) {
+	for (int k = 0; k < 4; k++) {
 		glEnableVertexAttribArray((GLuint)k);
 		glVertexAttribPointer((GLuint)k, sizes[k], GL_FLOAT, GL_FALSE, sizeof(Model3D::Vert), (const void *)(at * sizeof(float)));
 		at += (size_t)sizes[k];
@@ -861,7 +964,7 @@ bool Scene::init(bool srgbTarget) {
 	d->fxProgram = link(kFxVs, kFxFs, manual);
 	d->crtProgram = link(kCrtVs, kCrtFs, manual);
 	d->flatProgram = link(kFlatVs, kFlatFs, false);
-	d->modelProgram = link(kModelVs, kModelFs, false);
+	d->modelProgram = link(kModelVs, kModelFs, manual);
 	d->vignetteProgram = link(kVignetteVs, kVignetteFs, false);
 	d->veilProgram = link(kVignetteVs, kVeilFs, false);
 	d->veilProj = glGetUniformLocation(d->veilProgram, "uProj");
@@ -1276,6 +1379,11 @@ void Scene::prepare(const SceneState &s) {
 			buildGlove(d->dynBuilder, h == 0, hand.trigger, hand.grip);
 		}
 	}
+	// (1.28) Les fils de laiton entre une manette et ses étiquettes
+	d->dynBuilder.resetTransform();
+	for (int h = 0; h < 2 && d->texturesReady; h++)
+		for (int k = 0; k < s.controllers[h].wires && s.controllers[h].visible; k++)
+			d->dynBuilder.rod(s.controllers[h].wire[k][0], s.controllers[h].wire[k][1], s.controllers[h].wireR, s.controllers[h].wireR, 5, mat(kTexWhite, {0.90f, 0.70f, 0.36f}, 1.0f, 0.55f), false);
 	// Panneaux flottants et poignées
 	MeshBuilder panel;
 	d->panelDraws.clear();
@@ -1524,6 +1632,15 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glUniformMatrix4fv(glGetUniformLocation(d->modelProgram, "uModel"), 1, GL_FALSE, s.controllers[h].at.m);
 		glUniform3f(glGetUniformLocation(d->modelProgram, "uCamPos"), camPos.x, camPos.y, camPos.z);
 		glUniform1i(glGetUniformLocation(d->modelProgram, "uTex"), 0);
+		glActiveTexture(GL_TEXTURE0);
+		// (1.28 : les matières du décor, une fois prêtes ; d'ici là, l'aspect d'origine)
+		glUniform1f(glGetUniformLocation(d->modelProgram, "uDress"), s.controllers[h].dressed && d->texturesReady ? 1.0f : 0.0f);
+		glUniform1f(glGetUniformLocation(d->modelProgram, "uSide"), h ? -1.0f : 1.0f);
+		glUniform2f(glGetUniformLocation(d->modelProgram, "uLayers"), (float)kTexLeather, (float)kTexMetal);
+		glUniform1fv(glGetUniformLocation(d->modelProgram, "uLit"), 7, s.controllers[h].lit);
+		glUniform1i(glGetUniformLocation(d->modelProgram, "uMat"), 2);
+		glActiveTexture(GL_TEXTURE2);
+		glBindTexture(GL_TEXTURE_2D_ARRAY, d->texArray);
 		glActiveTexture(GL_TEXTURE0);
 		glDisable(GL_CULL_FACE); // (des pièces à deux faces)
 		glBindVertexArray(m.vao);

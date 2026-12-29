@@ -421,6 +421,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.headDir = rotate(app.headRot, {0, 0, -1});
 	in.helpOpen = app.helpOpen;
 	in.heldButtons = app.heldButtons;
+	for (int h = 0; h < 2; h++)
+		in.controllerKnown[h] = app.controllerReady[h] && app.controllerKnown[h];
 	in.compassBlank = app.split && app.charSheet;
 	in.textBoxActive = (app.bandShown && app.level.textRect != 0) || app.cutscene || ((app.dungeonMode || windows) && app.level.sceneBusy && !app.charSheet) || app.atlasLive;
 	// (0.92 : l'atlas du jeu ouvert — les autres cartes, au poignet — : les fenêtres gardent l'image d'avant,
@@ -862,7 +864,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	app.controlsShown = out.controlsShown; // (1.27)
 	for (int h = 0; h < 2; h++)
-		app.controlsAt[h] = out.controlsAt[h];
+		app.controls[h] = out.controls[h];
 	app.giftHeld = out.giftValid;
 	app.giftC = out.giftCenter;
 	app.giftR = out.giftRight;

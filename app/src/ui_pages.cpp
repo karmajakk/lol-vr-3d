@@ -1,6 +1,7 @@
 // lol-vr — interface détachée : les fenêtres dessinées par l'application (clavier, boutons, menu VR, aide, profils de manettes, engrenage, liste de contrôle, notes).
 
 #include "ui_impl.h"
+#include "model3d.h"
 #include "tips.h"
 #include "column_icons.h"
 
@@ -687,6 +688,59 @@ void Ui::Impl::renderHelp() {
 	}
 	upload(helpTex, cv.px, kHelpW, kHelpH, "aide");
 	helpDirty = false;
+}
+
+// (1.28) Une action en deux mots, pour une étiquette.
+static const char *fnShort(int lang, int f, bool immersive, int hand) {
+	switch (f) {
+	case kFnAttack: return tr(lang, "Attack", "Attaquer", "Angriff");
+	case kFnMagic: return tr(lang, "Magic", "Magie", "Magie");
+	case kFnRightClick: return tr(lang, "Right click", "Clic droit", "Rechtsklick");
+	case kFnMap: return tr(lang, "Map", "Carte", "Karte");
+	case kFnRecenter: return tr(lang, "Recenter", "Recentrer", "Zentrieren");
+	case kFnView: return immersive ? tr(lang, "Map", "Carte", "Karte") : tr(lang, "View", "Vue", "Ansicht");
+	case kFnEnter: return tr(lang, "Enter", "Entrée", "Eingabe");
+	case kFnEscape: return tr(lang, "Escape", "Échap", "Esc");
+	case kFnAtlas: return tr(lang, "Atlas", "Atlas", "Atlas");
+	case kFnNextChar: return hand ? tr(lang, "Next hero", "Perso. suivant", "Nächste Figur") : tr(lang, "Previous hero", "Perso. préc.", "Vorige Figur");
+	case kFnKeyboard: return tr(lang, "Keyboard", "Clavier", "Tastatur");
+	case kFnNextSpell: return tr(lang, "Next spell", "Sort suivant", "Nächster Zauber");
+	default: return tr(lang, "Nothing", "Rien", "Nichts");
+	}
+}
+
+// Les étiquettes d'une manette, de haut en bas dans l'ordre de ses boutons (les fils ne se croisent pas).
+void Ui::Impl::renderTags(int hand, uint32_t held) {
+	const int L = language;
+	std::vector<Tag> &t = tags[hand];
+	t.clear();
+	auto add = [&](int piece, uint32_t bit, const char *l, const char *r) { t.push_back({piece, bit, latin1(l), latin1(r)}); };
+	auto slot = [&](int piece, int sl, const char *l) { add(piece, 1u << sl, l, fnShort(L, draft[sl], dungeonMode, hand)); };
+	add(kPieceTrigger, kHeldTrigger, tr(L, "Trigger", "Gâchette", "Abzug"), tr(L, "Click", "Cliquer", "Klicken"));
+	add(kPieceStick, hand ? kHeldRightStick : kHeldLeftStick, tr(L, "Stick", "Joystick", "Stick"), hand ? tr(L, "Turn", "Tourner", "Drehen") : tr(L, "Walk", "Marcher", "Gehen"));
+	slot(kPieceStick, hand ? kSlotR3 : kSlotL3, tr(L, "pressed", "enfoncé", "gedrückt"));
+	slot(kPieceUpper, hand ? kSlotB : kSlotY, hand ? "B" : "Y");
+	slot(kPieceLower, hand ? kSlotA : kSlotX, hand ? "A" : "X");
+	if (!hand)
+		add(kPieceMenu, kHeldMenu, tr(L, "Menu", "Menu", "Menü"), tr(L, "Game menu", "Menu du jeu", "Spielmenü"));
+	slot(kPieceGrip, kSlotGrip, tr(L, "Grip", "Grip", "Griff"));
+	std::string key;
+	for (const Tag &g : t)
+		key += g.left + "|" + g.right + (g.held & held ? "*" : "") + "\n";
+	key += g_font.ok() ? "j" : "s";
+	if (key == tagKey[hand] && tagTex[hand])
+		return;
+	tagKey[hand] = key;
+	Canvas cv{kTagW, tagTexH(hand), std::vector<uint8_t>((size_t)kTagW * tagTexH(hand) * 4)};
+	for (size_t i = 0; i < t.size(); i++) {
+		const int y = (int)i * (kTagH + kTagGap), ty = y + (kTagH - Canvas::textH(2)) / 2;
+		const bool on = (t[i].held & held) != 0;
+		cv.bevel(0, y, kTagW, y + kTagH, 2, !on, on ? kLight : kFace);
+		const int lw = Canvas::textW(t[i].left, 2), sc = Canvas::fit(t[i].right, kTagW - lw - 34, 2);
+		cv.gtext(t[i].left, 10, ty, 2, kGold);
+		cv.gtext(t[i].right, kTagW - 10 - Canvas::textW(t[i].right, sc), ty, sc, on ? kWhite : kPale);
+	}
+	upload(tagTex[hand], cv.px, kTagW, tagTexH(hand), hand ? "etiquettes_d" : "etiquettes_g");
 }
 
 // La fenêtre de modification : le profil (flèches pour en changer), chaque bouton et ce qu'il fait

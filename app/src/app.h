@@ -191,14 +191,15 @@ struct App {
 		std::thread thread;
 		std::atomic<bool> done{false};
 		lolvr::Model3D model[2];
-		bool ok[2] = {false, false};
+		bool ok[2] = {false, false}, known[2] = {false, false};
 		std::string notes;
 	};
 	std::unique_ptr<ControllerJob> controllerJob;
 	bool controllerReady[2] = {false, false}, controllerTried = false;
+	bool controllerKnown[2] = {false, false}; // (1.28) ses pièces sont repérées (findControllerPieces)
 	std::string controllerNotes; // ce que le casque a donné, pour les rapports (des noms et des tailles, pas le modèle)
 	bool controlsShown = false;  // la page des contrôles est à l'écran, avec la place de chaque manette
-	lolvr::Mat4 controlsAt[2] = {lolvr::identity(), lolvr::identity()};
+	lolvr::SceneState::Controller controls[2];
 	bool passthroughSupported = false;
 	bool passthroughActive = false;
 	XrPassthroughFB passthrough = XR_NULL_HANDLE;

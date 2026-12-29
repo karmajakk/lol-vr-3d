@@ -229,6 +229,43 @@ static void modelTests(Check check) {
 			for (uint32_t i : m.index)
 				read += i >= m.verts.size() ? 1000 : 0;
 	}
+	{ // (1.28) les pièces, repérées par leur place : une boîte par pièce, toutes dans un seul morceau de fichier, sans nom
+		auto boxes = [](int hand, int without) {
+			static const float b[6][6] = {{-0.030f, -0.030f, -0.050f, 0.038f, 0.022f, 0.074f}, {-0.005f, -0.039f, -0.042f, 0.024f, -0.018f, -0.010f}, {0.001f, -0.011f, 0.004f, 0.012f, 0.013f, 0.025f},
+			                              {-0.018f, -0.011f, -0.041f, 0.0f, 0.007f, -0.023f}, {-0.003f, 0.004f, -0.023f, 0.007f, 0.013f, -0.013f}, {0.008f, -0.004f, -0.033f, 0.018f, 0.005f, -0.023f}};
+			Model3D q;
+			q.parts.emplace_back();
+			for (int k = 0; k < 6; k++) {
+				if (k == without)
+					continue;
+				const uint32_t at = (uint32_t)q.verts.size();
+				for (int c = 0; c < 8; c++) {
+					Model3D::Vert v = {};
+					v.pos[0] = b[k][c & 1 ? 3 : 0] * (hand ? -1.0f : 1.0f);
+					v.pos[1] = b[k][c & 2 ? 4 : 1];
+					v.pos[2] = b[k][c & 4 ? 5 : 2];
+					q.verts.push_back(v);
+					q.lo = {fminf(q.lo.x, v.pos[0]), fminf(q.lo.y, v.pos[1]), fminf(q.lo.z, v.pos[2])};
+					q.hi = {fmaxf(q.hi.x, v.pos[0]), fmaxf(q.hi.y, v.pos[1]), fmaxf(q.hi.z, v.pos[2])};
+				}
+				for (uint32_t c : {0u, 1u, 2u, 1u, 2u, 3u, 4u, 5u, 6u, 5u, 6u, 7u, 0u, 1u, 4u, 1u, 4u, 5u})
+					q.index.push_back(at + c);
+			}
+			q.parts[0].count = (uint32_t)q.index.size();
+			return q;
+		};
+		bool both = true;
+		for (int h = 0; h < 2; h++) {
+			Model3D q = boxes(h, -1);
+			both = both && findControllerPieces(q, h) && q.verts[0].kind == 0.0f;
+			for (int k = 1; k < 6; k++)
+				both = both && q.verts[(size_t)k * 8].kind == (float)k;
+		}
+		check(both, "manette 3D : gâchette, grip, joystick et boutons repérés, à gauche et à droite");
+		Model3D q = boxes(0, kPieceTrigger), w = boxes(1, -1);
+		check(!findControllerPieces(q, 0) && q.verts[8].kind == 0.0f, "manette 3D : une pièce manque, la manette garde son aspect");
+		check(!findControllerPieces(w, 0), "manette 3D : une droite à la place d'une gauche, non reconnue");
+	}
 	check(read == 0, "manette 3D : un modèle coupé ou abîmé est refusé, sans planter");
 }
 
@@ -1400,10 +1437,28 @@ int main(int argc, char **argv) {
 						pg = &tmp.panels[i];
 				bool fine = pg && o.controlsShown;
 				for (int h = 0; h < 2 && fine; h++) {
-					const Vec3 c = transformPoint(o.controlsAt[h], {0, 0, 0}), up = transformDir(o.controlsAt[h], {0, 0, -0.065f}), side = transformDir(o.controlsAt[h], {0.05f, 0, 0});
+					const Vec3 c = transformPoint(o.controls[h].at, {0, 0, 0}), up = transformDir(o.controls[h].at, {0, 0, -0.065f}), side = transformDir(o.controls[h].at, {0.05f, 0, 0});
 					fine = dot(c - pg->center, pg->right) * (h == 0 ? -1.0f : 1.0f) - length(side) > pg->halfW && dot(up, pg->up) > 0.0f && dot(side, pg->right) > 0.0f;
 				}
 				check(fine, "manettes 3D : la gauche à gauche de la page, la droite à droite, debout");
+				// (1.28) reconnues : une étiquette par bouton, un fil vers chacun, et ce qu'on enfonce s'allume
+				in.controllerKnown[0] = in.controllerKnown[1] = true;
+				in.heldButtons = 0;
+				ui.update(in, o, tmp);
+				auto tagPanels = [&]() {
+					int k = 0;
+					for (int i = 0; i < SceneState::kMaxPanels; i++)
+						k += tmp.panels[i].visible && tmp.panels[i].texW == 204 ? 1 : 0;
+					return k;
+				};
+				check(tagPanels() == 2 && o.controls[0].wires == 7 && o.controls[1].wires == 6 && o.controls[0].lit[kPieceLower] == 0.0f, "manettes 3D : leurs étiquettes et leurs fils, rien d'allumé");
+				in.heldButtons = 1u << kSlotX;
+				ui.update(in, o, tmp);
+				check(o.controls[0].lit[kPieceLower] == 1.0f && o.controls[0].lit[kPieceUpper] == 0.0f && o.controls[1].lit[kPieceLower] == 0.0f, "manettes 3D : X tenu, le bouton X s'allume, lui seul");
+				in.heldButtons = 0;
+				in.controllerKnown[0] = in.controllerKnown[1] = false;
+				ui.update(in, o, tmp);
+				check(tagPanels() == 0 && o.controls[0].wires == 0, "manettes 3D : non reconnues, sans étiquette");
 			}
 			in.helpOpen = false;
 				ui.update(in, o, tmp);
@@ -2774,9 +2829,16 @@ int main(int argc, char **argv) {
 					if (!decodeModelImage(im, 1024, why))
 						printf("image : %s\n", why.c_str());
 				printf("manette %d : %zu sommets, de %.3f %.3f %.3f à %.3f %.3f %.3f\n", h, md.verts.size(), md.lo.x, md.lo.y, md.lo.z, md.hi.x, md.hi.y, md.hi.z);
+				in.controllerKnown[h] = findControllerPieces(md, h);
+				printf("%s", md.notes.substr(md.notes.find("  repérage")).c_str());
+				in.heldButtons = getenv("LOLVR_TENU") ? (uint32_t)strtoul(getenv("LOLVR_TENU"), nullptr, 0) : 0;
 				scene.setController(h, md);
-				st.controllers[h].visible = uo.controlsShown;
-				st.controllers[h].at = uo.controlsAt[h];
+				ui.update(in, uo, st);
+				for (int g = 0; g <= h; g++) {
+					st.controllers[g] = uo.controls[g];
+					st.controllers[g].visible = uo.controlsShown;
+					st.controllers[g].dressed = in.controllerKnown[g];
+				}
 			}
 		}
 		if (getenv("LOLVR_DECOLLE") && getenv("LOLVR_COLONNE")) { // (1.26) le sac et le livre décollés

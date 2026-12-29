@@ -13,6 +13,7 @@ namespace lolvr {
 struct Model3D {
 	struct Vert {
 		float pos[3], normal[3], uv[2];
+		float kind; // (1.28) à quelle pièce de la manette il est (kPiece...), une fois repérée
 	};
 	struct Part { // des triangles, avec leur couleur et leur image (-1 : aucune)
 		uint32_t first = 0, count = 0;
@@ -37,5 +38,12 @@ struct Model3D {
 bool loadModel(const uint8_t *data, size_t size, Model3D &out, std::string &why);
 // Décode l'image vers rgba, au plus maxSide de côté si elle a des tailles réduites (model_image.cpp).
 bool decodeModelImage(Model3D::Image &img, int maxSide, std::string &why);
+
+// (1.28) Les pièces d'une manette Touch Plus (Quest 3 et 3S), repérées par leur place : le casque peut les donner en un seul
+// morceau et sans nom. Vrai si elles y sont toutes ; sinon la manette garde l'aspect que le casque lui donne, sans étiquettes.
+enum ControllerPiece { kPieceBody = 0, kPieceTrigger, kPieceGrip, kPieceStick, kPieceLower, kPieceUpper, kPieceMenu, kPieceCount };
+bool findControllerPieces(Model3D &m, int hand);
+// Où pointe l'étiquette d'une pièce, dans le repère du modèle (hand : 0 la gauche).
+Vec3 controllerAnchor(int hand, int piece);
 
 } // namespace lolvr

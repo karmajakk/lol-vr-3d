@@ -42,7 +42,9 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | Après l'annonce : monde | Marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : les mains, sans manettes | D'abord au grand écran : pincer pour cliquer, les flèches du jeu pour marcher ; l'immersif ensuite, si on nous le demande |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
-| À l'essai | Les vraies manettes en 3D de chaque côté de la page des contrôles (1.27), données par le casque (`XR_FB_render_model`). Ensuite : des étiquettes sur les boutons, une fois connues les pièces du modèle (`manettes.txt` dans un rapport). Sinon : le dessin en laiton, en pixels, proposé le 29 décembre 2026 |
+| À l'essai | Les vraies manettes en 3D de chaque côté de la page des contrôles (1.27), données par le casque (`XR_FB_render_model`) |
+| Prête, non publiée : 1.28 | Leur habillage (plaque de fer rivetée, poignée de cuir à sangles, boutons, gâchette et grip en laiton), une étiquette par bouton, le bouton enfoncé s'allume. Attend un rapport de la 1.27 (`manettes.txt`) : les pièces sont repérées par leur place, essayée sur un modèle public |
+| Ensuite : 1.29 | Une liste sur chaque étiquette. A, B, X, Y : Attaquer, Magie, Sort suivant, Clic droit, Carte, Rien. Clic des joysticks : Recentrer, Carte, Atlas, Clavier, Rien. Grips ensemble : Changer de personnage, Rien. Gâchette, menu et déplacement fixes. Une action déjà prise s'échange avec l'autre bouton. Changer « Classique » crée la copie « Mon profil ». La page « Modifier » reste |
 | À l'essai | « Grouped-fade » (1.23), remise en 1.27 |
 | Après l'annonce : aide et bestiaire | Bouton « ? » au poignet ; page du bestiaire proposée après un combat |
 | Fin du projet | Consolider les principes de `CLAUDE.md` (environ 45, un noyau en tête), avec un tableau avant / après à approuver, avant Eye of the Beholder |

@@ -148,6 +148,8 @@ static void loadControllers(XrInstance instance, XrSession session, App::Control
 		std::string why;
 		job.ok[h] = lolvr::loadModel(glb.data(), glb.size(), job.model[h], why);
 		say("%s : « %s », version %u, sorte %d, %u octets, %s", name, props.modelName, props.modelVersion, (int)props.flags, (unsigned)glb.size(), job.ok[h] ? "lu" : why.c_str());
+		if (job.ok[h])
+			job.known[h] = lolvr::findControllerPieces(job.model[h], h);
 		job.notes += job.model[h].notes;
 		if (!job.ok[h])
 			continue;
@@ -177,6 +179,7 @@ void updateControllerModels(App &app) {
 			if (app.controllerJob->ok[h]) {
 				app.scene.setController(h, app.controllerJob->model[h]);
 				app.controllerReady[h] = true;
+				app.controllerKnown[h] = app.controllerJob->known[h];
 			}
 		app.controllerJob.reset();
 	}

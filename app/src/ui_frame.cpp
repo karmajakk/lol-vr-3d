@@ -1,6 +1,7 @@
 // lol-vr — interface détachée : chaque image — la pose des fenêtres, la visée du doigt, les clics, ce que la scène dessine.
 
 #include "ui_impl.h"
+#include "model3d.h"
 #include "tips.h"
 
 namespace lolvr {
@@ -66,6 +67,8 @@ struct Ui::Frame {
 	int plateScroll = 0; // (1.25) la hauteur du livre ouvert sur la plaque, en pixels du jeu
 	Quad stripQ;
 	bool stripVisible = false;
+	Quad tagQ[2];          // (1.28) les étiquettes des vraies manettes
+	bool tagVis[2] = {false, false};
 	Quad noticeQ;
 	Quad tipQ;             // (1.9) l'invitation de l'engrenage, ou une astuce
 	bool tipVisible = false, tipHot = false, tipBeside = false; // (beside : posée à côté du sac ou de l'atlas)
@@ -788,25 +791,53 @@ void Ui::Frame::place() {
 	// oscillent doucement pour qu'on en voie les côtés. (L'axe -Z du modèle va de la paume au pouce, +Y vers les yeux.)
 	if (visible[kPanelHelp] && in.helpOpen && !in.chooserOpen) {
 		const Quad &hq = content[kPanelHelp];
-		const float size = 1.15f * hq.hh, k = size / 0.13f; // (une manette : environ 13 cm)
-		const float sway = 0.45f * sinf((float)fmod(in.time, 628.0) * 0.8f), lean = 0.65f;
+		const float size = 0.80f * hq.hh, k = size / 0.13f; // (une manette : environ 13 cm)
 		out.controlsShown = true;
 		for (int h = 0; h < 2; h++) {
-			const float side = h == 0 ? -1.0f : 1.0f, turn = sway * side;
+			SceneState::Controller &ct = out.controls[h];
+			const bool known = in.controllerKnown[h];
+			const float side = h == 0 ? -1.0f : 1.0f, lean = 0.65f;
+			// (1.28 : avec ses étiquettes, elle bouge à peine)
+			const float turn = (known ? 0.16f : 0.45f) * sinf((float)fmod(in.time, 628.0) * 0.8f) * side;
 			const Vec3 n = cross(hq.r, hq.u), r = hq.r * cosf(turn) + n * -sinf(turn), f = cross(r, hq.u);
 			const Vec3 up = hq.u * cosf(lean) + f * sinf(lean), y = f * cosf(lean) - hq.u * sinf(lean), z = up * -1.0f;
-			const Vec3 c = hq.c + hq.r * (side * (hq.hw + 0.62f * size)) + n * (0.10f * size);
-			Mat4 m = identity();
+			const Vec3 c = hq.c + hq.r * (side * (hq.hw + (known ? 0.50f : 0.62f) * size)) + n * (0.10f * size);
 			const Vec3 ax[3] = {r * k, y * k, z * k};
 			for (int c3 = 0; c3 < 3; c3++) {
-				m.m[c3 * 4 + 0] = ax[c3].x;
-				m.m[c3 * 4 + 1] = ax[c3].y;
-				m.m[c3 * 4 + 2] = ax[c3].z;
+				ct.at.m[c3 * 4 + 0] = ax[c3].x;
+				ct.at.m[c3 * 4 + 1] = ax[c3].y;
+				ct.at.m[c3 * 4 + 2] = ax[c3].z;
 			}
-			m.m[12] = c.x;
-			m.m[13] = c.y;
-			m.m[14] = c.z;
-			out.controlsAt[h] = m;
+			ct.at.m[12] = c.x;
+			ct.at.m[13] = c.y;
+			ct.at.m[14] = c.z;
+			if (!known)
+				continue;
+			// Ses étiquettes, en colonne du côté de l'extérieur, tournées vers les yeux, à l'échelle de la page.
+			d->renderTags(h, in.heldButtons);
+			const float px = 2.0f * hq.hw / (float)kHelpW;
+			Quad &tq = tagQ[h];
+			tq.hw = 0.5f * (float)Impl::kTagW * px;
+			tq.hh = 0.5f * (float)d->tagTexH(h) * px;
+			tq.c = hq.c + hq.r * (side * (hq.hw + 1.02f * size + tq.hw));
+			const Vec3 to = in.anchorPos - tq.c, flat = to - hq.u * dot(to, hq.u);
+			const Vec3 tn = length(flat) > 0.05f ? normalize(flat) : n;
+			tq.c = tq.c + tn * (0.35f * tq.hw); // (le bord extérieur ne recule pas derrière la page)
+			tq.u = hq.u;
+			tq.r = cross(hq.u, tn);
+			tagVis[h] = true;
+			ct.wireR = 0.9f * px * 0.6f;
+			for (size_t i = 0; i < d->tags[h].size(); i++) {
+				const Impl::Tag &g = d->tags[h][i];
+				if (g.held & in.heldButtons)
+					ct.lit[g.piece] = 1.0f;
+				const float row = tq.hh - ((float)i * (Impl::kTagH + Impl::kTagGap) + 0.5f * Impl::kTagH) * px;
+				if (ct.wires < SceneState::Controller::kMaxWires) {
+					ct.wire[ct.wires][0] = tq.c + tq.r * (-side * tq.hw) + tq.u * row;
+					ct.wire[ct.wires][1] = transformPoint(ct.at, controllerAnchor(h, g.piece));
+					ct.wires++;
+				}
+			}
 		}
 	}
 	if (visible[kPanelParty]) {
@@ -2364,6 +2395,23 @@ void Ui::Frame::draw() {
 			p.u0 = (float)k / 16.0f;
 			p.u1 = (float)(k + (wide ? 2 : 1)) / 16.0f;
 		}
+	}
+	for (int h = 0; h < 2; h++) { // (1.28)
+		if (!tagVis[h] || np >= SceneState::kMaxPanels - 3)
+			continue;
+		SceneState::Panel &p = scene.panels[np++];
+		p = SceneState::Panel();
+		p.visible = true;
+		p.center = tagQ[h].c;
+		p.right = tagQ[h].r;
+		p.up = tagQ[h].u;
+		p.halfW = tagQ[h].hw;
+		p.halfH = tagQ[h].hh;
+		p.border = 0.0f;
+		p.cutout = true;
+		p.texture = d->tagTex[h];
+		p.texW = Impl::kTagW;
+		p.texH = d->tagTexH(h);
 	}
 	if (palmVisible && np < SceneState::kMaxPanels - 3) {
 		// (le ZZZ du bouton du jeu)

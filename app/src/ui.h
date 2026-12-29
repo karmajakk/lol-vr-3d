@@ -229,6 +229,7 @@ struct UiFrameInput {
 	bool helpOpen = false;
 	// (1.8.3) Ce que le joueur tient enfoncé : un bit par bouton changeable (1 << kSlotA ...), puis les autres
 	uint32_t heldButtons = 0;
+	bool controllerKnown[2] = {false, false}; // (1.28) la vraie manette est là et ses pièces repérées : elle a ses étiquettes
 	// Premier lancement : la fenêtre « vue classique ou immersive » (à la place de l'aide).
 	bool chooserOpen = false;
 	bool modePending = false;  // (1.21) premier lancement : l'engrenage est au bras dans toutes les vues et ouvre le choix du mode
@@ -357,7 +358,7 @@ struct UiFrameOutput {
 	int colBag = 0; bool colBook = false;        // (1.24) « Colonne » : le sac (0, 1, 2) et le livre de sorts ouverts
 	// (1.27) La page des contrôles, quand elle est ouverte : les vraies manettes se posent de chaque côté
 	bool controlsShown = false;
-	Mat4 controlsAt[2] = {identity(), identity()}; // (gauche, droite ; du modèle au monde)
+	SceneState::Controller controls[2]; // (gauche, droite ; 1.28 : ce qui s'allume et les fils vers les étiquettes)
 	// (1.26) « Colonne » : où montrer le livre de sorts qui apparaît, à la place du livre ouvert (l'image du jeu, 104 sur 64)
 	bool giftValid = false;
 	Vec3 giftCenter = {0, 0, 0}, giftRight = {1, 0, 0}, giftUp = {0, 1, 0};

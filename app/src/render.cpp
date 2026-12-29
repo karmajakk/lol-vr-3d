@@ -572,8 +572,9 @@ void fillSceneState(App &app, double now, bool focused) {
 	}
 	giftPanel(app, now, s.panels[lolvr::SceneState::kMaxPanels - 3]);
 	for (int h = 0; h < 2; h++) { // (1.27)
+		s.controllers[h] = app.controls[h];
 		s.controllers[h].visible = app.controlsShown && app.controllerReady[h];
-		s.controllers[h].at = app.controlsAt[h];
+		s.controllers[h].dressed = app.controllerKnown[h];
 	}
 	// Mode cinéma : l'écran plat (calque quad) laisse la place à l'écran courbe.
 	s.screenVisible = app.screenShown && app.cinema <= 0.0f;
