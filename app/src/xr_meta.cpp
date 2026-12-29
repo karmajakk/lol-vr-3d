@@ -91,7 +91,7 @@ static void loadControllers(XrInstance instance, XrSession session, App::Control
 	xrGetInstanceProcAddr(instance, "xrGetRenderModelPropertiesFB", (PFN_xrVoidFunction *)&properties);
 	xrGetInstanceProcAddr(instance, "xrLoadRenderModelFB", (PFN_xrVoidFunction *)&load);
 	if (!enumerate || !properties || !load) {
-		say("fonctions absentes");
+		say("%s", "fonctions absentes");
 		return;
 	}
 	// (la liste d'abord : le casque l'exige avant toute autre question)
