@@ -10,12 +10,14 @@
 #   host_test      the bare core running, pictures every few seconds (needs build_core.sh first)
 source "$(dirname "$0")/common.sh"
 need_khronos
+need_basisu
 cd "$ROOT"
 GLLIBS="/usr/lib/x86_64-linux-gnu/libEGL.so.1 /usr/lib/x86_64-linux-gnu/libGLESv2.so.2"
 g++ -std=c++17 -O2 -Wall -Wextra -Wno-missing-field-initializers $GL_INCLUDES \
 	app/test/scene_test.cpp app/src/ui.cpp app/src/ui_compose.cpp app/src/ui_pages.cpp app/src/ui_frame.cpp app/src/tips.cpp app/src/devtools.cpp app/src/scene.cpp app/src/room.cpp app/src/props.cpp app/src/mesh.cpp \
 	app/src/proctex.cpp app/src/dungeon.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp \
-	-o "$BIN/scene_test" $GLLIBS -lpthread
+	app/src/model3d.cpp app/src/model_image.cpp -Iapp/src -isystem "$DEV/basisu" \
+	-o "$BIN/scene_test" "$DEV/basisu/basisu.a" $GLLIBS -lpthread
 echo "built $BIN/scene_test"
 # (1.5.4) the other benches, so that none can rot unseen
 g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/ambience_test.cpp app/src/ambience.cpp app/src/proctex.cpp -o "$BIN/ambience_test"

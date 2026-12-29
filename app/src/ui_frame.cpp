@@ -784,6 +784,31 @@ void Ui::Frame::place() {
 			tab(kBtnDown, 1.0f, cell * 0.5f, cell * 0.5f);
 		}
 	}
+	// (1.27) Les vraies manettes de chaque côté de la page des contrôles : debout, le dessus penché vers les yeux, elles
+	// oscillent doucement pour qu'on en voie les côtés. (L'axe -Z du modèle va de la paume au pouce, +Y vers les yeux.)
+	if (visible[kPanelHelp] && in.helpOpen && !in.chooserOpen) {
+		const Quad &hq = content[kPanelHelp];
+		const float size = 1.15f * hq.hh, k = size / 0.13f; // (une manette : environ 13 cm)
+		const float sway = 0.45f * sinf((float)fmod(in.time, 628.0) * 0.8f), lean = 0.65f;
+		out.controlsShown = true;
+		for (int h = 0; h < 2; h++) {
+			const float side = h == 0 ? -1.0f : 1.0f, turn = sway * side;
+			const Vec3 n = cross(hq.r, hq.u), r = hq.r * cosf(turn) + n * -sinf(turn), f = cross(r, hq.u);
+			const Vec3 up = hq.u * cosf(lean) + f * sinf(lean), y = f * cosf(lean) - hq.u * sinf(lean), z = up * -1.0f;
+			const Vec3 c = hq.c + hq.r * (side * (hq.hw + 0.62f * size)) + n * (0.10f * size);
+			Mat4 m = identity();
+			const Vec3 ax[3] = {r * k, y * k, z * k};
+			for (int c3 = 0; c3 < 3; c3++) {
+				m.m[c3 * 4 + 0] = ax[c3].x;
+				m.m[c3 * 4 + 1] = ax[c3].y;
+				m.m[c3 * 4 + 2] = ax[c3].z;
+			}
+			m.m[12] = c.x;
+			m.m[13] = c.y;
+			m.m[14] = c.z;
+			out.controlsAt[h] = m;
+		}
+	}
 	if (visible[kPanelParty]) {
 		const Quad &pq = content[kPanelParty];
 		const Composite &cp = d->comp[kCompParty];

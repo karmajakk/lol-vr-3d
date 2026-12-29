@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.26.0, 29 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.27.0, 29 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -32,6 +32,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.25.2 (publiée) | « Colonne » : proportions de la bourse, de la boussole et du parchemin, dessins plus fins |
 | 1.25.3 (publiée) | « Colonne » : sac et livre ouverts ensemble, sac contre la plaque, cases à la même taille, textes à la bonne taille et courbés ; boussole qui ne se fige plus, auberge retrouvée en se retournant |
 | 1.26.0 (publiée) | « Colonne » : le sac et le livre se décollent et se recollent, livre reçu dans l'histoire montré à sa place ; Fenêtres et Grouped-fade retirées du mode immersif ; places gardées au redémarrage |
+| 1.27.0 (publiée) | Page des contrôles : les vraies manettes du casque en 3D, à l'essai ; « Grouped-fade » remise |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -41,8 +42,8 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | Après l'annonce : monde | Marches qui descendent : option B (5 marches, bords clairs, même pente) |
 | Après l'annonce : les mains, sans manettes | D'abord au grand écran : pincer pour cliquer, les flèches du jeu pour marcher ; l'immersif ensuite, si on nous le demande |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
-| À approuver | Le dessin de la manette, style laiton, en pixels, dans la page des contrôles : images proposées le 29 décembre 2026, rien d'intégré |
-| Après l'annonce : vraies manettes | Leur modèle 3D, fourni par le casque pendant que l'application tourne, dans la page des contrôles (à vérifier : faisabilité dans notre moteur) |
+| À l'essai | Les vraies manettes en 3D de chaque côté de la page des contrôles (1.27), données par le casque (`XR_FB_render_model`). Ensuite : des étiquettes sur les boutons, une fois connues les pièces du modèle (`manettes.txt` dans un rapport). Sinon : le dessin en laiton, en pixels, proposé le 29 décembre 2026 |
+| À l'essai | « Grouped-fade » (1.23), remise en 1.27 |
 | Après l'annonce : aide et bestiaire | Bouton « ? » au poignet ; page du bestiaire proposée après un combat |
 | Fin du projet | Consolider les principes de `CLAUDE.md` (environ 45, un noyau en tête), avec un tableau avant / après à approuver, avant Eye of the Beholder |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
@@ -114,13 +115,13 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 **Les vues du mode immersif (29 décembre 2026)**
 
-- Restent : Regroupée, Colonne, Classique. Quand la Colonne sera au point, elle remplacera Regroupée ; c'est au mainteneur de
-  dire quand.
-- « Grouped-fade » (1.23 à 1.25.3), retirée en 1.26.0 : elle existait parce que le bloc est dans le chemin du regard ; la
-  Colonne règle la cause en le mettant sur le côté. Retirée sans avoir été essayée dans le casque.
+- Restent : Regroupée, Grouped-fade, Colonne, Classique. Quand la Colonne sera au point, elle remplacera Regroupée ; c'est au
+  mainteneur de dire quand.
+- « Grouped-fade » : retirée en 1.26.0, trop tôt, le mainteneur ne l'avait pas encore essayée ; remise en 1.27.0. La question de
+  l'essai : est-ce que l'effacement suffit quand le bloc cache ce qu'on regarde ? À garder ou à retirer après cet essai.
 - « Fenêtres », retirée du mode immersif seulement en 1.26.0 : le sac et le livre de la Colonne se décollent, ce qui rend
   l'essentiel de sa liberté. Elle reste en classique et en réalité mixte.
-- Leur code dort (interfaces 2 et 3) ; qui y était passe à la Colonne.
+- Son code dort (interface 2) ; qui y était passe à la Colonne.
 
 **Règle des notes (23 décembre 2026)**
 

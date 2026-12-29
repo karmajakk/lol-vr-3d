@@ -124,8 +124,8 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "interface")) {
 			if (sscanf(rest, "%d", &iv) == 1) {
 				app.hudMode = iv >= 0 && iv <= 4 ? iv : 0;
-				// (1.26) Les fenêtres séparées et le bloc qui s'efface sont retirés du mode immersif : la colonne.
-				if (iv == 2 || iv == 3) {
+				// (1.26) Les fenêtres séparées sont retirées du mode immersif : la colonne.
+				if (iv == 2) {
 					app.hudMode = 4;
 					hudGone = true;
 				}

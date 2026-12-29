@@ -30,8 +30,11 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <map>
+#include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <jni.h>
@@ -70,6 +73,7 @@
 #include "dungeon_data.h"
 #include "gestures.h"
 #include "scene.h"
+#include "model3d.h"
 #include "ui.h"
 #include "vecmath.h"
 
@@ -180,6 +184,21 @@ struct App {
 
 	// Réalité mixte (XR_FB_passthrough, xr_meta.cpp)
 	bool metaPassthroughExt = false; // le casque la propose
+	// (1.27) Les vraies manettes, dont le casque donne le modèle 3D (XR_FB_render_model) : lues à la première
+	// ouverture de la page des contrôles, dans un fil à part, jamais gardées sur le disque.
+	bool renderModelExt = false;
+	struct ControllerJob {
+		std::thread thread;
+		std::atomic<bool> done{false};
+		lolvr::Model3D model[2];
+		bool ok[2] = {false, false};
+		std::string notes;
+	};
+	std::unique_ptr<ControllerJob> controllerJob;
+	bool controllerReady[2] = {false, false}, controllerTried = false;
+	std::string controllerNotes; // ce que le casque a donné, pour les rapports (des noms et des tailles, pas le modèle)
+	bool controlsShown = false;  // la page des contrôles est à l'écran, avec la place de chaque manette
+	lolvr::Mat4 controlsAt[2] = {lolvr::identity(), lolvr::identity()};
 	bool passthroughSupported = false;
 	bool passthroughActive = false;
 	XrPassthroughFB passthrough = XR_NULL_HANDLE;
@@ -783,6 +802,8 @@ void metaPickExtensions(App &app, const std::vector<XrExtensionProperties> &offe
 bool suggestMetaTouchBindings(App &app, const std::vector<XrActionSuggestedBinding> &bindings);
 const XrCompositionLayerBaseHeader *metaPassthroughLayer(App &app);
 void initPassthrough(App &app);
+void updateControllerModels(App &app); // (1.27)
+void stopControllerModels(App &app);   // … avant de fermer la session
 void setPassthrough(App &app, bool on);
 
 // game.cpp

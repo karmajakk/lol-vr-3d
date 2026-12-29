@@ -21,7 +21,9 @@ Ein Fenster, das du verschiebst, dreht sich zu deinen Augen. Zum Verschieben ode
 
 ## Gruppiert, Spalte oder Klassisch
 
-Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen drei Möglichkeiten: **Gruppiert** (der große Block oben, an den vier Ecken seines Rahmens größer oder kleiner), **Spalte** (zum Ausprobieren, siehe unten) und **Klassisch** (die untere Leiste des Spiels). In den VR-Modi Klassisch und Mixed Reality ist die Ansicht „Fenster“ immer gruppiert.
+Im immersiven Modus wechselt „VR-Optionen“ → „Oberfläche“ zwischen vier Möglichkeiten: **Gruppiert** (der große Block oben, an den vier Ecken seines Rahmens größer oder kleiner), **Grouped-fade** (zum Ausprobieren: derselbe Block, siehe unten), **Spalte** (zum Ausprobieren, siehe unten) und **Klassisch** (die untere Leiste des Spiels). In den VR-Modi Klassisch und Mixed Reality ist die Ansicht „Fenster“ immer gruppiert.
+
+**Grouped-fade** blendet die Fenster aus, wenn sie verdecken, was Sie ansehen: einen Gegenstand am Boden oder in einer Nische oder irgendeine Wand direkt vor Ihnen. Der Zeiger geht dann hindurch ins Verlies. Die Fenster kommen zurück, wenn Sie woanders hinsehen. Sie bleiben sichtbar, solange der Zeiger auf ihnen liegt, solange Sie einen Gegenstand halten und, vor einer Wand, solange ein Monster in der Nähe ist.
 
 **Spalte**, nach Lands of Lore 2, zeigt nur die Figuren, untereinander, auf der rechten Seite. Darunter zwei Knöpfe:
 

@@ -63,13 +63,147 @@ void setPassthrough(App &app, bool on) {
 	app.passthroughActive = on;
 }
 
-// Les extensions propres à Meta que le casque propose : la réalité mixte (XR_FB_passthrough).
+// Les extensions propres à Meta que le casque propose : la réalité mixte (XR_FB_passthrough), le modèle des manettes (1.27).
 void metaPickExtensions(App &app, const std::vector<XrExtensionProperties> &offered, std::vector<const char *> &enable) {
 	for (const XrExtensionProperties &p : offered)
 		if (!strcmp(p.extensionName, XR_FB_PASSTHROUGH_EXTENSION_NAME)) {
 			enable.push_back(XR_FB_PASSTHROUGH_EXTENSION_NAME);
 			app.metaPassthroughExt = true;
+		} else if (!strcmp(p.extensionName, XR_FB_RENDER_MODEL_EXTENSION_NAME)) {
+			enable.push_back(XR_FB_RENDER_MODEL_EXTENSION_NAME);
+			app.renderModelExt = true;
 		}
+}
+
+// (1.27) Les deux manettes tenues, telles que le casque les donne. Hors du fil des images : c'est long.
+static void loadControllers(XrInstance instance, XrSession session, App::ControllerJob &job) {
+	auto say = [&](const char *fmt, auto... args) {
+		char line[256];
+		snprintf(line, sizeof(line), fmt, args...);
+		job.notes += line;
+		job.notes += "\n";
+		LOGI("manettes 3D : %s", line);
+	};
+	PFN_xrEnumerateRenderModelPathsFB enumerate = nullptr;
+	PFN_xrGetRenderModelPropertiesFB properties = nullptr;
+	PFN_xrLoadRenderModelFB load = nullptr;
+	xrGetInstanceProcAddr(instance, "xrEnumerateRenderModelPathsFB", (PFN_xrVoidFunction *)&enumerate);
+	xrGetInstanceProcAddr(instance, "xrGetRenderModelPropertiesFB", (PFN_xrVoidFunction *)&properties);
+	xrGetInstanceProcAddr(instance, "xrLoadRenderModelFB", (PFN_xrVoidFunction *)&load);
+	if (!enumerate || !properties || !load) {
+		say("fonctions absentes");
+		return;
+	}
+	// (la liste d'abord : le casque l'exige avant toute autre question)
+	uint32_t count = 0;
+	XrResult res = enumerate(session, 0, &count, nullptr);
+	if (XR_FAILED(res) || count == 0 || count > 256) {
+		say("aucun modèle proposé (%d, %u)", (int)res, count);
+		return;
+	}
+	std::vector<XrRenderModelPathInfoFB> paths(count, XrRenderModelPathInfoFB{XR_TYPE_RENDER_MODEL_PATH_INFO_FB});
+	res = enumerate(session, count, &count, paths.data());
+	if (XR_FAILED(res)) {
+		say("liste refusée (%d)", (int)res);
+		return;
+	}
+	for (int h = 0; h < 2; h++) {
+		const char *name = h == 0 ? "/model_fb/controller/left" : "/model_fb/controller/right";
+		XrPath path = XR_NULL_PATH;
+		bool listed = false;
+		if (XR_SUCCEEDED(xrStringToPath(instance, name, &path)))
+			for (const XrRenderModelPathInfoFB &p : paths)
+				listed |= p.path == path;
+		if (!listed) {
+			say("%s : absent de la liste", name);
+			continue;
+		}
+		XrRenderModelCapabilitiesRequestFB can{XR_TYPE_RENDER_MODEL_CAPABILITIES_REQUEST_FB};
+		can.flags = XR_RENDER_MODEL_SUPPORTS_GLTF_2_0_SUBSET_1_BIT_FB | XR_RENDER_MODEL_SUPPORTS_GLTF_2_0_SUBSET_2_BIT_FB;
+		XrRenderModelPropertiesFB props{XR_TYPE_RENDER_MODEL_PROPERTIES_FB};
+		props.next = &can;
+		res = properties(session, path, &props);
+		if (XR_FAILED(res) || res == XR_RENDER_MODEL_UNAVAILABLE_FB || props.modelKey == XR_NULL_RENDER_MODEL_KEY_FB) {
+			say("%s : pas de modèle (%d)", name, (int)res);
+			continue;
+		}
+		XrRenderModelLoadInfoFB info{XR_TYPE_RENDER_MODEL_LOAD_INFO_FB};
+		info.modelKey = props.modelKey;
+		XrRenderModelBufferFB buf{XR_TYPE_RENDER_MODEL_BUFFER_FB};
+		res = load(session, &info, &buf);
+		if (XR_FAILED(res) || buf.bufferCountOutput == 0 || buf.bufferCountOutput > (64u << 20)) {
+			say("%s : modèle refusé (%d, %u octets)", name, (int)res, buf.bufferCountOutput);
+			continue;
+		}
+		std::vector<uint8_t> glb(buf.bufferCountOutput);
+		buf.bufferCapacityInput = (uint32_t)glb.size();
+		buf.buffer = glb.data();
+		res = load(session, &info, &buf);
+		if (XR_FAILED(res) || res == XR_RENDER_MODEL_UNAVAILABLE_FB) {
+			say("%s : lecture refusée (%d)", name, (int)res);
+			continue;
+		}
+		glb.resize(buf.bufferCountOutput < glb.size() ? buf.bufferCountOutput : glb.size());
+		props.modelName[XR_MAX_RENDER_MODEL_NAME_SIZE_FB - 1] = 0;
+		std::string why;
+		job.ok[h] = lolvr::loadModel(glb.data(), glb.size(), job.model[h], why);
+		say("%s : « %s », version %u, sorte %d, %u octets, %s", name, props.modelName, props.modelVersion, (int)props.flags, (unsigned)glb.size(), job.ok[h] ? "lu" : why.c_str());
+		job.notes += job.model[h].notes;
+		if (!job.ok[h])
+			continue;
+		for (size_t i = 0; i < job.model[h].images.size(); i++) {
+			bool used = false;
+			for (const lolvr::Model3D::Part &p : job.model[h].parts)
+				used |= p.image == (int)i;
+			lolvr::Model3D::Image &img = job.model[h].images[i];
+			why.clear();
+			if (used && !lolvr::decodeModelImage(img, 1024, why))
+				say("  image %d : %s", (int)i, why.c_str());
+			else if (used)
+				say("  image %d : %d x %d", (int)i, img.w, img.h);
+			img.file.clear();
+			img.file.shrink_to_fit();
+		}
+	}
+}
+
+void updateControllerModels(App &app) {
+	if (app.controllerJob) {
+		if (!app.controllerJob->done)
+			return;
+		app.controllerJob->thread.join();
+		app.controllerNotes = app.controllerJob->notes;
+		for (int h = 0; h < 2; h++)
+			if (app.controllerJob->ok[h]) {
+				app.scene.setController(h, app.controllerJob->model[h]);
+				app.controllerReady[h] = true;
+			}
+		app.controllerJob.reset();
+	}
+	// Une manette manquante (éteinte ?) : redemandée à la prochaine ouverture de la page, pas à chaque image.
+	if (!app.controlsShown) {
+		app.controllerTried = false;
+		return;
+	}
+	if (app.controllerTried || (app.controllerReady[0] && app.controllerReady[1]))
+		return;
+	app.controllerTried = true;
+	if (!app.renderModelExt) {
+		app.controllerNotes = "le casque ne propose pas ses modèles (XR_FB_render_model)\n";
+		return;
+	}
+	app.controllerJob = std::make_unique<App::ControllerJob>();
+	App::ControllerJob *job = app.controllerJob.get();
+	job->thread = std::thread([job, instance = app.instance, session = app.session]() {
+		loadControllers(instance, session, *job);
+		job->done = true;
+	});
+}
+
+void stopControllerModels(App &app) {
+	if (app.controllerJob && app.controllerJob->thread.joinable())
+		app.controllerJob->thread.join();
+	app.controllerJob.reset();
 }
 
 // Les boutons des manettes Touch (Quest), pour les actions de l'application.

@@ -36,6 +36,14 @@ need_khronos() {
 	GL_INCLUDES="-I$KHRONOS/EGL-Registry/api -I$KHRONOS/OpenGL-Registry/api"
 }
 
+# (1.27) Basis Universal, for the pictures of the headset's controllers (same pinned version as the app).
+need_basisu() {
+	"$ROOT/scripts/get_basisu.sh" "$DEV/basisu-src" "$DEV/basisu"
+	if [ ! -f "$DEV/basisu/basisu.a" ]; then
+		(cd "$DEV/basisu" && g++ -std=c++17 -O2 -w -fno-strict-aliasing -c basisu_transcoder.cpp -o t.o && gcc -O2 -w -c zstddeclib.c -o z.o && ar rcs basisu.a t.o z.o)
+	fi
+}
+
 # The ScummVM system folder for the tests: settings, kyra.dat; saves in $DEV/saves.
 need_sysdir() {
 	SYS="$DEV/sys"

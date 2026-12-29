@@ -140,6 +140,8 @@ void devFinishReport(App &app, double now) {
 	}
 	zip.add("note.txt", note);
 	zip.add("journal.txt", app.devMoment.journal);
+	if (!app.controllerNotes.empty()) // (1.27 : ce que le casque a donné de ses manettes : noms et tailles)
+		zip.add("manettes.txt", app.controllerNotes);
 	zip.add("liste.txt", lolvr::devChecksText(app.devItems));
 	if (!app.devMoment.game.empty())
 		zip.add("jeu.ppm", app.devMoment.game);

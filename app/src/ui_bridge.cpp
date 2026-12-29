@@ -748,9 +748,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.settingsDirty = true;
 		break;
 	case lolvr::kUiActionToggleHud:
-		// Mode immersif : tout regroupé, colonne (1.24), puis la barre du bas du jeu. (1.26 : plus de fenêtres séparées ni
-		// de bloc qui s'efface ; leur code dort, voir docs/suivi.md)
-		app.hudMode = app.hudMode == 0 ? 4 : app.hudMode == 4 ? 1 : 0;
+		// Mode immersif : tout regroupé, regroupé qui s'efface (1.23), colonne (1.24), puis la barre du bas du jeu.
+		// (1.26 : plus de fenêtres séparées ; leur code dort, voir docs/suivi.md)
+		app.hudMode = app.hudMode == 0 ? 3 : app.hudMode == 3 ? 4 : app.hudMode == 4 ? 1 : 0;
 		app.ui.setHudMode(app.hudMode);
 		app.settingsDirty = true;
 		break;
@@ -860,6 +860,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		pulse(app, hand, 0.08f + 0.6f * out.floppyHold, 0.03f);
 		app.floppyPulseAt = now + 0.10;
 	}
+	app.controlsShown = out.controlsShown; // (1.27)
+	for (int h = 0; h < 2; h++)
+		app.controlsAt[h] = out.controlsAt[h];
 	app.giftHeld = out.giftValid;
 	app.giftC = out.giftCenter;
 	app.giftR = out.giftRight;

@@ -14,6 +14,7 @@
 #include "../src/proctex.h"
 #include "../src/room.h"
 #include "../src/scene.h"
+#include "../src/model3d.h"
 #include "../src/ui.h"
 #include "../src/core_host.h"
 #include "../src/tips.h"
@@ -156,6 +157,81 @@ struct Shot {
 	int mode = 0; // 0 image entière, 1 interface détachée, 2 détachée + clavier ouvert
 };
 
+// (1.27) Le modèle d'une manette : un petit fichier fabriqué ici (deux pièces, l'une tournée et réduite), puis abîmé de
+// toutes les façons ; et les deux sortes d'images KTX2 que le casque peut donner (16 x 16 : rouge en haut, bleu en bas).
+static const uint8_t kTestUastc[] = {171,75,84,88,32,50,48,187,13,10,26,10,0,0,0,0,1,0,0,0,16,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,2,0,0,0,104,0,0,0,44,0,0,0,148,0,0,0,36,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,184,0,0,0,0,0,0,0,37,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,44,0,0,0,0,0,0,0,2,0,40,0,166,1,2,0,3,3,0,0,16,0,0,0,0,0,0,0,0,0,127,0,0,0,0,0,0,0,0,0,255,255,255,255,31,0,0,0,75,84,88,119,114,105,116,101,114,0,66,97,115,105,115,32,85,110,105,118,101,114,115,97,108,32,50,46,49,48,0,0,40,181,47,253,96,0,0,221,0,0,128,23,25,197,227,127,208,199,0,215,131,71,250,191,6,196,2,3,0,21,164,220,102,166,240,2,46};
+static const uint8_t kTestEtc1s[] = {171,75,84,88,32,50,48,187,13,10,26,10,0,0,0,0,1,0,0,0,16,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,104,0,0,0,44,0,0,0,148,0,0,0,36,0,0,0,184,0,0,0,0,0,0,0,142,0,0,0,0,0,0,0,70,1,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,44,0,0,0,0,0,0,0,2,0,40,0,163,1,2,0,3,3,0,0,8,0,0,0,0,0,0,0,0,0,63,0,0,0,0,0,0,0,0,0,255,255,255,255,31,0,0,0,75,84,88,119,114,105,116,101,114,0,66,97,115,105,115,32,85,110,105,118,101,114,115,97,108,32,50,46,49,48,0,0,2,0,2,0,46,0,0,0,9,0,0,0,47,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,29,192,148,0,0,0,0,0,0,50,66,149,1,204,0,0,0,0,0,0,65,62,15,41,0,51,0,0,0,0,0,0,72,67,0,166,0,8,0,0,0,0,144,44,172,2,172,170,170,170,250,255,255,255,7,20,192,68,0,0,0,0,0,0,226,129,0,48,1,32,0,0,0,0,128,56,4,188,13,24,0,0,24,146,150,24,140,78,112,138,2,96,6,0,0,0,0,0,0,25,64,0,93,197,34,62,12};
+
+static std::vector<uint8_t> testGlb(const std::string &json, const std::vector<uint8_t> &bin) {
+	std::vector<uint8_t> g;
+	auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; i++) g.push_back((uint8_t)(v >> (8 * i))); };
+	std::string j = json;
+	while (j.size() % 4)
+		j += ' ';
+	std::vector<uint8_t> b = bin;
+	while (b.size() % 4)
+		b.push_back(0);
+	g.insert(g.end(), {'g', 'l', 'T', 'F'});
+	u32(2);
+	u32((uint32_t)(28 + j.size() + b.size()));
+	u32((uint32_t)j.size());
+	u32(0x4E4F534Au);
+	g.insert(g.end(), j.begin(), j.end());
+	u32((uint32_t)b.size());
+	u32(0x004E4942u);
+	g.insert(g.end(), b.begin(), b.end());
+	return g;
+}
+
+template <class Check>
+static void modelTests(Check check) {
+	const float tri[9] = {0, 0, 0, 100, 0, 0, 0, 100, 0};
+	const uint16_t idx[3] = {0, 1, 2};
+	std::vector<uint8_t> bin(sizeof(tri) + sizeof(idx) + 2);
+	memcpy(bin.data(), tri, sizeof(tri));
+	memcpy(bin.data() + sizeof(tri), idx, sizeof(idx));
+	bin.insert(bin.end(), kTestUastc, kTestUastc + sizeof(kTestUastc));
+	const std::string json = "{\"asset\":{\"version\":\"2.0\"},\"extensionsRequired\":[\"KHR_texture_basisu\"],\"scene\":0,\"scenes\":[{\"nodes\":[0]}],"
+		"\"nodes\":[{\"name\":\"racine\",\"translation\":[0,0,1],\"children\":[1]},{\"name\":\"bouton\",\"mesh\":0,\"scale\":[0.01,0.01,0.01],\"rotation\":[0,0,0.70710678,0.70710678]}],"
+		"\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0},\"indices\":1,\"material\":0}]}],"
+		"\"materials\":[{\"pbrMetallicRoughness\":{\"baseColorTexture\":{\"index\":0}}}],"
+		"\"textures\":[{\"extensions\":{\"KHR_texture_basisu\":{\"source\":0}}}],\"images\":[{\"mimeType\":\"image/ktx2\",\"bufferView\":2}],"
+		"\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},{\"bufferView\":1,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"}],"
+		"\"bufferViews\":[{\"buffer\":0,\"byteLength\":36},{\"buffer\":0,\"byteOffset\":36,\"byteLength\":6},{\"buffer\":0,\"byteOffset\":44,\"byteLength\":" + std::to_string(sizeof(kTestUastc)) + "}]}";
+	const std::vector<uint8_t> glb = testGlb(json, bin);
+	Model3D m;
+	std::string why;
+	const bool ok = loadModel(glb.data(), glb.size(), m, why);
+	check(ok && m.parts.size() == 1 && m.index.size() == 3 && m.parts[0].image == 0, "manette 3D : un modèle lu, sa forme et son image");
+	check(ok && fabsf(m.verts[1].pos[1] - 1.0f) < 0.001f && fabsf(m.verts[1].pos[2] - 1.0f) < 0.001f && fabsf(m.verts[2].pos[0] + 1.0f) < 0.001f, "manette 3D : chaque pièce à sa place, tournée et à l'échelle");
+	check(m.notes.find("bouton") != std::string::npos, "manette 3D : les noms des pièces, pour les rapports");
+	auto colors = [](const Model3D::Image &im) {
+		if (im.w != 16 || im.h != 16 || im.rgba.size() != 1024)
+			return false;
+		const uint8_t *a = &im.rgba[(2 * 16 + 8) * 4], *b = &im.rgba[(13 * 16 + 8) * 4];
+		return a[0] > 150 && a[2] < 90 && b[2] > 150 && b[0] < 90 && a[3] == 255;
+	};
+	check(ok && decodeModelImage(m.images[0], 1024, why) && colors(m.images[0]), "manette 3D : une image du casque décodée (UASTC), à l'endroit");
+	Model3D::Image e;
+	e.file.assign(kTestEtc1s, kTestEtc1s + sizeof(kTestEtc1s));
+	check(decodeModelImage(e, 1024, why) && colors(e), "manette 3D : … et l'autre sorte (ETC1S)");
+	int read = 0;
+	for (size_t n = 0; n < glb.size(); n++)
+		read += loadModel(glb.data(), n, m, why) ? 1 : 0;
+	unsigned seed = 5;
+	for (int k = 0; k < 20000; k++) {
+		std::vector<uint8_t> bad = glb;
+		for (int c = 0; c < 3; c++) {
+			seed = seed * 1103515245u + 12345u;
+			bad[(seed >> 8) % bad.size()] = (uint8_t)(seed >> 24);
+		}
+		if (loadModel(bad.data(), bad.size(), m, why))
+			for (uint32_t i : m.index)
+				read += i >= m.verts.size() ? 1000 : 0;
+	}
+	check(read == 0, "manette 3D : un modèle coupé ou abîmé est refusé, sans planter");
+}
+
 int main(int argc, char **argv) {
 	std::string out = argc > 1 ? argv[1] : ".";
 	EGLDisplay dpy = eglGetPlatformDisplay(0x31DD, EGL_DEFAULT_DISPLAY, nullptr);
@@ -297,6 +373,7 @@ int main(int argc, char **argv) {
 			printf("%-62s %s\n", what, ok ? "ok" : "ÉCHEC");
 			failures += ok ? 0 : 1;
 		};
+		modelTests(check);
 		const float fullW = 2.4f;
 		UiFrameInput in;
 		in.anchorPos = seat;
@@ -1315,7 +1392,20 @@ int main(int argc, char **argv) {
 				check(each, "aide : chaque bouton appuyé allume sa propre ligne");
 				check(off, "aide : relâché, sa ligne s'éteint");
 				in.heldButtons = kHeldTrigger; // (tenue avant que la page s'ouvre)
-				in.helpOpen = false;
+				{ // (1.27) les vraies manettes : une de chaque côté de la page, debout, sans la toucher
+				ui.update(in, o, tmp);
+				const SceneState::Panel *pg = nullptr;
+				for (int i = 0; i < SceneState::kMaxPanels; i++)
+					if (tmp.panels[i].visible && tmp.panels[i].texW == 640)
+						pg = &tmp.panels[i];
+				bool fine = pg && o.controlsShown;
+				for (int h = 0; h < 2 && fine; h++) {
+					const Vec3 c = transformPoint(o.controlsAt[h], {0, 0, 0}), up = transformDir(o.controlsAt[h], {0, 0, -0.065f}), side = transformDir(o.controlsAt[h], {0.05f, 0, 0});
+					fine = dot(c - pg->center, pg->right) * (h == 0 ? -1.0f : 1.0f) - length(side) > pg->halfW && dot(up, pg->up) > 0.0f && dot(side, pg->right) > 0.0f;
+				}
+				check(fine, "manettes 3D : la gauche à gauche de la page, la droite à droite, debout");
+			}
+			in.helpOpen = false;
 				ui.update(in, o, tmp);
 				in.helpOpen = true;
 				ui.update(in, o, tmp);
@@ -2669,6 +2759,26 @@ int main(int argc, char **argv) {
 		// Mode cinéma (11 plein, 12 à mi-fondu) : l'image entière sur l'écran courbe, sans calque quad.
 		st.cinema = sh.mode == 12 ? 0.5f : cineShot ? 1.0f : 0.0f;
 		st.screenVisible = st.cinema <= 0.0f;
+		if (const char *mm = getenv("LOLVR_MANETTES")) { // (1.27) gauche.glb,droite.glb : comme le casque les donnerait
+			const std::string both = mm;
+			const size_t cut = both.find(',');
+			for (int h = 0; h < 2 && cut != std::string::npos; h++) {
+				std::vector<uint8_t> f;
+				Model3D md;
+				std::string why;
+				if (!devReadFile(h ? both.substr(cut + 1) : both.substr(0, cut), f) || !loadModel(f.data(), f.size(), md, why)) {
+					printf("manette %d : %s\n", h, why.c_str());
+					continue;
+				}
+				for (Model3D::Image &im : md.images)
+					if (!decodeModelImage(im, 1024, why))
+						printf("image : %s\n", why.c_str());
+				printf("manette %d : %zu sommets, de %.3f %.3f %.3f à %.3f %.3f %.3f\n", h, md.verts.size(), md.lo.x, md.lo.y, md.lo.z, md.hi.x, md.hi.y, md.hi.z);
+				scene.setController(h, md);
+				st.controllers[h].visible = uo.controlsShown;
+				st.controllers[h].at = uo.controlsAt[h];
+			}
+		}
 		if (getenv("LOLVR_DECOLLE") && getenv("LOLVR_COLONNE")) { // (1.26) le sac et le livre décollés
 			ui.update(in, uo, st);
 			ui.placement[kPanelInventory].a += 0.25f;

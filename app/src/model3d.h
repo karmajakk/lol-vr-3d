@@ -1,0 +1,41 @@
+// lol-vr-3d — (1.27) un modèle 3D au format glTF binaire (GLB), tel que le casque fournit ses propres manettes.
+// Lecture seule, sans OpenGL ni OpenXR (essayée hors du casque : scene_test, « modele »).
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "vecmath.h"
+
+namespace lolvr {
+
+struct Model3D {
+	struct Vert {
+		float pos[3], normal[3], uv[2];
+	};
+	struct Part { // des triangles, avec leur couleur et leur image (-1 : aucune)
+		uint32_t first = 0, count = 0;
+		float color[4] = {1, 1, 1, 1};
+		int image = -1;
+		bool blend = false;
+	};
+	struct Image {
+		std::vector<uint8_t> file; // l'image telle qu'elle est dans le modèle (KTX2, PNG ou JPEG)
+		int w = 0, h = 0;
+		std::vector<uint8_t> rgba; // … et décodée (voir decodeModelImage)
+	};
+	std::vector<Vert> verts; // (chaque pièce déjà à sa place dans le modèle)
+	std::vector<uint32_t> index;
+	std::vector<Part> parts;
+	std::vector<Image> images;
+	Vec3 lo = {0, 0, 0}, hi = {0, 0, 0}; // ses dimensions, en mètres
+	std::string notes; // ce qu'il contient (pièces, places), pour les rapports
+};
+
+// Faux si le fichier est abîmé, démesuré ou d'une sorte qu'on ne lit pas : why dit pourquoi.
+bool loadModel(const uint8_t *data, size_t size, Model3D &out, std::string &why);
+// Décode l'image vers rgba, au plus maxSide de côté si elle a des tailles réduites (model_image.cpp).
+bool decodeModelImage(Model3D::Image &img, int maxSide, std::string &why);
+
+} // namespace lolvr

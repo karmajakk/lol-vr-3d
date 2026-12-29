@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.27.0] — The headset's own controllers, in 3D
+
+- Controls page, on trial: your own controllers float on each side of the panel and turn slowly, buttons and letters in view.
+  The headset gives their 3D model to the app while it runs; none is stored in the app. On a headset that does not offer
+  it, the page is as before.
+- The app now asks for one more permission, to read that model (`RENDER_MODEL`). It gives access to nothing else.
+- Immersive mode: the Grouped-fade interface is back. It was removed in 1.26.0 before its trial was over.
+- A bug report now also says what the headset gave of its controllers: names and sizes, not the model.
+
 ## [1.26.0] — The bag and the spell scroll come off the Column
 
 - Column: hold the trigger on the open bag or the open spell scroll and pull it away. It stays where you let go, its buttons

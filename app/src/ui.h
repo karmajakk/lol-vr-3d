@@ -355,6 +355,9 @@ struct UiFrameOutput {
 	float partyBlockGameX = 0.0f, partyBlockGameY = 0.0f; // le coin haut gauche, dans l'image du jeu
 	float partyBlockGameW = 0.0f, partyBlockGameBottom = 0.0f; // sa largeur, sa dernière ligne (+1)
 	int colBag = 0; bool colBook = false;        // (1.24) « Colonne » : le sac (0, 1, 2) et le livre de sorts ouverts
+	// (1.27) La page des contrôles, quand elle est ouverte : les vraies manettes se posent de chaque côté
+	bool controlsShown = false;
+	Mat4 controlsAt[2] = {identity(), identity()}; // (gauche, droite ; du modèle au monde)
 	// (1.26) « Colonne » : où montrer le livre de sorts qui apparaît, à la place du livre ouvert (l'image du jeu, 104 sur 64)
 	bool giftValid = false;
 	Vec3 giftCenter = {0, 0, 0}, giftRight = {1, 0, 0}, giftUp = {0, 1, 0};

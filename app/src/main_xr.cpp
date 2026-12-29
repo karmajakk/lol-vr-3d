@@ -108,6 +108,7 @@ void android_main(android_app *androidApp) {
 	stopAudio(app.audio);
 	CoreHost::get().stop();
 	if (app.session != XR_NULL_HANDLE)
+		lolvrapp::stopControllerModels(app);
 		xrDestroySession(app.session);
 	if (app.instance != XR_NULL_HANDLE)
 		xrDestroyInstance(app.instance);

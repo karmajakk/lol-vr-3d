@@ -92,6 +92,13 @@ struct SceneState {
 	static const int kMaxHandles = 16; // (1.2 : et les deux tiges du poignet)
 	Handle handles[kMaxHandles];
 
+	// (1.27) Les vraies manettes, à côté de la page des contrôles (leur modèle : Scene::setController)
+	struct Controller {
+		bool visible = false;
+		Mat4 at = identity();
+	};
+	Controller controllers[2];
+
 	// Lueur du pointeur : repère du plan touché (par défaut, celui de l'écran).
 	Vec3 hitRight = {0, 0, 0}, hitUp = {0, 0, 0};
 	float hitRadius = 0.0f; // 0 = valeurs par défaut
@@ -166,6 +173,7 @@ public:
 	bool init(bool srgbTarget);
 	// Image fournie par le joueur. slot 0 : vue par la fenêtre ; slot 1 : portrait au-dessus de la
 	// cheminée ; slots 2 et 3 : deux autres tableaux. rgba : w x h pixels, première ligne en haut. À appeler après init(), sur le fil OpenGL.
+	void setController(int hand, const struct Model3D &model); // (1.27 ; images déjà décodées)
 	void setImage(int slot, const unsigned char *rgba, int w, int h);
 	// À appeler une fois par image, avant render() : thèmes, objets animés.
 	void prepare(const SceneState &state);

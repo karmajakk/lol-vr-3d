@@ -11,6 +11,10 @@
     <!-- Réalité mixte (caméras couleur du casque) : facultative -->
     <uses-feature android:name="com.oculus.feature.PASSTHROUGH" android:required="false" />
 
+    <!-- (1.27) Le modèle 3D des manettes, donné par le casque (page des contrôles) : facultatif -->
+    <uses-feature android:name="com.oculus.feature.RENDER_MODEL" android:required="false" />
+    <uses-permission android:name="com.oculus.permission.RENDER_MODEL" />
+
     <!-- Accès au moteur OpenXR du casque -->
     <uses-permission android:name="org.khronos.openxr.permission.OPENXR" />
     <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />

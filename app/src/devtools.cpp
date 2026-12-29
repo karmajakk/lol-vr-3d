@@ -8,7 +8,10 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(colonne1260a|Interface|1.26 (Colonne) : gâchette tenue sur le sac ouvert, le tirer, le lâcher|Il se décolle avec une petite vibration et reste là ; les personnages ne bougent pas ; ses boutons le suivent
+static const char *const kChecklist = R"(manettes1270a|Interface|1.27 : Réglages VR → Manettes et boutons|Tes vraies manettes de chaque côté de la page, la gauche à gauche, les boutons visibles ; elles pivotent doucement
+manettes1270b|Interface|1.27 : fermer la page, la rouvrir, au bras puis au grand écran|Les manettes suivent la page, à sa taille, et disparaissent avec elle
+fondu1270|Interface|1.27 : Réglages VR → Interface|Quatre choix : Regroupée, Grouped-fade, Colonne, Classique
+colonne1260a|Interface|1.26 (Colonne) : gâchette tenue sur le sac ouvert, le tirer, le lâcher|Il se décolle avec une petite vibration et reste là ; les personnages ne bougent pas ; ses boutons le suivent
 colonne1260b|Interface|1.26 (Colonne) : rapporter le sac près de sa place|Il se recolle à la pierre, une vibration
 colonne1260c|Interface|1.26 (Colonne) : la même chose avec le livre de sorts|Il se décolle et se recolle ; la pierre se referme et se rouvre
 colonne1260d|Interface|1.26 (Colonne) : sac décollé, passer d'une rangée à tout le sac, l'agrandir par un coin, le fermer et le rouvrir|La barre rapide ne bouge pas ; il garde sa place et sa taille
@@ -41,6 +44,10 @@ colonne1240c|Interface|1.24 (Colonne) : ouvrir le livre, choisir un sort, le lan
 colonne1240d|Textes|1.24 (Colonne) : cliquer sur la bourse, ou foncer dans un mur|Le texte paraît en bas devant soi, puis s'efface après 4 secondes ; le clic passe au travers
 colonne1240e|Scènes|1.24 (Colonne) : une conversation, une boutique|Le texte sous l'image, lisible, et les réponses se cliquent
 colonne1240f|Interface|1.24 (Colonne) : le même coffre, le même combat que dans Regroupée|Laquelle se fait le plus oublier ?
+fondu1230a|Interface|1.23 : Réglages VR → Interface → Grouped-fade, puis regarder un objet au sol caché par l'inventaire|Le bloc s'efface vite ; le doigt prend l'objet au travers
+fondu1230b|Interface|1.23 (Grouped-fade) : regarder un mur tout près à travers le bloc, le doigt ailleurs|Il s'efface après presque une seconde ; un bouton caché derrière se clique
+fondu1230c|Interface|1.23 (Grouped-fade) : face à un mur, pointer l'inventaire et s'en servir|Il reste plein tant que le doigt est dessus
+fondu1230d|Interface|1.23 (Grouped-fade) : un combat, puis ranger un objet tenu|Les personnages restent pleins devant un mur ; l'inventaire reste plein tant qu'on tient l'objet
 flash1220|Monde|1.22 : marcher longtemps dans la forêt du Northwood|Aucun éclair noir. Sortir de la région fait toujours le noir
 cinema1220|Scènes|1.22 : entrer dans plusieurs scènes, avec chaque taille de cinéma|L'écran est là d'un coup, à sa place : il ne grandit pas et ne s'approche pas
 gladstone1220|Scènes|1.22 : retourner à Gladstone depuis la forêt|Du garde au château : le noir, jamais le mur de forêt

@@ -17,6 +17,8 @@ SCUMMVM_TAG="v2026.4.0"
 SCUMMVM_COMMIT="7d2709da5136866589f7602f5f5a7b17de03420e"
 OPENAL_TAG="1.25.2"
 OPENAL_COMMIT="b2c48f7718ef3fcf67921a8b6534c4914e328970"
+BASISU_TAG="1.16.4"           # (1.27) images KTX2 des manettes
+BASISU_COMMIT="900e40fb5d2502927360fe2f31762bdbb624455f"
 OPENXR_VERSION="1.1.65"
 OPENXR_SHA256="a298c326085b09181c85235fb04d37510939bd30938ed4322c093c09780e8643"
 NDK_VERSION="30.0.16248370"
@@ -144,6 +146,10 @@ fi
 "$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)" --strip-unneeded -o "$PREBUILT/libopenal.so" "$OPENAL_OUT/libopenal.so"
 
 # ---------------------------------------------------------------------------
+step "2c/6 Basis Universal $BASISU_TAG (images des manettes du casque)"
+"$ROOT/scripts/get_basisu.sh" "$BUILD/basisu" "$PREBUILT/basisu"
+
+# ---------------------------------------------------------------------------
 step "3/6 Dépendances du cœur et vérification rapide du code de l'application"
 # Un premier passage de ndk-build à vide télécharge les dépendances du cœur (libretro-common),
 # dont l'en-tête libretro.h nécessaire à l'application.
@@ -167,7 +173,7 @@ if [ "$ON_DISK" != "$APP_SOURCES" ]; then
 fi
 for src in $APP_SOURCES; do
 	"$CLANG" --target=aarch64-linux-android29 -std=c++17 -fsyntax-only -Wall -Wextra -Wno-missing-field-initializers \
-		-I"$PREBUILT/include" -I"$NDK/sources/android/native_app_glue" "$ROOT/app/src/$src"
+		-I"$PREBUILT/include" -isystem "$PREBUILT/basisu" -I"$NDK/sources/android/native_app_glue" "$ROOT/app/src/$src"
 done
 echo "Code de l'application : OK"
 

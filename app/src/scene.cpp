@@ -1,6 +1,7 @@
 // lol-vr — rendu du décor 3D : bibliothèque, cadre, moniteur cathodique, gants, pointeur.
 
 #include "scene.h"
+#include "model3d.h"
 #include "dungeon.h"
 #include "gl_program.h"
 
@@ -447,6 +448,41 @@ void main() {
 }
 )";
 
+// (1.27) Les manettes du casque : leur image porte déjà sa lumière ; à peine plus claire du côté des yeux.
+const char *kModelVs = R"(
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aUv;
+uniform mat4 uViewProj;
+uniform mat4 uModel;
+uniform vec3 uCamPos;
+out vec2 vUv;
+out float vLight;
+void main() {
+	vec4 p = uModel * vec4(aPos, 1.0);
+	vec3 n = mat3(uModel) * aNormal;
+	float l = length(n);
+	vLight = l > 0.0001 ? 0.68 + 0.34 * max(dot(n / l, normalize(uCamPos + vec3(0.0, 0.35, 0.0) - p.xyz)), 0.0) : 1.0;
+	vUv = aUv;
+	gl_Position = uViewProj * p;
+}
+)";
+
+const char *kModelFs = R"(
+precision mediump float;
+uniform sampler2D uTex;
+uniform vec4 uColor;
+in vec2 vUv;
+in float vLight;
+out vec4 oColor;
+void main() {
+	vec4 c = texture(uTex, vUv) * uColor;
+	if (c.a < 0.35)
+		discard;
+	oColor = vec4(c.rgb * vLight, 1.0);
+}
+)";
+
 const char *kFlatFs = R"(
 precision mediump float;
 uniform vec4 uColor;
@@ -592,6 +628,13 @@ struct Scene::Impl {
 	float cinemaBandKey[4] = {0};
 	float cinemaKey[12] = {0};
 	bool manualSrgb = false;
+	GLuint modelProgram = 0; // (1.27) les manettes
+	struct ModelGl {
+		GLuint vao = 0, vbo = 0, ibo = 0;
+		std::vector<GLuint> tex;
+		std::vector<Model3D::Part> parts;
+	} controllers[2];
+	GLuint whiteTex = 0;
 	struct {
 		GLint viewProj, game, gameSize, rect, border, alpha, hot, mode, glow, edgeBlack, edgeBrown, prev, prevMix, gamma, dim;
 	} panel;
@@ -755,6 +798,53 @@ Scene::~Scene() {
 	delete d;
 }
 
+// (1.27) Le modèle d'une manette, tel que le casque le donne (0 : la gauche).
+void Scene::setController(int hand, const Model3D &model) {
+	Impl::ModelGl &m = d->controllers[hand ? 1 : 0];
+	if (!m.vao) {
+		glGenVertexArrays(1, &m.vao);
+		glGenBuffers(1, &m.vbo);
+		glGenBuffers(1, &m.ibo);
+	}
+	if (!m.tex.empty())
+		glDeleteTextures((GLsizei)m.tex.size(), m.tex.data());
+	auto upload = [&](const uint8_t *px, int w, int h) {
+		GLuint t = 0;
+		glGenTextures(1, &t);
+		glBindTexture(GL_TEXTURE_2D, t);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		glTexImage2D(GL_TEXTURE_2D, 0, d->manualSrgb ? GL_RGBA8 : GL_SRGB8_ALPHA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
+		glGenerateMipmap(GL_TEXTURE_2D);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		return t;
+	};
+	static const uint8_t white[4] = {255, 255, 255, 255};
+	if (!d->whiteTex)
+		d->whiteTex = upload(white, 1, 1);
+	m.tex.assign(model.images.size(), 0);
+	for (size_t i = 0; i < model.images.size(); i++)
+		if (!model.images[i].rgba.empty())
+			m.tex[i] = upload(model.images[i].rgba.data(), model.images[i].w, model.images[i].h);
+	m.parts = model.parts;
+	glBindVertexArray(m.vao);
+	glBindBuffer(GL_ARRAY_BUFFER, m.vbo);
+	glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(model.verts.size() * sizeof(Model3D::Vert)), model.verts.data(), GL_STATIC_DRAW);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m.ibo);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)(model.index.size() * 4), model.index.data(), GL_STATIC_DRAW);
+	static const int sizes[3] = {3, 3, 2};
+	size_t at = 0;
+	for (int k = 0; k < 3; k++) {
+		glEnableVertexAttribArray((GLuint)k);
+		glVertexAttribPointer((GLuint)k, sizes[k], GL_FLOAT, GL_FALSE, sizeof(Model3D::Vert), (const void *)(at * sizeof(float)));
+		at += (size_t)sizes[k];
+	}
+	glBindVertexArray(0);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+}
+
 void Scene::setDungeon(const Dungeon *dungeon) {
 	d->dungeon = dungeon;
 }
@@ -771,6 +861,7 @@ bool Scene::init(bool srgbTarget) {
 	d->fxProgram = link(kFxVs, kFxFs, manual);
 	d->crtProgram = link(kCrtVs, kCrtFs, manual);
 	d->flatProgram = link(kFlatVs, kFlatFs, false);
+	d->modelProgram = link(kModelVs, kModelFs, false);
 	d->vignetteProgram = link(kVignetteVs, kVignetteFs, false);
 	d->veilProgram = link(kVignetteVs, kVeilFs, false);
 	d->veilProj = glGetUniformLocation(d->veilProgram, "uProj");
@@ -1421,6 +1512,30 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			glBindVertexArray(d->dynMesh.vao);
 			glDrawArrays(GL_TRIANGLES, 0, d->dynMesh.count);
 		}
+	}
+
+	// (1.27) Les vraies manettes, à côté de la page des contrôles
+	for (int h = 0; h < 2; h++) {
+		const Impl::ModelGl &m = d->controllers[h];
+		if (!s.controllers[h].visible || !m.vao)
+			continue;
+		glUseProgram(d->modelProgram);
+		glUniformMatrix4fv(glGetUniformLocation(d->modelProgram, "uViewProj"), 1, GL_FALSE, viewProj.m);
+		glUniformMatrix4fv(glGetUniformLocation(d->modelProgram, "uModel"), 1, GL_FALSE, s.controllers[h].at.m);
+		glUniform3f(glGetUniformLocation(d->modelProgram, "uCamPos"), camPos.x, camPos.y, camPos.z);
+		glUniform1i(glGetUniformLocation(d->modelProgram, "uTex"), 0);
+		glActiveTexture(GL_TEXTURE0);
+		glDisable(GL_CULL_FACE); // (des pièces à deux faces)
+		glBindVertexArray(m.vao);
+		for (const Model3D::Part &p : m.parts) {
+			const GLuint t = p.image >= 0 && (size_t)p.image < m.tex.size() ? m.tex[(size_t)p.image] : 0;
+			glBindTexture(GL_TEXTURE_2D, t ? t : d->whiteTex);
+			glUniform4fv(glGetUniformLocation(d->modelProgram, "uColor"), 1, p.color);
+			glDrawElements(GL_TRIANGLES, (GLsizei)p.count, GL_UNSIGNED_INT, (const void *)((size_t)p.first * 4));
+		}
+		glBindVertexArray(0);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		glEnable(GL_CULL_FACE);
 	}
 
 	// --- Écran du jeu ---

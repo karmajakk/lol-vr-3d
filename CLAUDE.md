@@ -150,7 +150,7 @@
 ### 2.7 Ajouts de fin décembre 2026
 
 68. **Montrer avant de construire quand c'est une question de goût** : deux ou trois variantes en image, le mainteneur choisit, puis on code. Les icônes de la Colonne ont coûté deux versions avant qu'une image de variantes tranche en un message.
-69. **Tout essai a une question précise et une date de fin, un seul à la fois.** « Grouped-fade » est resté à l'essai de la 1.23 à la 1.25.3 sans être essayé, pendant que la Colonne avançait à côté.
+69. **Tout essai a une question précise et une date de fin, un seul à la fois.** « Grouped-fade » est resté à l'essai de la 1.23 à la 1.25.3 sans être essayé, pendant que la Colonne avançait à côté ; puis Claude l'a retiré avant l'essai, et il a fallu le remettre. On ne retire pas un essai que le mainteneur n'a pas fait.
 70. **Noter pourquoi une idée est retirée, pas seulement qu'elle l'est.** La Colonne de la 1.24 avait un ancêtre, retiré en 0.45 avec pour toute raison « ne va pas avec le jeu » : rien pour savoir ce qui avait gêné, ni s'il fallait y revenir.
 71. **Chaque repère visible a son test.** Le cadre du niveau de sort choisi a disparu en 1.3 et n'est revenu qu'en 1.25.1 : rien ne vérifiait qu'il était là.
 
