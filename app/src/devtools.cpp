@@ -8,7 +8,10 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(colonne1271a|Interface|1.27.1 : ouvrir le sac, puis tout le sac|Les boutons sont sous les cases, sur un socle de pierre ; rien ne dépasse
+static const char *const kChecklist = R"(controles1272a|Interface|1.27.2 : Réglages VR → Manettes et boutons, page 1 puis « Page 2 »|Tout se lit sans s'approcher ; aucune ligne plus petite que les autres
+controles1272b|Interface|1.27.2 : la page 1 ouverte, enfoncer le joystick gauche|La page 2 arrive, sa ligne s'allume ; la gâchette et les joysticks ne tournent pas la page
+controles1272c|Interface|1.27.2 : les étiquettes des manettes|L'action seule, au long ; on voit quel bouton grâce au fil
+colonne1271a|Interface|1.27.1 : ouvrir le sac, puis tout le sac|Les boutons sont sous les cases, sur un socle de pierre ; rien ne dépasse
 colonne1271b|Interface|1.27.1 : décoller le sac, l'agrandir par un coin, le recoller ; pareil pour le livre|L'équerre paraît au coin ; recollé, il reprend sa taille
 texte1271a|Textes|1.27.1 : foncer dans une porte fermée ou cliquer la bourse, gâchette tenue sur le texte, le déplacer|Il suit le doigt et reste tant que tu tiens ; le texte suivant paraît là
 texte1271b|Textes|1.27.1 : le même texte, par un coin|Il grandit et rapetisse
@@ -17,7 +20,7 @@ scene1271|Scènes|1.27.1 : l'auberge, puis une boutique, sac ouvert|La Colonne e
 auberge1271|Lieux|1.27.1 : face à l'auberge, deux quarts de tour, puis deux autres|Son image d'un coup, jamais le mur de forêt
 marina1271|Lieux|1.27.1 : la même chose à la marina|Pas de noir en se détournant, pas de forêt en revenant
 plume1271|Menus|1.27.1 : la plume tenue une seconde|La sauvegarde rapide se recharge
-astuces1271|Astuces|1.27.1 : Manettes et boutons → Lire les astuces|Trois pages à lire ; rien ne revient en jeu
+astuces1271|Astuces|1.27.1 : Manettes et boutons → Astuces|Trois pages à lire ; rien ne revient en jeu
 manettes1271|Interface|1.27.1 : Réglages VR → Manettes et boutons|La page devant toi ; les manettes à l'endroit, habillées, avec leurs étiquettes ; un bouton enfoncé s'allume
 manettes1270a|Interface|1.27 : Réglages VR → Manettes et boutons|Tes vraies manettes de chaque côté de la page, la gauche à gauche, les boutons visibles ; elles pivotent doucement
 manettes1270b|Interface|1.27 : fermer la page, la rouvrir, au bras puis au grand écran|Les manettes suivent la page, à sa taille, et disparaissent avec elle

@@ -212,6 +212,8 @@ void Ui::Frame::prepare() {
 	// L'aide fermée : retour à l'aide, nom abandonné, changements non enregistrés oubliés.
 	if (d->helpWasOpen && !in.helpOpen) {
 		d->helpMode = 0;
+		d->helpDirty = d->helpDirty || d->helpPage != 0;
+		d->helpPage = 0;
 		if (d->naming) {
 			d->naming = false;
 			out.action = kUiActionCloseKeyboard;
@@ -233,6 +235,12 @@ void Ui::Frame::prepare() {
 	// un écran, ni avec la barre classique
 	if ((in.split && !d->classicBar()) != d->helpWindows) {
 		d->helpWindows = !d->helpWindows;
+		d->helpDirty = true;
+	}
+	// (1.27.2) Un bouton dont la ligne est sur l'autre page : la page tourne. (Pas la gâchette ni les joysticks : ils
+	// servent à lire et à cliquer.)
+	if (in.helpOpen && d->helpMode == 0 && !d->helpDirty && d->helpTex && (in.heldButtons & ~d->helpHeldWas & d->helpOther)) {
+		d->helpPage ^= 1;
 		d->helpDirty = true;
 	}
 	// (1.8.1 : seulement ouverte ; fermée, elle se redessinait au début et à la fin de chaque scène)
@@ -1977,10 +1985,10 @@ void Ui::Frame::click() {
 				out.clicked = true;
 			}
 		} else if (hitIndex == kPanelHelp && d->helpMode == 0) {
-			// L'aide : Modifier (la fenêtre des boutons), Fermer.
+			// L'aide : Modifier (la fenêtre des boutons), Astuces, l'autre page, Fermer.
 			const int px = (int)(u * (float)kHelpW), py = (int)(v * (float)kHelpH);
-			for (int k = 0; k < 3; k++)
-				if (px >= kHelpBtnX[k][0] && px < kHelpBtnX[k][1] && py >= kHelpBtnY0 && py < kHelpBtnY1)
+			for (int k = 0; k < 4; k++)
+				if (px >= kHelpBtn4X[k][0] && px < kHelpBtn4X[k][1] && py >= kHelpBtnY0 && py < kHelpBtnY1)
 					d->helpHot = k;
 			if (in.triggerPressed && d->helpHot >= 0) {
 				out.clicked = true;
@@ -1991,6 +1999,9 @@ void Ui::Frame::click() {
 					d->helpMode = 2;
 					d->tipPage = 0;
 					d->tipListDirty = true;
+				} else if (d->helpHot == 2) { // (1.27.2)
+					d->helpPage ^= 1;
+					d->helpDirty = true;
 				} else {
 					out.action = kUiActionCloseHelp;
 				}
@@ -2255,7 +2266,8 @@ void Ui::Frame::draw() {
 				// Le bouton visé, encadré
 				int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 				if (d->helpMode != 1 && d->helpHot >= 0) {
-					x0 = kHelpBtnX[d->helpHot][0]; x1 = kHelpBtnX[d->helpHot][1]; y0 = kHelpBtnY0; y1 = kHelpBtnY1;
+					const int *bx = d->helpMode == 0 ? kHelpBtn4X[d->helpHot] : kHelpBtnX[std::min(d->helpHot, 2)];
+					x0 = bx[0]; x1 = bx[1]; y0 = kHelpBtnY0; y1 = kHelpBtnY1;
 				} else if (d->helpMode == 1 && d->editHot >= 0) {
 					const int z = d->editHot;
 					if (z <= 1) {

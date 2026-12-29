@@ -436,6 +436,14 @@ void Ui::setColumn(int bag, bool book) {
 	d->comp[kCompInv].key = -1;
 }
 
+int Ui::helpPage() const { return d->helpPage; }
+bool Ui::helpFullSize() const { return d->helpScale == 2; }
+
+void Ui::setHelpPage(int page) {
+	d->helpPage = page ? 1 : 0;
+	d->helpDirty = true;
+}
+
 void Ui::showTips(int page) {
 	d->helpMode = 2;
 	d->tipPage = page;

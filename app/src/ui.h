@@ -408,6 +408,9 @@ public:
 	void setHudMode(int mode);
 	int hudMode() const;
 	void showTips(int page); // (1.27.1) la liste des astuces, à cette page (le banc d'essai)
+	int helpPage() const;          // (1.27.2) la page des contrôles montrée : 0 ou 1
+	void setHelpPage(int page);
+	bool helpFullSize() const;     // … son texte a sa taille normale (sinon : trop de lignes)
 	void setColumnOff(bool bag, bool book, int last); // (1.26) … ce qui est décollé, et comment le sac se rouvre (réglages)
 	void columnOff(bool &bag, bool &book, int &last) const;
 	void setColumn(int bag, bool book); // (1.24) « Colonne » : ce qui est ouvert (le banc d'essai)

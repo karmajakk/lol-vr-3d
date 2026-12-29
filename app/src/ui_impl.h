@@ -154,8 +154,9 @@ extern GameFont g_font; // (défini dans ui.cpp)
 
 // Latin-1 -> code du jeu (page de code 437 des PC de l'époque) pour les lettres accentuées.
 inline unsigned gameCode(unsigned char c) {
-	static const unsigned char from[] = {0xE9, 0xE8, 0xEA, 0xEB, 0xE0, 0xE2, 0xE4, 0xE7, 0xC7, 0xC9 /* É : E, plus lisible */, 0xEE, 0xEF, 0xF4, 0xF6, 0xFB, 0xF9, 0xFC, 0xC4, 0xD6, 0xDC, 0xE1, 0xED, 0xF3, 0xFA, 0xF1, 0xD1, 0xDF};
-	static const unsigned char to[] = {130, 138, 136, 137, 133, 131, 132, 135, 128, 'E', 140, 139, 147, 148, 150, 151, 129, 142, 153, 154, 160, 161, 162, 163, 164, 165, 225};
+	static const unsigned char from[] = {0xE9, 0xE8, 0xEA, 0xEB, 0xE0, 0xE2, 0xE4, 0xE7, 0xC7, 0xC9 /* É : E, plus lisible */, 0xEE, 0xEF, 0xF4, 0xF6, 0xFB, 0xF9, 0xFC, 0xC4, 0xD6, 0xDC, 0xE1, 0xED, 0xF3, 0xFA, 0xF1, 0xD1, 0xDF,
+	                                     0xC0, 0xC2, 0xC8, 0xCA, 0xCB, 0xCE, 0xCF, 0xD4, 0xD9, 0xDB}; // (1.27.2) les majuscules que ce code n'a pas : sans accent, plutôt que « ? »
+	static const unsigned char to[] = {130, 138, 136, 137, 133, 131, 132, 135, 128, 'E', 140, 139, 147, 148, 150, 151, 129, 142, 153, 154, 160, 161, 162, 163, 164, 165, 225, 'A', 'A', 'E', 'E', 'E', 'I', 'I', 'O', 'U', 'U'};
 	if (c < 128)
 		return c;
 	for (size_t i = 0; i < sizeof(from); i++)
@@ -342,7 +343,8 @@ inline std::string latin1(const char *utf8) {
 // Boutons du bas de l'aide, et de la fenêtre de modification (pixels de leur image).
 const int kHelpBtnY0 = 466, kHelpBtnY1 = 506;
 const float kQuillHold = 1.0f; // (1.27.1 : 2 s avant) la plume tenue : la sauvegarde rapide se recharge
-const int kHelpBtnX[3][2] = {{12, 210}, {221, 419}, {430, 628}}; // Modifier, Revoir les astuces, Fermer
+const int kHelpBtnX[3][2] = {{12, 210}, {221, 419}, {430, 628}}; // les astuces : avant, après, retour
+const int kHelpBtn4X[4][2] = {{12, 160}, {168, 316}, {324, 472}, {480, 628}}; // les contrôles : Modifier, Astuces, l'autre page, Fermer
 const int kEditProfY0 = 50, kEditProfY1 = 88, kEditRowY0 = 100, kEditRowH = 40, kEditValX0 = 300, kEditValX1 = 618;
 const int kEditArrowX[2][2] = {{232, 272}, {578, 618}};
 const int kEditBtnY0 = 438, kEditBtnY1 = 478;
@@ -704,7 +706,9 @@ struct Ui::Impl {
 		memcpy(draft, profiles[i].fn, kSlotCount);
 		helpDirty = editDirty = true;
 	}
-	int helpMode = 0; // 0 l'aide, 1 la fenêtre de modification
+	int helpMode = 0; // 0 l'aide, 1 la fenêtre de modification, 2 les astuces
+	int helpPage = 0, helpScale = 2; // (1.27.2) la page des contrôles (0 ou 1), et la taille de son texte
+	uint32_t helpOther = 0;           // … les boutons dont la ligne est sur l'autre page
 	bool helpWasOpen = false, naming = false, namingKbSeen = false;
 	std::string nameText;
 	int helpHot = -1, editHot = -1;
@@ -723,9 +727,9 @@ struct Ui::Impl {
 	struct Tag {
 		int piece;     // la pièce de la manette (ControllerPiece)
 		uint32_t held; // le bouton qui l'allume
-		std::string left, right;
+		std::string text;
 	};
-	static const int kTagW = 204, kTagH = 28, kTagGap = 7;
+	static const int kTagW = 250, kTagH = 28, kTagGap = 7;
 	std::vector<Tag> tags[2];
 	GLuint tagTex[2] = {0, 0};
 	std::string tagKey[2];

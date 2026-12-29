@@ -1508,6 +1508,7 @@ int main(int argc, char **argv) {
 			{ // (1.8.3) un bouton appuyé allume sa ligne, une seule, à sa place ; relâché, elle s'éteint
 				aimAt(helpAt(320, 200));
 				float rows[11] = {0};
+				int turned = 0;
 				bool each = true, off = true;
 				for (int b = 0; b < 11; b++) {
 					const uint32_t bit = b < 7 ? 1u << b : 1u << (16 + b - 7);
@@ -1515,7 +1516,8 @@ int main(int argc, char **argv) {
 					in.time += 0.02;
 					ui.update(in, o, tmp);
 					const SceneState::Panel &h = tmp.panels[4];
-					rows[b] = h.hot[1];
+					rows[b] = h.hot[1] + (float)ui.helpPage(); // (1.27.2 : la page tourne d'elle-même)
+					turned += ui.helpPage();
 					each = each && h.hot[3] > h.hot[1] && h.hot[1] > 0.05f && h.hot[3] < 0.90f && !h.hotOutline;
 					in.heldButtons = 0;
 					in.time += 0.1;
@@ -1525,6 +1527,7 @@ int main(int argc, char **argv) {
 					ui.update(in, o, tmp);
 					off = off && tmp.panels[4].hot[3] == 0.0f;
 				}
+				check(turned > 0, "aide : un bouton de l'autre page tourne la page");
 				for (int a = 0; a < 11; a++)
 					for (int b = a + 1; b < 11; b++)
 						each = each && rows[a] != rows[b];
@@ -1550,7 +1553,7 @@ int main(int argc, char **argv) {
 				auto tagPanels = [&]() {
 					int k = 0;
 					for (int i = 0; i < SceneState::kMaxPanels; i++)
-						k += tmp.panels[i].visible && tmp.panels[i].texW == 204 ? 1 : 0;
+						k += tmp.panels[i].visible && tmp.panels[i].texW == 250 ? 1 : 0;
 					return k;
 				};
 				check(tagPanels() == 2 && o.controls[0].wires == 7 && o.controls[1].wires == 6 && o.controls[0].lit[kPieceLower] == 0.0f, "manettes 3D : leurs étiquettes et leurs fils, rien d'allumé");
@@ -1570,9 +1573,38 @@ int main(int argc, char **argv) {
 				in.heldButtons = 0;
 				ui.update(in, o, tmp);
 			}
+			{ // (1.27.2) deux pages ; le texte garde sa taille, dans les trois langues et les deux sortes de vue
+				const int dungeonWas = 1;
+				bool size = true;
+				ui.setHelpPage(0);
+				for (int l : {kLangEnglish, kLangFrench, kLangGerman})
+					for (int pg = 0; pg < 2; pg++)
+						for (int m = 0; m < 2; m++) {
+							ui.setDungeonOption(m);
+							ui.setLanguage(l);
+							ui.setHelpPage(pg);
+							ui.update(in, o, tmp);
+							size = size && ui.helpFullSize();
+						}
+				ui.setDungeonOption(dungeonWas);
+				ui.setLanguage(kLangEnglish);
+				ui.setHelpPage(0);
+				ui.update(in, o, tmp);
+				check(size, "aide : le texte garde sa taille, sans rétrécir");
+				const int a1 = clickAt(helpAt(398, 486)).action;
+				const int p1 = ui.helpPage();
+				in.heldButtons = kHeldTrigger;
+				ui.update(in, o, tmp);
+				in.heldButtons = 0;
+				ui.update(in, o, tmp);
+				const int p2 = ui.helpPage();
+				clickAt(helpAt(398, 486));
+				check(a1 == kUiActionNone && p1 == 1 && p2 == 1 && ui.helpPage() == 0, "aide : « Page 2 », puis « Page 1 » ; la gâchette ne tourne pas la page");
+				ui.update(in, o, tmp);
+			}
 			{ // (1.27.1) la liste des astuces : on la lit, rien ne revient en jeu
 				const unsigned page0 = tmp.panels[4].texture;
-				const int act = clickAt(helpAt(320, 486)).action;
+				const int act = clickAt(helpAt(242, 486)).action;
 				ui.update(in, o, tmp);
 				const unsigned list = tmp.panels[4].texture;
 				check(act == kUiActionNone && list != page0, "aide : la liste des astuces, sans rien changer au jeu");
@@ -1584,7 +1616,7 @@ int main(int argc, char **argv) {
 				check(tmp.panels[4].texture == page0 && o.action != kUiActionCloseHelp, "astuces : retour aux contrôles");
 			}
 			// Modifier : la fenêtre des boutons
-			clickAt(helpAt(110, 486));
+			clickAt(helpAt(86, 486));
 			ui.update(in, o, tmp);
 			check(tmp.panels[4].texture != help.texture, "aide : Modifier ouvre la fenêtre des boutons");
 			{ // (1.5.4) le profil « Classique », tel que le disent les README et le wiki (Commandes)
@@ -1610,7 +1642,7 @@ int main(int argc, char **argv) {
 			clickAt(helpAt(394, 458)); // Supprimer
 			check(ui.profilesText() == "profilactif \n" && ui.buttonMap()[kSlotY] == before, "boutons : Supprimer, retour à Classique");
 			clickAt(helpAt(550, 458)); // Retour
-			check(clickAt(helpAt(530, 486)).action == kUiActionCloseHelp, "aide : Fermer");
+			check(clickAt(helpAt(554, 486)).action == kUiActionCloseHelp, "aide : Fermer");
 			in.helpOpen = false;
 			{ // (1.9) La note d'une astuce : affichée, visée elle prend le clic et se ferme ; rien ne va au jeu
 				ui.update(in, o, tmp);
@@ -2674,7 +2706,9 @@ int main(int argc, char **argv) {
 		in.helpOpen = sh.mode == 4;
 		if (in.helpOpen && getenv("LOLVR_ASTUCES")) // (1.27.1) la liste des astuces, page N
 			ui.showTips(atoi(getenv("LOLVR_ASTUCES")));
-		ui.setLanguage(sh.mode == 4 ? kLangFrench : kLangEnglish);
+		if (in.helpOpen && getenv("LOLVR_PAGE")) // (1.27.2) la page des contrôles, 0 ou 1
+			ui.setHelpPage(atoi(getenv("LOLVR_PAGE")));
+		ui.setLanguage(sh.mode != 4 ? kLangEnglish : getenv("LOLVR_LANGUE") ? atoi(getenv("LOLVR_LANGUE")) : kLangFrench);
 		if (sh.mode == 5) {
 			// La main gauche levée devant le visage, l'engrenage puis le menu
 			st.hands[0].pos = {-0.10f, 1.08f, -0.42f};

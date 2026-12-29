@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.27.2] — A controls page you can read
+
+- Controls page: two pages, with room to breathe. Moving and fighting on the first; the map, the windows and the icons on
+  the wrist on the second. All the text has the same size: a long sentence goes on to the next line, it used to shrink.
+- Controls page: whole sentences replace the shortened ones ("Next spell, or next level while the levels are open").
+- Controls page: a button whose line is on the other page turns to it, and its line lights up as before.
+- Labels of the 3D controllers: what the button does, in full, without repeating its name. "Right click" now says "Use".
+- With the game's font, capital letters with an accent it does not have showed a question mark ("CONTR?LES").
+
 ## [1.27.1] — One interface, the Column, and fixes
 
 - Immersive mode: the Column is the only interface. Grouped, Grouped-fade and Classic are gone, and so is the "Interface"

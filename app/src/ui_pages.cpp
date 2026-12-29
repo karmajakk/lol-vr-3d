@@ -581,24 +581,46 @@ static const char *slotName(int lang, int s) {
 	}
 }
 
-// (1.8.1 : immersive : en immersif, le bouton « Vue » passe au sort suivant — il n'y a qu'une vue — ; la page
-// des contrôles et l'éditeur disaient « Vue » partout)
-static const char *fnName(int lang, int f, bool immersive) {
+// (1.27.2) Une action en quelques mots, au long : l'étiquette d'une manette (hand : 0 gauche, 1 droite), ou la ligne de
+// « Modifier » (hand -1). immersive : la vue y est la carte (1.8.1).
+static const char *fnShort(int lang, int f, bool immersive, int hand) {
 	switch (f) {
-	case kFnAttack: return tr(lang, "Attack (menus: Enter)", "Attaquer (menus : Entrée)", "Angriff (Menüs: Eingabe)");
-	case kFnMagic: return tr(lang, "Magic (menus: Escape)", "Magie (menus : Échap)", "Magie (Menüs: Esc)");
-	case kFnRightClick: return tr(lang, "Right click (drink, use)", "Clic droit (boire, utiliser)", "Rechtsklick (trinken, benutzen)");
+	case kFnAttack: return tr(lang, "Attack", "Attaquer", "Angreifen");
+	case kFnMagic: return tr(lang, "Magic", "Magie", "Magie");
+	case kFnRightClick: return tr(lang, "Use", "Utiliser", "Benutzen");
 	case kFnMap: return tr(lang, "Map", "Carte", "Karte");
 	case kFnRecenter: return tr(lang, "Recenter", "Recentrer", "Zentrieren");
-	case kFnView: if (immersive) return tr(lang, "Map; hold: screen size", "Carte ; maintenu : taille écran", "Karte; halten: Bildgröße");
-		return tr(lang, "View; hold: screen size", "Vue ; maintenu : taille écran", "Ansicht; halten: Bildgröße");
+	case kFnView:
+		if (hand < 0) // (à ne pas confondre avec « Carte », dans la liste)
+			return immersive ? tr(lang, "Map + screen size", "Carte + taille écran", "Karte + Bildgröße") : tr(lang, "View + screen size", "Vue + taille écran", "Ansicht + Bildgröße");
+		return immersive ? tr(lang, "Map", "Carte", "Karte") : tr(lang, "View", "Vue", "Ansicht");
 	case kFnEnter: return tr(lang, "Enter", "Entrée", "Eingabe");
-	case kFnEscape: return tr(lang, "Escape (skip)", "Échap (passer)", "Esc (überspringen)");
-	case kFnAtlas: return tr(lang, "Atlas window", "Fenêtre de l'atlas", "Atlas-Fenster");
-	case kFnNextChar: return tr(lang, "Change character", "Changer de personnage", "Figur wechseln");
+	case kFnEscape: return tr(lang, "Escape", "Échap", "Esc");
+	case kFnAtlas: return tr(lang, "Atlas", "Atlas", "Atlas");
+	case kFnNextChar: return hand < 0 ? tr(lang, "Change character", "Changer de personnage", "Figur wechseln") : hand ? tr(lang, "Next character", "Personnage suivant", "Nächste Figur") : tr(lang, "Previous character", "Personnage précédent", "Vorige Figur");
 	case kFnKeyboard: return tr(lang, "Keyboard", "Clavier", "Tastatur");
-	case kFnNextSpell: return tr(lang, "Next spell; levels: next level", "Sort suivant ; niveaux : suivant", "Nächster Zauber; Stufen: nächste");
+	case kFnNextSpell: return tr(lang, "Next spell", "Sort suivant", "Nächster Zauber");
 	default: return tr(lang, "Nothing", "Rien", "Nichts");
+	}
+}
+
+// (1.27.2) … et en une phrase, pour la page des contrôles.
+static const char *fnSentence(int L, int f, bool immersive) {
+	switch (f) {
+	case kFnAttack: return tr(L, "Attack. In a menu: confirm", "Attaquer. Dans un menu : valider", "Angreifen. Im Menü: bestätigen");
+	case kFnMagic: return tr(L, "Open magic. In a menu: go back", "Ouvrir la magie. Dans un menu : revenir en arrière", "Magie öffnen. Im Menü: zurück");
+	case kFnNextSpell: return tr(L, "Next spell, or next level while the levels are open", "Sort suivant, ou niveau suivant si les niveaux sont ouverts", "Nächster Zauber, oder nächste Stufe, wenn die Stufen offen sind");
+	case kFnNextChar: return tr(L, "Left: previous character. Right: next character", "Gauche : personnage précédent. Droite : personnage suivant", "Links: vorige Figur. Rechts: nächste Figur");
+	case kFnRightClick: return tr(L, "Use an item (right click): drink, eat, read", "Utiliser un objet (clic droit) : boire, manger, lire", "Gegenstand benutzen (Rechtsklick): trinken, essen, lesen");
+	case kFnView:
+		return immersive ? tr(L, "Open the map. Held: change the screen size", "Ouvrir la carte. Maintenu : changer la taille de l'écran", "Karte öffnen. Gehalten: Bildgröße ändern")
+		                 : tr(L, "Change the view. Held: change the screen size", "Changer de vue. Maintenu : changer la taille de l'écran", "Ansicht wechseln. Gehalten: Bildgröße ändern");
+	case kFnMap: return tr(L, "Open the map", "Ouvrir la carte", "Karte öffnen");
+	case kFnRecenter: return tr(L, "Recenter the view", "Recentrer la vue", "Ansicht zentrieren");
+	case kFnAtlas: return tr(L, "Open the atlas window", "Ouvrir la fenêtre de l'atlas", "Atlas-Fenster öffnen");
+	case kFnKeyboard: return tr(L, "Open the keyboard", "Ouvrir le clavier", "Tastatur öffnen");
+	case kFnEscape: return tr(L, "Escape: skip, go back", "Échap : passer, revenir en arrière", "Esc: überspringen, zurück");
+	default: return fnShort(L, f, immersive, -1);
 	}
 }
 
@@ -613,6 +635,8 @@ static std::string profileLabel(int lang, const std::string &name) {
 // fait dans le profil actif ; les boutons du poignet y ont leur vraie icône (les mêmes pixels, wristButton).
 static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool immersive, bool many, bool onArm, bool screen);
 
+// (1.27.2) Deux pages, une seule taille de texte ; une phrase trop longue passe à la ligne (avant, elle rapetissait).
+// Page 1 : se déplacer, combattre. Page 2 : la carte et les fenêtres, le poignet.
 void Ui::Impl::renderHelp() {
 	const int L = language;
 	enum { kNoIcon = -1, kIcoGear = 0, kIcoFloppy, kIcoUndo, kIcoZzz };
@@ -622,119 +646,124 @@ void Ui::Impl::renderHelp() {
 		uint32_t held; // (1.8.3) le bouton qui allume la ligne
 	};
 	std::vector<Row> rows;
+	std::vector<const char *> groups;
 	auto add = [&](int g, int icon, const char *l, const char *r, uint32_t held = 0) { rows.push_back({g, icon, latin1(l), latin1(r), held}); };
 	helpRows.clear();
-	auto slots = [&](int g, std::initializer_list<int> fns) {
+	helpOther = 0;
+	auto slots = [&](int g, std::initializer_list<int> fns) { // (g < 0 : de l'autre page)
 		for (int f : fns)
 			for (int sl = 0; sl < kSlotCount; sl++)
-				if (draft[sl] == f)
-					add(g, kNoIcon, slotName(L, sl), fnName(L, f, dungeonMode), 1u << sl);
+				if (draft[sl] == f) {
+					if (g < 0)
+						helpOther |= 1u << sl;
+					else
+						add(g, kNoIcon, sl == kSlotGrip ? tr(L, "Grips", "Poignées", "Griffe") : slotName(L, sl), fnSentence(L, f, dungeonMode), 1u << sl);
+				}
 	};
-	// (gaucher : l'engrenage et ses voisins sont au poignet droit)
-	const char *wrist = leftHanded ? tr(L, "Right wrist", "Poignet droit", "Rechtes Handgelenk") : tr(L, "Left wrist", "Poignet gauche", "Linkes Handgelenk");
-	add(0, kNoIcon, tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "walk where you look", "marcher là où l'on regarde", "dorthin gehen, wohin du schaust"), kHeldLeftStick);
-	add(0, kNoIcon, tr(L, "Right stick", "Joystick droit", "Rechter Stick"), tr(L, "turn; down: about-face", "tourner ; bas : demi-tour", "drehen; unten: umdrehen"), kHeldRightStick);
-	slots(0, {kFnRecenter});
-	add(1, kNoIcon, tr(L, "Aim + trigger", "Viser + gâchette", "Zielen + Abzug"), tr(L, "left click (take, open)", "clic gauche (prendre, ouvrir)", "Linksklick (nehmen, öffnen)"), kHeldTrigger);
-	slots(1, {kFnAttack, kFnMagic, kFnNextSpell});
-	slots(1, {kFnNextChar, kFnRightClick});
-	add(2, kIcoFloppy, wrist, tr(L, "quick save; held 1 s: quick load", "sauvegarde rapide ; tenue 1 s : la recharger", "Schnellspeichern; 1 s halten: laden"));
-	add(2, kIcoUndo, wrist, tr(L, "undo the load (for 8 s after it)", "annuler le chargement (8 s après)", "Laden rückgängig (8 s danach)"));
-	add(2, kIcoZzz, wrist, tr(L, "rest", "se reposer", "rasten"));
-	add(3, kNoIcon, tr(L, "Menu button (left)", "Bouton menu (gauche)", "Menütaste (links)"), tr(L, "game menu", "menu du jeu", "Spielmenü"), kHeldMenu);
-	add(3, kIcoGear, wrist, tr(L, "game menu, VR controls", "menu du jeu, réglages VR", "Spielmenü, VR-Optionen"));
-	if (helpWindows) { // (seulement s'il y a des fenêtres à déplacer à l'écran)
-		add(3, kNoIcon, tr(L, "Window + hold trigger", "Fenêtre + gâchette tenue", "Fenster + Abzug halten"), tr(L, "move a window", "déplacer une fenêtre", "Fenster verschieben"));
-		add(3, kNoIcon, tr(L, "Corner + hold trigger", "Coin + gâchette tenue", "Ecke + Abzug halten"), tr(L, "resize", "agrandir, réduire", "Größe ändern"));
+	const int first = helpPage == 0 ? 0 : -9, second = helpPage == 0 ? -9 : 0;
+	if (helpPage == 0) {
+		groups = {tr(L, "Move", "Se déplacer", "Bewegen"), tr(L, "Act and fight", "Agir et combattre", "Handeln und kämpfen")};
+		add(0, kNoIcon, tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "Walk where you look", "Marcher là où tu regardes", "Dorthin gehen, wohin du schaust"), kHeldLeftStick);
+		add(0, kNoIcon, tr(L, "Right stick", "Joystick droit", "Rechter Stick"), tr(L, "Turn. Pulled down: about-face", "Tourner. Vers le bas : demi-tour", "Drehen. Nach unten: umdrehen"), kHeldRightStick);
 	}
-	slots(3, {kFnView, kFnMap, kFnAtlas, kFnKeyboard, kFnEnter, kFnEscape, kFnNone});
-	const char *groups[4] = {tr(L, "Move", "Se déplacer", "Bewegen"), tr(L, "Act and fight", "Agir et combattre", "Handeln und kämpfen"),
-	                         tr(L, "Save and rest", "Sauvegarder et se reposer", "Speichern und rasten"), tr(L, "Menus and windows", "Menus et fenêtres", "Menüs und Fenster")};
+	slots(first, {kFnRecenter});
+	if (helpPage == 0)
+		add(1, kNoIcon, tr(L, "Trigger", "Gâchette", "Abzug"), tr(L, "Take, open, press what you aim at", "Prendre, ouvrir, appuyer sur ce que tu vises", "Nehmen, öffnen, drücken, worauf du zielst"), kHeldTrigger);
+	slots(first + 1, {kFnAttack, kFnMagic, kFnNextSpell, kFnNextChar, kFnRightClick});
+	slots(second, {kFnView, kFnMap, kFnAtlas, kFnKeyboard, kFnEnter, kFnEscape, kFnNone});
+	if (helpPage == 0) {
+		helpOther |= kHeldMenu;
+	} else {
+		groups = {helpWindows ? tr(L, "Map and windows", "Carte et fenêtres", "Karte und Fenster") : tr(L, "Map and views", "Carte et vues", "Karte und Ansichten"),
+		          // (gaucher : l'engrenage et ses voisins sont au poignet droit)
+		          leftHanded ? tr(L, "On the right wrist: save, rest, menu", "Au poignet droit : sauvegarder, se reposer, menu", "Am rechten Handgelenk: speichern, rasten, Menü")
+		                     : tr(L, "On the left wrist: save, rest, menu", "Au poignet gauche : sauvegarder, se reposer, menu", "Am linken Handgelenk: speichern, rasten, Menü")};
+		if (helpWindows) { // (seulement s'il y a des fenêtres à déplacer à l'écran)
+			add(0, kNoIcon, tr(L, "A window", "Une fenêtre", "Ein Fenster"), tr(L, "Hold the trigger on it to move it", "Tenir la gâchette dessus pour la déplacer", "Abzug darauf halten, um es zu bewegen"));
+			add(0, kNoIcon, tr(L, "Its corner", "Son coin", "Seine Ecke"), tr(L, "Hold the trigger on it to resize the window", "Tenir la gâchette dessus pour agrandir ou réduire", "Abzug darauf halten, um die Größe zu ändern"));
+		}
+		add(1, kIcoFloppy, tr(L, "Quill", "Plume", "Feder"), tr(L, "Quick save. Held for 1 second: load that save", "Sauvegarde rapide. Tenue 1 seconde : recharger cette sauvegarde", "Schnellspeichern. 1 Sekunde gehalten: diesen Stand laden"));
+		add(1, kIcoUndo, tr(L, "Arrow", "Flèche", "Pfeil"), tr(L, "Undo the load, for 8 seconds after it", "Annuler le chargement, pendant les 8 secondes qui suivent", "Laden rückgängig machen, 8 Sekunden lang danach"));
+		add(1, kIcoZzz, "Z", tr(L, "Rest", "Se reposer", "Rasten"));
+		add(1, kIcoGear, tr(L, "Floppy disk", "Disquette", "Diskette"), tr(L, "Game menu and VR settings. The menu button opens it too", "Menu du jeu et réglages VR. Le bouton menu l'ouvre aussi", "Spielmenü und VR-Optionen. Die Menütaste öffnet es auch"), kHeldMenu);
+	}
 	Canvas cv{kHelpW, kHelpH, std::vector<uint8_t>((size_t)kHelpW * kHelpH * 4)};
 	cv.window();
-	// Le titre, et à droite le profil de boutons actif
-	const std::string title = latin1(tr(L, "CONTROLS", "LES CONTRÔLES", "STEUERUNG"));
+	// Le titre et la page ; à droite le profil de boutons actif
+	const std::string title = latin1(tr(L, "Controls", "Les contrôles", "Steuerung")) + "  " + std::to_string(helpPage + 1) + " / 2";
 	const std::string prof = latin1(tr(L, "Buttons", "Boutons", "Tasten")) + " : " + profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "");
 	cv.gtext(title, 14, 13, 2, kWhite);
 	{
-		const int sc = Canvas::fit(prof, kHelpW - 60 - Canvas::textW(title, 2), 2);
+		const int sc = Canvas::fit(prof, kHelpW - 60 - Canvas::textW(title, 2), 2); // (un nom de profil très long)
 		cv.gtext(prof, kHelpW - 14 - Canvas::textW(prof, sc), 13, sc, kPale);
 	}
-	// La hauteur des lignes : ce qui reste, au plus 18 pixels (24 avec une icône)
-	const int top = 34, bottom = kHelpBtnY0 - 6, headH = 21, ico = 22, icoExtra = 6, x0 = 22, xMax = kHelpW - 12;
-	int icons = 0;
-	for (const Row &r : rows)
-		icons += r.icon != kNoIcon ? 1 : 0;
-	const int pitch = std::min(18, (bottom - top - 4 * headH - icons * icoExtra) / (int)rows.size());
-	const int gap = std::max(0, std::min(6, (bottom - top - 4 * headH - icons * icoExtra - pitch * (int)rows.size()) / 3)); // (entre les groupes)
-	int col = x0; // (la colonne des actions, la même pour toute la page)
-	for (const Row &r : rows)
-		col = std::max(col, x0 + (r.icon != kNoIcon ? ico + 8 : 0) + Canvas::textW(r.left, 2) + 20);
-	int y = top;
-	for (int g = 0; g < 4; g++) {
-		cv.gtext(latin1(groups[g]), 14, y, 2, kWhite);
-		cv.rect(10, y + 16, kHelpW - 10, y + 17, kDark);
-		cv.rect(10, y + 17, kHelpW - 10, y + 18, kLight);
-		y += headH;
+	const int top = 42, bottom = kHelpBtnY0 - 6, headH = 23, ico = 26, x0 = 22, xMax = kHelpW - 14;
+	// Une taille pour toute la page. (La petite : seulement si un profil met presque tous ses boutons sur la même page.)
+	int col = x0, lineH = 0, used = 0;
+	std::vector<std::vector<std::string>> texts;
+	for (helpScale = 2; helpScale >= 1; helpScale--) {
+		lineH = Canvas::textH(helpScale) + 2;
+		col = x0;
+		for (const Row &r : rows)
+			col = std::max(col, x0 + (r.icon != kNoIcon ? ico + 8 : 0) + Canvas::textW(r.left, helpScale) + 18);
+		texts.clear();
+		used = (int)groups.size() * headH;
 		for (const Row &r : rows) {
-			if (r.group != g)
+			texts.push_back(Canvas::wrap(r.right, xMax - col - 6 * helpScale /* (un « : » ne passe pas à la ligne) */, helpScale));
+			used += std::max((int)texts.back().size() * lineH, r.icon != kNoIcon ? ico : 0);
+		}
+		if (used <= bottom - top || helpScale == 1)
+			break;
+	}
+	const int gap = std::max(0, std::min(10, (bottom - top - used) / (int)(rows.size() + groups.size() - 1)));
+	int y = top;
+	for (size_t g = 0; g < groups.size(); g++) {
+		cv.gtext(latin1(groups[g]), 14, y, 2, kWhite);
+		cv.rect(10, y + 17, kHelpW - 10, y + 18, kDark);
+		cv.rect(10, y + 18, kHelpW - 10, y + 19, kLight);
+		y += headH;
+		for (size_t k = 0; k < rows.size(); k++) {
+			const Row &r = rows[k];
+			if (r.group != (int)g)
 				continue;
-			const int h = pitch + (r.icon != kNoIcon ? icoExtra : 0), ty = y + (h - Canvas::textH(2)) / 2;
+			const int th = (int)texts[k].size() * lineH, h = std::max(th, r.icon != kNoIcon ? ico : 0) + gap;
 			int x = x0;
 			if (r.icon != kNoIcon) {
 				int sw = kGearSize, sh = kGearSize;
 				std::vector<uint8_t> px;
 				if (r.icon == kIcoZzz) {
-					px = zzzPx; // (relevé dans le jeu ; pas encore vu : son nom)
+					px = zzzPx; // (relevé dans le jeu ; pas encore vu : son nom seul)
 					sw = sh = 20;
 				} else {
 					px = wristButton(r.icon == kIcoGear ? 0 : r.icon == kIcoFloppy ? 1 : 2).px;
 				}
 				if (px.size() == (size_t)sw * sh * 4)
 					cv.icon(px, sw, sh, x, y + (h - ico) / 2, ico);
-				else
-					cv.gtext("Z", x + 6, ty, 2, kGold);
 				x += ico + 8;
 			}
-			cv.gtext(r.left, x, ty, 2, kGold);
-			cv.gtext(r.right, col, ty, Canvas::fit(r.right, xMax - col, 2), kPale);
+			int ty = y + (h - th) / 2;
+			cv.gtext(r.left, x, r.icon != kNoIcon ? y + (h - Canvas::textH(helpScale)) / 2 : ty, helpScale, kGold);
+			for (const std::string &l : texts[k]) {
+				cv.gtext(l, col, ty, helpScale, kPale);
+				ty += lineH;
+			}
 			if (r.held)
 				helpRows.push_back({r.held, y, y + h});
 			y += h;
 		}
 		y += gap;
 	}
-	// En bas : modifier les boutons, fermer.
-	const char *labels[3] = {tr(L, "Customize", "Modifier", "Anpassen"),
-	                         tr(L, "Read the tips", "Lire les astuces", "Tipps lesen"),
-	                         tr(L, "Close", "Fermer", "Schließen")};
-	for (int k = 0; k < 3; k++) {
-		cv.bevel(kHelpBtnX[k][0], kHelpBtnY0, kHelpBtnX[k][1], kHelpBtnY1, 2, true);
-		const int sc = Canvas::fit(latin1(labels[k]), kHelpBtnX[k][1] - kHelpBtnX[k][0] - 8, 2);
-		cv.gcenter(latin1(labels[k]), kHelpBtnX[k][0], kHelpBtnX[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(sc)) / 2, sc, kGold);
+	// En bas : modifier les boutons, les astuces, l'autre page, fermer.
+	const char *labels[4] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Tips", "Astuces", "Tipps"),
+	                         helpPage == 0 ? tr(L, "Page 2", "Page 2", "Seite 2") : tr(L, "Page 1", "Page 1", "Seite 1"), tr(L, "Close", "Fermer", "Schließen")};
+	for (int k = 0; k < 4; k++) {
+		cv.bevel(kHelpBtn4X[k][0], kHelpBtnY0, kHelpBtn4X[k][1], kHelpBtnY1, 2, true);
+		const int sc = Canvas::fit(latin1(labels[k]), kHelpBtn4X[k][1] - kHelpBtn4X[k][0] - 8, 2);
+		cv.gcenter(latin1(labels[k]), kHelpBtn4X[k][0], kHelpBtn4X[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(sc)) / 2, sc, kGold);
 	}
 	upload(helpTex, cv.px, kHelpW, kHelpH, "aide");
 	helpDirty = false;
 	tipListDirty = true; // (la langue, les boutons ont pu changer)
-}
-
-// (1.28) Une action en deux mots, pour une étiquette.
-static const char *fnShort(int lang, int f, bool immersive, int hand) {
-	switch (f) {
-	case kFnAttack: return tr(lang, "Attack", "Attaquer", "Angriff");
-	case kFnMagic: return tr(lang, "Magic", "Magie", "Magie");
-	case kFnRightClick: return tr(lang, "Right click", "Clic droit", "Rechtsklick");
-	case kFnMap: return tr(lang, "Map", "Carte", "Karte");
-	case kFnRecenter: return tr(lang, "Recenter", "Recentrer", "Zentrieren");
-	case kFnView: return immersive ? tr(lang, "Map", "Carte", "Karte") : tr(lang, "View", "Vue", "Ansicht");
-	case kFnEnter: return tr(lang, "Enter", "Entrée", "Eingabe");
-	case kFnEscape: return tr(lang, "Escape", "Échap", "Esc");
-	case kFnAtlas: return tr(lang, "Atlas", "Atlas", "Atlas");
-	case kFnNextChar: return hand ? tr(lang, "Next hero", "Perso. suivant", "Nächste Figur") : tr(lang, "Previous hero", "Perso. préc.", "Vorige Figur");
-	case kFnKeyboard: return tr(lang, "Keyboard", "Clavier", "Tastatur");
-	case kFnNextSpell: return tr(lang, "Next spell", "Sort suivant", "Nächster Zauber");
-	default: return tr(lang, "Nothing", "Rien", "Nichts");
-	}
 }
 
 // Les étiquettes d'une manette, de haut en bas dans l'ordre de ses boutons (les fils ne se croisent pas).
@@ -742,31 +771,31 @@ void Ui::Impl::renderTags(int hand, uint32_t held) {
 	const int L = language;
 	std::vector<Tag> &t = tags[hand];
 	t.clear();
-	auto add = [&](int piece, uint32_t bit, const char *l, const char *r) { t.push_back({piece, bit, latin1(l), latin1(r)}); };
-	auto slot = [&](int piece, int sl, const char *l) { add(piece, 1u << sl, l, fnShort(L, draft[sl], dungeonMode, hand)); };
-	add(kPieceTrigger, kHeldTrigger, tr(L, "Trigger", "Gâchette", "Abzug"), tr(L, "Click", "Cliquer", "Klicken"));
-	add(kPieceStick, hand ? kHeldRightStick : kHeldLeftStick, tr(L, "Stick", "Joystick", "Stick"), hand ? tr(L, "Turn", "Tourner", "Drehen") : tr(L, "Walk", "Marcher", "Gehen"));
-	slot(kPieceStick, hand ? kSlotR3 : kSlotL3, tr(L, "pressed", "enfoncé", "gedrückt"));
-	slot(kPieceUpper, hand ? kSlotB : kSlotY, hand ? "B" : "Y");
-	slot(kPieceLower, hand ? kSlotA : kSlotX, hand ? "A" : "X");
+	// (1.27.2) L'action seule, au long : le bouton se voit sur la manette. Le joystick a deux lignes, d'où « Enfoncé ».
+	auto add = [&](int piece, uint32_t bit, const std::string &what) { t.push_back({piece, bit, latin1(what.c_str())}); };
+	auto slot = [&](int piece, int sl, const char *before) { add(piece, 1u << sl, std::string(before) + fnShort(L, draft[sl], dungeonMode, hand)); };
+	add(kPieceTrigger, kHeldTrigger, tr(L, "Click", "Cliquer", "Klicken"));
+	add(kPieceStick, hand ? kHeldRightStick : kHeldLeftStick, hand ? tr(L, "Turn", "Tourner", "Drehen") : tr(L, "Walk", "Marcher", "Gehen"));
+	slot(kPieceStick, hand ? kSlotR3 : kSlotL3, tr(L, "Pressed: ", "Enfoncé : ", "Gedrückt: "));
+	slot(kPieceUpper, hand ? kSlotB : kSlotY, "");
+	slot(kPieceLower, hand ? kSlotA : kSlotX, "");
 	if (!hand)
-		add(kPieceMenu, kHeldMenu, tr(L, "Menu", "Menu", "Menü"), tr(L, "Game menu", "Menu du jeu", "Spielmenü"));
-	slot(kPieceGrip, kSlotGrip, tr(L, "Grip", "Grip", "Griff"));
+		add(kPieceMenu, kHeldMenu, tr(L, "Game menu", "Menu du jeu", "Spielmenü"));
+	slot(kPieceGrip, kSlotGrip, "");
 	std::string key;
 	for (const Tag &g : t)
-		key += g.left + "|" + g.right + (g.held & held ? "*" : "") + "\n";
+		key += g.text + (g.held & held ? "*" : "") + "\n";
 	key += g_font.ok() ? "j" : "s";
 	if (key == tagKey[hand] && tagTex[hand])
 		return;
 	tagKey[hand] = key;
 	Canvas cv{kTagW, tagTexH(hand), std::vector<uint8_t>((size_t)kTagW * tagTexH(hand) * 4)};
 	for (size_t i = 0; i < t.size(); i++) {
-		const int y = (int)i * (kTagH + kTagGap), ty = y + (kTagH - Canvas::textH(2)) / 2;
+		const int y = (int)i * (kTagH + kTagGap);
 		const bool on = (t[i].held & held) != 0;
 		cv.bevel(0, y, kTagW, y + kTagH, 2, !on, on ? kLight : kFace);
-		const int lw = Canvas::textW(t[i].left, 2), sc = Canvas::fit(t[i].right, kTagW - lw - 34, 2);
-		cv.gtext(t[i].left, 10, ty, 2, kGold);
-		cv.gtext(t[i].right, kTagW - 10 - Canvas::textW(t[i].right, sc), ty, sc, on ? kWhite : kPale);
+		const int sc = Canvas::fit(t[i].text, kTagW - 16, 2);
+		cv.gcenter(t[i].text, 0, kTagW, y + (kTagH - Canvas::textH(sc)) / 2, sc, on ? kWhite : kPale);
 	}
 	upload(tagTex[hand], cv.px, kTagW, tagTexH(hand), hand ? "etiquettes_d" : "etiquettes_g");
 }
@@ -851,7 +880,7 @@ void Ui::Impl::renderEditor() {
 	// Les boutons
 	for (int sl = 0; sl < kSlotCount; sl++) {
 		const int y0 = kEditRowY0 + sl * kEditRowH, by0 = y0 + 3, by1 = y0 + kEditRowH - 3, ty = (by0 + by1 - th) / 2;
-		const std::string n = latin1(slotName(L, sl)), v = latin1(fnName(L, draft[sl], dungeonMode));
+		const std::string n = latin1(slotName(L, sl)), v = latin1(fnShort(L, draft[sl], dungeonMode, -1));
 		cv.gtext(n, 22, ty, Canvas::fit(n, kEditValX0 - 34, 2), kGold);
 		cv.bevel(kEditValX0, by0, kEditValX1, by1, 2, true);
 		cv.gtext("<", kEditValX0 + 14, ty, 2, kLight);
