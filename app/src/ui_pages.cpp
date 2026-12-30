@@ -669,7 +669,7 @@ void Ui::Impl::renderHelp() {
 	cv.window();
 	// Le titre et la page ; à droite le profil de boutons actif
 	// (1.34.1 : les manettes sont l'autre page : celle-ci n'est plus « 2 / 2 »)
-	const std::string title = helpIcons ? latin1(tr(L, "The wrist's icons", "Les icônes du poignet", "Die Symbole am Gelenk")) : latin1(tr(L, "Controls", "Les contrôles", "Steuerung")) + "  " + std::to_string(helpPage + 1) + " / 2";
+	const std::string title = helpIcons ? latin1(tr(L, "The wrist's icons", "Les icônes au poignet", "Die Symbole am Handgelenk")) : latin1(tr(L, "Controls", "Les contrôles", "Steuerung")) + "  " + std::to_string(helpPage + 1) + " / 2";
 	const std::string prof = latin1(tr(L, "Buttons", "Boutons", "Tasten")) + " : " + profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "");
 	cv.gtext(title, 14, 13, 2, kWhite);
 	{
@@ -756,11 +756,11 @@ void Ui::Impl::renderBar() {
 	const int sc = Canvas::fit(prof, kHelpW - 60 - Canvas::textW(title, 2), 2);
 	cv.gtext(prof, kHelpW - 14 - Canvas::textW(prof, sc), 12, sc, kPale);
 	cv.gcenter(latin1(tr(L, "Hold the trigger on a controller to turn it.", "Tiens la gâchette sur une manette pour la tourner.", "Abzug auf einem Controller halten, um ihn zu drehen.")), 0, kHelpW, 37, 1, kPale);
-	const char *labels[4] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Tips", "Astuces", "Tipps"), tr(L, "Icons", "Icônes", "Symbole"), tr(L, "Close", "Fermer", "Schließen")};
+	const char *labels[4] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Tips", "Astuces", "Tipps"), tr(L, "Wrist icons", "Icônes au poignet", "Symbole am Handgelenk"), tr(L, "Close", "Fermer", "Schließen")};
 	for (int k = 0; k < 4; k++) {
-		cv.bevel(kHelpBtn4X[k][0], kBarBtnY0, kHelpBtn4X[k][1], kBarBtnY1, 2, true);
-		const int s2 = Canvas::fit(latin1(labels[k]), kHelpBtn4X[k][1] - kHelpBtn4X[k][0] - 8, 2);
-		cv.gcenter(latin1(labels[k]), kHelpBtn4X[k][0], kHelpBtn4X[k][1], (kBarBtnY0 + kBarBtnY1 - Canvas::textH(s2)) / 2, s2, kGold);
+		cv.bevel(kBarBtnX[k][0], kBarBtnY0, kBarBtnX[k][1], kBarBtnY1, 2, true);
+		const int s2 = Canvas::fit(latin1(labels[k]), kBarBtnX[k][1] - kBarBtnX[k][0] - 8, 2);
+		cv.gcenter(latin1(labels[k]), kBarBtnX[k][0], kBarBtnX[k][1], (kBarBtnY0 + kBarBtnY1 - Canvas::textH(s2)) / 2, s2, kGold);
 	}
 	upload(helpTex, cv.px, kHelpW, kBarH, "manettes");
 	helpRows.clear();

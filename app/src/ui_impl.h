@@ -355,6 +355,7 @@ const int kHelpBtnY0 = 466, kHelpBtnY1 = 506;
 const float kQuillHold = 1.0f; // (1.27.1 : 2 s avant) la plume tenue : la sauvegarde rapide se recharge
 const int kHelpBtnX[3][2] = {{12, 210}, {221, 419}, {430, 628}}; // les astuces : avant, après, retour
 const int kHelpBtn4X[4][2] = {{12, 160}, {168, 316}, {324, 472}, {480, 628}}; // les contrôles : Modifier, Astuces, l'autre page, Fermer
+const int kBarBtnX[4][2] = {{12, 128}, {136, 244}, {252, 506}, {514, 628}}; // la page des manettes : Modifier, Astuces, Icônes au poignet, Fermer
 const int kEditProfY0 = 50, kEditProfY1 = 88, kEditRowY0 = 100, kEditRowH = 40, kEditValX0 = 300, kEditValX1 = 618;
 const int kEditArrowX[2][2] = {{232, 272}, {578, 618}};
 const int kEditBtnY0 = 438, kEditBtnY1 = 478;

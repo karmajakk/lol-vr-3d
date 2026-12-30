@@ -3,6 +3,12 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.34.2] — A long way down in the White Tower
+
+- White Tower: the stairs down are very long, and the lower floor shows, lit, at the bottom. No more black hole. The mines and the caves are unchanged.
+- The council of the White Tower and the Dark Army commander's room: the party leaves with its back to the door, as at Richard's.
+- Controls page: the "Icons" button is now "Wrist icons".
+
 ## [1.34.1] — Controllers that move, Richard's door
 
 - Controls page: the trigger, the grip and the buttons are back in their place on the controllers (they were sunk into the body), and move with yours, sticks included. Black buttons with clear letters.

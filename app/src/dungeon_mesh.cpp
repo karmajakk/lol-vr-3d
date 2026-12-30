@@ -667,7 +667,69 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						at(W1, yRoofT, Dk, 0.5f + cw * 0.5f, vBottom, q2);
 						at(W0, yRoofT, Dk, 0.5f - cw * 0.5f, vBottom, q3);
 						quad(q0, q1, q2, q3, WLs, sh0 * 0.16f, true);
-						rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yRoofT, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
+						// (1.34.2, choisi par le mainteneur sur image) Dans la Tour blanche, l'escalier continue, très long, jusqu'à
+						// l'étage du bas, éclairé tout au fond ; avant, un trou noir. Le début du plafond, au-delà de la case, est
+						// encore au-dessus du sol : seulement si la case d'après est pleine, sinon le trou noir.
+						static const int step4[4] = {-32, 1, 32, -1};
+						const int after = b - step4[k];
+						// (au niveau 20, deux escaliers se font face et leurs descentes se croiseraient : entier seulement devant
+						// le groupe ; l'autre, ou vu de plus loin, s'arrête avant, dans le noir)
+						bool crossed = false;
+						for (int n = 1, o = after; n <= 9 && o >= 0 && o < 1024; n++, o -= step4[k])
+							for (int w = 0; w < 4; w++) {
+								const uint8_t ot = walls[o * 4 + w];
+								crossed = crossed || (ot && tex.stairsHole[ot][2] > 0.0f && !(tex.stairsUp[ot][1] > tex.stairsUp[ot][0]));
+							}
+						const bool facing = !crossed || viewBlock == b + step4[k];
+						if (!g.stairsLong || (after >= 0 && after < 1024 && !isSolidBlock(walls, after, g))) {
+							rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yRoofT, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
+						} else {
+							const float pitch = Hd / (Dk - d0s), step = (Dk - d0s) / N;
+							const int full = 24, more = facing ? full : 6; // (les marches de plus : quatre cases de long)
+							auto flat = [&](float da, float db, float ya, float yb, float lay, float shade) {
+								at(-0.5f * S, ya, da, 0.0f, 0.0f, q0);
+								at(0.5f * S, ya, da, 1.0f, 0.0f, q1);
+								at(0.5f * S, yb, db, 1.0f, std::min(1.0f, (db - da) / S), q2);
+								at(-0.5f * S, yb, db, 0.0f, std::min(1.0f, (db - da) / S), q3);
+								quad(q0, q1, q2, q3, lay, shade, true);
+							};
+							// (de plus en plus sombre jusqu'au milieu, puis la lumière de l'étage du bas : la sienne, que la distance
+							// n'éteint pas — au-delà de 2, la teinte ne connaît pas la pénombre)
+							auto tint = [&](float f, float mul) { return f < 0.55f ? sh0 * (0.50f - 0.45f * f) * mul : 2.0f + (0.03f + 0.75f * (f - 0.55f)) * mul; };
+							const float len = step * more, land = 0.75f * S, end = Dk + len + land, yEnd = yBot - Hd - pitch * len;
+							for (int i = 0; i < more; i++) {
+								const float da = Dk + step * i, db = da + step, ya = yBot - Hd - pitch * step * i, yb = ya - pitch * step;
+								const float f = step * (i + 0.5f) / (step * full + land), v = 0.12f * (float)(i % 5);
+								rect(-0.5f * S, 0.5f * S, yb, ya, da, da, WLs, 0.0f, 1.0f, v, v + 0.10f, tint(f, 0.5f));
+								flat(da, db, yb, yb, FLs, tint(f, 1.25f));
+								flat(da - 0.10f, da, ya + 0.004f, ya + 0.004f, FLs, tint(f, 2.0f)); // (le nez clair, comme les premières marches)
+								const float ca = yRoofT - pitch * step * i, cb = ca - pitch * step;
+								const float cv0 = vBottom * (0.62f + 0.38f * (float)(i % N) / N), cv1 = cv0 + vBottom * 0.38f / N;
+								at(-0.5f * S, ca, da, 0.5f - cw * 0.5f, cv0, q0);
+								at(0.5f * S, ca, da, 0.5f + cw * 0.5f, cv0, q1);
+								at(0.5f * S, cb, db, 0.5f + cw * 0.5f, cv1, q2);
+								at(-0.5f * S, cb, db, 0.5f - cw * 0.5f, cv1, q3);
+								quad(q0, q1, q2, q3, WLs, tint(f, 0.38f), true);
+								for (int sgn = -1; sgn <= 1; sgn += 2) {
+									const float la = 0.5f * S * sgn, u0 = fmodf(step * i / S, 1.0f), u1 = std::min(1.0f, u0 + step / S);
+									at(la, yb, da, u0, vBottom, q0);
+									at(la, yb, db, u1, vBottom, q1);
+									at(la, cb, db, u1, 0.15f * vBottom, q2);
+									at(la, ca, da, u0, 0.15f * vBottom, q3);
+									quad(q0, q1, q2, q3, WLs, tint(f, 0.8f), true);
+								}
+							}
+							const float yc = yRoofT - pitch * len, a0 = Dk + len;
+							if (!facing) {
+								rect(-0.5f * S, 0.5f * S, yEnd, yc, a0, a0, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
+							} else {
+								flat(a0, end, yEnd, yEnd, FLs, tint(1.0f, 1.2f));
+								flat(a0, end, yc, yc, WLs, tint(1.0f, 0.35f));
+								for (int sgn = -1; sgn <= 1; sgn += 2)
+									rect(0.5f * S * sgn, 0.5f * S * sgn, yEnd, yc, a0, end, WLs, 0.0f, 0.75f, 0.15f * vBottom, vBottom, tint(1.0f, 0.8f));
+								rect(-0.5f * S, 0.5f * S, yEnd, yc, end, end, WLs, 0.0f, 1.0f, 0.15f * vBottom, vBottom, tint(1.0f, 1.0f));
+							}
+						}
 					}
 				} else {
 					static const float bandShade[4] = {0.30f, 0.16f, 0.07f, 0.02f};

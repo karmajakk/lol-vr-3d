@@ -220,6 +220,7 @@ void updateDungeon(App &app, float dt) {
 		}
 	}
 	g.outdoor = isOutdoorTileset(app.tileset);
+	g.stairsLong = !strncmp(app.tileset, "TOWER", 5);
 	g.ceilingStyle = lolvr::ceilingStyleOf(app.tileset);
 	g.stoneCeiling = !strncmp(app.tileset, "MINE", 4);
 	g.floorWholeBlock = !strncmp(app.tileset, "TOWER", 5);

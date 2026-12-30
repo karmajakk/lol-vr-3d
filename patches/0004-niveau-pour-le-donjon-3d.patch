@@ -4745,7 +4745,7 @@ index 00019e9..26a51d5 100644
  	Button::Callback mainMenuFunctor = BUTTON_FUNCTOR(GUI_LoL, this, &GUI_LoL::clickedMainMenu);
  	for (int i = 0; i < _mainMenu.numberOfItems; ++i)
 diff --git a/engines/kyra/script/script_lol.cpp b/engines/kyra/script/script_lol.cpp
-index 30c59a7..383fab0 100644
+index 30c59a7..83aaa56 100644
 --- a/engines/kyra/script/script_lol.cpp
 +++ b/engines/kyra/script/script_lol.cpp
 @@ -121,6 +121,10 @@ int LoLEngine::olol_rollDice(EMCState *script) {
@@ -4829,15 +4829,22 @@ index 30c59a7..383fab0 100644
  	_screen->loadBitmap(stackPosString(0), 3, 3, &_screen->getPalette(3));
  	if (stackPos(1) != 2)
  		_screen->copyPage(3, stackPos(1));
-@@ -672,13 +710,20 @@ int LoLEngine::olol_setGlobalVar(EMCState *script) {
+@@ -672,13 +710,27 @@ int LoLEngine::olol_setGlobalVar(EMCState *script) {
  
  	switch (stackPos(0)) {
  	case 0:
 +		// lol-vr-3d: leaving a shop of the castle, its script steps the party back out of the doorway,
 +		// facing the door; in VR the party turns round as it walks out, its back to the shop.
 +		// (1.34.1: the throne room too, block 273: when Richard is poisoned, its scene ends without that flag)
-+		if (_currentLevel == 1 && (_needSceneRestore || _currentBlock == 273) && b == calcNewBlockPosition(_currentBlock, (_currentDirection + 2) & 3))
-+			_currentDirection = (_currentDirection + 2) & 3;
++		// (1.34.2: every level's scripts gone through: two rooms left by EXIT had been missed, the council of the
++		// White Tower and the commander's room of level 23)
++		{
++			const uint16 behind = calcNewBlockPosition(_currentBlock, (_currentDirection + 2) & 3);
++			if ((_currentLevel == 1 && (_needSceneRestore || _currentBlock == 273) && b == behind) ||
++			    (_currentLevel == 22 && _currentBlock == 145 && b == 177 && b == behind) ||
++			    (_currentLevel == 23 && _currentBlock == 780 && b == 812 && b == behind))
++				_currentDirection = (_currentDirection + 2) & 3;
++		}
  		_currentBlock = b;
  		calcCoordinates(_partyPosX, _partyPosY, _currentBlock, 0x80, 0x80);
  		updateAutoMap(_currentBlock);
@@ -4850,7 +4857,7 @@ index 30c59a7..383fab0 100644
  		break;
  
  	case 2:
-@@ -852,6 +897,7 @@ int LoLEngine::olol_initMonster(EMCState *script) {
+@@ -852,6 +904,7 @@ int LoLEngine::olol_initMonster(EMCState *script) {
  
  int LoLEngine::olol_fadeClearSceneWindow(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_fadeClearSceneWindow(%p)", (const void *)script);
@@ -4858,7 +4865,7 @@ index 30c59a7..383fab0 100644
  	_screen->fadeClearSceneWindow(10);
  	return 1;
  }
-@@ -866,6 +912,11 @@ int LoLEngine::olol_fadeSequencePalette(EMCState *script) {
+@@ -866,6 +919,11 @@ int LoLEngine::olol_fadeSequencePalette(EMCState *script) {
  		_screen->fadePalette(_screen->getPalette(3), 10);
  	}
  	_screen->_fadeFlag = 0;
@@ -4870,7 +4877,7 @@ index 30c59a7..383fab0 100644
  	return 1;
  }
  
-@@ -1118,7 +1169,15 @@ int LoLEngine::olol_loadTimScript(EMCState *script) {
+@@ -1118,7 +1176,15 @@ int LoLEngine::olol_loadTimScript(EMCState *script) {
  
  int LoLEngine::olol_runTimScript(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_runTimScript(%p) (%d, %d)", (const void *)script, stackPos(0), stackPos(1));
@@ -4887,7 +4894,7 @@ index 30c59a7..383fab0 100644
  }
  
  int LoLEngine::olol_releaseTimScript(EMCState *script) {
-@@ -1129,12 +1188,20 @@ int LoLEngine::olol_releaseTimScript(EMCState *script) {
+@@ -1129,12 +1195,20 @@ int LoLEngine::olol_releaseTimScript(EMCState *script) {
  
  int LoLEngine::olol_initSceneWindowDialogue(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_initSceneWindowDialogue(%p) (%d)", (const void *)script, stackPos(0));
@@ -4908,7 +4915,7 @@ index 30c59a7..383fab0 100644
  	restoreAfterSceneWindowDialogue(stackPos(0));
  	return 1;
  }
-@@ -1323,10 +1390,30 @@ int LoLEngine::olol_drawExitButton(EMCState *script) {
+@@ -1323,10 +1397,30 @@ int LoLEngine::olol_drawExitButton(EMCState *script) {
  		_screen->printText(str, x - (offs >> 1) - w, y - hButton + 2, 0xBB, 0);
  	} else {
  		gui_drawBox(x - offs - w, y - hButton, w + offs, hButton, 136, 251, 252);
@@ -4941,7 +4948,7 @@ index 30c59a7..383fab0 100644
  		_screen->drawGridBox(x - offs - w + 1, y - hButton + 1, w + offs - 2, hButton - 2, 1);
  
  	_screen->setFont(cf);
-@@ -1805,6 +1892,7 @@ int LoLEngine::olol_initDialogueSequence(EMCState *script) {
+@@ -1805,6 +1899,7 @@ int LoLEngine::olol_initDialogueSequence(EMCState *script) {
  
  int LoLEngine::olol_restoreAfterDialogueSequence(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_restoreAfterDialogueSequence(%p) (%d)", (const void *)script, stackPos(0));
@@ -4949,7 +4956,7 @@ index 30c59a7..383fab0 100644
  	restoreAfterDialogueSequence(stackPos(0));
  	return 1;
  }
-@@ -1829,6 +1917,7 @@ int LoLEngine::olol_prepareSpecialScene(EMCState *script) {
+@@ -1829,6 +1924,7 @@ int LoLEngine::olol_prepareSpecialScene(EMCState *script) {
  
  int LoLEngine::olol_restoreAfterSpecialScene(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_restoreAfterSpecialScene(%p) (%d, %d, %d, %d)", (const void *)script, stackPos(0), stackPos(1), stackPos(2), stackPos(3));
@@ -4957,7 +4964,7 @@ index 30c59a7..383fab0 100644
  	return restoreAfterSpecialScene(stackPos(0), stackPos(1), stackPos(2), stackPos(3));
  }
  
-@@ -2279,6 +2368,7 @@ int LoLEngine::olol_calcNewBlockPosition(EMCState *script) {
+@@ -2279,6 +2375,7 @@ int LoLEngine::olol_calcNewBlockPosition(EMCState *script) {
  
  int LoLEngine::olol_crossFadeScene(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_crossFadeScene(%p)", (const void *)script);
@@ -4965,7 +4972,7 @@ index 30c59a7..383fab0 100644
  	gui_drawScene(2);
  	_screen->crossFadeRegion(112, 0, 112, 0, 176, 120, 2, 0);
  	updateDrawPage2();
-@@ -2443,12 +2533,14 @@ int LoLEngine::tlol_setPartyPosition(const TIM *tim, const uint16 *param) {
+@@ -2443,12 +2540,14 @@ int LoLEngine::tlol_setPartyPosition(const TIM *tim, const uint16 *param) {
  		_currentBlock = param[1];
  		calcCoordinates(_partyPosX, _partyPosY, _currentBlock, 0x80, 0x80);
  	}

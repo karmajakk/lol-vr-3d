@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.34.1, 30 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.34.2, 30 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -48,6 +48,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.33.0 (publiée) | Billets 2, 11, 12, 23, 27, 30 et 31 : le jeu continue sous la fiche, la pierre entoure le livre, boîte de texte des scènes, sous-titres au premier choix, escaliers de la Tour blanche |
 | 1.34.0 (publiée) | Billet 17 : la page des contrôles, ce sont les manettes ; étiquettes complètes, lettres sur les boutons, fils au bon endroit, rotation à la gâchette |
 | 1.34.1 (publiée) | Billets 2, 11, 17 et 33 à 36 : manettes qui bougent, sauvegarde rapide grisée pendant les scènes, sortie de Richard dos à la porte, Colonne qui ne clignote plus à la marina, équerres fines |
+| 1.34.2 (publiée) | Billets 11, 17, 23 et 36 : long escalier de la Tour blanche, « Icônes au poignet », deux autres sorties dos à la porte |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -83,6 +84,12 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 ## Décisions
 
+- **Escalier de la Tour blanche (1.34.2)** : l'option C (voir l'étage du bas), très long, dans la Tour seulement (`stairsLong`). Les mines et
+  les grottes gardent le trou noir ; si le mainteneur aime celui de la Tour dans le casque, la même chose pour les mines. Au niveau 20,
+  deux escaliers se font face (cases 330 et 334) : entier seulement devant le groupe, sinon leurs descentes se croisent.
+- **Sorties de scène (1.34.2)** : les scripts des 29 niveaux relevés (chaque endroit où le jeu replace le groupe). Deux salles quittées par
+  EXIT restaient face à la porte : le conseil de la Tour blanche (niveau 22, case 145) et la salle du commandant (niveau 23, case 780).
+  Laissés tels quels : les refus de passer avec un message, et les scènes qui choisissent elles-mêmes la direction.
 - **Sauvegarde rapide (1.34.1)** : grisée pendant une cinématique ou une réplique (la boucle du jeu arrêtée), à la demande du
   mainteneur. Permise dans une boutique qui attend.
 - **Sortie de la salle du trône (1.34.1)** : cas codé en dur, niveau 1, case 273 (`olol_setGlobalVar`) : après l'empoisonnement de

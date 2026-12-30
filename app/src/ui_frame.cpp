@@ -2236,7 +2236,7 @@ void Ui::Frame::click() {
 			// L'aide : Modifier (la fenêtre des boutons), Astuces, l'autre page, Fermer.
 			const int px = (int)(u * (float)kHelpW), py = (int)(v * (float)(d->helpBar ? Impl::kBarH : kHelpH));
 			for (int k = 0; k < 4; k++)
-				if (px >= kHelpBtn4X[k][0] && px < kHelpBtn4X[k][1] && py >= (d->helpBar ? Impl::kBarBtnY0 : kHelpBtnY0) && py < (d->helpBar ? Impl::kBarBtnY1 : kHelpBtnY1))
+				if (px >= (d->helpBar ? kBarBtnX : kHelpBtn4X)[k][0] && px < (d->helpBar ? kBarBtnX : kHelpBtn4X)[k][1] && py >= (d->helpBar ? Impl::kBarBtnY0 : kHelpBtnY0) && py < (d->helpBar ? Impl::kBarBtnY1 : kHelpBtnY1))
 					d->helpHot = k;
 			if (in.triggerPressed && d->helpHot >= 0) {
 				out.clicked = true;
@@ -2546,7 +2546,7 @@ void Ui::Frame::draw() {
 				// Le bouton visé, encadré
 				int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 				if (d->helpMode != 1 && d->helpHot >= 0) {
-					const int *bx = d->helpMode == 0 ? kHelpBtn4X[d->helpHot] : kHelpBtnX[std::min(d->helpHot, 2)];
+					const int *bx = d->helpBar ? kBarBtnX[d->helpHot] : d->helpMode == 0 ? kHelpBtn4X[d->helpHot] : kHelpBtnX[std::min(d->helpHot, 2)];
 					x0 = bx[0]; x1 = bx[1]; y0 = d->helpBar ? Impl::kBarBtnY0 : kHelpBtnY0; y1 = d->helpBar ? Impl::kBarBtnY1 : kHelpBtnY1;
 				} else if (d->helpMode == 1 && d->editHot >= 0) {
 					const int z = d->editHot;

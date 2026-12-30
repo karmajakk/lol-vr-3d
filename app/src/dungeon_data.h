@@ -43,6 +43,7 @@ struct DungeonGfx {
 	// (doorPixels) la montre fermée.
 	const uint8_t *doorRaise = nullptr; // 256
 	// Dehors (forêt, marais...) : pas de plafond, le ciel.
+	bool stairsLong = false; // (1.34.2) la Tour blanche : l'escalier qui descend va jusqu'à l'étage du bas ; ailleurs, il finit dans le noir
 	bool outdoor = false;
 	// Le plafond dessiné pour la région (voir ceilingStyleOf) : 0 celui tiré de l'image de fond.
 	int ceilingStyle = 0;

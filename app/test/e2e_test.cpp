@@ -1496,6 +1496,7 @@ int main(int argc, char **argv) {
 					g.outdoor = !strcmp(gs.tileset, "FOREST1") || !strcmp(gs.tileset, "SWAMP") || !strcmp(gs.tileset, "YVEL1");
 				if (host.gameState(gs)) {
 					g.ceilingStyle = ceilingStyleOf(gs.tileset);
+					g.stairsLong = !strncmp(gs.tileset, "TOWER", 5);
 					g.stoneCeiling = !strncmp(gs.tileset, "MINE", 4);
 					g.floorAsCeiling = !strncmp(gs.tileset, "CAVE", 4);
 					g.floorWholeBlock = !strncmp(gs.tileset, "TOWER", 5);
