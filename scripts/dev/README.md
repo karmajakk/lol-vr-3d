@@ -12,6 +12,9 @@ app's 3D scene can be checked without a Quest. They work in `build/dev/` (or `$L
 | `build_asan.sh` | Builds the core and `e2e_test` watched by AddressSanitizer (`$BIN/e2e_asan`): any memory write out of bounds or after a free stops the bench there and says where. In a copy of the ScummVM tree; about 20 minutes the first time. |
 | `regen_patch.sh` | Regenerates `patches/0004` from the engine changes in `$SCUMMVM`. |
 | `audit.py <out> [LEVEL ...]` | Checks every level: each door series closed, half open and open, then as it is in the game next to the game's own picture (`<out>/niveauN/portes_niveauN.png`), and every open block in every direction for empty views. About 3 minutes a level; `AUDIT_DOORS_ONLY=1` skips the views. |
+| `places.sh LEVEL BLOCK` | Prints the direction in which the game shows a place's picture (inn, marina…) from its own block. Needs `E2E_SAVE`. |
+| `new_version.py X.Y.Z "suivi"` | Prepares a version: number, changelog, headset checklist, `docs/suivi.md`. Checks everything before writing. |
+| `publish.sh [--check, --branch, --resume]` | Commits, waits for the CI, sends to `main` and checks the release. Refuses game files, saves, captures and keys. |
 
 Environment: `LOLVR_GAME` = your Lands of Lore folder (needed for the game tests). Optional:
 `SCUMMVM` (a ScummVM tree with the patches applied; otherwise cloned and patched in `build/dev/`),

@@ -185,6 +185,7 @@
 
 - **Un jeu par dépôt.** Ce dépôt est celui de Lands of Lore. Eye of the Beholder (ou tout autre jeu) aura son propre dépôt, créé à partir d'une copie de celui-ci, avec son nom de paquet, ses versions et son CHANGELOG ; ce fichier y est recopié.
 - **Publier** : section `[X.Y.Z]` dans `CHANGELOG.md`, même numéro dans `VERSION`, envoi sur `main`. Ne jamais pousser d'étiquette. La session de Claude ne peut ni créer d'étiquette, ni de publication, ni de secret, ni supprimer de branche : ces gestes passent par la CI ou par le mainteneur.
+- **Modes d'emploi de Claude** : `.claude/skills/publier` (publier une version) et `.claude/skills/banc` (tester sans casque). Tout script qui sert deux fois va dans `scripts/dev`, pas dans l'espace temporaire (principe 26).
 - **Clé de signature** : secrets `LOLVR_KEYSTORE_B64` et `LOLVR_KEYSTORE_PASS`, copie hors ligne chez le mainteneur ; empreinte attendue dans `scripts/sign_apk.sh`.
 - **Moteur** : ScummVM épinglé dans `scripts/build.sh` ; patchs `0001` à `0004` dans `patches/` (`0003` = correctifs de vrais bogues de ScummVM, édité à la main, à garder à part ; ScummVM n'accepte pas de code écrit par une IA (règles `AI-GUIDELINES.md`, avril 2026) : ces bogues se signalent dans leurs mots par le mainteneur sur bugs.scummvm.org, ils ne se soumettent pas comme code ; `0004` regénéré par `scripts/dev/regen_patch.sh`).
 - **Suivi** : [`docs/suivi.md`](docs/suivi.md) — décisions prises, bogues ouverts, ce qui vient. À lire au début d'une session, à mettre à jour à chaque version.
