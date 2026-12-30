@@ -603,7 +603,7 @@ int main(int argc, char **argv) {
 			pump(0.5);
 			LevelSnapshot ls;
 			host.levelSnapshot(ls);
-			printf("  sous-titres : %d\n", (int)ls.textOn);
+			printf("  sous-titres : %d ; partie neuve %d\n", (int)ls.textOn, (int)ls.newGame);
 		} else if (op == "ficheviva" || op == "fichefermee") { // (1.32) la fiche n'arrête pas les monstres N ; la refermer
 			int n = 1;
 			cs >> n;

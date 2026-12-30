@@ -170,7 +170,10 @@ static void columnState(App &app, lolvr::UiFrameInput &in, double now) {
 		app.turnsAt = now;
 	}
 	const bool waits = now - app.turnsAt < 0.25;
-	const bool talk = app.cutscene || (!waits && (l.scenePicture || l.textRect != 0)) || (l.sceneBusy && l.textRect != 0 && !l.scenePicture && !l.itemInHand);
+	// (1.34.1) Devant un lieu (la marina, l'auberge), sans personne qui parle : elle reste. Le jeu s'arrête un instant en y arrivant :
+	// elle s'effaçait, puis revenait.
+	const bool atPlace = l.textRect == 0 && (app.previewOn || app.facePlace || (app.atHold && app.holdPlaceShown));
+	const bool talk = (app.cutscene && !atPlace) || (!waits && ((l.scenePicture && !atPlace) || l.textRect != 0)) || (l.sceneBusy && l.textRect != 0 && !l.scenePicture && !l.itemInHand);
 	if (talk && l.giftRect == 0 && !app.gameMenuOpen && !app.charSheet)
 		app.columnHideUntil = now + 0.3; // (d'une réplique à l'autre, elle ne revient pas)
 	in.columnHide = now < app.columnHideUntil && l.giftRect == 0;
@@ -433,8 +436,16 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	in.wristValid = app.aimValid[kLeft];
 	// La disquette : une partie en cours (le donjon, une boutique, une fiche), aucun menu du jeu ouvert.
-	in.quickSaveOk = app.gameStarted && !app.gameMenuOpen && (app.inDungeon || app.charSheet || app.level.sceneBusy);
-	in.quickSaveShown = in.quickSaveOk || (app.gameStarted && app.gameMenuOpen); // (1.1 : grisée pendant le menu)
+	// (1.34.1) Pas pendant une cinématique ni une réplique : la partie s'y rechargeait dans la pièce de la scène, sans la scène (la
+	// porte de Richard). La boucle du jeu y est arrêtée ; elle tourne dans le donjon, et dans une boutique qui attend.
+	if (app.level.mainTurns != app.saveTurns) {
+		app.saveTurns = app.level.mainTurns;
+		app.saveTurnsAt = now;
+	}
+	const bool sceneRuns = app.cutscene || ((app.level.sceneBusy || app.level.scenePicture) && now - app.saveTurnsAt > 0.4);
+	in.quickSaveOk = app.gameStarted && !app.gameMenuOpen && !sceneRuns && (app.inDungeon || app.charSheet || app.level.sceneBusy);
+	app.quickSaveNow = in.quickSaveOk;
+	in.quickSaveShown = in.quickSaveOk || (app.gameStarted && (app.gameMenuOpen || sceneRuns)); // (1.1 : grisée pendant le menu)
 	// (1.6.2) Annuler le dernier chargement : 15 s au poignet après le chargement (le jeu ne s'arrête pas),
 	// et dans le menu VR tant qu'il n'y a pas eu de nouvelle sauvegarde
 	in.undoButton = app.gameStarted && app.undoAvailable && in.quickSaveOk && now - app.undoShownAt < 8.0;
@@ -461,8 +472,14 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.headDir = rotate(app.headRot, {0, 0, -1});
 	in.helpOpen = app.helpOpen;
 	in.heldButtons = app.heldButtons;
-	for (int h = 0; h < 2; h++)
+	for (int h = 0; h < 2; h++) {
 		in.controllerKnown[h] = app.controllerReady[h] && app.controllerKnown[h];
+		const XrVector2f at = app.helpOpen ? getStick(app, h) : XrVector2f{0.0f, 0.0f};
+		in.stickAt[h][0] = at.x;
+		in.stickAt[h][1] = at.y;
+		in.pull[h] = app.triggerValue[h];
+		in.squeeze[h] = app.squeezeValue[h];
+	}
 	in.compassBlank = app.split && app.charSheet;
 	in.textBoxActive = (app.bandShown && app.level.textRect != 0) || app.cutscene || ((app.dungeonMode || windows) && app.level.sceneBusy && !app.charSheet) || app.atlasLive;
 	// (0.92 : l'atlas du jeu ouvert — les autres cartes, au poignet — : les fenêtres gardent l'image d'avant,
@@ -723,7 +740,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		// remplacée), nommée de la date, de l'heure et du niveau ; la confirmation : trois petites
 		// vibrations de la main de la disquette, quand elle est faite. Deux clics en moins de 3 s : le
 		// second ne fait rien (un double clic), une petite vibration.
-		if ((app.quickSaveAsked >= 0 && now - app.quickSaveAsked < 3.0) || !(app.gameStarted && !app.gameMenuOpen)) { // (1.1 : grisée, rien)
+		if ((app.quickSaveAsked >= 0 && now - app.quickSaveAsked < 3.0) || !app.quickSaveNow) { // (1.1 : grisée, rien)
 			pulse(app, app.leftHanded ? kRight : kLeft, 0.15f, 0.02f);
 			break;
 		}

@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.34.1] — Controllers that move, Richard's door
+
+- Controls page: the trigger, the grip and the buttons are back in their place on the controllers (they were sunk into the body), and move with yours, sticks included. Black buttons with clear letters.
+- Controls page: "On the wrist" is now "Icons", without the "2 / 2".
+- Quick save: greyed out during a cutscene or while somebody speaks. Loaded later, such a save put the party in the scene's room without its scene.
+- A game loaded in the castle no longer stays in the dark for up to 8 seconds.
+- After Richard is poisoned, the party leaves with its back to the door.
+- Marina, inn: the column no longer blinks when you arrive.
+- Character sheet: a turn closes it too, and a step even when a monster blocks it.
+- Thin corners around every window, like those of the scenes' text box.
+
 ## [1.34.0] — The controls page is your controllers
 
 - Controls page: no more text window. Each label next to your controllers says all its button does, in full.

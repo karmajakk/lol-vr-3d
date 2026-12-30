@@ -468,15 +468,49 @@ uniform mat4 uViewProj;
 uniform mat4 uModel;
 uniform vec3 uCamPos;
 uniform float uSide;
+uniform float uPress[7]; // (1.34.1) ce qu'on enfonce, de 0 à 1
+uniform vec2 uStick;
+uniform float uDressV;
 out vec2 vUv;
 out float vKind;
 out vec3 vP, vN, vW, vWn;
+vec3 turned(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
 void main() {
-	vec4 p = uModel * vec4(aPos, 1.0);
 	vP = vec3(aPos.x * uSide, aPos.yz);
 	vN = vec3(aNormal.x * uSide, aNormal.yz);
+	// (1.34.1) Les pièces bougent en direct, dans le repère de la gauche : le joystick penche, la gâchette et le grip pivotent, les
+	// boutons s'enfoncent.
+	vec3 m = vP, n = vN;
+	int kind = int(aKind + 0.5);
+	if (uDressV > 0.5) {
+		const vec3 up = vec3(0.0, 0.7915, -0.6112), top = vec3(0.0, -0.6112, -0.7915);
+		if (kind == 1) {
+			vec3 c = vec3(0.0123, -0.0233, -0.0387), k = vec3(-0.9814, -0.1094, -0.1580);
+			m = c + turned(m - c, k, 0.3157 * uPress[1]);
+			n = turned(n, k, 0.3157 * uPress[1]);
+		} else if (kind == 2) {
+			vec3 c = vec3(0.0109, 0.0132, -0.0248), k = vec3(0.0849, -0.9359, 0.3418);
+			m = c + turned(m - c, k, 0.1390 * uPress[2]);
+			n = turned(n, k, 0.1390 * uPress[2]);
+		} else if (kind == 3) {
+			vec2 s = vec2(uStick.x * uSide, uStick.y);
+			float a = min(length(s), 1.0);
+			vec3 c = vec3(-0.0089, -0.0087, -0.0269);
+			if (a > 0.02) {
+				vec3 k = normalize(cross(up, vec3(s.x, 0.0, 0.0) + top * s.y));
+				m = c + turned(m - c, k, 0.35 * a);
+				n = turned(n, k, 0.35 * a);
+			}
+			m -= up * 0.0010 * uPress[3];
+		} else if (kind == 4 || kind == 5) {
+			m -= up * 0.0011 * uPress[kind];
+		}
+	}
+	m.x *= uSide;
+	n.x *= uSide;
+	vec4 p = uModel * vec4(m, 1.0);
 	vW = uCamPos - p.xyz;
-	vWn = mat3(uModel) * aNormal;
+	vWn = mat3(uModel) * n;
 	vUv = aUv;
 	vKind = aKind;
 	gl_Position = uViewProj * p;
@@ -492,11 +526,21 @@ uniform vec2 uLayers;
 uniform vec4 uColor;
 uniform float uDress;
 uniform float uLit[7];
+uniform sampler2D uLetters;
+uniform float uSideF;
 in vec2 vUv;
 in float vKind;
 in vec3 vP, vN, vW, vWn;
 out vec4 oColor;
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+// (1.34.1) Un signe de l'image des lettres, posé à plat sur le plateau, autour d'un point : 1 sur l'encre.
+float mark(vec3 at, float cell, float size) {
+	vec3 d = vP - at;
+	vec2 q = vec2(d.x * uSideF, -dot(d, vec3(0.0, -0.6112, -0.7915))) / (2.0 * size) + 0.5;
+	if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0)
+		return 0.0;
+	return textureLod(uLetters, vec2((cell + q.x) / 5.0, q.y), 0.0).a;
+}
 vec3 layer(vec2 uv, float l) {
 	vec3 c = texture(uMat, vec3(uv, l)).rgb;
 #ifdef MANUAL_SRGB
@@ -543,8 +587,9 @@ void main() {
 	} else if (kind == 3) {
 		c = dark * 0.9;
 	} else if (kind == 4 || kind == 5) {
-		c = brass; // (1.34 : sa lettre est posée dessus, en grand : celle de l'image d'origine ne se lisait pas)
-		metal = 1.0;
+		letter = facing > 0.7 ? (kind == 4 ? mark(vec3(0.0020, 0.0085, -0.0180), uSideF > 0.0 ? 2.0 : 0.0, 0.0040) : mark(vec3(0.0130, 0.0005, -0.0280), uSideF > 0.0 ? 3.0 : 1.0, 0.0040)) : 0.0;
+		c = mix(vec3(0.016, 0.016, 0.018), vec3(0.80, 0.78, 0.72), letter); // (1.34.1 : noir et lisse, comme le vrai bouton ; sa lettre, claire, est posée dessus)
+		metal = 0.6;
 	} else if (h > 0.0145 && facing > 0.80) {
 		float well = length(vec2(vP.x + 0.009, e + 0.0265));
 		if (well < 0.0098) {
@@ -552,7 +597,7 @@ void main() {
 			metal = well > 0.0086 ? 1.0 : 0.0;
 		} else {
 			if (menu < 0.0052)
-				letter = 0.0; // (1.34 : son signe est redessiné dessus, lisible)
+				letter = uSideF > 0.0 ? mark(vec3(-0.0118, 0.0101, -0.0172), 4.0, 0.0030) : 0.0; // (son signe, redessiné, lisible)
 			c = mix(steel, ink, letter);
 			metal = 1.0 - letter;
 			// des rivets de laiton près du bord, comme sur la plaque du gant
@@ -1707,7 +1752,14 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glUniform1f(glGetUniformLocation(d->modelProgram, "uSide"), h ? -1.0f : 1.0f);
 		glUniform2f(glGetUniformLocation(d->modelProgram, "uLayers"), (float)kTexLeather, (float)kTexMetal);
 		glUniform1fv(glGetUniformLocation(d->modelProgram, "uLit"), 7, s.controllers[h].lit);
+		glUniform1fv(glGetUniformLocation(d->modelProgram, "uPress"), 7, s.controllers[h].press);
+		glUniform2fv(glGetUniformLocation(d->modelProgram, "uStick"), 1, s.controllers[h].stick);
+		glUniform1f(glGetUniformLocation(d->modelProgram, "uDressV"), s.controllers[h].dressed ? 1.0f : 0.0f);
 		glUniform1i(glGetUniformLocation(d->modelProgram, "uMat"), 2);
+		glUniform1f(glGetUniformLocation(d->modelProgram, "uSideF"), h ? -1.0f : 1.0f);
+		glUniform1i(glGetUniformLocation(d->modelProgram, "uLetters"), 3);
+		glActiveTexture(GL_TEXTURE3);
+		glBindTexture(GL_TEXTURE_2D, s.controllers[h].letters);
 		glActiveTexture(GL_TEXTURE2);
 		glBindTexture(GL_TEXTURE_2D_ARRAY, d->texArray);
 		glActiveTexture(GL_TEXTURE0);

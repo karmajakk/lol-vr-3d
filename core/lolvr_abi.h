@@ -211,6 +211,7 @@ struct LolvrLevelData {
 	int32_t sheetChar = -1;
 	uint32_t sheetSerial = 0;
 	const uint8_t *sheetRgb = nullptr;
+	int32_t newGame = 0; // (1.34.1) this game was started anew, not loaded: its opening scene is coming
 	int32_t textOn = 1; // (1.33) the game writes what the voices say (its menu: Voice & Text)
 };
 

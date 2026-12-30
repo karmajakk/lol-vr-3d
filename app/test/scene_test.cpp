@@ -1936,7 +1936,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 						if (p.texW == 372) (tl ? tr : tl) = &p;
 						if (p.texW == 160) letters++;
 					}
-					check(bar && tl && tr && bar->texH == 104 && letters == 5, "manettes : la barre de boutons, deux colonnes d'étiquettes, cinq lettres");
+					check(bar && tl && tr && bar->texH == 104 && letters == 0 && o.controls[0].letters, "manettes : la barre de boutons, deux colonnes d'étiquettes, les lettres");
 					if (bar && tl && tr) {
 						const Vec3 r = bar->right, u = bar->up;
 						const float gap = dot(tr->center - tl->center, r) - tl->halfW - tr->halfW;
@@ -1988,6 +1988,12 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				in.heldButtons = 1u << kSlotX;
 				ui.update(in, o, tmp);
 				check(o.controls[0].lit[kPieceLower] == 1.0f && o.controls[0].lit[kPieceUpper] == 0.0f && o.controls[1].lit[kPieceLower] == 0.0f, "manettes 3D : X tenu, le bouton X s'allume, lui seul");
+				in.stickAt[1][0] = 0.5f;
+				in.pull[0] = 0.7f;
+				in.squeeze[1] = 1.0f;
+				ui.update(in, o, tmp);
+				check(o.controls[1].stick[0] == 0.5f && o.controls[0].stick[0] == 0.0f && o.controls[0].press[kPieceTrigger] == 0.7f && o.controls[1].press[kPieceGrip] == 1.0f && o.controls[0].press[kPieceLower] == 1.0f && o.controls[1].press[kPieceLower] == 0.0f, "manettes 3D : le joystick, la gâchette, le grip et les boutons bougent en direct");
+				in.stickAt[1][0] = in.pull[0] = in.squeeze[1] = 0.0f;
 				in.heldButtons = 0;
 				in.controllerKnown[0] = in.controllerKnown[1] = false;
 				ui.update(in, o, tmp);
@@ -3450,6 +3456,9 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				printf("%s", md.notes.c_str() + (md.notes.size() > 1200 ? md.notes.size() - 1200 : 0));
 				in.heldButtons = getenv("LOLVR_TENU") ? (uint32_t)strtoul(getenv("LOLVR_TENU"), nullptr, 0) : 0;
 				scene.setController(h, md);
+				if (const char *t = getenv("LOLVR_PENCHE")) { // (1.34.1 : joystick x y, gâchette, grip, les mêmes pour les deux mains)
+					in.controllerKnown[h] = in.controllerKnown[h] && sscanf(t, "%f,%f,%f,%f", &in.stickAt[h][0], &in.stickAt[h][1], &in.pull[h], &in.squeeze[h]) == 4;
+				}
 				if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 				ui.update(in, uo, st);
 				for (int g = 0; g <= h; g++) {

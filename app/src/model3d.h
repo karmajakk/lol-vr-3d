@@ -31,6 +31,7 @@ struct Model3D {
 	std::vector<Part> parts;
 	std::vector<Image> images;
 	Vec3 lo = {0, 0, 0}, hi = {0, 0, 0}; // ses dimensions, en mètres
+	std::vector<Vert> bind;  // (1.34.1) forme articulée : la même, chaque pièce là où elle est sur la manette au repos (vide sinon)
 	bool skinned = false; // (1.28.2) forme articulée : kind vient du nom de l'os qui porte chaque sommet
 	std::string notes; // ce qu'il contient (pièces, places), pour les rapports
 };
@@ -48,6 +49,8 @@ bool findControllerPieces(Model3D &m, int hand);
 Vec3 controllerAnchor(int hand, int piece);
 // (1.34) … et par où son fil arrive : au-dessus du bouton, ou par le côté pour la gâchette et le grip, sinon le plateau le cachait.
 Vec3 controllerWay(int hand, int piece);
+// (1.34.1) De combien une pièce ronde dépasse du plateau, en mètres (repère du modèle).
+float controllerRise(const Model3D &m, int hand, int piece);
 // Le plateau : l'axe qui en sort, et le haut des lettres.
 const Vec3 kControllerUp = {0.0f, 0.7915f, -0.6112f}, kControllerTop = {0.0f, -0.6112f, -0.7915f};
 

@@ -233,6 +233,7 @@ struct UiFrameInput {
 	bool helpOpen = false;
 	// (1.8.3) Ce que le joueur tient enfoncé : un bit par bouton changeable (1 << kSlotA ...), puis les autres
 	uint32_t heldButtons = 0;
+	float stickAt[2][2] = {}, pull[2] = {0, 0}, squeeze[2] = {0, 0}; // (1.34.1) les joysticks, les gâchettes et les grips, en direct
 	bool controllerKnown[2] = {false, false}; // (1.28) la vraie manette est là et ses pièces repérées : elle a ses étiquettes
 	// Premier lancement : la fenêtre « vue classique ou immersive » (à la place de l'aide).
 	bool chooserOpen = false;

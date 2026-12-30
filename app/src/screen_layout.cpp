@@ -831,6 +831,8 @@ void updateScreenShown(App &app, double now) {
 		// en 3D et les fenêtres, avant la scène — l'intro « saccadée »)
 		if (app.dungeonMode && app.cinemaSize != 3 && !lolvr::isCrtEnv(app.environment))
 			app.cinema = 1.0f;
+		// (1.34.1 : le moteur dit si la partie est neuve. Avant, une partie chargée au premier niveau attendait aussi, huit
+		// secondes dans le noir.)
 		app.startWait = true;
 		app.startWaitUntil = now + 8.0;
 		app.startBlock = -1;
@@ -839,6 +841,9 @@ void updateScreenShown(App &app, double now) {
 	if (app.startWait) {
 		if (!app.gameStarted || (app.level.level > 0 && app.level.level != 1) || now > app.startWaitUntil) {
 			app.startWait = false;
+		} else if (app.level.level > 0 && !app.level.newGame) {
+			app.startWait = false;
+			app.startLoaded = true;
 		} else if (sceneAny) {
 			app.startWait = false;
 			app.forceCinema = true;
@@ -933,6 +938,10 @@ void updateScreenShown(App &app, double now) {
 	// temps que la première scène (le garde) arrive, sans montrer le château avant.
 	if (app.gameStarted && !app.prevGameStarted && cinemaOk)
 		app.cinemaSeenAt = now + 1.5;
+	if (app.startLoaded) { // (chargée : juste le temps que son décor arrive)
+		app.cinemaSeenAt = fmin(app.cinemaSeenAt, now + 0.3);
+		app.startLoaded = false;
+	}
 	if (app.startWait && cinemaOk)
 		app.cinemaSeenAt = now;
 	app.prevGameStarted = app.gameStarted;

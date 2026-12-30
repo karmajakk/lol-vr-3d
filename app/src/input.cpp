@@ -487,6 +487,11 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	const bool sheetFirst = app.dungeonMode && app.charSheet;
 	if (sheetFirst && (sqrtf(left.x * left.x + left.y * left.y) > 0.6f || fabsf(right.x) > 0.6f) && !app.gameMenuOpen && !ui.dragging)
 		CoreHost::get().closeSheet();
+	// (1.34.1) La fiche à part : un pas la ferme même s'il est bloqué (un monstre devant) ; un virage aussi, c'est le moteur qui le voit.
+	const bool stepAsked = app.dungeonMode && app.level.sheetChar >= 0 && sqrtf(left.x * left.x + left.y * left.y) > 0.6f && !app.gameMenuOpen && !ui.dragging;
+	if (stepAsked && !app.sheetStep)
+		CoreHost::get().closeSheet();
+	app.sheetStep = stepAsked;
 
 	// Joysticks : gauche = avancer/reculer/pas de côté, droit = tourner.
 	bool zoomMode = fnDown[lolvr::kFnView];

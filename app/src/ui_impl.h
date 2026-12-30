@@ -759,6 +759,7 @@ struct Ui::Impl {
 	// fenêtre de texte. Les manettes se tournent, prises à la gâchette.
 	static const int kTagW = 372, kBarH = 104, kBarBtnY0 = 56, kBarBtnY1 = 94;
 	bool helpBar = false;
+	bool helpIcons = false; // (1.34.1) … et son autre page, les icônes du poignet, sans numéro
 	int ctlGrab = -1;                    // la manette tenue
 	Vec3 ctlDir{0, 0, -1};               // … où le doigt visait à l'image d'avant
 	Quat ctlTurn[2] = {{0, 0, 0, 1}, {0, 0, 0, 1}};

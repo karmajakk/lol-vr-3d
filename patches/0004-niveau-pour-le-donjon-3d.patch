@@ -291,7 +291,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..694a9cd 100644
+index c4f86a3..c975618 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -584,7 +584,15 @@ index c4f86a3..694a9cd 100644
  
  	if (_flags.use16ColorMode) {
  		memset(_screen->_paletteOverlay1, 0, 256);
-@@ -951,12 +1156,41 @@ void LoLEngine::runLoop() {
+@@ -884,6 +1089,7 @@ void LoLEngine::startup() {
+ }
+ 
+ void LoLEngine::startupNew() {
++	g_lolvrLevel.newGame = 1; // lol-vr-3d (1.34.1)
+ 	_selectedSpell = 0;
+ 	_compassStep = 0;
+ 	_compassDirection = _compassDirectionIndex = -1;
+@@ -951,12 +1157,41 @@ void LoLEngine::runLoop() {
  	_flagsTable[73] |= 0x08;
  
  	while (!shouldQuit()) {
@@ -626,7 +634,7 @@ index c4f86a3..694a9cd 100644
  		}
  
  		if (_nextScriptFunc) {
-@@ -964,10 +1198,107 @@ void LoLEngine::runLoop() {
+@@ -964,10 +1199,107 @@ void LoLEngine::runLoop() {
  			_nextScriptFunc = 0;
  		}
  
@@ -735,7 +743,7 @@ index c4f86a3..694a9cd 100644
  
  		_timer->update();
  
-@@ -1048,9 +1379,52 @@ void LoLEngine::readSettings() {
+@@ -1048,9 +1380,52 @@ void LoLEngine::readSettings() {
  	KyraEngine_v1::readSettings();
  }
  
@@ -788,7 +796,7 @@ index c4f86a3..694a9cd 100644
  	if (_updateCharNum != -1 && _system->getMillis() > _updatePortraitNext)
  		updatePortraitSpeechAnim();
  
-@@ -1314,14 +1688,14 @@ void LoLEngine::updatePortraitSpeechAnim() {
+@@ -1314,14 +1689,14 @@ void LoLEngine::updatePortraitSpeechAnim() {
  	} else if (_portraitSpeechAnimMode == 1) {
  		if (textEnabled()) {
  			x = 90;
@@ -805,7 +813,7 @@ index c4f86a3..694a9cd 100644
  			y = 134;
  		} else {
  			x = _activeCharsXpos[_updateCharNum] + 10;
-@@ -1621,9 +1995,11 @@ void LoLEngine::setupScreenDims() {
+@@ -1621,9 +1996,11 @@ void LoLEngine::setupScreenDims() {
  		_screen->modifyScreenDim(4, 11, 124, 28, 9);
  		_screen->modifyScreenDim(5, 85, 123, 233, 18);
  	}
@@ -817,7 +825,7 @@ index c4f86a3..694a9cd 100644
  	resetPortraitsAndDisableSysTimer();
  	gui_prepareForSequence(112, 0, 176, 120, controlMode);
  
-@@ -1633,6 +2009,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
+@@ -1633,6 +2010,8 @@ void LoLEngine::initSceneWindowDialogue(int controlMode) {
  	_txt->expandField();
  	setupScreenDims();
  	gui_disableControls(controlMode);
@@ -826,7 +834,7 @@ index c4f86a3..694a9cd 100644
  }
  
  void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
-@@ -1648,7 +2026,73 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
+@@ -1648,7 +2027,73 @@ void LoLEngine::toggleSelectedCharacterFrame(bool mode) {
  	_screen->setCurPage(cp);
  }
  
@@ -900,7 +908,7 @@ index c4f86a3..694a9cd 100644
  	setSequenceButtons(x, y, w, h, buttonFlags);
  
  	_seqWindowX1 = x;
-@@ -1690,6 +2134,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
+@@ -1690,6 +2135,16 @@ void LoLEngine::gui_specialSceneRestoreControls(int restoreLamp) {
  }
  
  void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
@@ -917,7 +925,7 @@ index c4f86a3..694a9cd 100644
  	gui_enableControls();
  	_txt->setupField(false);
  	_updateFlags &= 0xFFDF;
-@@ -1711,29 +2165,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
+@@ -1711,29 +2166,34 @@ void LoLEngine::restoreAfterSceneWindowDialogue(int redraw) {
  
  	_needSceneRestore = 0;
  	enableSysTimer(2);
@@ -960,7 +968,7 @@ index c4f86a3..694a9cd 100644
  		_currentControlMode = controlMode;
  		calcCharPortraitXpos();
  
-@@ -1758,11 +2217,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
+@@ -1758,11 +2218,18 @@ void LoLEngine::initDialogueSequence(int controlMode, int pageNum) {
  
  	_currentControlMode = controlMode;
  	_dialogueField = true;
@@ -979,7 +987,7 @@ index c4f86a3..694a9cd 100644
  
  	stopPortraitSpeechAnim();
  	_currentControlMode = controlMode;
-@@ -1780,9 +2246,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
+@@ -1780,9 +2247,12 @@ void LoLEngine::restoreAfterDialogueSequence(int controlMode) {
  	}
  
  	_dialogueField = false;
@@ -992,7 +1000,7 @@ index c4f86a3..694a9cd 100644
  	_needSceneRestore = 1;
  	if (!textEnabled() || (!(_currentControlMode & 2)))
  		timerUpdatePortraitAnimations(1);
-@@ -1922,6 +2391,21 @@ void LoLEngine::loadTalkFile(int index) {
+@@ -1922,6 +2392,21 @@ void LoLEngine::loadTalkFile(int index) {
  	_res->loadPakFile(Common::Path(Common::String::format("%02d.TLK", index)));
  }
  
@@ -1014,7 +1022,7 @@ index c4f86a3..694a9cd 100644
  int LoLEngine::characterSays(int track, int charId, bool redraw) {
  	if (charId == 1) {
  		charId = _selectedCharacter;
-@@ -2011,15 +2495,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
+@@ -2011,15 +2496,16 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
  
  		} else if (mode == 2) {
  			_txt->clearDim(4);
@@ -1033,7 +1041,7 @@ index c4f86a3..694a9cd 100644
  
  	return 1;
  }
-@@ -2123,8 +2608,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2123,8 +2609,13 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  
  	if (charNum < 0) {
  		_activeSpell.charNum = (charNum * -1) - 1;
@@ -1049,7 +1057,7 @@ index c4f86a3..694a9cd 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2626,1517 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2627,1517 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -2190,7 +2198,7 @@ index c4f86a3..694a9cd 100644
 +	if (c >= 0) {
 +		_selectedCharacter = c;
 +		gui_drawAllCharPortraitsWithStats();
-+		_lolvrSheetPlace = _currentLevel * 1024 + _currentBlock;
++		_lolvrSheetPlace = (_currentLevel * 1024 + _currentBlock) * 4 + _currentDirection; // (1.34.1: a turn closes it too: fleeing)
 +		_lolvrSheetHash = 0;
 +	}
 +	g_lolvrLevel.sheetChar = c;
@@ -2201,7 +2209,7 @@ index c4f86a3..694a9cd 100644
 +	const int c = g_lolvrLevel.sheetChar;
 +	if (c < 0)
 +		return;
-+	if (!(_characters[c].flags & 1) || _currentControlMode || _needSceneRestore || _lolvrSheetPlace != _currentLevel * 1024 + _currentBlock) {
++	if (!(_characters[c].flags & 1) || _currentControlMode || _needSceneRestore || _lolvrSheetPlace != (_currentLevel * 1024 + _currentBlock) * 4 + _currentDirection) {
 +		lolvrSheetOpen(-1);
 +		return;
 +	}
@@ -2567,7 +2575,7 @@ index c4f86a3..694a9cd 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +5200,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +5201,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -2578,7 +2586,7 @@ index c4f86a3..694a9cd 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +5519,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +5520,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -2587,7 +2595,7 @@ index c4f86a3..694a9cd 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +5590,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +5591,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -2602,7 +2610,7 @@ index c4f86a3..694a9cd 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +5992,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +5993,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -2613,7 +2621,7 @@ index c4f86a3..694a9cd 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +6024,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +6025,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -2621,7 +2629,7 @@ index c4f86a3..694a9cd 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +6143,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +6144,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -2629,7 +2637,7 @@ index c4f86a3..694a9cd 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +6186,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +6187,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -2648,7 +2656,7 @@ index c4f86a3..694a9cd 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4211,6 +6231,9 @@ void LoLEngine::displayAutomap() {
+@@ -4211,6 +6232,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -2658,7 +2666,7 @@ index c4f86a3..694a9cd 100644
  
  	if (_flags.use16ColorMode)
  		_screen->clearPage(2);
-@@ -4223,7 +6246,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +6247,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -4630,10 +4638,19 @@ index c2821be..3085bf4 100644
  
  class TextDisplayer;
 diff --git a/engines/kyra/gui/saveload_lol.cpp b/engines/kyra/gui/saveload_lol.cpp
-index a6eed4b..6d0557c 100644
+index a6eed4b..6b925e5 100644
 --- a/engines/kyra/gui/saveload_lol.cpp
 +++ b/engines/kyra/gui/saveload_lol.cpp
-@@ -512,9 +512,48 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
+@@ -44,6 +44,8 @@ Common::Error LoLEngine::loadGameState(int slot) {
+ 		return Common::kNoError;
+ 	}
+ 
++	g_lolvrLevel.newGame = 0; // lol-vr-3d (1.34.1)
++
+ 	if (header.originalSave)
+ 		warning("Trying to load savegame from original interpreter, while this is possible, it is not officially supported");
+ 
+@@ -512,9 +514,48 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
  	}
  
  	delete out;
@@ -4728,7 +4745,7 @@ index 00019e9..26a51d5 100644
  	Button::Callback mainMenuFunctor = BUTTON_FUNCTOR(GUI_LoL, this, &GUI_LoL::clickedMainMenu);
  	for (int i = 0; i < _mainMenu.numberOfItems; ++i)
 diff --git a/engines/kyra/script/script_lol.cpp b/engines/kyra/script/script_lol.cpp
-index 30c59a7..7b2fece 100644
+index 30c59a7..383fab0 100644
 --- a/engines/kyra/script/script_lol.cpp
 +++ b/engines/kyra/script/script_lol.cpp
 @@ -121,6 +121,10 @@ int LoLEngine::olol_rollDice(EMCState *script) {
@@ -4812,13 +4829,14 @@ index 30c59a7..7b2fece 100644
  	_screen->loadBitmap(stackPosString(0), 3, 3, &_screen->getPalette(3));
  	if (stackPos(1) != 2)
  		_screen->copyPage(3, stackPos(1));
-@@ -672,13 +710,19 @@ int LoLEngine::olol_setGlobalVar(EMCState *script) {
+@@ -672,13 +710,20 @@ int LoLEngine::olol_setGlobalVar(EMCState *script) {
  
  	switch (stackPos(0)) {
  	case 0:
 +		// lol-vr-3d: leaving a shop of the castle, its script steps the party back out of the doorway,
 +		// facing the door; in VR the party turns round as it walks out, its back to the shop.
-+		if (_currentLevel == 1 && _needSceneRestore && b == calcNewBlockPosition(_currentBlock, (_currentDirection + 2) & 3))
++		// (1.34.1: the throne room too, block 273: when Richard is poisoned, its scene ends without that flag)
++		if (_currentLevel == 1 && (_needSceneRestore || _currentBlock == 273) && b == calcNewBlockPosition(_currentBlock, (_currentDirection + 2) & 3))
 +			_currentDirection = (_currentDirection + 2) & 3;
  		_currentBlock = b;
  		calcCoordinates(_partyPosX, _partyPosY, _currentBlock, 0x80, 0x80);
@@ -4832,7 +4850,7 @@ index 30c59a7..7b2fece 100644
  		break;
  
  	case 2:
-@@ -852,6 +896,7 @@ int LoLEngine::olol_initMonster(EMCState *script) {
+@@ -852,6 +897,7 @@ int LoLEngine::olol_initMonster(EMCState *script) {
  
  int LoLEngine::olol_fadeClearSceneWindow(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_fadeClearSceneWindow(%p)", (const void *)script);
@@ -4840,7 +4858,7 @@ index 30c59a7..7b2fece 100644
  	_screen->fadeClearSceneWindow(10);
  	return 1;
  }
-@@ -866,6 +911,11 @@ int LoLEngine::olol_fadeSequencePalette(EMCState *script) {
+@@ -866,6 +912,11 @@ int LoLEngine::olol_fadeSequencePalette(EMCState *script) {
  		_screen->fadePalette(_screen->getPalette(3), 10);
  	}
  	_screen->_fadeFlag = 0;
@@ -4852,7 +4870,7 @@ index 30c59a7..7b2fece 100644
  	return 1;
  }
  
-@@ -1118,7 +1168,15 @@ int LoLEngine::olol_loadTimScript(EMCState *script) {
+@@ -1118,7 +1169,15 @@ int LoLEngine::olol_loadTimScript(EMCState *script) {
  
  int LoLEngine::olol_runTimScript(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_runTimScript(%p) (%d, %d)", (const void *)script, stackPos(0), stackPos(1));
@@ -4869,7 +4887,7 @@ index 30c59a7..7b2fece 100644
  }
  
  int LoLEngine::olol_releaseTimScript(EMCState *script) {
-@@ -1129,12 +1187,20 @@ int LoLEngine::olol_releaseTimScript(EMCState *script) {
+@@ -1129,12 +1188,20 @@ int LoLEngine::olol_releaseTimScript(EMCState *script) {
  
  int LoLEngine::olol_initSceneWindowDialogue(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_initSceneWindowDialogue(%p) (%d)", (const void *)script, stackPos(0));
@@ -4890,7 +4908,7 @@ index 30c59a7..7b2fece 100644
  	restoreAfterSceneWindowDialogue(stackPos(0));
  	return 1;
  }
-@@ -1323,10 +1389,30 @@ int LoLEngine::olol_drawExitButton(EMCState *script) {
+@@ -1323,10 +1390,30 @@ int LoLEngine::olol_drawExitButton(EMCState *script) {
  		_screen->printText(str, x - (offs >> 1) - w, y - hButton + 2, 0xBB, 0);
  	} else {
  		gui_drawBox(x - offs - w, y - hButton, w + offs, hButton, 136, 251, 252);
@@ -4923,7 +4941,7 @@ index 30c59a7..7b2fece 100644
  		_screen->drawGridBox(x - offs - w + 1, y - hButton + 1, w + offs - 2, hButton - 2, 1);
  
  	_screen->setFont(cf);
-@@ -1805,6 +1891,7 @@ int LoLEngine::olol_initDialogueSequence(EMCState *script) {
+@@ -1805,6 +1892,7 @@ int LoLEngine::olol_initDialogueSequence(EMCState *script) {
  
  int LoLEngine::olol_restoreAfterDialogueSequence(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_restoreAfterDialogueSequence(%p) (%d)", (const void *)script, stackPos(0));
@@ -4931,7 +4949,7 @@ index 30c59a7..7b2fece 100644
  	restoreAfterDialogueSequence(stackPos(0));
  	return 1;
  }
-@@ -1829,6 +1916,7 @@ int LoLEngine::olol_prepareSpecialScene(EMCState *script) {
+@@ -1829,6 +1917,7 @@ int LoLEngine::olol_prepareSpecialScene(EMCState *script) {
  
  int LoLEngine::olol_restoreAfterSpecialScene(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_restoreAfterSpecialScene(%p) (%d, %d, %d, %d)", (const void *)script, stackPos(0), stackPos(1), stackPos(2), stackPos(3));
@@ -4939,7 +4957,7 @@ index 30c59a7..7b2fece 100644
  	return restoreAfterSpecialScene(stackPos(0), stackPos(1), stackPos(2), stackPos(3));
  }
  
-@@ -2279,6 +2367,7 @@ int LoLEngine::olol_calcNewBlockPosition(EMCState *script) {
+@@ -2279,6 +2368,7 @@ int LoLEngine::olol_calcNewBlockPosition(EMCState *script) {
  
  int LoLEngine::olol_crossFadeScene(EMCState *script) {
  	debugC(3, kDebugLevelScriptFuncs, "LoLEngine::olol_crossFadeScene(%p)", (const void *)script);
@@ -4947,7 +4965,7 @@ index 30c59a7..7b2fece 100644
  	gui_drawScene(2);
  	_screen->crossFadeRegion(112, 0, 112, 0, 176, 120, 2, 0);
  	updateDrawPage2();
-@@ -2443,12 +2532,14 @@ int LoLEngine::tlol_setPartyPosition(const TIM *tim, const uint16 *param) {
+@@ -2443,12 +2533,14 @@ int LoLEngine::tlol_setPartyPosition(const TIM *tim, const uint16 *param) {
  		_currentBlock = param[1];
  		calcCoordinates(_partyPosX, _partyPosY, _currentBlock, 0x80, 0x80);
  	}

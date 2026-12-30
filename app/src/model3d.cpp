@@ -354,6 +354,18 @@ struct Loader {
 			part.image = imageOf(mt);
 			part.blend = mt["alphaMode"].str == "BLEND";
 			const uint32_t base = (uint32_t)out.verts.size();
+			// (1.34.1) L'os du corps : celui, hors des pièces, qui porte le plus de sommets. Dans sa pose, tout est comme sur la
+			// manette au repos ; au « repos » de ses os, le casque la donne gâchette, grip et boutons enfoncés dans le corps.
+			int bodyBone = -1;
+			if (jointed) {
+				std::vector<float> load(bone.size(), 0.0f);
+				for (size_t i = 0; i < n * 4; i++)
+					if (jn[i] >= 0.0f && (size_t)jn[i] < bone.size() && bone[(size_t)jn[i]].kind == 0.0f)
+						load[(size_t)jn[i]] += jw[i];
+				for (size_t b = 0; b < load.size(); b++)
+					if (load[b] > 0.0f && (bodyBone < 0 || load[b] > load[(size_t)bodyBone]))
+						bodyBone = (int)b;
+			}
 			Vec3 lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
 			for (size_t i = 0; i < n; i++) {
 				Model3D::Vert v = {};
@@ -389,6 +401,12 @@ struct Loader {
 					v.uv[1] = uv[i * 2 + 1];
 				}
 				out.verts.push_back(v);
+				if (bodyBone >= 0) {
+					const Vec3 q = transformPoint(bone[(size_t)bodyBone].at, raw), qn = transformDir(bone[(size_t)bodyBone].at, rawN), u = length(qn) > 1e-9f ? normalize(qn) : qn;
+					v.pos[0] = q.x; v.pos[1] = q.y; v.pos[2] = q.z;
+					v.normal[0] = u.x; v.normal[1] = u.y; v.normal[2] = u.z;
+				}
+				out.bind.push_back(v);
 				lo = {fminf(lo.x, p.x), fminf(lo.y, p.y), fminf(lo.z, p.z)};
 				hi = {fmaxf(hi.x, p.x), fmaxf(hi.y, p.y), fmaxf(hi.z, p.z)};
 			}
@@ -722,10 +740,69 @@ static bool piecesByBones(Model3D &m, int hand) {
 	return true;
 }
 
+// (1.34.1) Le haut d'une pièce ronde au-dessus du plateau autour d'elle.
+float controllerRise(const Model3D &m, int hand, int piece) {
+	const Vec3 at = controllerAnchor(hand, piece);
+	float top = -1e9f, plate = -1e9f;
+	for (const Model3D::Vert &v : m.verts) {
+		const Vec3 p = Vec3{v.pos[0], v.pos[1], v.pos[2]} - at;
+		const float h = dot(p, kControllerUp), side = length(p - kControllerUp * h);
+		if ((int)v.kind == piece)
+			top = fmaxf(top, h);
+		else if ((int)v.kind == kPieceBody && side < 0.009f && fabsf(h) < 0.012f && dot(Vec3{v.normal[0], v.normal[1], v.normal[2]}, kControllerUp) > 0.7f)
+			plate = fmaxf(plate, h);
+	}
+	return top < -1.0f || plate < -1.0f ? -1.0f : top - plate;
+}
+
 bool findControllerPieces(Model3D &m, int hand) {
 	if (m.skinned) {
-		if (piecesByBones(m, hand))
+		auto report = [&](const char *pose, bool ok) {
+			char line[160];
+			snprintf(line, sizeof(line), "  pose « %s » : %s, les boutons dépassent de %.1f et %.1f mm\n", pose, ok ? "reconnue" : "non reconnue", controllerRise(m, hand, kPieceLower) * 1000.0f, controllerRise(m, hand, kPieceUpper) * 1000.0f);
+			m.notes += line;
+		};
+		// (les deux poses, et celle où les boutons dépassent le mieux du plateau, de deux millimètres)
+		const std::vector<Model3D::Vert> rest = m.verts;
+		auto off = [&]() {
+			const float a = controllerRise(m, hand, kPieceLower), b = controllerRise(m, hand, kPieceUpper);
+			return fabsf(a - 0.0020f) + fabsf(b - 0.0020f);
+		};
+		const bool restOk = piecesByBones(m, hand);
+		report("os", restOk);
+		const float restOff = restOk ? off() : 1e9f;
+		if (m.bind.size() == rest.size()) {
+			const std::vector<Model3D::Vert> fitted = m.verts;
+			const Vec3 lo = m.lo, hi = m.hi;
+			m.verts = m.bind;
+			const bool bindOk = piecesByBones(m, hand);
+			report("fabrication", bindOk);
+			if (!bindOk || off() > restOff) {
+				m.verts = fitted;
+				m.lo = lo;
+				m.hi = hi;
+			}
+			m.bind.clear();
+			m.bind.shrink_to_fit();
+			if (restOk || bindOk) {
+				// (dernier recours : un bouton encore sous le plateau est remonté)
+				for (int k = kPieceStick + 1; k <= kPieceUpper; k++) {
+					const float rise = controllerRise(m, hand, k);
+					if (rise > 0.0006f || rise < -0.02f)
+						continue;
+					for (Model3D::Vert &v : m.verts)
+						if ((int)v.kind == k) {
+							const Vec3 up = kControllerUp * (0.0020f - rise);
+							v.pos[0] += up.x; v.pos[1] += up.y; v.pos[2] += up.z;
+						}
+					m.notes += "  bouton remonté\n";
+				}
+				return true;
+			}
+		} else if (restOk) {
 			return true;
+		}
+		m.verts = rest;
 		for (Model3D::Vert &v : m.verts)
 			v.kind = 0.0f;
 	}

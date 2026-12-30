@@ -266,6 +266,7 @@ struct App {
 	bool startWait = false, prevStartGame = false, forceCinema = false, forceSeen = false;
 	double guardCloseAt = -1.0; // le gros plan du garde (la première scène) annoncé par le jeu
 	double startWaitUntil = 0.0;
+	bool startLoaded = false; // (1.34.1) la partie qui commence est une partie chargée
 	int startBlock = -1;
 	// Mode cinéma (mode immersif) : pendant une scène qui montre sa propre image (boutique, lieu,
 	// personnage, cinématique), le monde s'efface au noir et l'image du jeu passe sur un écran courbe,
@@ -467,6 +468,7 @@ struct App {
 	lolvr::UiPlacement textPl = kTextPlace;
 	lolvr::UiPlacement sceneTextPl;      // (1.32) pendant une scène, si le joueur l'a déplacée : vue des yeux, par rapport au milieu de l'image
 	bool sceneTextMoved = false;
+	bool sheetStep = false;              // (1.34.1) un pas a déjà demandé de la fermer
 	int sheetLiveSent = -1;              // (1.32) dit au jeu : la fiche ouverte n'arrête pas les monstres
 	struct BandQuad { // (1.33) où elle est, pour le doigt
 		bool on = false;
@@ -563,6 +565,9 @@ struct App {
 	double hasNewAt = -1.0;
 	double floppyPulseAt = 0;      // (0.97) la disquette tenue : la prochaine vibration, qui monte
 	int quickSaveSeen = -1;
+	bool quickSaveNow = false;       // (1.34.1) la disquette sert en ce moment
+	uint32_t saveTurns = 0;
+	double saveTurnsAt = -10.0;
 	int quickSavePulses = 0;
 	double quickSavePulseAt = 0;           // après le clic : s'y retourner (le groupe regarde de nouveau devant le joueur)
 	double returnAt = 0;

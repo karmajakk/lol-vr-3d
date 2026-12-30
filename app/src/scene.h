@@ -103,6 +103,9 @@ struct SceneState {
 		Mat4 at = identity();
 		bool dressed = false;                        // (1.28) ses pièces sont repérées : fer, cuir et laiton
 		float lit[7] = {0, 0, 0, 0, 0, 0, 0};        // … celles qu'on enfonce (ControllerPiece)
+		float press[7] = {0, 0, 0, 0, 0, 0, 0};      // (1.34.1) … de combien, de 0 à 1
+		unsigned letters = 0;                        // … l'image de ses lettres (A, B, X, Y, menu : cinq cases)
+		float stick[2] = {0, 0};                     // … et où penche le joystick (droite, haut)
 		static const int kMaxWires = 16;
 		int wires = 0;                               // … les fils vers ses étiquettes, dans le monde
 		Vec3 wire[kMaxWires][2] = {};

@@ -188,6 +188,7 @@ struct LevelSnapshot {
 	uint32_t giftRect = 0;          // (1.22) le parchemin des sorts ou la boussole qui apparaît : sa place à l'écran du jeu
 	uint32_t compassSerial = 0;     // (1.25.3) la boussole telle que le jeu l'a dessinée en dernier (32 x 28, RVB)
 	std::vector<uint8_t> compassRgb;
+	bool newGame = false;           // (1.34.1) une partie neuve (et non chargée) : sa scène d'ouverture arrive
 	bool textOn = true;             // (1.33) le jeu écrit les paroles sous les voix
 	int sheetChar = -1;             // (1.33) la fiche ouverte à part, par-dessus le donjon : de qui (-1 : fermée)
 	uint32_t sheetSerial = 0;       // … son image (208 x 120, RVB)

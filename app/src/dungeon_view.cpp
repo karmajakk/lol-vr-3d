@@ -533,6 +533,9 @@ void updateDungeon(App &app, float dt) {
 		const int faces = facingOf(app, l.level, (int)l.block);
 		if (faces >= 0 && l.viewPlace < 0 && !l.sceneBusy)
 			app.holdAway = faces != (l.direction & 3);
+		// (1.34.1) Une partie chargée là où rien ne se montre (sauvée pendant une scène) : ni lieu ni scène, pas huit secondes de noir.
+		else if ((app.holdFromBlock < 0 || app.shownLevel != l.level || gfxChanged) && l.viewPlace < 0 && !l.sceneBusy && !l.scenePicture)
+			app.holdAway = true;
 		app.holdDir = l.direction & 3;
 	} else if (app.holdAway && l.viewPlace < 0 && !l.sceneBusy &&
 	           facingOf(app, l.level, (int)l.block) == (l.direction & 3)) {

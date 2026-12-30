@@ -413,6 +413,7 @@ void copyLevel() {
 	l.answersBottom = s->answersBottom;
 	l.mainTurns = s->mainTurns;
 	l.textOn = s->textOn != 0;
+	l.newGame = s->newGame != 0;
 	l.sheetChar = s->sheetChar;
 	if (s->sheetRgb && l.sheetSerial != s->sheetSerial) {
 		l.sheetSerial = s->sheetSerial;
@@ -891,6 +892,7 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	out.answersBottom = l.answersBottom;
 	out.mainTurns = l.mainTurns;
 	out.textOn = l.textOn;
+	out.newGame = l.newGame;
 	out.sheetChar = l.sheetChar;
 	if (out.sheetSerial != l.sheetSerial) {
 		out.sheetSerial = l.sheetSerial;

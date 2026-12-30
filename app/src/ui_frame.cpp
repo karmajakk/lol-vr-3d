@@ -249,6 +249,11 @@ void Ui::Frame::prepare() {
 	}
 	{ // (1.34) les vraies manettes sont là : la page n'est plus que ses boutons
 		const bool bar = in.helpOpen && !in.chooserOpen && d->helpMode == 0 && d->helpPage == 0 && in.controllerKnown[0] && in.controllerKnown[1];
+		const bool icons = in.helpOpen && d->helpPage == 1 && in.controllerKnown[0] && in.controllerKnown[1];
+		if (icons != d->helpIcons) {
+			d->helpIcons = icons;
+			d->helpDirty = true;
+		}
 		if (bar != d->helpBar) {
 			d->helpBar = bar;
 			d->helpDirty = true;
@@ -954,6 +959,18 @@ void Ui::Frame::place() {
 			ctlC[h] = c;
 			if (!known)
 				continue;
+			// (1.34.1) Ce que la main fait, en direct ; et les lettres, peintes sur les boutons par la scène.
+			ct.stick[0] = in.stickAt[h][0];
+			ct.stick[1] = in.stickAt[h][1];
+			ct.press[kPieceTrigger] = clampf(in.pull[h], 0.0f, 1.0f);
+			ct.press[kPieceGrip] = clampf(in.squeeze[h], 0.0f, 1.0f);
+			auto down = [&](uint32_t bit) { return in.heldButtons & bit ? 1.0f : 0.0f; };
+			ct.press[kPieceStick] = down(1u << (h ? kSlotR3 : kSlotL3));
+			ct.press[kPieceLower] = down(1u << (h ? kSlotA : kSlotX));
+			ct.press[kPieceUpper] = down(1u << (h ? kSlotB : kSlotY));
+			if (!d->letterTex)
+				d->makeLetters();
+			ct.letters = d->letterTex;
 			// Ses étiquettes, dans le plan de la page, leur haut au même niveau.
 			Quad &tq = tagQ[h];
 			tq.r = hq.r;
@@ -969,11 +986,13 @@ void Ui::Frame::place() {
 				if (ct.wires + 2 > SceneState::Controller::kMaxWires)
 					continue;
 				const float row = tq.hh - 0.5f * (float)(g.y0 + g.y1) * px;
-				const Vec3 way = transformPoint(ct.at, controllerWay(h, g.piece));
+				// (1.34.1 : un bouton à lettre, par son bord : le fil passait sur elle)
+				const Vec3 rim = g.piece == kPieceLower || g.piece == kPieceUpper ? Vec3{side * -0.0056f, 0, 0} : Vec3{0, 0, 0};
+				const Vec3 way = transformPoint(ct.at, controllerWay(h, g.piece) + rim);
 				ct.wire[ct.wires][0] = tq.c + tq.r * (side * tq.hw) + tq.u * row;
 				ct.wire[ct.wires++][1] = way;
 				ct.wire[ct.wires][0] = way;
-				ct.wire[ct.wires++][1] = transformPoint(ct.at, controllerAnchor(h, g.piece));
+				ct.wire[ct.wires++][1] = transformPoint(ct.at, controllerAnchor(h, g.piece) + rim + (rim.x != 0.0f ? kControllerUp * 0.001f : Vec3{0, 0, 0}));
 			}
 		}
 	}
@@ -2742,30 +2761,6 @@ void Ui::Frame::draw() {
 		p.texW = Impl::kTagW;
 		p.texH = d->tagTexH(h);
 	}
-	if (d->helpBar && tagVis[0]) { // (1.34) la lettre de chaque bouton, posée dessus
-		if (!d->letterTex)
-			d->makeLetters();
-		static const struct { int hand, piece, cell; float half; } marks[5] = {{0, kPieceUpper, 3, 0.0040f}, {0, kPieceLower, 2, 0.0040f}, {1, kPieceUpper, 1, 0.0040f}, {1, kPieceLower, 0, 0.0040f}, {0, kPieceMenu, 4, 0.0026f}};
-		for (const auto &m : marks) {
-			if (np >= SceneState::kMaxPanels - 3)
-				break;
-			const Mat4 &at = out.controls[m.hand].at;
-			SceneState::Panel &p = scene.panels[np++];
-			p = SceneState::Panel();
-			p.visible = true;
-			p.center = transformPoint(at, controllerAnchor(m.hand, m.piece) + kControllerUp * (m.piece == kPieceMenu ? 0.0012f : 0.0050f));
-			p.right = normalize(transformDir(at, {1, 0, 0}));
-			p.up = normalize(transformDir(at, kControllerTop));
-			p.halfW = p.halfH = m.half * length(transformDir(at, {1, 0, 0}));
-			p.border = 0.0f;
-			p.cutout = true;
-			p.texture = d->letterTex;
-			p.texW = 160;
-			p.texH = 32;
-			p.u0 = (float)m.cell / 5.0f;
-			p.u1 = (float)(m.cell + 1) / 5.0f;
-		}
-	}
 	if (palmVisible && np < SceneState::kMaxPanels - 3) {
 		// (le ZZZ du bouton du jeu)
 		SceneState::Panel &p = scene.panels[np++];
@@ -2869,10 +2864,11 @@ void Ui::Frame::draw() {
 		const float m = targetMargin(shown);
 		float sx = d->resize != -1 ? d->resizeSx : cornerSx, sy = d->resize != -1 ? d->resizeSy : cornerSy;
 		float dist = length(q.c - in.anchorPos);
-		// (à la mesure de la fenêtre : petite fenêtre, petite équerre)
+		// (1.34.1 : fines partout, comme autour de la boîte de texte des scènes : 7 cm sur 1, à deux mètres et demi ; à la mesure
+		// de la fenêtre quand elle est petite)
 		const float small = fminf(q.hw, q.hh);
-		const float len = shown < kUiPanelCount && shown >= 0 && d->pieceOff(shown) ? 0.028f : fminf(clampf(0.075f * dist, 0.03f, 0.26f), fmaxf(0.35f * small, 0.008f));
-		float th = fmaxf(fminf(clampf(0.008f * dist, 0.003f, 0.03f), len * 0.12f), 0.0012f);
+		const float len = shown < kUiPanelCount && shown >= 0 && d->pieceOff(shown) ? 0.028f : fminf(clampf(0.028f * dist, 0.015f, 0.09f), fmaxf(0.35f * small, 0.008f));
+		const float th = fmaxf(len * 0.0714f, 0.0008f);
 		// Devant le cadre en relief de l'écran ; à fleur des autres fenêtres.
 		float lift = shown == Impl::kScreenTarget && !(in.screenOnWrist || in.cinemaOn || in.screenFrameless) ? (in.crt ? 0.07f : kFrameRim) * in.dispW : 0.003f;
 		Vec3 corner = q.c + q.r * (sx * (q.hw + m)) + q.u * (sy * (q.hh + m)) + cross(q.r, q.u) * lift;
