@@ -154,6 +154,36 @@ static void fadeBehind(App &app, lolvr::UiFrameInput &in) {
 		}
 }
 
+// (1.28) La colonne. Cachée quand le jeu retire les commandes (une scène, un personnage qui parle dans le donjon) : les portraits
+// de la boîte de texte ne sont plus en double. Dans une boutique, ou devant quelqu'un à qui l'on peut donner un objet, le jeu
+// laisse les commandes : elle reste. Et le bouton de la porte droit devant : la tête le regarde, la main le vise.
+static void columnState(App &app, lolvr::UiFrameInput &in, double now) {
+	const lolvr::LevelSnapshot &l = app.level;
+	if (app.hudMode != 4 || !app.dungeonMode || !app.gameStarted)
+		return;
+	const bool talk = app.cutscene || (l.sceneBusy && l.textRect != 0 && !l.scenePicture && !l.itemInHand);
+	if (talk && l.giftRect == 0 && !app.gameMenuOpen && !app.charSheet)
+		app.columnHideUntil = now + 0.3; // (d'une réplique à l'autre, elle ne revient pas)
+	in.columnHide = now < app.columnHideUntil && l.giftRect == 0;
+	const uint32_t r = l.doorButton;
+	if (!r || !app.dungeonVisible || !app.inDungeon || !app.headValid || l.sceneBusy || l.scenePicture || l.itemInHand || (l.charReady & 16) || in.gameModal || in.mapOver || in.cinemaOn)
+		return;
+	const float x0 = (float)(r & 511), y0 = (float)((r >> 9) & 127), x1 = x0 + (float)((r >> 16) & 511), y1 = y0 + (float)((r >> 25) & 127) * 2.0f;
+	const int face0 = app.pickFace, item0 = app.pickItem;
+	auto near = [&](Vec3 o, Vec3 v, float pad) {
+		float gu, gv;
+		Vec3 hit, a, b;
+		if (!dungeonPick(app, o, v, gu, gv, hit, a, b) || app.pickFace != (l.direction & 3) || app.pickItem >= 0)
+			return false;
+		const float x = gu * 320.0f, y = gv * 200.0f;
+		return x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad;
+	};
+	in.doorSeen = near(in.headPos, in.headDir, 16.0f); // (un regard n'est jamais précis)
+	in.doorAim = in.aimValid && near(in.tip, in.dir, 2.0f);
+	app.pickFace = face0;
+	app.pickItem = item0;
+}
+
 // L'engrenage du poignet, ou le bouton menu (1.10) : ouvre le menu du jeu, ou le referme.
 void gameMenuButton(App &app, double now) {
 	if (!app.viewChosen && !app.gameMenuOpen) { // (1.21 : comme l'engrenage : le choix du mode d'abord)
@@ -486,6 +516,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.chooserPlaced = true;
 	}
 	fadeBehind(app, in);
+	columnState(app, in, now);
 	app.ui.update(in, out, app.ss);
 	app.rayTip = in.tip;
 	app.rayDir = in.dir;
@@ -742,6 +773,11 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	case lolvr::kUiActionToggleLanguage:
 		app.language = app.language == lolvr::kLangFrench ? lolvr::kLangEnglish : lolvr::kLangFrench;
 		app.imagesCheckedAt = 0; // refaire les lignes d'information dans la nouvelle langue
+		app.settingsDirty = true;
+		break;
+	case lolvr::kUiActionToggleHud: // (1.28) en immersif : la colonne, ou le grand bloc regroupé
+		app.hudMode = app.hudMode == 4 ? 0 : 4;
+		app.ui.setHudMode(app.hudMode);
 		app.settingsDirty = true;
 		break;
 	case lolvr::kUiActionCycleCinema:

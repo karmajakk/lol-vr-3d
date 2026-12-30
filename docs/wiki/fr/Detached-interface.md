@@ -19,19 +19,21 @@ Une **fiche de personnage** est montrée en entier sur l'écran, qui s'élargit 
 
 Une fenêtre que tu déplaces se tourne vers tes yeux. Pour déplacer ou redimensionner une fenêtre, voir [Commandes](Controls.md).
 
-## Mode immersif : la Colonne
+## Mode immersif : Colonne ou Regroupée
 
-En mode immersif, l'interface est une **colonne**, d'après Lands of Lore 2 : seuls les personnages restent en vue, l'un sous l'autre, à droite. (Le bloc décrit plus haut est celui de la vue « Fenêtres », en Classique et en Réalité mixte.) Sous les personnages, deux boutons :
+En mode immersif, « Réglages VR » → « Interface » choisit entre **Colonne**, d'origine, et **Regroupée**, le grand bloc décrit plus haut. La **Colonne**, d'après Lands of Lore 2 : seuls les personnages restent en vue, l'un sous l'autre, à droite. (Le bloc décrit plus haut est celui de la vue « Fenêtres », en Classique et en Réalité mixte.) Sous les personnages, deux boutons :
 
-- la bourse : ouvre ou ferme le sac, à côté des personnages. Il s'ouvre sur la barre rapide, la première rangée, encadrée d'or. Dessous, sur un socle de pierre, les flèches gauche et droite changent de rangée, et le bouton sous elles ouvre tout le sac. Sous le sac entier, un bouton le trie (jamais la barre rapide), l'autre revient à la barre rapide ;
+- la bourse : ouvre ou ferme le sac, à côté des personnages. Il s'ouvre sur la barre rapide, la première rangée, encadrée de pierre. Dessous, sur un socle de pierre, les flèches gauche et droite changent de rangée, et le bouton sous elles ouvre tout le sac. Sous le sac entier, un bouton le trie (jamais la barre rapide), l'autre revient à la barre rapide ;
 - le parchemin noué : ouvre ou ferme le parchemin des sorts, sous les boutons. Les deux peuvent rester ouverts.
 
 La boussole est entre les deux, toujours en vue ; dans cette vue, elle quitte le bras. Les personnages, les boutons et le parchemin des sorts ouvert sont posés sur une plaque de la pierre du jeu, toujours haute de trois personnages.
 
-Le sac et le livre ouverts se décollent : gâchette maintenue dessus, tirez. La pièce reste où vous la lâchez, avec ses boutons, et ses coins la redimensionnent seule. Rapportée près de sa place, elle s'y recolle, à sa taille d'origine ; la manette vibre un peu les deux fois. Gâchette maintenue sur les personnages, toute la colonne se déplace.
+Les cases du sac ont la taille du jeu, à côté des portraits. Le sac se colle à gauche ou à droite des personnages : décollez-le et approchez-le de l'autre côté, il s'y met et s'ouvre par là. Le sac et le livre ouverts se décollent : gâchette maintenue dessus, tirez. La pièce reste où vous la lâchez, avec ses boutons, et ses coins la redimensionnent seule. Rapportée près de sa place, elle s'y recolle, à sa taille d'origine ; la manette vibre un peu les deux fois. Gâchette maintenue sur les personnages, toute la colonne se déplace.
 
 La ligne de texte n'a pas de place fixe : elle paraît en bas devant vous quand le jeu écrit quelque chose, et s'efface quatre secondes après. Un clic bref passe au travers. Gâchette maintenue dessus, vous la déplacez : elle reste visible tant que vous la tenez, et les textes suivants paraissent là où vous l'avez laissée. Ses coins la redimensionnent.
 
-Pendant une scène, la colonne se tient juste à côté de l'image, du côté où vous l'aviez, le sac et le parchemin contre elle, et le texte est sous l'image. Votre disposition revient ensuite.
+Pendant une scène ou un dialogue, la colonne disparaît, et le texte est sous l'image. Dans une boutique, ou devant quelqu'un à qui l'on peut donner un objet, elle se tient juste à côté de l'image, sans la couvrir. Votre disposition revient ensuite.
+
+Elle s'éclaircit quand elle cache le bouton d'une porte que vous regardez, et s'efface quand la main le vise : le clic va au bouton. Pas quand un monstre est devant.
 
 Les fenêtres ont un fin bord sombre, comme les lignes qui entourent les zones de l'interface du jeu.

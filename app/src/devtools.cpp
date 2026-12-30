@@ -8,7 +8,13 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(sac1273a|Interface|1.27.3 : ouvrir la barre rapide, puis tout le sac, puis le livre|Cases plus grandes, gros boutons ; le bas du sac à la hauteur du bas du livre
+static const char *const kChecklist = R"(magie1280a|Combat|1.28 : B tenu, lâcher à chaque niveau ; puis très vite, en combat|Le niveau monte de 1 à 4 en une seconde environ, une vibration à chaque cran ; lâcher lance. Dis si c'est trop lent ou trop vite
+magie1280b|Combat|1.28 : B tenu, puis Y sans lâcher B|Les niveaux se ferment, rien ne part
+sac1280|Interface|1.28 : décoller le sac, l'approcher de l'autre côté de la colonne ; relancer le jeu|Il se colle de ce côté et y reste
+scene1280|Scènes|1.28 : Timothy à l'auberge, un compagnon qui parle, puis une boutique|La Colonne disparaît, puis revient ; en boutique elle reste, sans couvrir l'image
+porte1280|Portes|1.28 : la colonne devant le bouton d'une porte|Elle s'éclaircit au regard, s'efface quand la main vise le bouton ; le clic ouvre la porte
+vue1280|Interface|1.28 : Réglages VR → Interface|Colonne, puis Regroupée, puis Colonne ; chacune où tu l'avais laissée
+sac1273a|Interface|1.27.3 : ouvrir la barre rapide, puis tout le sac, puis le livre|Cases plus grandes, gros boutons ; le bas du sac à la hauteur du bas du livre
 sac1273b|Interface|1.27.3 : la barre rapide dans le sac ouvert|Un cadre de pierre, plus de jaune
 menu1273a|Menus au poignet|1.27.3 : pendant l'introduction, cliquer la disquette|Le menu au poignet, aucun éclair devant les yeux
 menu1273b|Menus au poignet|1.27.3 : devant la marina, la disquette, puis « Charger une partie »|La liste au poignet, jamais un grand écran devant

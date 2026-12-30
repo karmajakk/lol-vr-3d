@@ -127,7 +127,7 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 // (1.13) La largeur du cadre doré autour de l'image, en part de la largeur de l'image (avant : 0,092).
 const float kFrameRim = 0.046f;
 
-enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionFirstTime, kUiActionChooseTips, kUiActionOpenChooser };
+enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionFirstTime, kUiActionChooseTips, kUiActionOpenChooser, kUiActionToggleHud };
 
 // Les réglages de confort (sous-menu « Confort » des réglages VR). Tous désactivés par défaut, sauf la
 // pause au retrait du casque.
@@ -258,6 +258,8 @@ struct UiFrameInput {
 	// doigt vise lui aussi un objet.
 	int fadeBehind = 0;
 	bool fadeAim = false;
+	// (1.28) La colonne : cachée pendant une scène ou un dialogue ; le bouton de la porte devant, regardé, ou visé par la main
+	bool columnHide = false, doorSeen = false, doorAim = false;
 	// Zone à mettre en valeur dans la fenêtre du groupe (pixels de l'image du jeu ; largeur 0 = aucune) :
 	// le personnage choisi pour les boutons d'attaque et de magie.
 	float partyMark[4] = {0, 0, 0, 0};
@@ -413,6 +415,8 @@ public:
 	bool helpFullSize() const;     // … son texte a sa taille normale (sinon : trop de lignes)
 	void setColumnOff(bool bag, bool book, int last); // (1.26) … ce qui est décollé, et comment le sac se rouvre (réglages)
 	void columnOff(bool &bag, bool &book, int &last) const;
+	void setBagRight(bool right); // (1.28) le sac se colle, et s'ouvre, à droite de la colonne (à gauche d'origine)
+	bool bagRight() const;
 	void setColumn(int bag, bool book); // (1.24) « Colonne » : ce qui est ouvert (le banc d'essai)
 	// Le mode cinéma, montré dans les réglages VR : la taille de l'écran (0 moyen, 1 grand, 2 petit,
 	// 3 sans), et l'intro et les menus d'avant la partie dans le noir aussi.

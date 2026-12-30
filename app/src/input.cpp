@@ -673,6 +673,21 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.synthClickUntil = now + 0.16;
 			pulse(app, kRight, 0.25f, 0.03f);
 		}
+		if (!gestures) { // (1.28) tenu : le niveau monte ; lâché, le sort part
+			const lolvr::SpellHoldOutput h = app.spellHold.update(now, bDown, bDown && !app.magicDown && menu < 0, menu, (int)app.level.magicLevels);
+			if (h.level >= 0)
+				app.spellLevel = h.level;
+			if (h.step)
+				pulse(app, kRight, 0.20f + 0.10f * (float)h.level, 0.03f);
+			if (h.cast) {
+				app.tipGestures |= 1u << lolvr::kTipSpell;
+				app.spellLast[menu & 3] = h.level;
+				app.synthU = ((float)portraitX(app.characters, menu) + 44.0f + 11.0f) / 320.0f;
+				app.synthV = (144.0f + 8.0f * (float)h.level + 4.0f) / 200.0f;
+				app.synthClickUntil = now + 0.16;
+				pulse(app, kRight, 0.5f, 0.05f);
+			}
+		}
 		// (1.10) Le bouton du clic droit, menu des niveaux ouvert : le refermer sans rien lancer (avant, le
 		// niveau suivant, comme X). N'importe quelle touche le referme ; Espace ne fait rien d'autre.
 		const bool lv = fnDown[lolvr::kFnRightClick];
@@ -693,6 +708,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		}
 		app.charFlick = false;
 	} else {
+		app.spellHold.cancel();
 		app.charFlick = false;
 	}
 	app.attackDown = aDown;

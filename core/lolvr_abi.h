@@ -199,6 +199,9 @@ struct LolvrLevelData {
 	uint32_t compassSerial;
 	const uint8_t *compassRgb;
 	int32_t lineWall; // the last message printed is "you can't go that way"
+	// (1.28) the button that opens the door right ahead: where a click on it counts, on the game's screen, packed as
+	// sceneRect (0: no such button)
+	uint32_t doorButton;
 };
 
 #endif // LOLVR_ABI_H

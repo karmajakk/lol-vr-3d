@@ -389,8 +389,10 @@ void Ui::Impl::sceneColumn(const UiFrameInput &in, const UiPlacement &own) {
 	const float edge = atanf(in.dispW * 0.5f / (in.curveRadius > 0.05f ? in.curveRadius : dist)); // (la demi-largeur de l'image, vue des yeux)
 	const int w = comp[kCompParty].w > 0 ? comp[kCompParty].w : 66;
 	const float px = (float)w * own.scale / 66.0f, half = (33.0f + (float)kPlateRim) * px;
+	// (1.28) Le sac garde le côté choisi par le joueur : s'il s'ouvre vers l'image, la colonne lui laisse la place.
+	const float bag = colBag > 0 && bagRight != sceneRight ? 22.0f * (colBag == 2 ? 6.0f : 1.0f) * px : 0.0f;
 	scenePl = own;
-	scenePl.a = wrapAngle(yaw + (sceneRight ? -1.0f : 1.0f) * (edge + 0.05f + atanf(half / own.c)));
+	scenePl.a = wrapAngle(yaw + (sceneRight ? -1.0f : 1.0f) * (edge + 0.05f + atanf((half + bag) / own.c)));
 	scenePl.b = clampf(pitch + 14.0f * 1.2f * px / own.c, -1.0f, 1.0f); // (la plaque entière à la hauteur de l'image, le livre fermé)
 }
 
@@ -455,6 +457,14 @@ void Ui::setColumnOff(bool bag, bool book, int last) {
 	d->bookOff = book;
 	d->colLast = last == 2 ? 2 : 1;
 }
+
+void Ui::setBagRight(bool right) {
+	if (right != d->bagRight)
+		d->comp[kCompInv].key = -1;
+	d->bagRight = right;
+}
+
+bool Ui::bagRight() const { return d->bagRight; }
 
 void Ui::columnOff(bool &bag, bool &book, int &last) const {
 	bag = d->bagOff;
@@ -577,6 +587,8 @@ void Ui::update(const UiFrameInput &in0, UiFrameOutput &out, SceneState &scene) 
 			d->drag = d->resize = -1;
 		d->sceneMoved = false;
 	}
+	if (in.columnHide && d->columnView() && ((d->drag >= 0 && d->drag < kUiPanelCount && Impl::isBlock(d->drag)) || (d->resize >= 0 && d->resize < kUiPanelCount && Impl::isBlock(d->resize))))
+		d->drag = d->resize = -1; // (1.28 : elle disparaît, on ne la tient plus)
 	const UiPlacement own[3] = {placement[kPanelParty], placement[kPanelInventory], placement[kPanelSpells]};
 	const bool ownBag = d->bagOff, ownBook = d->bookOff;
 	if (sceneCol) {

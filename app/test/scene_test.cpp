@@ -19,6 +19,7 @@
 #include "../src/core_host.h"
 #include "../src/tips.h"
 #include "../src/gestures.h"
+#include "../src/spell_hold.h"
 #include "../src/dungeon_data.h"
 #include "../src/frame_checks.h"
 
@@ -1017,6 +1018,145 @@ int main(int argc, char **argv) {
 						ui.update(in, o, tmp);
 						check(length(panel(0).center - p0.center) < 0.002f, "scène finie : la colonne n'a pas bougé");
 					}
+					{ // (1.28) le sac se colle à droite : rapporté de ce côté, il s'ouvre par là, la barre rapide contre les personnages
+						in.time += 1.0;
+						ui.setColumnOff(false, false, 2);
+						ui.setColumn(2, false);
+						ui.update(in, o, tmp);
+						ui.update(in, o, tmp);
+						findBag();
+						const Vec3 l0 = bag->center;
+						const SceneState::Panel pl = tmp.panels[plate()];
+						hold(bag->center);
+						const Vec3 far = pl.center + pl.right * (pl.halfW + bag->halfW) + pl.up * dot(bag->center - pl.center, pl.up);
+						pull(far + pl.up * -0.40f + pl.right * 0.10f); // (dans le vide d'abord)
+						ui.columnOff(offBag, offBook, last);
+						const bool loose = offBag;
+						const bool snapR = pull(far);
+						drop();
+						ui.columnOff(offBag, offBook, last);
+						findBag();
+						check(loose && snapR && !offBag && ui.bagRight() && fabsf(dot(bag->center - pl.center, pl.right) - pl.halfW - bag->halfW) < 0.003f, "sac à droite : approché de ce côté, il s'y colle");
+						auto slotAt = [&](float cx, float cy) { // (gâchette tenue pour déplacer : le clic part en la relâchant)
+							in.time += 1.0;
+							findBag();
+							aimAt(bag->center + bag->right * (cx * bag->halfW) + bag->up * (cy * bag->halfH));
+							ui.update(in, o, tmp);
+							in.triggerDown = in.triggerPressed = true;
+							ui.update(in, o, tmp);
+							in.triggerDown = in.triggerPressed = false;
+							ui.update(in, o, tmp);
+							return o.invSlot;
+						};
+						check(slotAt(-0.92f, 0.94f) == 0 && slotAt(-0.92f, -0.94f) == 7 && slotAt(0.92f, 0.94f) == 40, "sac à droite : la barre rapide contre les personnages");
+						tap(6);
+						const int a = slotAt(0.0f, 0.94f);
+						tap(3);
+						const int a2 = slotAt(0.0f, 0.94f);
+						check(a >= 0 && a2 == (a + 8) % 48, "sac à droite : la flèche de droite, la rangée suivante");
+						tap(5);
+						for (int side = 0; side < 2; side++) { // une scène : le côté choisi reste, la colonne s'écarte de l'image
+							const UiPlacement mine = ui.placement[kPanelParty];
+							const Vec3 sp = in.screenPos;
+							const float w0 = in.dispW, r0 = in.curveRadius;
+							ui.placement[kPanelParty].a = side ? 0.2f : -0.2f;
+							in.cinemaOn = true;
+							in.curveRadius = 2.5f;
+							in.dispW = 2.0f * 2.5f * tanf(0.40f);
+							in.screenPos = in.anchorPos + Vec3{-sinf(in.anchorYaw), 0.0f, -cosf(in.anchorYaw)} * 2.5f;
+							ui.update(in, o, tmp);
+							ui.update(in, o, tmp);
+							findBag();
+							bool clear = bag != nullptr;
+							for (float k : {-1.0f, 1.0f}) {
+								const Vec3 v = bag->center + bag->right * (k * bag->halfW) - in.anchorPos;
+								const float ang = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw);
+								clear = clear && (side ? ang > 0.40f : ang < -0.40f);
+							}
+							const SceneState::Panel ps = tmp.panels[plate()];
+							check(clear && dot(bag->center - ps.center, ps.right) > 0.0f, side ? "scène à gauche : le sac reste à droite de la colonne, sans couvrir l'image" : "scène à droite : le sac reste à droite de la colonne");
+							in.cinemaOn = false;
+							in.screenPos = sp;
+							in.dispW = w0;
+							in.curveRadius = r0;
+							ui.placement[kPanelParty] = mine;
+							ui.update(in, o, tmp);
+						}
+						ui.setBagRight(false);
+						ui.update(in, o, tmp);
+						ui.update(in, o, tmp);
+						findBag();
+						check(length(bag->center - l0) < 0.002f, "sac à gauche : revenu à sa place");
+					}
+					{ // (1.28) la colonne devant le bouton d'une porte, puis pendant une scène
+						const SceneState::Panel pl = tmp.panels[plate()];
+						const float dt0 = in.dt;
+						in.dt = 1.0f / 72.0f;
+						auto alpha = [&]() { return tmp.panels[plate()].alpha; };
+						auto run = [&](double sec) {
+							for (int n = 0; n < (int)(sec * 72.0); n++) {
+								in.time += in.dt;
+								ui.update(in, o, tmp);
+							}
+						};
+						const Vec3 mid = pl.center - pl.up * (pl.halfH * 0.80f);
+						aimAt(mid);
+						run(0.6);
+						const bool solid = alpha() > 0.99f && o.hitValid;
+						in.doorAim = true;
+						run(0.6);
+						const bool open = alpha() < 0.25f && !o.hitValid && !o.pointerValid;
+						in.triggerDown = in.triggerPressed = true;
+						ui.update(in, o, tmp);
+						const bool none = !o.clicked && !o.dragging;
+						in.triggerDown = in.triggerPressed = false;
+						in.doorAim = false;
+						run(0.8);
+						check(solid && open && none && alpha() > 0.99f, "bouton de porte : visé à travers la colonne, elle s'efface et le doigt passe ; puis elle revient");
+						const Vec3 hd = in.headDir;
+						in.aimValid = false;
+						in.headDir = normalize(mid - in.headPos);
+						in.doorSeen = true;
+						run(0.8);
+						check(alpha() < 0.5f && alpha() > 0.3f, "bouton de porte : regardé à travers la colonne, elle s'éclaircit");
+						in.doorSeen = false;
+						in.headDir = hd;
+						run(0.8);
+						in.aimValid = true;
+						in.columnHide = true;
+						run(0.5);
+						check(alpha() < 0.01f && !o.hitValid, "dialogue : la colonne disparaît, le doigt passe");
+						in.scrollGift = true;
+						run(0.5);
+						check(alpha() > 0.99f, "livre reçu pendant une scène : la colonne reste pour lui");
+						in.scrollGift = false;
+						in.columnHide = false;
+						run(3.0);
+						check(alpha() > 0.99f, "dialogue fini : la colonne revient");
+						in.dt = dt0;
+					}
+					{ // (1.28) B tenu : court, rien ; tenu, le niveau monte jusqu'au plus haut possible, lâcher lance ; Y annule
+						auto run = [&](double holdS, int levels, double closeAt) {
+							SpellHold h;
+							SpellHoldOutput r;
+							int top = -1;
+							const double dt = 1.0 / 72.0;
+							for (double t = 0.0;; t += dt) {
+								const bool dn = t < holdS;
+								r = h.update(10.0 + t, dn, t == 0.0, t < 0.10 || (closeAt > 0.0 && t > closeAt) ? -1 : 0, levels);
+								top = std::max(top, r.level);
+								if (!dn)
+									return r.cast ? r.level : -1 - 10 * (top + 1);
+							}
+						};
+						check(run(0.15, 4, 0.0) < 0, "B tenu : un appui court ne lance rien");
+						check(run(0.40, 4, 0.0) == 0 && run(0.70, 4, 0.0) == 1 && run(1.00, 4, 0.0) == 2 && run(1.30, 4, 0.0) == 3, "B tenu : niveaux 1, 2, 3, 4 en une seconde environ");
+						check(run(3.0, 2, 0.0) == 1 && run(3.0, 4, 0.0) == 3, "B tenu : jamais plus haut que ce que le personnage peut lancer");
+						check(run(1.0, 4, 0.5) < 0 && run(1.0, 0, 0.0) < 0, "B tenu : refermé par Y, ou aucun niveau possible : rien ne part");
+					}
+					ui.setColumn(0, true);
+					ui.update(in, o, tmp);
+					ui.update(in, o, tmp);
 					// le livre reçu dans l'histoire : ouvert d'office, l'image du jeu là où il s'ouvrira
 					tap(1);
 					const bool shut = !o.colBook;
@@ -2278,8 +2418,8 @@ int main(int argc, char **argv) {
 				ui.setWristMenuLift(lift0);
 				ui.update(in, o, tmp);
 			}
-			int rows = 9; // mode immersif : titre, mode VR, cinéma, avant-partie, carte, confort, manettes, crédits, fermer
-			check(fabsf(m.halfH / m.halfW - (9.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : mode immersif, neuf lignes (plus le choix de l'interface ; le cinéma, la carte, le confort)");
+			int rows = 10; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, confort, manettes, crédits, fermer
+			check(fabsf(m.halfH / m.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : mode immersif, dix lignes (l'interface, le cinéma, la carte, le confort)");
 			auto row = [&](int r) { return m.center + m.up * ((1.0f - 2.0f * (r + 0.5f) * (float)kMenuRowH / ((float)kMenuRowH * rows + (float)kMenuFootH)) * m.halfH); };
 			in.tip = in.headPos + Vec3{0.15f, -0.15f, 0.0f};
 			float clickX = 180.0f; // (où viser dans la ligne, en pixels de la fenêtre : le milieu)
@@ -2294,12 +2434,13 @@ int main(int argc, char **argv) {
 			};
 			UiFrameOutput c1 = click(1);
 			check(c1.action == kUiActionToggleDungeon && !c1.buttonsToGame, "réglages VR : première ligne, le mode VR suivant");
-			check(click(2).action == kUiActionCycleCinema, "réglages VR (immersif) : deuxième ligne, la taille du mode cinéma");
-			check(click(3).action == kUiActionToggleCinemaIntro, "réglages VR (immersif) : troisième ligne, l'avant-partie dans le noir");
-			check(click(4).action == kUiActionToggleMapClassic, "réglages VR (immersif) : quatrième ligne, la carte (minicarte ou classique)");
+			check(click(2).action == kUiActionToggleHud, "réglages VR (immersif) : deuxième ligne, l'interface (colonne ou regroupée)");
+			check(click(3).action == kUiActionCycleCinema, "réglages VR (immersif) : troisième ligne, la taille du mode cinéma");
+			check(click(4).action == kUiActionToggleCinemaIntro, "réglages VR (immersif) : quatrième ligne, l'avant-partie dans le noir");
+			check(click(5).action == kUiActionToggleMapClassic, "réglages VR (immersif) : cinquième ligne, la carte (minicarte ou classique)");
 			// Le confort : un sous-menu (titre, six réglages, retour)
 			{
-				UiFrameOutput cf = click(5);
+				UiFrameOutput cf = click(6);
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
@@ -2342,11 +2483,11 @@ int main(int argc, char **argv) {
 				UiFrameOutput back = click(11); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
-				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (9.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
+				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
 				m = pm;
-				rows = 9;
+				rows = 10;
 			}
-			check(click(6).action == kUiActionToggleHelp, "réglages VR (immersif) : sixième ligne, les manettes");
+			check(click(7).action == kUiActionToggleHelp, "réglages VR (immersif) : septième ligne, les manettes");
 			ui.setDungeonOption(0);
 			ui.setVrState(1, 0);
 			ui.openMenu();

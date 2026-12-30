@@ -409,6 +409,7 @@ void copyLevel() {
 	l.stepLeaves = s->stepLeaves != 0;
 	l.giftRect = s->giftRect;
 	l.lineWall = s->lineWall != 0;
+	l.doorButton = s->doorButton;
 	if (s->compassRgb && l.compassSerial != s->compassSerial) {
 		l.compassSerial = s->compassSerial;
 		l.compassRgb.assign(s->compassRgb, s->compassRgb + 32 * 28 * 3);
@@ -871,6 +872,7 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	out.stepLeaves = l.stepLeaves;
 	out.giftRect = l.giftRect;
 	out.lineWall = l.lineWall;
+	out.doorButton = l.doorButton;
 	if (out.compassSerial != l.compassSerial) {
 		out.compassSerial = l.compassSerial;
 		out.compassRgb = l.compassRgb;

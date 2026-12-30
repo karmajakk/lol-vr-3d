@@ -20,7 +20,7 @@ Switch to the classic view in "VR controls" (game menu, floppy on the left wrist
 
 ## Classic interface
 
-The interface is a column of characters on the right, with the bag, the compass and the spell scroll under them: see [Windows](Detached-interface.md#immersive-mode-the-column).
+The interface is a column of characters on the right, with the bag, the compass and the spell scroll under them: see [Windows](Detached-interface.md#immersive-mode-column-or-grouped).
 
 ## Picking up items
 

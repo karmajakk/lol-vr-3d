@@ -101,6 +101,8 @@ struct Ui::Frame {
 	void setPlace(int id, Vec3 c); // la place retenue d'une fenêtre, d'après son milieu
 	bool pieceFree(int id, bool &off, Vec3 dock, float reach); // (1.26) sac ou livre : décollé de la colonne ?
 	void placeTip(); // (la note d'une astuce)
+	void columnFade(); // (1.28) la colonne devant le bouton d'une porte, ou pendant une scène
+	float columnAlpha() const { return (1.0f - d->doorFade) * (1.0f - d->hideFade); }
 	void fade();     // (1.23) les fenêtres qui s'effacent devant ce que l'on regarde
 	void aim();      // 3. que vise le doigt ?
 	void click();    // 3 bis. ce que font la gâchette, le doigt sur le clavier, les boutons
@@ -749,9 +751,23 @@ void Ui::Frame::place() {
 			// au haut de la plaque ; il descend plus bas qu'elle, là où le livre s'ouvre à côté.
 			const float cell = 22.0f * s; // (elles sont 1,2 fois plus hautes que larges)
 			const float w = cell * (all ? 6.0f : 1.0f), h = cell * 1.2f * 8.0f;
-			// (1.27.1 : à droite d'une scène, il s'ouvre vers l'extérieur ; vers la gauche, il couvrait l'image)
-			const bool outward = d->sceneCol && d->sceneRight;
-			const Vec3 dock = corner + pq.r * (outward ? 2.0f * (pq.hw + rim) + w * 0.5f : -w * 0.5f) + pq.u * (tall - h * 0.5f);
+			// (1.28) À gauche ou à droite de la colonne, au choix du joueur : décollé, il se recolle du côté dont on l'approche.
+			auto dockAt = [&](bool right) { return corner + pq.r * (right ? 2.0f * (pq.hw + rim) + w * 0.5f : -w * 0.5f) + pq.u * (tall - h * 0.5f); };
+			if (d->drag == kPanelInventory && !d->sceneCol && d->bagOff) {
+				const UiPlacement &pl = placement[kPanelInventory];
+				const Vec3 at = in.anchorPos + directionFor(in.anchorYaw + pl.a, pl.b) * pl.c - in.headPos;
+				auto away = [&](bool right) { // (vu des yeux, comme pieceFree)
+					const Vec3 v = dockAt(right) - in.headPos;
+					return length(at) < 0.05f ? 1e9f : length(at * (length(v) / length(at)) - v);
+				};
+				const bool right = away(true) < away(false);
+				if (right != d->bagRight && fminf(away(true), away(false)) < pq.hw) {
+					d->bagRight = right;
+					d->comp[kCompInv].key = -1;
+					out.layoutChanged = true;
+				}
+			}
+			const Vec3 dock = dockAt(d->bagRight);
 			if (!pieceFree(kPanelInventory, d->bagOff, dock, pq.hw))
 				open(kPanelInventory, dock, w, h);
 			// (1.26) Les boutons suivent le sac, collé ou non, à sa taille.
@@ -761,8 +777,8 @@ void Ui::Frame::place() {
 			auto put = [&](int b, float x, float y, float bw, float bh) { button(b, tl + on.r * (x * px) - on.u * (y * py), bw * px, bh * py, b == kBtnBagPlate ? 0.0f : 0.0015f); };
 			put(kBtnBagPlate, 0.0f, 0.0f, wide, (float)stripH());
 			if (all) {
-				put(kBtnBagSize, wide - 43.0f, 2.0f, 41.0f, 20.0f);
-				put(kBtnBagSort, wide - 86.0f, 2.0f, 41.0f, 20.0f);
+				put(kBtnBagSize, d->bagRight ? 2.0f : wide - 43.0f, 2.0f, 41.0f, 20.0f); // (contre la colonne)
+				put(kBtnBagSort, d->bagRight ? 45.0f : wide - 86.0f, 2.0f, 41.0f, 20.0f);
 			} else {
 				put(kBtnRowLeft, 1.5f, 1.5f, wide - 3.0f, 12.4f);
 				put(kBtnRowRight, 1.5f, 14.8f, wide - 3.0f, 12.4f);
@@ -1241,9 +1257,49 @@ void Ui::Frame::fade() {
 	}
 }
 
+// (1.28) La colonne : pendant une scène ou un dialogue, elle disparaît (le livre reçu, lui, s'y forme : elle reste). Devant le
+// bouton d'une porte : regardé à travers elle, elle s'éclaircit ; visé par la main, elle s'efface et le doigt passe.
+void Ui::Frame::columnFade() {
+	const bool use = d->columnView();
+	const bool hide = use && in.columnHide && !in.scrollGift && in.time >= d->giftUntil;
+	// (une scène arrive d'un coup : la colonne part d'un coup ; elle revient en douceur)
+	d->hideFade = !use ? 0.0f : hide && in.cinemaOn ? 1.0f : clampf(d->hideFade + (hide ? in.dt : -in.dt) / 0.2f, 0.0f, 1.0f);
+	auto covers = [&](Vec3 o, Vec3 v) {
+		auto on = [&](const Quad &q) {
+			float t, x, y;
+			return rayQuad(o, v, q, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f;
+		};
+		return (btnVis[kBtnPlate] && on(btnQ[kBtnPlate])) || (bagVis && on(bagQ)) || (visible[kPanelSpells] && on(content[kPanelSpells]));
+	};
+	const bool idle = use && !hide && !in.cinemaOn && d->drag == -1 && d->resize == -1;
+	auto latch = [&](bool want, bool &on, float &t, float &outT, float after) {
+		if (on) {
+			outT = want ? 0.0f : outT + in.dt;
+			if (outT > 0.35f || !idle) {
+				on = false;
+				t = outT = 0.0f;
+			}
+		} else {
+			t = want ? t + in.dt : 0.0f;
+			if (t > after) {
+				on = true;
+				outT = 0.0f;
+			}
+		}
+	};
+	const bool hand = in.aimValid && covers(in.tip, in.dir);
+	latch(idle && in.doorAim && hand, d->doorThrough, d->doorT, d->doorOutT, 0.15f);
+	latch(idle && in.doorSeen && covers(in.headPos, in.headDir) && !(hand && !in.doorAim), d->doorLook, d->lookT, d->lookOutT, 0.35f);
+	const float want = d->doorThrough ? 0.85f : d->doorLook ? 0.60f : 0.0f, step = in.dt / 0.2f;
+	d->doorFade = !use ? 0.0f : d->doorFade < want ? fminf(want, d->doorFade + step) : fmaxf(want, d->doorFade - step);
+}
+
 void Ui::Frame::aim() {
 	fade();
+	columnFade();
 	auto gone = [&](int i) { // (effacée : le doigt passe au travers)
+		if (i >= 0 && i < kUiPanelCount && Impl::isBlock(i) && d->columnView() && (d->doorThrough || d->hideFade > 0.5f))
+			return true;
 		const int g = i < 0 || i >= kUiPanelCount ? -1 : Impl::fadeGroup(i);
 		return g >= 0 && d->fadeOn[g] && !(i == kPanelAtlas && atlasWrist);
 	};
@@ -1717,11 +1773,12 @@ void Ui::Frame::click() {
 				d->colBag = d->colLast = d->colBag == 2 ? 1 : 2;
 				if (d->bagOff) { // (1.26 : décollé, il grandit aussi vers la gauche ; la barre rapide ne bouge pas)
 					const Quad &iq = content[kPanelInventory];
-					const Vec3 edge = iq.c + iq.r * iq.hw, eye = in.anchorPos + placement[kPanelInventory].eye;
+					const float to = d->bagRight ? -1.0f : 1.0f; // (1.28 : ou vers la droite, s'il se colle de ce côté)
+					const Vec3 edge = iq.c + iq.r * (to * iq.hw), eye = in.anchorPos + placement[kPanelInventory].eye;
 					const float half = (d->colBag == 2 ? 66.0f : 11.0f) * placement[kPanelInventory].scale;
-					Vec3 c = edge - iq.r * half; // (il se tourne vers les yeux : son bord droit, lui, ne doit pas bouger)
+					Vec3 c = edge - iq.r * (to * half); // (il se tourne vers les yeux : son bord droit, lui, ne doit pas bouger)
 					for (int k = 0; k < 6; k++)
-						c = edge - normalize(cross({0, 1, 0}, normalize(eye - c))) * half;
+						c = edge - normalize(cross({0, 1, 0}, normalize(eye - c))) * (to * half);
 					setPlace(kPanelInventory, c);
 					out.layoutChanged = true;
 				}
@@ -1731,7 +1788,7 @@ void Ui::Frame::click() {
 				d->colBook = !d->colBook;
 			} else if (hitIndex == kBtnRowLeft || hitIndex == kBtnRowRight) {
 				// (1.25) Vers la gauche, la rangée suivante : elles sont rangées ainsi dans le sac ouvert en entier.
-				d->invRow = (d->invRow + (hitIndex == kBtnRowRight ? 5 : 1)) % 6;
+				d->invRow = (d->invRow + ((hitIndex == kBtnRowRight) != d->bagRight ? 5 : 1)) % 6;
 				d->comp[kCompInv].key = -1;
 			} else if (hitIndex == kBtnExpand) {
 				Composite &cc = d->comp[kCompInv];
@@ -1917,7 +1974,7 @@ void Ui::Frame::click() {
 				} else if (row == 1) {
 					out.action = kUiActionToggleDungeon; // le mode VR suivant
 				} else if (row == 2) {
-					out.action = kUiActionCycleView; // (1.27.1 : en classique et en réalité mixte seulement)
+					out.action = d->dungeonMode ? kUiActionToggleHud : kUiActionCycleView; // (1.28 : en immersif, l'interface)
 				} else if (row == 3) {
 					out.action = kUiActionCycleCinema;
 				} else if (row == 4) {
@@ -2134,7 +2191,7 @@ void Ui::Frame::click() {
 				out.hitPixel = c.w > 0 ? 2.0f * q.hw / (float)c.w : 0.0f;
 				if (d->columnView()) { // (1.24 : debout)
 					const int col = (int)clampf(cx, 0.0f, (float)c.w - 1.0f) / 22, row = (int)clampf(cy, 0.0f, 175.0f) / 22;
-					invHot = (d->colBag == 2 ? 5 - col : d->invRow) * 8 + row;
+					invHot = (d->colBag == 2 ? (d->bagRight ? col : 5 - col) : d->invRow) * 8 + row;
 				} else if (cx < 176.0f && cy >= 0.0f && cy < (float)c.h)
 					invHot = ((int)cy / 22 + (d->invExpanded ? 0 : d->invRow)) * 8 + (int)cx / 22;
 				if (invHot >= 0 && in.triggerPressed) {
@@ -2236,6 +2293,8 @@ void Ui::Frame::draw() {
 			p.halfH = q.hh;
 			if (Impl::fadeGroup(i) >= 0 && !(i == kPanelAtlas && atlasWrist))
 				p.alpha = 1.0f - 0.88f * d->fadeAmt[Impl::fadeGroup(i)]; // (1.23)
+			if (d->columnView() && Impl::isBlock(i))
+				p.alpha = columnAlpha();
 			p.border = clampf(0.0035f * panelDist[i], 0.0015f, 0.004f); // (une ligne sombre, comme le jeu)
 			// (dans le grand bloc, un filet : le cadre est celui du bloc ; l'inventaire ouvert a le sien)
 			if (frameVis && Impl::isBlock(i) && !(i == kPanelInventory && d->invExpanded && !d->columnView()) && !d->pieceOff(i))
@@ -2404,6 +2463,7 @@ void Ui::Frame::draw() {
 		if (visible[kPanelSpells] && !d->bookOff)
 			far = fmaxf(far, length(content[kPanelSpells].c - in.headPos));
 		p.layer = -1 - (int)ceilf(fmaxf(0.0f, far - length(q.c - in.headPos)) / 0.04f);
+		p.alpha = columnAlpha();
 		p.texture = d->plateTex;
 		p.texW = Impl::kPlateW * 2; // (1.25.2 : en demi-pixels du jeu)
 		p.texH = d->plateH * 2;
@@ -2421,6 +2481,7 @@ void Ui::Frame::draw() {
 		p.halfH = q.hh;
 		p.border = 0.0f;
 		p.layer = 1;
+		p.alpha = columnAlpha();
 		p.texture = d->bagPlateTex;
 		p.texW = d->bagPlateW * 2;
 		p.texH = stripH() * 2;
@@ -2438,7 +2499,7 @@ void Ui::Frame::draw() {
 		p.up = btnQ[b].u;
 		p.halfW = btnQ[b].hw;
 		p.halfH = btnQ[b].hh;
-		p.alpha = 1.0f - 0.88f * d->fadeAmt[0]; // (1.23 : les onglets de l'inventaire, avec le bloc)
+		p.alpha = d->columnView() ? columnAlpha() : 1.0f - 0.88f * d->fadeAmt[0]; // (1.23 : les onglets de l'inventaire, avec le bloc)
 		p.border = 0.0f;
 		p.cutout = true;
 		p.layer = 2; // (par-dessus le cadre de l'inventaire : l'onglet en sort)

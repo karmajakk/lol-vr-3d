@@ -61,7 +61,7 @@ The keyboard opens by itself when the game asks for a save description, and clos
 
 ## Button combat
 
-In the dungeon, one character is "selected": they have the game's pale blue frame in the party column. **A** makes them attack, **B** opens the levels of the spell chosen in the spellbook, the last level this character cast framed; **X** frames the next level the character can cast (1, 2, 3, 4, back to 1), **B** again casts it, and **Y** closes the levels without casting. Clicking a level with the trigger works too. The grips pick the previous (left) or next (right) character. In menus, cutscenes, the map and a character sheet, A and B go back to Enter and Escape; the Escape key is also on the keyboard.
+In the dungeon, one character is "selected": they have the game's pale blue frame in the party column. **A** makes them attack, hold **B** for magic: the level rises from 1, one step about every quarter of a second, up to what the character can cast, and letting go casts the spell (**Y** cancels). A short press on **B** opens the levels of the spell chosen in the spellbook, the last level this character cast framed; **X** frames the next level the character can cast (1, 2, 3, 4, back to 1), **B** again casts it, and **Y** closes the levels without casting. Clicking a level with the trigger works too. The grips pick the previous (left) or next (right) character. In menus, cutscenes, the map and a character sheet, A and B go back to Enter and Escape; the Escape key is also on the keyboard.
 
 To **drink a potion** or use an item: aim at it in the inventory and press **Y** (a right click, like in the original game).
 

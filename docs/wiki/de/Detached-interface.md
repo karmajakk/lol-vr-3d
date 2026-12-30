@@ -19,19 +19,21 @@ Ein **Figurenbogen** wird vollständig auf dem Bildschirm gezeigt, der sich nach
 
 Ein Fenster, das du verschiebst, dreht sich zu deinen Augen. Zum Verschieben oder Vergrößern eines Fensters siehe [Steuerung](Controls.md).
 
-## Immersiver Modus: die Spalte
+## Immersiver Modus: Spalte oder Gruppiert
 
-Im immersiven Modus ist die Oberfläche eine **Spalte**, nach Lands of Lore 2: Nur die Figuren bleiben im Blick, untereinander, auf der rechten Seite. (Der oben beschriebene Block gehört zur Ansicht „Fenster“ in Klassisch und Mixed Reality.) Unter den Figuren zwei Knöpfe:
+Im immersiven Modus wählt „VR-Optionen“ → „Oberfläche“ zwischen **Spalte**, der Vorgabe, und **Gruppiert**, dem oben beschriebenen großen Block. Die **Spalte**, nach Lands of Lore 2: Nur die Figuren bleiben im Blick, untereinander, auf der rechten Seite. (Der oben beschriebene Block gehört zur Ansicht „Fenster“ in Klassisch und Mixed Reality.) Unter den Figuren zwei Knöpfe:
 
-- der Beutel: öffnet oder schließt die Tasche, neben den Figuren. Sie öffnet sich mit der Schnellleiste, der ersten Reihe, golden umrahmt. Darunter, auf einem Steinsockel, wechseln die Pfeile links und rechts die Reihe, und der Knopf unter ihnen öffnet die ganze Tasche. Unter der ganzen Tasche sortiert ein Knopf sie (nie die Schnellleiste), der andere kehrt zur Schnellleiste zurück;
+- der Beutel: öffnet oder schließt die Tasche, neben den Figuren. Sie öffnet sich mit der Schnellleiste, der ersten Reihe, in Stein gerahmt. Darunter, auf einem Steinsockel, wechseln die Pfeile links und rechts die Reihe, und der Knopf unter ihnen öffnet die ganze Tasche. Unter der ganzen Tasche sortiert ein Knopf sie (nie die Schnellleiste), der andere kehrt zur Schnellleiste zurück;
 - die verschnürte Schriftrolle: öffnet oder schließt die Zauberrolle, unter den Knöpfen. Beide können gleichzeitig offen sein.
 
 Der Kompass sitzt zwischen beiden und ist immer im Blick; in dieser Ansicht verlässt er den Arm. Die Figuren, die Knöpfe und die offene Zauberrolle liegen auf einer Platte aus dem Stein des Spiels, immer so hoch wie drei Figuren.
 
-Der offene Beutel und die offene Zauberrolle lassen sich ablösen: Abzug darauf gedrückt halten und wegziehen. Das Teil bleibt, wo Sie es loslassen, mit seinen Knöpfen, und seine Ecken ändern nur seine Größe. In die Nähe seines Platzes zurückgebracht, rastet es in seiner ursprünglichen Größe wieder ein; der Controller vibriert beide Male kurz. Mit gedrücktem Abzug auf den Figuren bewegt sich die ganze Spalte.
+Die Fächer der Tasche haben die Größe des Spiels, neben den Porträts. Die Tasche sitzt links oder rechts von den Figuren: Lösen Sie sie ab und bringen Sie sie auf die andere Seite, dort rastet sie ein und öffnet sich dorthin. Der offene Beutel und die offene Zauberrolle lassen sich ablösen: Abzug darauf gedrückt halten und wegziehen. Das Teil bleibt, wo Sie es loslassen, mit seinen Knöpfen, und seine Ecken ändern nur seine Größe. In die Nähe seines Platzes zurückgebracht, rastet es in seiner ursprünglichen Größe wieder ein; der Controller vibriert beide Male kurz. Mit gedrücktem Abzug auf den Figuren bewegt sich die ganze Spalte.
 
 Die Textzeile hat keinen festen Platz: Sie erscheint unten vor Ihnen, wenn das Spiel etwas schreibt, und verschwindet vier Sekunden später. Ein kurzer Klick geht hindurch. Mit gedrücktem Abzug verschieben Sie sie: Sie bleibt sichtbar, solange Sie sie halten, und die nächsten Texte erscheinen dort, wo Sie sie losgelassen haben. Ihre Ecken ändern die Größe.
 
-Während einer Szene steht die Spalte direkt neben dem Bild, auf der Seite, wo Sie sie hatten, Tasche und Schriftrolle daran, und der Text steht unter dem Bild. Danach ist Ihre Anordnung wieder da.
+Während einer Szene oder eines Gesprächs verschwindet die Spalte, und der Text steht unter dem Bild. In einem Laden, oder vor jemandem, dem man etwas geben kann, steht sie direkt neben dem Bild, ohne es zu verdecken. Danach ist Ihre Anordnung wieder da.
+
+Sie wird heller, wenn sie den Knopf einer Tür verdeckt, den Sie ansehen, und verblasst, wenn die Hand auf ihn zielt: Der Klick geht an den Knopf. Nicht, solange ein Monster davor steht.
 
 Die Fenster haben einen dünnen dunklen Rand, wie die Linien um die Bereiche der Spieloberfläche.

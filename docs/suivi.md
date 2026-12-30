@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.27.3, 29 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.28.0, 29 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -36,6 +36,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.27.1 (publiée) | Colonne seule en immersif : socle sous le sac, boîte de texte déplaçable, place à côté des scènes ; liste des astuces ; plume à 1 s ; auberge et marina en se retournant ; manettes habillées et étiquetées |
 | 1.27.2 (publiée) | Page des contrôles en deux pages, texte au long et d'une seule taille ; étiquettes des manettes : l'action seule |
 | 1.27.3 (publiée) | Sac à la proportion du jeu, grands boutons, cadre de pierre ; menus au poignet dès leur première image ; mur qui grandissait derrière un lieu ; liste de contrôle allégée (215 points, puis 25) |
+| 1.28.0 (publiée) | B tenu pour la magie ; sac à gauche ou à droite ; Colonne cachée pendant les scènes, effacée devant un bouton de porte ; vue Regroupée de retour en immersif |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -119,8 +120,13 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 **Les vues du mode immersif (29 décembre 2026)**
 
-- Depuis la 1.27.1, la **Colonne seule**, à la demande du mainteneur. Le code des autres dort (interfaces 0 à 3) ; le bloc
+- Depuis la 1.28.0, **Colonne** (d'origine) ou **Regroupée**, à la demande du mainteneur : certains joueurs n'aimeront pas la
+  colonne. De la 1.27.1 à la 1.27.3, la Colonne seule. Le code des autres dort (interfaces 1 à 3) ; le bloc
   regroupé sert encore à la vue Fenêtres, en classique et en réalité mixte.
+- 1.28.0 : la Colonne se cache quand le jeu retire les commandes (`controlMode`), ou quand quelqu'un parle dans le donjon sans
+  image de scène. Une boutique, la dame de la marina : le jeu laisse les commandes, elle reste (il faut le sac pour donner).
+- 1.28.0 : elle s'efface devant le bouton d'une porte (`doorButton`, dit par le moteur), jamais devant un bouton secret : ce
+  serait le révéler.
 - « Grouped-fade », retirée après essai dans le casque (29 décembre 2026) : elle ne marche pas. Elle voulait corriger un bloc
   posé dans le chemin du regard ; la Colonne, sur le côté, règle la cause.
 - « Regroupée », « Classique » et « Fenêtres », retirées : la Colonne, dont le sac et le livre se décollent, les remplace.

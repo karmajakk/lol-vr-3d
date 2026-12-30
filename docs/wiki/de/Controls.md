@@ -59,7 +59,7 @@ Die Tastatur öffnet sich von selbst, wenn das Spiel nach dem Namen eines Spiels
 
 ## Kampf mit den Tasten
 
-Im Dungeon ist eine Figur „gewählt“: Sie trägt in der Gruppenspalte den hellblauen Rahmen des Spiels. **A** lässt sie angreifen, **B** öffnet die Stufen des im Zauberbuch gewählten Zaubers, die zuletzt gewirkte Stufe dieser Figur umrahmt; **X** umrahmt die nächste Stufe, die die Figur wirken kann (1, 2, 3, 4, dann 1), **B** noch einmal wirkt sie, und **Y** schließt die Stufen, ohne zu zaubern. Eine Stufe mit dem Abzug anklicken geht auch. Die Griffe wählen die vorige (links) oder nächste (rechts) Figur. In Menüs, Zwischensequenzen, auf der Karte und in einem Figurenbogen werden A und B wieder zu Eingabe und Esc; die Esc-Taste ist auch auf der Tastatur.
+Im Dungeon ist eine Figur „gewählt“: Sie trägt in der Gruppenspalte den hellblauen Rahmen des Spiels. **A** lässt sie angreifen, **B** gehalten ist die Magie: Die Stufe steigt ab 1, etwa jede Viertelsekunde um eine, bis zur höchsten, die die Figur wirken kann, und Loslassen wirkt den Zauber (**Y** bricht ab). Kurz gedrückt öffnet **B** die Stufen des im Zauberbuch gewählten Zaubers, die zuletzt gewirkte Stufe dieser Figur umrahmt; **X** umrahmt die nächste Stufe, die die Figur wirken kann (1, 2, 3, 4, dann 1), **B** noch einmal wirkt sie, und **Y** schließt die Stufen, ohne zu zaubern. Eine Stufe mit dem Abzug anklicken geht auch. Die Griffe wählen die vorige (links) oder nächste (rechts) Figur. In Menüs, Zwischensequenzen, auf der Karte und in einem Figurenbogen werden A und B wieder zu Eingabe und Esc; die Esc-Taste ist auch auf der Tastatur.
 
 Um einen **Trank zu trinken** oder einen Gegenstand zu benutzen: ziele im Inventar darauf und drücke **Y** (ein Rechtsklick, wie im Originalspiel).
 

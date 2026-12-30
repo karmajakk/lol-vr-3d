@@ -189,6 +189,7 @@ struct LevelSnapshot {
 	uint32_t compassSerial = 0;     // (1.25.3) la boussole telle que le jeu l'a dessinée en dernier (32 x 28, RVB)
 	std::vector<uint8_t> compassRgb;
 	bool lineWall = false;          // (1.25.3) le dernier message : « vous ne pouvez pas aller par là »
+	uint32_t doorButton = 0;        // (1.28) le bouton de la porte droit devant, comme sceneRect (0 : aucun)
 	int partyHas = 0; // (1.9.2) bit 0 la boussole, 1 l'atlas, 2 la lanterne
 	uint32_t spriteSerial = 0;
 	std::vector<LevelSprite> sprites;

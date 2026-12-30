@@ -124,9 +124,9 @@ void loadSettings(App &app, int &environment) {
 				app.cinemaYawOff = wrapAngle(yo);
 		} else if (!strcmp(name, "interface")) {
 			if (sscanf(rest, "%d", &iv) == 1) {
-				// (1.27.1) En immersif, la colonne seulement. Une place enregistrée pour une autre interface ne sert plus.
-				app.hudMode = 4;
-				hudGone = iv != 4;
+				// (1.28) En immersif, la colonne ou le grand bloc (0). Une place enregistrée pour une autre interface ne sert plus.
+				app.hudMode = iv == 0 ? 0 : 4;
+				hudGone = iv != 0 && iv != 4;
 			}
 		} else if (!strcmp(name, "boite_texte")) { // (1.27.1) où le joueur a mis la boîte de texte, et sa taille
 			lolvr::UiPlacement t;
@@ -135,9 +135,11 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "colonne_taille")) { // (1.27.3) la colonne a déjà pris sa nouvelle taille
 			colSized = true;
 		} else if (!strcmp(name, "colonne_decollee")) { // (1.26) le sac, le livre ; comment le sac se rouvre
-			int bk = 0, last = 1;
-			if (sscanf(rest, "%d %d %d", &iv, &bk, &last) == 3)
+			int bk = 0, last = 1, right = 0; // (1.28 : et le côté du sac)
+			if (sscanf(rest, "%d %d %d %d", &iv, &bk, &last, &right) >= 3) {
 				app.ui.setColumnOff(iv != 0, bk != 0, last);
+				app.ui.setBagRight(right != 0);
+			}
 		} else if (!strcmp(name, "carte_classique")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;
@@ -238,7 +240,7 @@ void loadSettings(App &app, int &environment) {
 			app.ui.setHudMode(app.hudMode);
 		}
 		// (1.27.3) Une fois : la colonne un peu plus petite, sa taille choisie comprise ; le sac, lui, est plus grand.
-		if (app.dungeonMode && !hudGone && !colSized)
+		if (app.dungeonMode && !hudGone && !colSized && app.hudMode == 4)
 			app.ui.placement[lolvr::kPanelParty].scale *= 0.0026f / 0.0030f;
 		app.ui.setHasLayout(true);
 		app.ui.setColumnGrouped(colGrouped || !(loadedPanels & (1 << lolvr::kPanelColumn)));
@@ -270,7 +272,7 @@ static std::string settingsText(App &app) {
 		bool bag = false, book = false;
 		int last = 1;
 		app.ui.columnOff(bag, book, last);
-		fprintf(f, "colonne_decollee %d %d %d\n", bag ? 1 : 0, book ? 1 : 0, last);
+		fprintf(f, "colonne_decollee %d %d %d %d\n", bag ? 1 : 0, book ? 1 : 0, last, app.ui.bagRight() ? 1 : 0);
 	}
 	fprintf(f, "colonne_taille 2\n");
 	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);

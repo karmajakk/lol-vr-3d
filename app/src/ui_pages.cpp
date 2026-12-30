@@ -609,7 +609,7 @@ static const char *fnShort(int lang, int f, bool immersive, int hand) {
 static const char *fnSentence(int L, int f, bool immersive) {
 	switch (f) {
 	case kFnAttack: return tr(L, "Attack. In a menu: confirm", "Attaquer. Dans un menu : valider", "Angreifen. Im Menü: bestätigen");
-	case kFnMagic: return tr(L, "Open magic. In a menu: go back", "Ouvrir la magie. Dans un menu : revenir en arrière", "Magie öffnen. Im Menü: zurück");
+	case kFnMagic: return tr(L, "Magic. Hold to raise the level, let go to cast. In a menu: go back", "Magie. Tenir : le niveau monte ; lâcher : lancer. Dans un menu : retour", "Magie. Halten: Stufe steigt; loslassen: wirken. Im Menü: zurück");
 	case kFnNextSpell: return tr(L, "Next spell, or next level while the levels are open", "Sort suivant, ou niveau suivant si les niveaux sont ouverts", "Nächster Zauber, oder nächste Stufe, wenn die Stufen offen sind");
 	case kFnNextChar: return tr(L, "Left: previous character. Right: next character", "Gauche : personnage précédent. Droite : personnage suivant", "Links: vorige Figur. Rechts: nächste Figur");
 	case kFnRightClick: return tr(L, "Use an item (right click): drink, eat, read", "Utiliser un objet (clic droit) : boire, manger, lire", "Gegenstand benutzen (Rechtsklick): trinken, essen, lesen");
@@ -634,7 +634,7 @@ static std::string profileLabel(int lang, const std::string &name) {
 // (1.8) La page des contrôles, rangée par intention (se déplacer, combattre, sauvegarder, les fenêtres) et
 // non plus par bouton : on y cherche « comment je sauvegarde ». Chaque bouton va dans le groupe de ce qu'il
 // fait dans le profil actif ; les boutons du poignet y ont leur vraie icône (les mêmes pixels, wristButton).
-static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool immersive, bool many, bool onArm, bool screen);
+static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool immersive, bool many, bool onArm, bool screen, bool column);
 
 // (1.27.2) Deux pages, une seule taille de texte ; une phrase trop longue passe à la ligne (avant, elle rapetissait).
 // Page 1 : se déplacer, combattre. Page 2 : la carte et les fenêtres, le poignet.
@@ -830,7 +830,7 @@ void Ui::Impl::renderTipList() {
 		texts.clear();
 		used = 0;
 		for (int i = tipPage * perPage; i < std::min(count, (tipPage + 1) * perPage); i++) {
-			texts.push_back(Canvas::wrap(latin1(tipText(L, list[i].tip, draft, leftHanded, dungeonMode, true, dungeonMode || classicView == 1, !dungeonMode && classicView != 1).c_str()), kHelpW - 48, sc));
+			texts.push_back(Canvas::wrap(latin1(tipText(L, list[i].tip, draft, leftHanded, dungeonMode, true, dungeonMode || classicView == 1, !dungeonMode && classicView != 1, columnView()).c_str()), kHelpW - 48, sc));
 			used += Canvas::textH(2) + 3 + (int)texts.back().size() * lineH;
 		}
 		if (used + 4 * 4 <= bottom - top)
@@ -1052,8 +1052,10 @@ void Ui::Impl::renderMenu() {
 	static const char *const modes[3][3] = {{"Immersive", "Classic", "Mixed reality"}, {"Immersif", "Classique", "Réalité mixte"}, {"Immersiv", "Klassisch", "Mixed Reality"}};
 	static const char *const views[3][3] = {{"Big screen", "Windows", "486 PC"}, {"Grand écran", "Fenêtres", "PC 486"}, {"Großbild", "Fenster", "486er-PC"}};
 	const int L = language, lg = L == kLangFrench ? 1 : L == kLangGerman ? 2 : 0, mode = dungeonMode ? 0 : vrMode, view = classicView < 0 || classicView > 2 ? 0 : classicView;
-	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
-	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], views[lg][view]};
+	// (1.28) En immersif, à la place de la vue, l'interface : la colonne ou le grand bloc.
+	const char *hud = hudMode == 4 ? tr(L, "Column", "Colonne", "Spalte") : tr(L, "Grouped", "Regroupée", "Gruppiert");
+	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), dungeonMode ? tr(L, "Interface", "Interface", "Oberfläche") : tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
+	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? hud : views[lg][view]};
 	const int split = 196, th = Canvas::textH(2);
 	auto setting = [&](const std::string &n, const std::string &v, int ty, int by0, int by1) {
 		cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
@@ -1356,7 +1358,7 @@ void Ui::Impl::renderNotice() {
 
 // (1.9) Le texte d'une astuce, dans la langue du jeu : le bouton nommé est celui du profil actif, le poignet
 // celui du joueur. Une phrase pour le moment, une pour le geste.
-static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool immersive, bool many, bool onArm, bool screen) {
+static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool immersive, bool many, bool onArm, bool screen, bool column) {
 	auto slotOf = [&](int fn) {
 		for (int s = 0; s < kSlotCount; s++)
 			if (map[s] == fn)
@@ -1396,7 +1398,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		// (1.9.2 : aussi comment choisir le niveau)
 		const std::string b = name(slotOf(kFnMagic));
 		const int s = slotOf(kFnNextSpell);
-		std::string t = tr(L, "Magic: ", "La magie : ", "Magie: ") + b + tr(L, " opens the spell's levels", " ouvre les niveaux du sort", " öffnet die Zauberstufen");
+		std::string t = tr(L, "Magic: hold ", "La magie : tiens ", "Magie: Halte ") + b + tr(L, ", the level rises; let go, the spell is cast. A short press opens the levels", ", le niveau monte ; lâche, le sort part. Un appui court ouvre les niveaux", ", die Stufe steigt; lass los, und er wird gewirkt. Kurz gedrückt öffnet es die Stufen"); // (1.28)
 		if (s >= 0)
 			t += ", " + name(s) + tr(L, " picks the level", " choisit le niveau", " wählt die Stufe");
 		t += ", " + b + tr(L, " again casts it. A grey level is still too hard.", " encore le lance. Un niveau gris est encore trop fort.", " noch einmal wirkt ihn. Eine graue Stufe ist noch zu schwer.");
@@ -1423,7 +1425,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		       tr(L, " saves your game in one click. Held one second, it loads it back.", " sauvegarde ta partie d'un clic. Tenue une seconde, elle la recharge.",
 		          " speichert mit einem Klick. Eine Sekunde gehalten, lädt sie den Stand.");
 	case kTipInventory:
-		if (immersive) // (1.27.1 : la colonne, la seule interface de l'immersif)
+		if (column) // (1.24)
 			return tr(L, "This row of your bag is full. Under the bag, the arrows show the other rows, and the button below them opens the whole bag.",
 			          "Cette rangée de ton sac est pleine. Sous le sac, les flèches montrent les autres rangées, et le bouton dessous ouvre tout le sac.",
 			          "Diese Reihe deiner Tasche ist voll. Unter der Tasche zeigen die Pfeile die anderen Reihen, der Knopf darunter öffnet die ganze Tasche.");
@@ -1479,7 +1481,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 
 void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 	const int L = language;
-	const std::string text = tipText(L, tip, draft, leftHanded, dungeonMode, many, onArm, !dungeonMode && classicView != 1);
+	const std::string text = tipText(L, tip, draft, leftHanded, dungeonMode, many, onArm, !dungeonMode && classicView != 1, columnView());
 	const std::string key = std::to_string(tip) + (leftHanded ? "g" : "d") + (zzzPx.empty() ? "" : "z") + (btnBg.empty() ? "" : "b") + ((tip == kTipAtlas || tip == kTipAtlasUse || tip == kTipLantern) ? std::to_string(stripStamp) : std::string()) + text;
 	if (tipTex && key == tipKey)
 		return;

@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.28.0] — Hold B for magic, and a column that gets out of the way
+
+- Magic: hold B, the spell level rises from 1; let go and the spell is cast. All four levels go by in about a second. Y
+  cancels. A short press works as before.
+- Column: the bag sits on the left or on the right of the characters. Pull it away, bring it to the other side: it snaps on
+  there, opens that way and stays, also after a restart and in shops.
+- Column: it disappears during scenes and conversations. It stays in shops, and with people you can give an object to.
+- Column: it turns lighter when it hides the button of a door you look at. Aim at the button through it: the column fades and
+  the click opens the door. Never while a monster stands ahead.
+- Immersive mode: the Grouped interface is back, next to the Column: VR controls > Interface.
+
 ## [1.27.3] — The bag at the game's own size, and fixes
 
 - Column: the slots of the bag have the size they have in the game, next to the portraits. They were a quarter smaller. The

@@ -766,6 +766,10 @@ struct Ui::Impl {
 	int colBag = 0;
 	int colLast = 1; // (1.25.1) comment le sac se rouvre : la barre rapide seule, ou tout
 	bool colBook = false;
+	bool bagRight = false; // (1.28) le côté de la colonne où le sac se colle et s'ouvre
+	// (1.28) La colonne s'efface devant le bouton d'une porte, et se cache pendant une scène
+	float doorFade = 0.0f, hideFade = 0.0f, doorT = 0.0f, doorOutT = 0.0f, lookT = 0.0f, lookOutT = 0.0f;
+	bool doorThrough = false, doorLook = false;
 	bool bagOff = false, bookOff = false; // (1.26) décollés de la colonne : chacun à sa place, jusqu'à ce qu'on les y rapporte
 	double giftUntil = -1.0;
 	// (1.27.1) Pendant une scène, la colonne se pose à côté de son image, du côté où le joueur l'avait ; le sac et le livre
@@ -832,7 +836,7 @@ struct Ui::Impl {
 	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
 	// (1.5) La page « Poignet » (menuPage 2) : le titre, huit réglages (les menus, puis la carte), « Retour » ; le
 	// confort y mène (une ligne de plus).
-	int menuRowsBase() const { return menuPage == 1 ? 12 : menuPage == 2 ? 10 : (dungeonMode ? 9 : 7) + (devMode ? 3 : 0); }
+	int menuRowsBase() const { return menuPage == 1 ? 12 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 3 : 0); }
 	int menuRows() const { return menuRowsBase(); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
@@ -888,7 +892,7 @@ struct Ui::Impl {
 			return 7;
 		// (mode immersif : 10, la carte, après l'avant-partie)
 		if (dungeonMode)
-			return row <= 1 ? row : row <= 3 ? row + 1 : row == 4 ? 10 : row == 5 ? 11 : row - 1; // (1.27.1 : plus le choix de l'interface, il n'y a que la colonne)
+			return row <= 4 ? row : row == 5 ? 10 : row == 6 ? 11 : row - 2; // (1.28 : 2, l'interface de nouveau : colonne ou regroupée)
 		return row < 3 ? row : row == 3 ? 11 : row + 1;
 	}
 	// Colonne du groupe recomposée

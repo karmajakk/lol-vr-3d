@@ -23,7 +23,7 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 		c.h = 176;
 		c.px.assign((size_t)c.texW * c.texH * 4, 0);
 		for (int k = 0; k < cols; k++) {
-			const int row = cols == 1 ? invRow : k, x0 = (cols - 1 - k) * 22;
+			const int row = cols == 1 ? invRow : k, x0 = (bagRight ? k : cols - 1 - k) * 22; // (1.28 : la barre rapide toujours contre les personnages)
 			for (int y = 0; y < 176; y++)
 				for (int x = 0; x < 22; x++) {
 					const uint8_t *s = in.invRgb + ((size_t)(row * 22 + y % 22) * 176 + (size_t)(y / 22) * 22 + x) * 3;
@@ -39,7 +39,7 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 					const int l = std::min(x, y), r = std::min(21 - x, 175 - y), e = std::min(l, r);
 					if (e > 2)
 						continue;
-					uint8_t *p = &c.px[((size_t)y * c.texW + (cols - 1) * 22 + x) * 4];
+					uint8_t *p = &c.px[((size_t)y * c.texW + (bagRight ? 0 : cols - 1) * 22 + x) * 4];
 					const uint8_t *q = stonePx.empty() ? nullptr : &stonePx[((size_t)(y % kStoneH) * kStoneW + (x + y / kStoneH * 7) % kStoneW) * 3];
 					const int base[3] = {84, 66, 50};
 					for (int k = 0; k < 3; k++) {

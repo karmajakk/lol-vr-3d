@@ -397,6 +397,8 @@ int main(int argc, char **argv) {
 				char line[420];
 				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d atlas %d%d note %d quitte %d don %08x", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy, (int)gs.automapOpen, (int)gs.atlasOther, (int)gs.noteShown, (int)w.stepLeaves, w.giftRect);
 				snprintf(line + strlen(line), sizeof line - strlen(line), " vue %d persos %d lieu %d eu %d", lum, gs.characters, w.viewPlace, w.partyHas);
+				if (w.doorButton) // (1.28)
+					snprintf(line + strlen(line), sizeof line - strlen(line), " bouton %d,%d %dx%d", w.doorButton & 511, (w.doorButton >> 9) & 127, (w.doorButton >> 16) & 511, ((w.doorButton >> 25) & 127) * 2);
 				// (un compagnon blessé : par quel monstre, d'où — sa case)
 				if (gs.hurtSerial != lastHurt) {
 					lastHurt = gs.hurtSerial;
@@ -557,6 +559,49 @@ int main(int argc, char **argv) {
 			cs >> lv >> b >> d;
 			retro_lolvr_teleport(lv, b, d);
 			pump(3.0);
+		} else if (op == "boutons") {
+			// (1.28) boutons NIVEAU N : devant N portes à bouton du niveau, la zone que dit le moteur ; un clic en son milieu
+			// ouvre la porte, un clic juste à côté non
+			int lv = 1, want = 3, seen = 0;
+			cs >> lv >> want;
+			retro_lolvr_teleport(lv, 528, 0);
+			pump(3.0);
+			LevelSnapshot m;
+			host.levelSnapshot(m);
+			static const int off[4] = {-32, 1, 32, -1};
+			for (int b = 33; b < 990 && seen < want; b++)
+				for (int d = 0; d < 4 && seen < want; d++) {
+					const uint8_t t = m.walls[b * 4 + ((d + 2) & 3)];
+					const int from = b - off[d];
+					if (!t || m.wallSpecial[t] != 5 || from < 0 || from > 1023 || m.walls[from * 4 + d])
+						continue;
+					retro_lolvr_teleport(lv, from, d);
+					pump(1.5);
+					LevelSnapshot n;
+					host.levelSnapshot(n);
+					const uint32_t r = n.doorButton;
+					const float x = (float)(r & 511), y = (float)((r >> 9) & 127), w = (float)((r >> 16) & 511), h = (float)((r >> 25) & 127) * 2.0f;
+					bool moved = false;
+					if (r) {
+						host.setPointer((x + w * 0.5f) / 320.0f, (y + h * 0.5f) / 200.0f);
+						pump(0.15);
+						host.setMouseButtons(true, false);
+						pump(0.05);
+						host.setMouseButtons(false, false);
+						for (int k = 0; k < 40 && !moved; k++) {
+							pump(0.05);
+							LevelSnapshot q;
+							host.levelSnapshot(q);
+							GameState gs;
+							host.gameState(gs);
+							moved = gs.doorAnim || q.walls[b * 4 + ((d + 2) & 3)] != t;
+						}
+					}
+					printf("  porte case %d dir %d : zone %g,%g %gx%g, clic : %s\n", from, d, x, y, w, h, moved ? "elle bouge" : "rien");
+					seen++;
+					b += 1;
+					break;
+				}
 		} else if (op == "escaliers") {
 			// (1.3) escaliers : les cases du niveau dont un mur est un escalier qui descend (d'après les
 			// textures du dernier « dungeon »)
