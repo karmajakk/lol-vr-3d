@@ -6,7 +6,7 @@ namespace lolvr {
 
 void Ui::Impl::composeInv(const UiFrameInput &in) {
 	Composite &c = comp[kCompInv];
-	const int key = 1000 + (invExpanded ? 1 : 0) + invRow * 2 + (columnView() ? 2000 + colBag * 100 : 0);
+	const int key = 1000 + (invExpanded ? 1 : 0) + invRow * 2 + (columnView() ? 2000 + colBag * 100 + (stonePx.empty() ? 0 : 50) : 0);
 	if (c.tex && c.serial == in.invSerial && c.key == key)
 		return;
 	c.serial = in.invSerial;
@@ -31,16 +31,21 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 					p[0] = s[0]; p[1] = s[1]; p[2] = s[2]; p[3] = 255;
 				}
 		}
-		// (1.25.1) La barre rapide, la première rangée, que le tri ne touche jamais : un filet doré autour.
+		// (1.25.1) La barre rapide, la première rangée, que le tri ne touche jamais : un cadre autour. (1.27.3 : de la pierre
+		// de la colonne ; avant, un filet doré)
 		if (cols > 1 || invRow == 0)
 			for (int y = 0; y < 176; y++)
 				for (int x = 0; x < 22; x++) {
-					const int e = std::min(std::min(x, 21 - x), std::min(y, 175 - y));
-					if (e > 1)
+					const int l = std::min(x, y), r = std::min(21 - x, 175 - y), e = std::min(l, r);
+					if (e > 2)
 						continue;
 					uint8_t *p = &c.px[((size_t)y * c.texW + (cols - 1) * 22 + x) * 4];
-					const Rgb g = e == 0 ? kGold : Rgb{124, 84, 34};
-					p[0] = g.r; p[1] = g.g; p[2] = g.b;
+					const uint8_t *q = stonePx.empty() ? nullptr : &stonePx[((size_t)(y % kStoneH) * kStoneW + (x + y / kStoneH * 7) % kStoneW) * 3];
+					const int base[3] = {84, 66, 50};
+					for (int k = 0; k < 3; k++) {
+						const int v = q ? q[k] : base[k];
+						p[k] = (uint8_t)std::min(255, e == 0 ? (l <= r ? v * 9 / 5 : v * 4 / 5) : e == 1 ? v * 5 / 4 : v * 2 / 5);
+					}
 				}
 		upload(c.tex, c.px, c.texW, c.texH, "inventaire debout");
 		return;

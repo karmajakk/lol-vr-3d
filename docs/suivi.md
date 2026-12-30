@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.27.2, 29 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.27.3, 29 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -35,6 +35,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.27.0 (publiée) | Page des contrôles : les vraies manettes du casque en 3D, à l'essai ; « Grouped-fade » remise |
 | 1.27.1 (publiée) | Colonne seule en immersif : socle sous le sac, boîte de texte déplaçable, place à côté des scènes ; liste des astuces ; plume à 1 s ; auberge et marina en se retournant ; manettes habillées et étiquetées |
 | 1.27.2 (publiée) | Page des contrôles en deux pages, texte au long et d'une seule taille ; étiquettes des manettes : l'action seule |
+| 1.27.3 (publiée) | Sac à la proportion du jeu, grands boutons, cadre de pierre ; menus au poignet dès leur première image ; mur qui grandissait derrière un lieu ; liste de contrôle allégée (215 points, puis 25) |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |

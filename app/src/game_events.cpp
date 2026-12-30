@@ -282,6 +282,14 @@ void updateGameEvents(App &app, double now) {
 		app.afterDeath = false;
 	// (1.15.1) Les petites fenêtres du menu (quitter, effacer, écraser, le nom d'une sauvegarde) aussi : devant les
 	// yeux avant, et la dernière image de « Save » y sautait un quart de seconde en se fermant.
+	// (1.27.3) Un menu montré seul est découpé et à sa place dès sa première image. Le tiers de seconde d'attente d'une
+	// disposition stable (updateLayout) le montrait en grand devant les yeux : d'une fenêtre du menu à la suivante, devant un lieu.
+	if (app.menuAlone && !app.split && (app.detached || app.dungeonMode) && !lolvr::isCrtEnv(app.environment)) {
+		app.split = app.splitWanted = true;
+		app.splitWantedSince = now;
+		if (app.screenPlaced)
+			placeScreen(app, false);
+	}
 	app.menuOnWrist = app.menuAlone && app.split && app.splitWanted && !gs.deathMenu && !app.afterDeath && app.aimValid[app.leftHanded ? kRight : kLeft];
 	wanted = wanted || app.menuAlone || app.atlasLive;
 	// Une scène qui prend la main (rencontre, cinématique) : en mode immersif, elle reste dans le

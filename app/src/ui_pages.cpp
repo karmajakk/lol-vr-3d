@@ -269,9 +269,10 @@ void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) 
 }
 
 void Ui::Impl::makeBagPlate(int W, int H) {
-	if (bagPlateTex && bagPlateW == W && bagPlateStone == !stonePx.empty())
+	if (bagPlateTex && bagPlateW == W && bagPlateH == H && bagPlateStone == !stonePx.empty())
 		return;
 	bagPlateW = W;
+	bagPlateH = H;
 	bagPlateStone = !stonePx.empty();
 	Canvas cv{W * 2, H * 2, std::vector<uint8_t>((size_t)W * H * 16)};
 	for (int y = 0; y < H * 2; y++)
@@ -279,7 +280,7 @@ void Ui::Impl::makeBagPlate(int W, int H) {
 			uint8_t *p = &cv.px[((size_t)y * W * 2 + x) * 4];
 			const int gx = x / 2, k = gx % kStoneW, sx = (gx / kStoneW) % 2 ? kStoneW - 1 - k : k; // (la même pierre, en miroir au besoin)
 			if (bagPlateStone)
-				memcpy(p, &stonePx[((size_t)(y / 2) * kStoneW + sx) * 3], 3);
+				memcpy(p, &stonePx[((size_t)((y / 2 / kStoneH) % 2 ? kStoneH - 1 - y / 2 % kStoneH : y / 2 % kStoneH) * kStoneW + sx) * 3], 3);
 			else
 				p[0] = 84, p[1] = 66, p[2] = 50;
 			p[3] = 255;

@@ -756,6 +756,11 @@ int main(int argc, char **argv) {
 					check(fabsf(dot(pl.center - bag->center, pl.right) - pl.halfW - bag->halfW) < 0.001f, "colonne : le sac contre la plaque");
 				}
 				check(fabsf(dot(bag->center + bag->right * bag->halfW - right1, bag->right)) < 0.02f && bag->halfW > bag->halfH * 0.5f, "colonne : il grandit vers la gauche");
+				{ // (1.27.3) la proportion du jeu : une case de 22 pixels à côté d'un portrait de 66 ; le haut du sac au haut de la plaque
+					const SceneState::Panel pl = tmp.panels[plate()];
+					check(fabsf(bag->halfW / 6.0f * 3.0f - panel(0).halfW) < 0.0005f && fabsf(bag->halfH / 8.0f - bag->halfW / 6.0f * 1.2f) < 0.0005f, "colonne : les cases du sac à la taille du jeu");
+					check(fabsf(dot(bag->center - pl.center, pl.up) + bag->halfH - pl.halfH) < 0.002f, "colonne : le haut du sac au haut de la colonne");
+				}
 				check(cellClick(0.92f, 0.94f) == 0 && cellClick(0.92f, -0.94f) == 7 && cellClick(-0.92f, 0.94f) == 40 && cellClick(-0.92f, -0.94f) == 47, "colonne : chaque case du sac à sa place");
 				check(press(1) && o.colBook && o.colBag == 2 && shown(1), "colonne : le livre s'ouvre, le sac reste ouvert");
 				{ // (1.25) le livre au-dessus des personnages, sur la même pierre ; la boussole reçoit le clic du jeu
@@ -874,8 +879,8 @@ int main(int argc, char **argv) {
 					{ // (1.27.1) décollé, il se redimensionne seul, par n'importe quel coin ; la colonne ne change pas
 						auto grab = [&](const SceneState::Panel p, float sx, float sy, float k) {
 							auto corner = [&](float out2) {
-								// (le sac et son socle : 16 pixels de haut sous des cases de 15,75)
-								const float foot = p.halfH * 16.0f / 126.0f;
+								// (le sac et son socle : 24 pixels de haut sous des cases de 22)
+								const float foot = p.halfH * 24.0f / 176.0f;
 								const Vec3 v = p.right * (sx * p.halfW) + p.up * (sy * (p.halfH + foot));
 								return p.center - p.up * foot + v * out2 + normalize(v) * 0.010f;
 							};
@@ -906,10 +911,12 @@ int main(int argc, char **argv) {
 						}
 					}
 					tap(6);
+					findBag();
+					const Vec3 left0 = bag->center; // (après les agrandissements)
 					tap(0);
 					tap(0);
 					findBag();
-					check(bag && length(bag->center - away.center) < 0.02f, "décoller : fermé puis rouvert, il revient où on l'a laissé");
+					check(bag && length(bag->center - left0) < 0.002f, "décoller : fermé puis rouvert, il revient où on l'a laissé");
 					in.time += 1.0;
 					hold(bag->center);
 					const bool back = pull(dock.center + left * 0.05f);
@@ -2157,6 +2164,26 @@ int main(int argc, char **argv) {
 			in.triggerDown = in.triggerPressed = true;
 			ui.update(in, o, tmp);
 			check(o.gearMenuOpened && o.action == kUiActionGameMenu, "poignet : l'engrenage ouvre le menu du jeu (l'invitation ne reviendra plus)");
+			{ // (1.27.3) sans partie (l'introduction), le même bouton ouvre les réglages VR : jamais une image à l'origine du monde
+				in.triggerDown = in.triggerPressed = false;
+				ui.update(in, o, tmp);
+				const bool ok0 = in.gearOk;
+				in.gearOk = false;
+				in.triggerDown = in.triggerPressed = true;
+				bool lost = false, there = false;
+				for (int n = 0; n < 3; n++) {
+					ui.update(in, o, tmp);
+					for (const SceneState::Panel &p : tmp.panels) {
+						lost = lost || (p.visible && length(p.center) < 0.01f);
+						there = there || (p.visible && p.texW == 416 && length(p.center - in.wristPos) < 0.8f);
+					}
+					in.triggerDown = in.triggerPressed = false;
+				}
+				check(!lost && there, "réglages VR ouverts au poignet : pas une image devant les yeux avant");
+				in.gearOk = ok0;
+				ui.closeMenu();
+				ui.update(in, o, tmp);
+			}
 			in.gearHint = false;
 			in.triggerDown = in.triggerPressed = false;
 			ui.update(in, o, tmp);

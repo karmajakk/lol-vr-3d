@@ -787,7 +787,7 @@ struct Ui::Impl {
 	int plateH = 0, plateKey = -1, plateStamp = -1;
 	bool plateStone = false;
 	GLuint bagPlateTex = 0; // (1.27.1) le socle de pierre sous le sac, qui porte ses boutons
-	int bagPlateW = 0;
+	int bagPlateW = 0, bagPlateH = 0;
 	bool bagPlateStone = false;
 	void makeBagPlate(int w, int h);
 	void makePlate(int partyH, int scrollH, bool bag, bool book, int hot);

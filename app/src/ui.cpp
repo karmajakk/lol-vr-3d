@@ -346,7 +346,7 @@ void Ui::placeParty(const UiFrameInput &in) {
 		d->bagOff = d->bookOff = false; // (1.26 : tout recollé)
 		// (1.24) La colonne des personnages à droite, un peu sous le regard : le milieu et le bas restent au donjon.
 		// (1.25.1 : plus haut, 7 degrés sous le regard au lieu de 14 : le livre s'ouvre dessous)
-		set(kPanelParty, 0.0f, 0.0f, 0.0030f);
+		set(kPanelParty, 0.0f, 0.0f, 0.0026f); // (1.27.3 : 0,0030 ; un peu plus petite, le sac plus grand)
 		placement[kPanelParty].a = wrapAngle(placement[kPanelParty].a - 0.50f);
 		placement[kPanelParty].b = -0.12f;
 		placement[kPanelParty].eye = {0, 0, 0};

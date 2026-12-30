@@ -47,6 +47,7 @@ struct Ui::Frame {
 	bool wristIcons = false, gearLeft = false, gearButtonsValid = false;
 	bool menuInScreen = false; // (1.13)
 	bool keyboardWrist = false; // (1.15) le clavier au-dessus du menu du jeu, au bras
+	bool menuSet = false, noticeSet = false; // (1.27.3) leur place est connue
 	bool helpWrist = false, noticeWrist = false, menuWrist = false, atlasWrist = false;
 	Vec3 screenR, screenU, screenN;
 	Quat screenInv;
@@ -57,7 +58,9 @@ struct Ui::Frame {
 	Quad frameQ, invTabsQ; // (invTabsQ : l'inventaire seul et ses onglets, pour ses coins)
 	bool frameVis = false;
 	float blockThin = 0.0f;
-	static const int kStripH = 16; // (1.27.1) la hauteur du socle sous le sac, en pixels du jeu
+	// (1.27.1) La hauteur du socle sous le sac, en pixels du jeu. (1.27.3 : 24, de grands boutons ; la barre seule en a trois,
+	// l'un sur l'autre)
+	int stripH() const { return d->colBag == 2 ? 24 : 42; }
 	Quad bagQ;                     // … le sac et son socle
 	bool bagVis = false;
 	Quad btnQ[kBtnCount];
@@ -742,12 +745,13 @@ void Ui::Frame::place() {
 			// (1.27.1) Dessous, un socle de pierre qui porte les boutons, à la largeur du sac : les deux flèches, et sous elles
 			// celui qui passe à tout le sac ; ouvert en entier, le tri et le retour à la barre rapide, côte à côte à droite.
 			// (1.25.3) Les cases ont la même taille, une rangée ou tout le sac.
-			const float strip = (float)kStripH * sy;
-			const float cell = (tall - strip) / 8.0f / 1.2f; // (la largeur d'une case ; elles sont 1,2 fois plus hautes)
+			// (1.27.3) La case du jeu, 22 pixels, à côté de ses portraits de 66 : la proportion d'origine (avant, 16). Le haut du sac
+			// au haut de la plaque ; il descend plus bas qu'elle, là où le livre s'ouvre à côté.
+			const float cell = 22.0f * s; // (elles sont 1,2 fois plus hautes que larges)
 			const float w = cell * (all ? 6.0f : 1.0f), h = cell * 1.2f * 8.0f;
 			// (1.27.1 : à droite d'une scène, il s'ouvre vers l'extérieur ; vers la gauche, il couvrait l'image)
 			const bool outward = d->sceneCol && d->sceneRight;
-			const Vec3 dock = corner + pq.r * (outward ? 2.0f * (pq.hw + rim) + w * 0.5f : -w * 0.5f) + pq.u * (strip + h * 0.5f);
+			const Vec3 dock = corner + pq.r * (outward ? 2.0f * (pq.hw + rim) + w * 0.5f : -w * 0.5f) + pq.u * (tall - h * 0.5f);
 			if (!pieceFree(kPanelInventory, d->bagOff, dock, pq.hw))
 				open(kPanelInventory, dock, w, h);
 			// (1.26) Les boutons suivent le sac, collé ou non, à sa taille.
@@ -755,19 +759,18 @@ void Ui::Frame::place() {
 			const float px = 2.0f * on.hw / w * s, py = px * 1.2f, wide = 2.0f * on.hw / px;
 			const Vec3 tl = on.c - on.r * on.hw - on.u * on.hh;
 			auto put = [&](int b, float x, float y, float bw, float bh) { button(b, tl + on.r * (x * px) - on.u * (y * py), bw * px, bh * py, b == kBtnBagPlate ? 0.0f : 0.0015f); };
-			put(kBtnBagPlate, 0.0f, 0.0f, wide, (float)kStripH);
+			put(kBtnBagPlate, 0.0f, 0.0f, wide, (float)stripH());
 			if (all) {
-				put(kBtnBagSize, wide - 28.6f, 2.2f, 27.0f, 11.6f);
-				put(kBtnBagSort, wide - 57.2f, 2.2f, 27.0f, 11.6f);
+				put(kBtnBagSize, wide - 43.0f, 2.0f, 41.0f, 20.0f);
+				put(kBtnBagSort, wide - 86.0f, 2.0f, 41.0f, 20.0f);
 			} else {
-				const float half = (wide - 2.6f) * 0.5f;
-				put(kBtnRowLeft, 1.0f, 1.2f, half, 6.4f);
-				put(kBtnRowRight, wide - 1.0f - half, 1.2f, half, 6.4f);
-				put(kBtnBagSize, 1.0f, 8.4f, wide - 2.0f, 6.4f);
+				put(kBtnRowLeft, 1.5f, 1.5f, wide - 3.0f, 12.4f);
+				put(kBtnRowRight, 1.5f, 14.8f, wide - 3.0f, 12.4f);
+				put(kBtnBagSize, 1.5f, 28.1f, wide - 3.0f, 12.4f);
 			}
 			bagQ = on; // (le sac et son socle : ses coins, décollé)
-			bagQ.hh = on.hh + 0.5f * (float)kStripH * py;
-			bagQ.c = on.c - on.u * (0.5f * (float)kStripH * py);
+			bagQ.hh = on.hh + 0.5f * (float)stripH() * py;
+			bagQ.c = on.c - on.u * (0.5f * (float)stripH() * py);
 			bagVis = true;
 		}
 		frameVis = true;
@@ -1026,6 +1029,8 @@ void Ui::Frame::place() {
 	if (menuInScreen && d->noticeOpen && (d->noticeKind == 1 || d->noticeKind == 2))
 		onScreen(noticeQ, (float)kNoticeW, (float)d->noticeH());
 	d->menuHot = -1;
+	menuSet = d->menuOpen;
+	noticeSet = d->noticeOpen;
 
 	// Coins : une zone de prise juste à l'extérieur de chaque fenêtre (sur le cadre, pour l'écran).
 	screenQuad.c = in.screenPos;
@@ -2404,7 +2409,7 @@ void Ui::Frame::draw() {
 		p.texH = d->plateH * 2;
 	}
 	if (btnVis[kBtnBagPlate] && np < SceneState::kMaxPanels - 3) { // (1.27.1) le socle de pierre sous le sac
-		d->makeBagPlate(d->colBag == 2 ? 94 : 16, kStripH);
+		d->makeBagPlate(d->colBag == 2 ? 132 : 22, stripH());
 		const Quad &q = btnQ[kBtnBagPlate];
 		SceneState::Panel &p = scene.panels[np++];
 		p = SceneState::Panel();
@@ -2418,7 +2423,7 @@ void Ui::Frame::draw() {
 		p.layer = 1;
 		p.texture = d->bagPlateTex;
 		p.texW = d->bagPlateW * 2;
-		p.texH = kStripH * 2;
+		p.texH = stripH() * 2;
 	}
 	for (int b = 0; b < kBtnCount; b++) {
 		if (!btnVis[b] || (b >= kBtnBag && b < kBtnRowLeft) || b == kBtnBagPlate || np >= SceneState::kMaxPanels - 3) // (1.25 : ceux de la colonne sont dessinés sur la pierre)
@@ -2505,7 +2510,9 @@ void Ui::Frame::draw() {
 		p.texH = Impl::kStripCell;
 	}
 	for (int w = 0; w < 5; w++) {
-		if ((w == 0 ? !gearVisible : w == 1 ? !d->menuOpen : w == 2 ? !d->noticeOpen : w == 3 ? !floppyVisible : !undoVisible) || np >= SceneState::kMaxPanels - 3)
+		// (1.27.3) Un menu ouvert par ce clic-ci n'a pas encore sa place : il attend l'image suivante. Avant, il paraissait une
+		// image à l'origine du monde, contre les yeux.
+		if ((w == 0 ? !gearVisible : w == 1 ? !(d->menuOpen && menuSet) : w == 2 ? !(d->noticeOpen && noticeSet) : w == 3 ? !floppyVisible : !undoVisible) || np >= SceneState::kMaxPanels - 3)
 			continue;
 		const Quad &q = w == 0 ? gearQ : w == 1 ? menuQ : w == 2 ? noticeQ : w == 3 ? floppyQ : undoQ;
 		SceneState::Panel &p = scene.panels[np++];

@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.27.3] — The bag at the game's own size, and fixes
+
+- Column: the slots of the bag have the size they have in the game, next to the portraits. They were a quarter smaller. The
+  characters are a little smaller. The bag starts at the top of the column and ends level with the open spell scroll.
+- Column: the buttons under the bag are much larger. With one row open, the two arrows and "whole bag" stand one above the other.
+- Column: the quick row has a frame of stone, no longer a yellow one.
+- The inn, the marina and the other places: the wall behind the picture no longer grows as you step up to them.
+- Floppy disk during the introduction: the VR settings open on the wrist at once. They flashed in front of the eyes.
+- In front of a place, from the game menu to "Load": the list opens on the wrist at once. A large screen showed for an instant.
+- Developer checklist: everything older than 1.26 is gone, except the way out of Roland's manor.
+
 ## [1.27.2] — A controls page you can read
 
 - Controls page: two pages, with room to breathe. Moving and fighting on the first; the map, the windows and the icons on

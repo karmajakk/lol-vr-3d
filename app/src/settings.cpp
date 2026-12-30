@@ -12,6 +12,7 @@ void loadSettings(App &app, int &environment) {
 	char line[256];
 	int screenIndex = 0, aimIndex = 0, loadedPanels = 0, cineLoaded = 0;
 	bool hudGone = false; // (l'interface enregistrée n'existe plus)
+	bool colSized = false;
 	std::string activeProfile;
 	// La disposition (écran, fenêtres) n'est reprise que si elle a été enregistrée avec la disposition
 	// d'origine actuelle (« disposition 2 » : écran plus petit et plus proche, pour le donjon en 3D).
@@ -131,6 +132,8 @@ void loadSettings(App &app, int &environment) {
 			lolvr::UiPlacement t;
 			if (sscanf(rest, "%f %f %f %f", &t.a, &t.b, &t.c, &t.scale) == 4 && fabsf(t.a) <= 3.2f && fabsf(t.b) <= 1.31f && t.c >= 0.5f && t.c <= 5.0f && t.scale >= 0.0017f && t.scale <= 0.013f)
 				app.textPl = {t.a, t.b, t.c, t.scale};
+		} else if (!strcmp(name, "colonne_taille")) { // (1.27.3) la colonne a déjà pris sa nouvelle taille
+			colSized = true;
 		} else if (!strcmp(name, "colonne_decollee")) { // (1.26) le sac, le livre ; comment le sac se rouvre
 			int bk = 0, last = 1;
 			if (sscanf(rest, "%d %d %d", &iv, &bk, &last) == 3)
@@ -234,6 +237,9 @@ void loadSettings(App &app, int &environment) {
 			app.ui.setDungeonOption(app.dungeonMode);
 			app.ui.setHudMode(app.hudMode);
 		}
+		// (1.27.3) Une fois : la colonne un peu plus petite, sa taille choisie comprise ; le sac, lui, est plus grand.
+		if (app.dungeonMode && !hudGone && !colSized)
+			app.ui.placement[lolvr::kPanelParty].scale *= 0.0026f / 0.0030f;
 		app.ui.setHasLayout(true);
 		app.ui.setColumnGrouped(colGrouped || !(loadedPanels & (1 << lolvr::kPanelColumn)));
 	}
@@ -266,6 +272,7 @@ static std::string settingsText(App &app) {
 		app.ui.columnOff(bag, book, last);
 		fprintf(f, "colonne_decollee %d %d %d\n", bag ? 1 : 0, book ? 1 : 0, last);
 	}
+	fprintf(f, "colonne_taille 2\n");
 	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);
 	fprintf(f, "carte_poignet %d\n", app.mapWrist);
 	fprintf(f, "carte_poignet_largeur %.3f\n", app.ui.wristMapWidth());
