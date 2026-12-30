@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.28.2, 30 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.29.0, 30 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -39,13 +39,14 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.28.0 (publiée) | B tenu pour la magie ; sac à gauche ou à droite ; Colonne cachée pendant les scènes, effacée devant un bouton de porte ; vue Regroupée de retour en immersif |
 | 1.28.1 (publiée) | Réponses de Lyle, Colonne cachée dans toutes les scènes, boîte de texte, clavier, sortie de l'auberge |
 | 1.28.2 (publiée) | Magie au joystick droit (B tenu retiré), engrenage pour le menu et disquette pour la sauvegarde rapide, dans l'image du jeu aussi ; menu VR aussi net que celui du jeu ; escaliers des mines ; manettes repérées par leurs os |
+| 1.29.0 (publiée) | Nouvelle « Colonne » : sac de six cases de haut à la hauteur de la colonne, onglets dehors, livre de sorts en bloc de pierre sous les personnages, fiche collée à l'opposé du sac, coins autour de l'ensemble |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
 | 1.12.0 (publiée) | Les textes du jeu dans la vue ; la voix du titre |
 | Après la première version annoncée : les gestes | Attaque et sorts par gestes : l'option est retirée en 1.22 ; le code reste (`gestures.h`, réglage forcé à 0) |
-| À l'essai | « Colonne » (1.24 à 1.25.3), d'après Lands of Lore 2 : personnages empilés à droite sur une plaque de pierre, sac en trois états, boussole au milieu (plus sur le bras), livre de sorts dessous, barre rapide encadrée et jamais triée, texte de passage. Le tri n'est revenu que dans cette vue. Une « LOL2 UI » où tout restait affiché avait été retirée en 0.45 |
-| Après l'annonce : monde | Marches qui descendent : option B (5 marches, bords clairs, même pente) |
+| À l'essai | « Colonne » (1.24 à 1.25.3), d'après Lands of Lore 2 : (refaite en 1.29 sur la maquette du mainteneur) personnages empilés à droite sur une plaque de pierre, sac en trois états, boussole au milieu (plus sur le bras), livre de sorts dessous, barre rapide encadrée et jamais triée, texte de passage. Le tri n'est revenu que dans cette vue. Une « LOL2 UI » où tout restait affiché avait été retirée en 0.45 |
+| Après l'annonce : monde | Marches qui descendent hors des mines : option B (5 marches, bords clairs, même pente) ; dans les mines, fait en 1.28.2 |
 | Après l'annonce : les mains, sans manettes | D'abord au grand écran : pincer pour cliquer, les flèches du jeu pour marcher ; l'immersif ensuite, si on nous le demande |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
 | À l'essai | Les vraies manettes en 3D de chaque côté de la page des contrôles (1.27), données par le casque (`XR_FB_render_model`) |

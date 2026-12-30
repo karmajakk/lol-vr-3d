@@ -65,6 +65,8 @@ Vec3 viewCenter(const App &app) {
 		return wristMenuCenter(app); // (0.96 : un menu du jeu au poignet)
 	if (cinemaPlaced(app))
 		return app.cinemaCenter;
+	if (sheetGlued(app))
+		return app.sheetC;
 	Vec3 c = app.screenPos + Vec3{0, app.viewLift, 0} + rotate(screenRot(app), {app.viewShift, 0, 0});
 	// Une petite boîte du menu du jeu seule (« quitter le jeu ? ») : à hauteur des yeux, où que soit la
 	// fenêtre du menu.

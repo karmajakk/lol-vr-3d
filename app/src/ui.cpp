@@ -390,7 +390,7 @@ void Ui::Impl::sceneColumn(const UiFrameInput &in, const UiPlacement &own) {
 	const int w = comp[kCompParty].w > 0 ? comp[kCompParty].w : 66;
 	const float px = (float)w * own.scale / 66.0f, half = (33.0f + (float)kPlateRim) * px;
 	// (1.28) Le sac garde le côté choisi par le joueur : s'il s'ouvre vers l'image, la colonne lui laisse la place.
-	const float bag = colBag > 0 && bagRight != sceneRight ? 22.0f * (colBag == 2 ? 6.0f : 1.0f) * px : 0.0f;
+	const float bag = colBag > 0 && bagRight != sceneRight ? 142.0f / 6.0f * (colBag == 2 ? 8.0f : 1.0f) * px : 0.0f; // (1.29)
 	scenePl = own;
 	scenePl.a = wrapAngle(yaw + (sceneRight ? -1.0f : 1.0f) * (edge + 0.05f + atanf((half + bag) / own.c)));
 	scenePl.b = clampf(pitch + 14.0f * 1.2f * px / own.c, -1.0f, 1.0f); // (la plaque entière à la hauteur de l'image, le livre fermé)
@@ -414,6 +414,7 @@ void Ui::setHudMode(int mode) {
 		d->menuDirty = true;
 		d->colBag = 0;
 		d->colBook = false;
+		d->invRow = 0;
 		if (same)
 			return;
 		d->comp[kCompParty].key = -1;

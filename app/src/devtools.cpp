@@ -8,7 +8,11 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(magie1282|Combat|1.28.2 : B, le joystick droit vers le haut ou le bas, B|Le niveau change d'une ligne par poussée, sans tourner ; le sort part ; Y annule
+static const char *const kChecklist = R"(colonne1290|Interface|1.29 : ouvrir le sac, puis tout le sac, puis le livre|Même hauteur que les personnages, collé sans décalage ; les boutons dehors ; le livre dans la pierre, dessous
+fiche1290|Interface|1.29 : cliquer un personnage, puis le même|Sa fiche contre la Colonne, à l'opposé du sac ; elle se ferme ; prendre et équiper un objet y marche
+coins1290|Interface|1.29 : le sac et le livre ouverts, viser un coin de l'ensemble|L'équerre est au coin de l'ensemble ; tout grandit ensemble
+livre1290|Scènes|1.29 : recevoir le livre de sorts|Le bloc s'ouvre seul sous les personnages, le parchemin s'y forme
+magie1282|Combat|1.28.2 : B, le joystick droit vers le haut ou le bas, B|Le niveau change d'une ligne par poussée, sans tourner ; le sort part ; Y annule
 engrenage1282|Menus|1.28.2 : le poignet gauche, puis l'image du jeu en grand écran|L'engrenage ouvre le menu, la disquette sauvegarde ; l'engrenage est aussi dans l'image du jeu
 nettete1282|Menus|1.28.2 : ouvrir le menu du jeu, puis Réglages VR|La même netteté et les mêmes couleurs
 escalier1282|Lieux|1.28.2 : dans les mines, un escalier qui descend, une case avant|Les marches se voient, leur bord est clair
@@ -27,7 +31,6 @@ colonne1271b|Interface|1.27.1 : décoller le sac, l'agrandir par un coin, le rec
 scene1271|Scènes|1.27.1 : l'auberge, puis une boutique, sac ouvert|La Colonne est à côté de l'image, sans la couvrir ; après, elle est où tu l'avais
 plume1271|Menus|1.27.1 : la disquette du poignet tenue une seconde|La sauvegarde rapide se recharge
 astuces1271|Astuces|1.27.1 : Manettes et boutons → Astuces|Trois pages à lire ; rien ne revient en jeu
-livre1260|Scènes|1.26 (Colonne) : recevoir les sorts après l'empoisonnement de Richard|Le livre s'ouvre seul et se forme sur la pierre, sous les boutons ; il reste ouvert
 )";
 
 std::vector<DevItem> devChecklist() {

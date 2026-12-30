@@ -25,12 +25,14 @@ A window you move turns toward your eyes. To move or resize a window, see [Contr
 
 In immersive mode, "VR controls" → "Interface" switches between **Column**, the default, and **Grouped**, the big block described above. The **Column**, after Lands of Lore 2: only the characters stay in view, one above the other, on the right. (The block described above belongs to the "Windows" view of Classic and Mixed reality.) Under the characters, two buttons:
 
-- the pouch: opens or closes the bag, next to the characters. It opens on the quick bar, the first row, framed in stone. Under it, on a strip of stone, the left and right arrows change the row, and the button below them opens the whole bag. Under the whole bag, one button sorts it (never the quick bar), the other goes back to the quick bar;
-- the tied scroll: opens or closes the spell scroll, under the buttons. Both can be open at once.
+- the pouch: opens or closes the bag, next to the characters and exactly as tall as the column. It opens on the quick bar, six slots. The button above it opens the whole bag, eight columns of six; the two arrows under it, side by side, show the other columns. Above the whole bag, one button goes back to the quick bar, the other sorts (never the quick bar);
+- the tied scroll: opens or closes the spellbook, the game's carved stone block with its scroll, under the column. It is closed at first, and opens by itself when you receive it. Both can stay open.
 
 The compass sits between the two, so it is always in view; in this view it leaves the arm. The characters, the buttons and the open spell scroll stand on a slab of the game's own stone, always as tall as three characters.
 
-The slots of the bag have the game's own size, next to the portraits. The bag sits on the left or on the right of the characters: pull it away and bring it to the other side, it snaps on there and opens that way. The open bag and the open spell scroll come off: hold the trigger on one and pull it away. It stays where you let go, with its buttons, and its corners resize it on its own. Bring it back near its place and it snaps on again; at its own size; the controller ticks both times. Holding the trigger on the characters moves the whole column.
+Clicking a character opens their sheet against the column, on the side opposite the bag (on the left if the bag is off). EXIT, or the same character again, closes it. The gold corners go around everything attached to the column and resize it all.
+
+The slots of the bag have about the game's own size, next to the portraits. The bag sits on the left or on the right of the characters: pull it away and bring it to the other side, it snaps on there and opens that way. The open bag and the open spell scroll come off: hold the trigger on one and pull it away. It stays where you let go, with its buttons, and its corners resize it on its own. Bring it back near its place and it snaps on again; at its own size; the controller ticks both times. Holding the trigger on the characters moves the whole column.
 
 The text line has no place of its own: it appears low in front of you when the game writes something, and goes away four seconds later. A short click closes it. Hold the trigger on it to move it: it stays as long as you hold it, and the next texts appear where you left it. Its corners resize it.
 

@@ -40,7 +40,7 @@ struct Ui::Frame {
 
 	static constexpr int kHandleScreen = kUiPanelCount, kHandleCount = kUiPanelCount + 1;
 	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon, kHitStem, kHitTip };
-	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnBag, kBtnBook, kBtnCompass, kBtnPlate, kBtnRowLeft, kBtnRowRight, kBtnBagSize, kBtnBagSort, kBtnBagPlate, kBtnCount }; // les boutons de l'inventaire et du livre de sorts
+	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnBag, kBtnBook, kBtnCompass, kBtnPlate, kBtnRowLeft, kBtnRowRight, kBtnBagSize, kBtnBagSort, kBtnCount }; // les boutons de l'inventaire et du livre de sorts
 
 	// 0. préparation
 	bool visible[kUiPanelCount];
@@ -58,10 +58,7 @@ struct Ui::Frame {
 	Quad frameQ, invTabsQ; // (invTabsQ : l'inventaire seul et ses onglets, pour ses coins)
 	bool frameVis = false;
 	float blockThin = 0.0f;
-	// (1.27.1) La hauteur du socle sous le sac, en pixels du jeu. (1.27.3 : 24, de grands boutons ; la barre seule en a trois,
-	// l'un sur l'autre)
-	int stripH() const { return d->colBag == 2 ? 24 : 42; }
-	Quad bagQ;                     // … le sac et son socle
+	Quad bagQ;                     // … le sac et ses boutons, dessus et dessous
 	bool bagVis = false;
 	Quad btnQ[kBtnCount];
 	bool btnVis[kBtnCount] = {};
@@ -706,26 +703,29 @@ void Ui::Frame::place() {
 			note(id, 2.0f * q.hw / (d->comp[d->compOf(id)].w > 0 ? (float)d->comp[d->compOf(id)].w : 1.0f));
 		};
 		plateScroll = 0;
+		// (1.29 : tout ce qui se colle est dans le plan de la pierre, et non devant : vu de côté, le sac flottait d'un cran)
+		const Vec3 back = cross(pq.r, pq.u) * -0.004f;
+		float under = 0.0f; // (la hauteur de ce qui prolonge la colonne en bas)
 		if (visible[kPanelSpells]) {
 			const Composite &cs = d->comp[kCompSpells];
-			int tall = (int)(66.0f * (float)cs.h / (float)(cs.w > 0 ? cs.w : 1) + 0.5f);
-			tall = tall < 10 ? 10 : tall > 120 ? 120 : tall;
-			const float h = (float)tall * sy;
-			const Vec3 dock = pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy + h * 0.5f);
+			// (1.29) Le bloc de pierre du jeu, sculpté, son parchemin dedans : sous la colonne, à sa largeur, dans son plan.
+			const float w = (float)Impl::kPlateW * s, h = w * 1.2f * (float)cs.h / (float)(cs.w > 0 ? cs.w : 1);
+			const Vec3 dock = pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy + h * 0.5f) + back;
 			if (!pieceFree(kPanelSpells, d->bookOff, dock, pq.hw)) {
-				plateScroll = tall;
-				open(kPanelSpells, dock, 66.0f * s, h);
+				open(kPanelSpells, dock, w, h);
+				under = h;
 			}
 		} else if ((in.scrollGift || in.time < d->giftUntil) && d->colBook && !d->bookOff) {
-			// (1.26) Le livre qui se forme : la pierre lui fait déjà sa place. L'image du jeu fait 104 sur 64 ; le parchemin
-			// y va de 14 à 97 et de 1 à 54 : il tombe juste où le livre s'ouvre ensuite.
-			plateScroll = 42;
-			const float k = 66.0f / 84.0f * s, ky = k * 1.2f;
-			const Vec3 top = pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy) - pq.r * pq.hw;
+			// (1.26) Le livre qui se forme : la pierre lui fait déjà sa place. L'image du jeu fait 104 sur 64 ; le bloc de
+			// pierre la montre à partir de x = 8 (1.29) : le parchemin tombe juste où il sera ensuite.
+			const float k = (float)Impl::kPlateW / (float)Impl::kStoneBlockW * s, ky = k * 1.2f;
+			plateScroll = (int)((float)Impl::kStoneBlockH * k / s + 0.5f) - Impl::kPlateGap;
+			under = (float)(plateScroll + Impl::kPlateGap) * sy;
+			const Vec3 top = pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy) - pq.r * (pq.hw + rim);
 			out.giftValid = in.scrollGift;
 			out.giftHalfW = 52.0f * k;
 			out.giftHalfH = 32.0f * ky;
-			out.giftCenter = top + pq.r * ((52.0f - 14.0f) * k) - pq.u * ((32.0f - 1.0f) * ky) + cross(pq.r, pq.u) * 0.002f;
+			out.giftCenter = top + pq.r * ((52.0f - (float)Impl::kStoneBlockX) * k) - pq.u * (32.0f * ky) - cross(pq.r, pq.u) * 0.002f; // (juste devant la pierre)
 			out.giftRight = pq.r;
 			out.giftUp = pq.u;
 		}
@@ -737,22 +737,19 @@ void Ui::Frame::place() {
 			button(kBtnBook, row + pq.r * (2.0f * pq.hw - bw), bw, rowH, 0.0015f);
 		button(kBtnCompass, row + pq.r * bw, 2.0f * pq.hw - 2.0f * bw, rowH, 0.0010f);
 		// (la plaque entière : elle arrête le pointeur, un clic entre deux boutons ne va pas au donjon)
-		const float top = (float)Impl::kPlateRim * sy, under = (float)(plateScroll ? plateScroll + Impl::kPlateGap : 0) * sy;
+		const float top = (float)Impl::kPlateRim * sy;
 		const float foot = (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy;
-		button(kBtnPlate, pq.c - pq.r * (pq.hw + rim) + pq.u * (pq.hh + top), 2.0f * (pq.hw + rim), top + 2.0f * pq.hh + foot + under, -0.004f);
+		button(kBtnPlate, pq.c - pq.r * (pq.hw + rim) + pq.u * (pq.hh + top), 2.0f * (pq.hw + rim), top + 2.0f * pq.hh + foot + (plateScroll ? under : 0.0f), -0.004f);
 		if (visible[kPanelInventory]) {
 			const bool all = d->colBag == 2;
 			const float tall = top + 2.0f * pq.hh + foot;
 			const Vec3 corner = bl - pq.u * foot - pq.r * rim; // (son coin en bas à droite ; 1.25.3 : contre la plaque)
-			// (1.27.1) Dessous, un socle de pierre qui porte les boutons, à la largeur du sac : les deux flèches, et sous elles
-			// celui qui passe à tout le sac ; ouvert en entier, le tri et le retour à la barre rapide, côte à côte à droite.
-			// (1.25.3) Les cases ont la même taille, une rangée ou tout le sac.
-			// (1.27.3) La case du jeu, 22 pixels, à côté de ses portraits de 66 : la proportion d'origine (avant, 16). Le haut du sac
-			// au haut de la plaque ; il descend plus bas qu'elle, là où le livre s'ouvre à côté.
-			const float cell = 22.0f * s; // (elles sont 1,2 fois plus hautes que larges)
-			const float w = cell * (all ? 6.0f : 1.0f), h = cell * 1.2f * 8.0f;
+			// (1.29) La maquette du mainteneur : six cases de haut, juste la hauteur de la colonne sans le livre ; la barre rapide
+			// en est une colonne, tout le sac huit. Les boutons sont dehors, sans pierre autour.
+			const float cell = tall / (6.0f * 1.2f); // (elles sont 1,2 fois plus hautes que larges)
+			const float w = cell * (all ? 8.0f : 1.0f), h = tall;
 			// (1.28) À gauche ou à droite de la colonne, au choix du joueur : décollé, il se recolle du côté dont on l'approche.
-			auto dockAt = [&](bool right) { return corner + pq.r * (right ? 2.0f * (pq.hw + rim) + w * 0.5f : -w * 0.5f) + pq.u * (tall - h * 0.5f); };
+			auto dockAt = [&](bool right) { return corner + pq.r * (right ? 2.0f * (pq.hw + rim) + w * 0.5f : -w * 0.5f) + pq.u * (tall - h * 0.5f) + back; };
 			if (d->drag == kPanelInventory && !d->sceneCol && d->bagOff) {
 				const UiPlacement &pl = placement[kPanelInventory];
 				const Vec3 at = in.anchorPos + directionFor(in.anchorYaw + pl.a, pl.b) * pl.c - in.headPos;
@@ -770,27 +767,54 @@ void Ui::Frame::place() {
 			const Vec3 dock = dockAt(d->bagRight);
 			if (!pieceFree(kPanelInventory, d->bagOff, dock, pq.hw))
 				open(kPanelInventory, dock, w, h);
-			// (1.26) Les boutons suivent le sac, collé ou non, à sa taille.
+			// (1.26) Les boutons suivent le sac, collé ou non, à sa taille. (1.29) Dessus : tout le sac ; ouvert en entier, le retour
+			// à la barre rapide et le tri. Dessous : les deux flèches, côte à côte.
 			on = content[kPanelInventory];
-			const float px = 2.0f * on.hw / w * s, py = px * 1.2f, wide = 2.0f * on.hw / px;
-			const Vec3 tl = on.c - on.r * on.hw - on.u * on.hh;
-			auto put = [&](int b, float x, float y, float bw, float bh) { button(b, tl + on.r * (x * px) - on.u * (y * py), bw * px, bh * py, b == kBtnBagPlate ? 0.0f : 0.0015f); };
-			put(kBtnBagPlate, 0.0f, 0.0f, wide, (float)stripH());
+			const float px = 2.0f * on.hw / (22.0f * (all ? 8.0f : 1.0f)), py = px * 1.2f; // (22 pixels par case)
+			const Vec3 tl = on.c - on.r * on.hw + on.u * on.hh;
+			const float tabH = 12.0f, gap = 1.5f, high = 2.0f * on.hh / py;
+			auto put = [&](int b, float x, float y, float bw) { button(b, tl + on.r * (x * px) - on.u * (y * py), bw * px, tabH * py, 0.0015f); };
 			if (all) {
-				put(kBtnBagSize, d->bagRight ? 2.0f : wide - 43.0f, 2.0f, 41.0f, 20.0f); // (contre la colonne)
-				put(kBtnBagSort, d->bagRight ? 45.0f : wide - 86.0f, 2.0f, 41.0f, 20.0f);
+				put(kBtnBagSize, d->bagRight ? 0.5f : 154.5f, -tabH - gap, 21.0f); // (au-dessus de la barre rapide)
+				put(kBtnBagSort, d->bagRight ? 22.5f : 132.5f, -tabH - gap, 21.0f);
 			} else {
-				put(kBtnRowLeft, 1.5f, 1.5f, wide - 3.0f, 12.4f);
-				put(kBtnRowRight, 1.5f, 14.8f, wide - 3.0f, 12.4f);
-				put(kBtnBagSize, 1.5f, 28.1f, wide - 3.0f, 12.4f);
+				put(kBtnBagSize, 0.5f, -tabH - gap, 21.0f);
+				put(kBtnRowLeft, 0.0f, high + gap, 10.6f);
+				put(kBtnRowRight, 11.4f, high + gap, 10.6f);
 			}
-			bagQ = on; // (le sac et son socle : ses coins, décollé)
-			bagQ.hh = on.hh + 0.5f * (float)stripH() * py;
-			bagQ.c = on.c - on.u * (0.5f * (float)stripH() * py);
+			bagQ = on; // (ses coins, décollé : autour de ses boutons)
+			const float up = (tabH + gap) * py, down = all ? 0.0f : up;
+			bagQ.hh = on.hh + 0.5f * (up + down);
+			bagQ.c = on.c + on.u * (0.5f * (up - down));
 			bagVis = true;
+		}
+		// (1.29) La fiche d'un personnage : contre la colonne, du côté opposé au sac ; à gauche si le sac est décollé.
+		{
+			const bool right = !d->bagOff && !d->bagRight;
+			out.sheetValid = true;
+			out.sheetHalfW = 104.0f * s;
+			out.sheetHalfH = 60.0f * sy;
+			out.sheetCenter = pq.c + pq.r * ((right ? 1.0f : -1.0f) * (pq.hw + rim + out.sheetHalfW)) + pq.u * (pq.hh + top - out.sheetHalfH) + back;
+			out.sheetRight = pq.r;
+			out.sheetUp = pq.u;
 		}
 		frameVis = true;
 		frameQ = btnQ[kBtnPlate];
+		{ // (1.29) Les coins font le tour de tout ce qui tient à la colonne : le livre ouvert, le sac et ses boutons.
+			float x0 = -frameQ.hw, x1 = frameQ.hw, y0 = -frameQ.hh, y1 = frameQ.hh;
+			auto with = [&](const Quad &q) {
+				const float x = dot(q.c - frameQ.c, pq.r), y = dot(q.c - frameQ.c, pq.u);
+				x0 = fminf(x0, x - q.hw); x1 = fmaxf(x1, x + q.hw);
+				y0 = fminf(y0, y - q.hh); y1 = fmaxf(y1, y + q.hh);
+			};
+			if (visible[kPanelSpells] && !(d->bookOff && !d->sceneCol))
+				with(content[kPanelSpells]);
+			if (bagVis && !(d->bagOff && !d->sceneCol))
+				with(bagQ);
+			frameQ.c = frameQ.c + pq.r * ((x0 + x1) * 0.5f) + pq.u * ((y0 + y1) * 0.5f);
+			frameQ.hw = (x1 - x0) * 0.5f;
+			frameQ.hh = (y1 - y0) * 0.5f;
+		}
 		handle[kPanelParty].c = handle[kPanelParty].c - pq.u * (foot + under); // (la barrette sous la plaque)
 	}
 	if (frameVis)
@@ -1769,7 +1793,7 @@ void Ui::Frame::click() {
 			out.gv = clampf((12.5f - hy * 12.0f) / 200.0f, 0.0f, 0.999f);
 			out.hitPixel = 0.0f;
 		}
-		if (in.triggerPressed && hitIndex != kBtnPlate && hitIndex != kBtnCompass && hitIndex != kBtnBagPlate) {
+		if (in.triggerPressed && hitIndex != kBtnPlate && hitIndex != kBtnCompass) {
 			out.clicked = true;
 			out.invTabUsed = true;
 			if (hitIndex == kBtnBag) { // (1.24) le sac ; (1.25.1) ouvert ou fermé, il se rouvre comme il était, sur la barre rapide
@@ -1784,7 +1808,7 @@ void Ui::Frame::click() {
 					const Quad &iq = content[kPanelInventory];
 					const float to = d->bagRight ? -1.0f : 1.0f; // (1.28 : ou vers la droite, s'il se colle de ce côté)
 					const Vec3 edge = iq.c + iq.r * (to * iq.hw), eye = in.anchorPos + placement[kPanelInventory].eye;
-					const float half = (d->colBag == 2 ? 66.0f : 11.0f) * placement[kPanelInventory].scale;
+					const float half = (d->colBag == 2 ? 88.0f : 11.0f) * placement[kPanelInventory].scale;
 					Vec3 c = edge - iq.r * (to * half); // (il se tourne vers les yeux : son bord droit, lui, ne doit pas bouger)
 					for (int k = 0; k < 6; k++)
 						c = edge - normalize(cross({0, 1, 0}, normalize(eye - c))) * (to * half);
@@ -1797,7 +1821,7 @@ void Ui::Frame::click() {
 				d->colBook = !d->colBook;
 			} else if (hitIndex == kBtnRowLeft || hitIndex == kBtnRowRight) {
 				// (1.25) Vers la gauche, la rangée suivante : elles sont rangées ainsi dans le sac ouvert en entier.
-				d->invRow = (d->invRow + ((hitIndex == kBtnRowRight) != d->bagRight ? 5 : 1)) % 6;
+				d->invRow = (d->invRow + ((hitIndex == kBtnRowRight) != d->bagRight ? 7 : 1)) % 8; // (1.29 : huit colonnes de six)
 				d->comp[kCompInv].key = -1;
 			} else if (hitIndex == kBtnExpand) {
 				Composite &cc = d->comp[kCompInv];
@@ -2217,8 +2241,8 @@ void Ui::Frame::click() {
 				out.gv = 189.0f / 200.0f;
 				out.hitPixel = c.w > 0 ? 2.0f * q.hw / (float)c.w : 0.0f;
 				if (d->columnView()) { // (1.24 : debout)
-					const int col = (int)clampf(cx, 0.0f, (float)c.w - 1.0f) / 22, row = (int)clampf(cy, 0.0f, 175.0f) / 22;
-					invHot = (d->colBag == 2 ? (d->bagRight ? col : 5 - col) : d->invRow) * 8 + row;
+					const int col = (int)clampf(cx, 0.0f, (float)c.w - 1.0f) / 22, row = (int)clampf(cy, 0.0f, 131.0f) / 22;
+					invHot = (d->colBag == 2 ? (d->bagRight ? col : 7 - col) : d->invRow) * 6 + row;
 				} else if (cx < 176.0f && cy >= 0.0f && cy < (float)c.h)
 					invHot = ((int)cy / 22 + (d->invExpanded ? 0 : d->invRow)) * 8 + (int)cx / 22;
 				if (invHot >= 0 && in.triggerPressed) {
@@ -2326,7 +2350,9 @@ void Ui::Frame::draw() {
 			// (dans le grand bloc, un filet : le cadre est celui du bloc ; l'inventaire ouvert a le sien)
 			if (frameVis && Impl::isBlock(i) && !(i == kPanelInventory && d->invExpanded && !d->columnView()) && !d->pieceOff(i))
 				p.border = blockThin;
-			if (i == kPanelSpells && !d->classicBar()) {
+			if (i == kPanelSpells && d->columnView())
+				p.border = 0.0f; // (1.29 : un bloc de pierre, entier)
+			else if (i == kPanelSpells && !d->classicBar()) {
 				p.border = 0.0f; // (0.99 : le parchemin découpé, sans cadre)
 				p.cutout = true;
 			}
@@ -2495,26 +2521,8 @@ void Ui::Frame::draw() {
 		p.texW = Impl::kPlateW * 2; // (1.25.2 : en demi-pixels du jeu)
 		p.texH = d->plateH * 2;
 	}
-	if (btnVis[kBtnBagPlate] && np < SceneState::kMaxPanels - 3) { // (1.27.1) le socle de pierre sous le sac
-		d->makeBagPlate(d->colBag == 2 ? 132 : 22, stripH());
-		const Quad &q = btnQ[kBtnBagPlate];
-		SceneState::Panel &p = scene.panels[np++];
-		p = SceneState::Panel();
-		p.visible = true;
-		p.center = q.c;
-		p.right = q.r;
-		p.up = q.u;
-		p.halfW = q.hw;
-		p.halfH = q.hh;
-		p.border = 0.0f;
-		p.layer = 1;
-		p.alpha = columnAlpha();
-		p.texture = d->bagPlateTex;
-		p.texW = d->bagPlateW * 2;
-		p.texH = stripH() * 2;
-	}
 	for (int b = 0; b < kBtnCount; b++) {
-		if (!btnVis[b] || (b >= kBtnBag && b < kBtnRowLeft) || b == kBtnBagPlate || np >= SceneState::kMaxPanels - 3) // (1.25 : ceux de la colonne sont dessinés sur la pierre)
+		if (!btnVis[b] || (b >= kBtnBag && b < kBtnRowLeft) || np >= SceneState::kMaxPanels - 3) // (1.25 : ceux de la colonne sont dessinés sur la pierre)
 			continue;
 		const bool hot = hotButton == b;
 		const int img = (b == kBtnSort ? 0 : b == kBtnExpand ? 2 : b == kBtnUp ? 4 : 6) + (hot ? 1 : 0); // (voir makeButtons)
@@ -2538,14 +2546,13 @@ void Ui::Frame::draw() {
 		p.v0 = 0.0f;
 		p.v1 = 1.0f;
 		if (b >= kBtnRowLeft) { // (1.24) les flèches de la rangée debout
-			// (la place de chacun dans l'image, en cases de 24 : voir makeColumnButtons)
-			const bool wide = b == kBtnBagSize || b == kBtnBagSort;
-			const int k = wide ? 4 + (b == kBtnBagSort ? 8 : d->colBag == 2 ? 4 : 0) + (hot ? 2 : 0) : (b - kBtnRowLeft) * 2 + (hot ? 1 : 0);
+			// (sa place dans l'image, et sa largeur : voir makeColumnButtons)
+			const int k = b == kBtnRowLeft ? 0 : b == kBtnRowRight ? 1 : b == kBtnBagSort ? 4 : d->colBag == 2 ? 3 : 2;
 			p.texture = d->colBtnTex;
-			p.texW = 24 * 16;
-			p.texH = 24;
-			p.u0 = (float)k / 16.0f;
-			p.u1 = (float)(k + (wide ? 2 : 1)) / 16.0f;
+			p.texW = Impl::kColBtnCell * 10;
+			p.texH = Impl::kColBtnH;
+			p.u0 = (float)(k * 2 + (hot ? 1 : 0)) / 10.0f;
+			p.u1 = p.u0 + (float)(k < 2 ? Impl::kColBtnThin : Impl::kColBtnCell) / (float)p.texW;
 		}
 	}
 	for (int h = 0; h < 2; h++) { // (1.28)

@@ -112,8 +112,9 @@ void Ui::Impl::upload(GLuint &tex, const std::vector<uint8_t> &px, int w, int h,
 // (1.24) Les boutons du sac debout, normal puis visé : les flèches (24 x 24) vers la gauche et la droite ; (1.25.1) tout le sac,
 // la barre seule, le tri (48 x 24). (1.25.3) Sur la terre cuite des boutons du jeu, celle du ZZZ et de la disquette.
 void Ui::Impl::makeColumnButtons() {
-	const int N = 24;
-	Canvas cv{N * 16, N, std::vector<uint8_t>((size_t)N * 16 * N * 4)};
+	// (1.29) Cinq boutons, chacun normal puis visé : la flèche de gauche, celle de droite, tout le sac, la barre seule, le tri
+	const int C = kColBtnCell, N = kColBtnH;
+	Canvas cv{C * 10, N, std::vector<uint8_t>((size_t)C * 10 * N * 4)};
 	const bool clay = btnBg.size() == 20 * 20 * 3;
 	auto face = [&](int x0, int w, bool hot) {
 		if (!clay) {
@@ -140,35 +141,27 @@ void Ui::Impl::makeColumnButtons() {
 		// (chaque dessin deux fois : son ombre d'abord, d'un pixel)
 		for (int sh = 1; sh >= 0; sh--) {
 			const Rgb ink = sh ? Rgb{44, 20, 16} : hot ? kWhite : kGold;
-			for (int b = 0; b < 2; b++) {
-				const int x0 = (b * 2 + hot) * N;
+			for (int b = 0; b < 5; b++) {
+				const int x0 = (b * 2 + hot) * C, w = b < 2 ? kColBtnThin : C, cx = x0 + w / 2 + sh, cy = N / 2 + sh;
 				if (sh)
-					face(x0, N, hot != 0);
-				for (int k = 0; k < 8; k++) { // (la pointe, puis de plus en plus haut)
-					const int x = b == 0 ? 7 + k : 16 - k;
-					cv.rect(x0 + x + sh, 11 - k + sh, x0 + x + 1 + sh, 13 + k + sh, ink);
-				}
-			}
-			for (int b = 0; b < 3; b++) {
-				const int x0 = N * 4 + (b * 2 + hot) * N * 2, cx = x0 + N + sh;
-				if (sh)
-					face(x0, N * 2, hot != 0);
-				if (b < 2) { // (les cases du sac : six colonnes, ou une)
-					const int n = b == 0 ? 6 : 1;
+					face(x0, w, hot != 0);
+				if (b < 2) {
+					for (int k = 0; k < 9; k++) { // (la pointe, puis de plus en plus haut)
+						const int x = b == 0 ? cx - 4 + k : cx + 4 - k;
+						cv.rect(x, cy - k, x + 1, cy + k + 1, ink);
+					}
+				} else if (b < 4) { // (les cases du sac : plusieurs colonnes, ou une)
+					const int n = b == 2 ? 4 : 1;
 					for (int i = 0; i < n; i++)
 						for (int j = 0; j < 3; j++)
-							cv.rect(cx - n * 3 + i * 6 + 1, 4 + j * 6 + sh, cx - n * 3 + i * 6 + 5, 8 + j * 6 + sh, ink);
-				} else // (deux flèches, vers le haut et vers le bas)
-					for (int k = 0; k < 6; k++) {
-						cv.rect(cx - 8 - k, 5 + k + sh, cx - 6 + k, 6 + k + sh, ink);
-						cv.rect(cx + 6 - k, 18 - k + sh, cx + 8 + k, 19 - k + sh, ink);
-						cv.rect(cx - 8, 11 + sh, cx - 6, 19 + sh, ink);
-						cv.rect(cx + 6, 5 + sh, cx + 8, 13 + sh, ink);
-					}
+							cv.rect(cx - n * 7 / 2 + i * 7 + 1, cy - 9 + j * 7, cx - n * 7 / 2 + i * 7 + 6, cy - 4 + j * 7, ink);
+				} else // (le tri : trois lignes de plus en plus courtes)
+					for (int j = 0; j < 3; j++)
+						cv.rect(cx - 11, cy - 9 + j * 7, cx + 11 - j * 6, cy - 5 + j * 7, ink);
 			}
 		}
 	}
-	upload(colBtnTex, cv.px, N * 16, N, "boutons de la colonne");
+	upload(colBtnTex, cv.px, C * 10, N, "boutons de la colonne");
 }
 
 void Ui::Impl::readStone(const UiFrameInput &in) {
@@ -266,32 +259,6 @@ void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) 
 	if (book)
 		icon(kScroll, (float)W - 13.5f, 1);
 	upload(plateTex, fine.px, W * 2, H * 2, "plaque");
-}
-
-void Ui::Impl::makeBagPlate(int W, int H) {
-	if (bagPlateTex && bagPlateW == W && bagPlateH == H && bagPlateStone == !stonePx.empty())
-		return;
-	bagPlateW = W;
-	bagPlateH = H;
-	bagPlateStone = !stonePx.empty();
-	Canvas cv{W * 2, H * 2, std::vector<uint8_t>((size_t)W * H * 16)};
-	for (int y = 0; y < H * 2; y++)
-		for (int x = 0; x < W * 2; x++) {
-			uint8_t *p = &cv.px[((size_t)y * W * 2 + x) * 4];
-			const int gx = x / 2, k = gx % kStoneW, sx = (gx / kStoneW) % 2 ? kStoneW - 1 - k : k; // (la même pierre, en miroir au besoin)
-			if (bagPlateStone)
-				memcpy(p, &stonePx[((size_t)((y / 2 / kStoneH) % 2 ? kStoneH - 1 - y / 2 % kStoneH : y / 2 % kStoneH) * kStoneW + sx) * 3], 3);
-			else
-				p[0] = 84, p[1] = 66, p[2] = 50;
-			p[3] = 255;
-			const int e = std::min(std::min(x, W * 2 - 1 - x), std::min(y, H * 2 - 1 - y));
-			if (e == 0)
-				p[0] = 24, p[1] = 16, p[2] = 12;
-			else if (e == 1)
-				for (int c = 0; c < 3; c++)
-					p[c] = (uint8_t)std::min(255, y == 1 || (x == 1 && y < H * 2 - 2) ? p[c] * 3 / 2 : p[c] * 3 / 5);
-		}
-	upload(bagPlateTex, cv.px, W * 2, H * 2, "socle du sac");
 }
 
 void Ui::Impl::makeButtons() {
@@ -1427,9 +1394,9 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		          " speichert mit einem Klick. Eine Sekunde gehalten, lädt sie den Stand.");
 	case kTipInventory:
 		if (column) // (1.24)
-			return tr(L, "This row of your bag is full. Under the bag, the arrows show the other rows, and the button below them opens the whole bag.",
-			          "Cette rangée de ton sac est pleine. Sous le sac, les flèches montrent les autres rangées, et le bouton dessous ouvre tout le sac.",
-			          "Diese Reihe deiner Tasche ist voll. Unter der Tasche zeigen die Pfeile die anderen Reihen, der Knopf darunter öffnet die ganze Tasche.");
+			return tr(L, "This part of your bag is full. Under it, the arrows show the rest; the button above opens the whole bag.",
+			          "Cette partie de ton sac est pleine. Dessous, les flèches montrent la suite ; le bouton du dessus ouvre tout le sac.",
+			          "Dieser Teil deiner Tasche ist voll. Darunter zeigen die Pfeile den Rest; der Knopf darüber öffnet die ganze Tasche.");
 		return tr(L, "This row of your bag is full. The arrows on its right show the others. The tab on its left opens the whole bag.",
 		          "Cette rangée de ton sac est pleine. Les flèches à sa droite montrent les autres. L'onglet à sa gauche ouvre tout le sac.",
 		          "Diese Reihe deiner Tasche ist voll. Die Pfeile rechts zeigen die anderen. Der Reiter links öffnet die ganze Tasche.");

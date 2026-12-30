@@ -714,7 +714,7 @@ int main(int argc, char **argv) {
 						return i;
 					}
 					for (int i = 0; i < SceneState::kMaxPanels; i++)
-						if (tmp.panels[i].visible && tmp.panels[i].texW == 384 && tmp.panels[i].texH == 24 && (b < 4 ? (int)(tmp.panels[i].u0 * 8.0f + 0.01f) == b - 2 : (int)(tmp.panels[i].u0 * 4.0f + 0.01f) == b - 4)) {
+						if (tmp.panels[i].visible && tmp.panels[i].texW == 420 && tmp.panels[i].texH == 29 && (int)(tmp.panels[i].u0 * 5.0f + 0.01f) == (b < 4 ? b - 2 : b - 3)) {
 							at = tmp.panels[i].center;
 							return i;
 						}
@@ -760,7 +760,7 @@ int main(int argc, char **argv) {
 					const int b = cellClick(0.0f, 0.94f);
 					press(3);
 					const int c = cellClick(0.0f, 0.94f);
-					check(b == (a + 8) % 48 && c == a, "colonne : flèches gauche et droite, la rangée suivante et retour");
+					check(b == (a + 6) % 48 && c == a, "colonne : flèches gauche et droite, la rangée suivante et retour");
 				}
 				findBag();
 				const Vec3 right1 = bag->center + bag->right * bag->halfW;
@@ -768,18 +768,23 @@ int main(int argc, char **argv) {
 				const float cell1 = bag->halfW;
 				check(btn(5) >= 0 && btn(7) < 0 && press(5) && o.colBag == 2 && shown(1), "colonne : son bouton, tout le sac");
 				findBag();
-				check(fabsf(bag->halfW / 6.0f - cell1) < 0.0005f, "colonne : les cases à la même taille, une rangée ou tout le sac");
+				check(fabsf(bag->halfW / 8.0f - cell1) < 0.0005f, "colonne : les cases à la même taille, une rangée ou tout le sac");
 				{
 					const SceneState::Panel pl = tmp.panels[plate()];
 					check(fabsf(dot(pl.center - bag->center, pl.right) - pl.halfW - bag->halfW) < 0.001f, "colonne : le sac contre la plaque");
 				}
 				check(fabsf(dot(bag->center + bag->right * bag->halfW - right1, bag->right)) < 0.02f && bag->halfW > bag->halfH * 0.5f, "colonne : il grandit vers la gauche");
-				{ // (1.27.3) la proportion du jeu : une case de 22 pixels à côté d'un portrait de 66 ; le haut du sac au haut de la plaque
+				{ // (1.29) six cases de haut, juste la hauteur de la colonne ; dans le même plan ; les boutons dehors
 					const SceneState::Panel pl = tmp.panels[plate()];
-					check(fabsf(bag->halfW / 6.0f * 3.0f - panel(0).halfW) < 0.0005f && fabsf(bag->halfH / 8.0f - bag->halfW / 6.0f * 1.2f) < 0.0005f, "colonne : les cases du sac à la taille du jeu");
-					check(fabsf(dot(bag->center - pl.center, pl.up) + bag->halfH - pl.halfH) < 0.002f, "colonne : le haut du sac au haut de la colonne");
+					const Vec3 v = bag->center - pl.center;
+					check(fabsf(dot(v, pl.up)) < 0.0005f && fabsf(bag->halfH - pl.halfH) < 0.0005f && fabsf(bag->halfH / 6.0f - bag->halfW / 8.0f * 1.2f) < 0.0005f, "colonne : le sac a exactement la hauteur de la colonne, six cases");
+					check(fabsf(dot(v, cross(pl.right, pl.up))) < 0.0003f, "colonne : le sac dans le plan de la pierre");
+					btn(6);
+					const float yOne = dot(at - bag->center, bag->up);
+					btn(7);
+					check(yOne > bag->halfH && dot(at - bag->center, bag->up) > bag->halfH && btn(2) < 0, "colonne : tout le sac, la barre seule et le tri au-dessus, pas de flèches");
 				}
-				check(cellClick(0.92f, 0.94f) == 0 && cellClick(0.92f, -0.94f) == 7 && cellClick(-0.92f, 0.94f) == 40 && cellClick(-0.92f, -0.94f) == 47, "colonne : chaque case du sac à sa place");
+				check(cellClick(0.95f, 0.94f) == 0 && cellClick(0.95f, -0.94f) == 5 && cellClick(-0.95f, 0.94f) == 42 && cellClick(-0.95f, -0.94f) == 47, "colonne : chaque case du sac à sa place");
 				check(press(1) && o.colBook && o.colBag == 2 && shown(1), "colonne : le livre s'ouvre, le sac reste ouvert");
 				{ // (1.25) le livre au-dessus des personnages, sur la même pierre ; la boussole reçoit le clic du jeu
 					const SceneState::Panel st1 = tmp.panels[plate()];
@@ -789,9 +794,9 @@ int main(int argc, char **argv) {
 						if (!p.visible || p.texW != 300)
 							continue;
 						const Vec3 v = p.center - panel(0).center;
-						above = -dot(v, p.up) > panel(0).halfH + p.halfH * 0.99f && fabsf(dot(v, p.right)) < 0.01f && fabsf(dot(p.center - st1.center, p.up)) + p.halfH < st1.halfH && p.halfW < st1.halfW;
+above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f && fabsf(dot(v, p.right)) < 0.001f && fabsf(p.halfW - st1.halfW) < 0.0005f && fabsf(dot(p.center - st1.center, cross(p.right, p.up))) < 0.0003f;
 					}
-					check(above, "colonne : le livre sous les boutons, sur la pierre");
+					check(above, "colonne : le livre, un bloc de pierre collé sous la colonne, à sa largeur");
 					btn(4);
 					aimAt(at);
 					ui.update(in, o, tmp);
@@ -801,6 +806,23 @@ int main(int argc, char **argv) {
 					ui.update(in, o, tmp);
 					in.triggerDown = in.triggerPressed = false;
 					check(!o.pointerValid && o.hitValid && !o.clicked, "colonne : le bord de la pierre arrête le pointeur, sans clic");
+				}
+				{ // (1.29) la fiche d'un personnage : contre la colonne, du côté opposé au sac
+					const SceneState::Panel pl = tmp.panels[plate()];
+					auto side = [&]() { return dot(o.sheetCenter - pl.center, pl.right) / (pl.halfW + o.sheetHalfW); };
+					auto flush = [&]() { return o.sheetValid && fabsf(fabsf(side()) - 1.0f) < 0.002f && fabsf(dot(o.sheetCenter - pl.center, pl.up) + o.sheetHalfH - pl.halfH) < 0.0005f && fabsf(dot(o.sheetCenter - pl.center, cross(pl.right, pl.up))) < 0.0003f; };
+					const bool r0 = flush() && side() > 0.0f;
+					ui.setBagRight(true);
+					ui.update(in, o, tmp);
+					const bool l0 = flush() && side() < 0.0f;
+					ui.setBagRight(false);
+					ui.setColumnOff(true, false, 2);
+					ui.update(in, o, tmp);
+					const bool l1 = flush() && side() < 0.0f;
+					ui.setColumnOff(false, false, 2);
+					ui.update(in, o, tmp);
+					ui.update(in, o, tmp);
+					check(r0 && l0 && l1, "fiche : contre la colonne, à l'opposé du sac ; à gauche s'il est décollé");
 				}
 				check(press(0) && o.colBook && o.colBag == 0 && press(0) && o.colBook && o.colBag == 2, "colonne : le sac se ferme et se rouvre comme il était, le livre ouvert");
 				{ // (1.25.1) le tri, dans tout le sac seulement
@@ -887,7 +909,7 @@ int main(int argc, char **argv) {
 						ui.update(in, o, tmp);
 						in.triggerDown = in.triggerPressed = false;
 						ui.update(in, o, tmp);
-						check(o.invSlot >= 0 && o.invSlot % 8 == 0, "décoller : un clic bref prend toujours la case");
+						check(o.invSlot >= 0 && o.invSlot % 6 == 0, "décoller : un clic bref prend toujours la case");
 					}
 					findBag();
 					const Vec3 edge = bag->center + bag->right * bag->halfW;
@@ -897,10 +919,10 @@ int main(int argc, char **argv) {
 					{ // (1.27.1) décollé, il se redimensionne seul, par n'importe quel coin ; la colonne ne change pas
 						auto grab = [&](const SceneState::Panel p, float sx, float sy, float k) {
 							auto corner = [&](float out2) {
-								// (le sac et son socle : 24 pixels de haut sous des cases de 22)
-								const float foot = p.halfH * 24.0f / 176.0f;
-								const Vec3 v = p.right * (sx * p.halfW) + p.up * (sy * (p.halfH + foot));
-								return p.center - p.up * foot + v * out2 + normalize(v) * 0.010f;
+								// (le sac et ses boutons dessus : 13,5 pixels au-dessus de 132)
+								const float head = p.halfH * 13.5f / 132.0f;
+								const Vec3 v = p.right * (sx * p.halfW) + p.up * (sy * (p.halfH + head));
+								return p.center + p.up * head + v * out2 + normalize(v) * 0.010f;
 							};
 							in.time += 1.0;
 							aimAt(corner(1.0f));
@@ -955,7 +977,7 @@ int main(int argc, char **argv) {
 					ui.columnOff(offBag, offBook, last);
 					const SceneState::Panel bk2 = book();
 					check(bk.visible && bsnap && offBook && !offBag && length(bk2.center - bk.center) > 0.2f && fabsf(bk2.halfW - bk.halfW) < 0.001f && fabsf(bk2.halfH - bk.halfH) < 0.002f, "décoller : le livre de sorts, à la même taille");
-					check(tmp.panels[plate()].halfH < tallOpen - 0.01f && length(panel(0).center - party0.center) < 0.001f, "décoller : la pierre se referme, les personnages n'ont pas bougé");
+					check(fabsf(tmp.panels[plate()].halfH - tallOpen) < 0.002f && length(panel(0).center - party0.center) < 0.001f, "décoller : la colonne et les personnages n'ont pas bougé");
 					{ // une nouvelle application, avec ces réglages : tout revient où c'était
 						const SceneState::Panel keepP = panel(0);
 						Ui again;
@@ -1065,12 +1087,12 @@ int main(int argc, char **argv) {
 							ui.update(in, o, tmp);
 							return o.invSlot;
 						};
-						check(slotAt(-0.92f, 0.94f) == 0 && slotAt(-0.92f, -0.94f) == 7 && slotAt(0.92f, 0.94f) == 40, "sac à droite : la barre rapide contre les personnages");
+						check(slotAt(-0.95f, 0.94f) == 0 && slotAt(-0.95f, -0.94f) == 5 && slotAt(0.95f, 0.94f) == 42, "sac à droite : la barre rapide contre les personnages");
 						tap(6);
 						const int a = slotAt(0.0f, 0.94f);
 						tap(3);
 						const int a2 = slotAt(0.0f, 0.94f);
-						check(a >= 0 && a2 == (a + 8) % 48, "sac à droite : la flèche de droite, la rangée suivante");
+						check(a >= 0 && a2 == (a + 6) % 48, "sac à droite : la flèche de droite, la rangée suivante");
 						tap(5);
 						for (int side = 0; side < 2; side++) { // une scène : le côté choisi reste, la colonne s'écarte de l'image
 							const UiPlacement mine = ui.placement[kPanelParty];
@@ -1183,7 +1205,7 @@ int main(int argc, char **argv) {
 					ui.update(in, o, tmp);
 					ui.update(in, o, tmp);
 					ui.columnOff(offBag, offBook, last);
-					const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 14.0f / 104.0f)) + o.giftUp * (o.giftHalfH * (1.0f - 2.0f / 64.0f));
+const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f / 104.0f)) + o.giftUp * o.giftHalfH; // (le bloc de pierre commence à x = 8)
 					check(shut && o.giftValid && o.colBook && !offBook, "livre reçu : ouvert d'office dans la colonne, son apparition à sa place");
 					check(length(gl - (bk.center - bk.right * bk.halfW + bk.up * bk.halfH)) < 0.004f, "livre reçu : le parchemin qui se forme tombe sur le livre ouvert");
 					in.scrollGift = false;

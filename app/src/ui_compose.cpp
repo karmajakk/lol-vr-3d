@@ -6,7 +6,7 @@ namespace lolvr {
 
 void Ui::Impl::composeInv(const UiFrameInput &in) {
 	Composite &c = comp[kCompInv];
-	const int key = 1000 + (invExpanded ? 1 : 0) + invRow * 2 + (columnView() ? 2000 + colBag * 100 + (stonePx.empty() ? 0 : 50) : 0);
+	const int key = 1000 + (invExpanded ? 1 : 0) + invRow * 2 + (columnView() ? 2000 + colBag * 100 : 0);
 	if (c.tex && c.serial == in.invSerial && c.key == key)
 		return;
 	c.serial = in.invSerial;
@@ -15,38 +15,24 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 	c.texH = kCompTexH[kCompInv];
 	c.pieces.clear();
 	if (columnView()) {
-		// (1.24) Debout, comme dans Lands of Lore 2 : chaque rangée du sac est une colonne de huit cases. Une rangée : celle
-		// choisie. Toutes : la première à droite, contre les personnages, les suivantes vers la gauche.
-		const int cols = colBag == 2 ? 6 : 1;
+		// (1.24) Debout, comme dans Lands of Lore 2. (1.29) Des colonnes de six cases : une seule, celle choisie, ou les huit,
+		// la première contre les personnages.
+		const int cols = colBag == 2 ? 8 : 1;
 		c.texW = c.texH = 176;
 		c.w = 22 * cols;
-		c.h = 176;
+		c.h = 132;
 		c.px.assign((size_t)c.texW * c.texH * 4, 0);
 		for (int k = 0; k < cols; k++) {
-			const int row = cols == 1 ? invRow : k, x0 = (bagRight ? k : cols - 1 - k) * 22; // (1.28 : la barre rapide toujours contre les personnages)
-			for (int y = 0; y < 176; y++)
+			const int col = cols == 1 ? invRow % 8 : k, x0 = (bagRight ? k : cols - 1 - k) * 22; // (1.28 : la barre rapide toujours contre les personnages)
+			for (int y = 0; y < 132; y++) {
+				const int slot = col * 6 + y / 22; // (le jeu les range par huit)
 				for (int x = 0; x < 22; x++) {
-					const uint8_t *s = in.invRgb + ((size_t)(row * 22 + y % 22) * 176 + (size_t)(y / 22) * 22 + x) * 3;
+					const uint8_t *s = in.invRgb + ((size_t)(slot / 8 * 22 + y % 22) * 176 + (size_t)(slot % 8) * 22 + x) * 3;
 					uint8_t *p = &c.px[((size_t)y * c.texW + x0 + x) * 4];
 					p[0] = s[0]; p[1] = s[1]; p[2] = s[2]; p[3] = 255;
 				}
+			}
 		}
-		// (1.25.1) La barre rapide, la première rangée, que le tri ne touche jamais : un cadre autour. (1.27.3 : de la pierre
-		// de la colonne ; avant, un filet doré)
-		if (cols > 1 || invRow == 0)
-			for (int y = 0; y < 176; y++)
-				for (int x = 0; x < 22; x++) {
-					const int l = std::min(x, y), r = std::min(21 - x, 175 - y), e = std::min(l, r);
-					if (e > 2)
-						continue;
-					uint8_t *p = &c.px[((size_t)y * c.texW + (bagRight ? 0 : cols - 1) * 22 + x) * 4];
-					const uint8_t *q = stonePx.empty() ? nullptr : &stonePx[((size_t)(y % kStoneH) * kStoneW + (x + y / kStoneH * 7) % kStoneW) * 3];
-					const int base[3] = {84, 66, 50};
-					for (int k = 0; k < 3; k++) {
-						const int v = q ? q[k] : base[k];
-						p[k] = (uint8_t)std::min(255, e == 0 ? (l <= r ? v * 9 / 5 : v * 4 / 5) : e == 1 ? v * 5 / 4 : v * 2 / 5);
-					}
-				}
 		upload(c.tex, c.px, c.texW, c.texH, "inventaire debout");
 		return;
 	}
@@ -212,6 +198,10 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 		c.pieces.push_back({0, 0, 32, 122, 288, 0, 32, 122});
 		c.w = 32;
 		c.h = 122;
+	} else if (columnView()) { // (1.29) le bloc de pierre du jeu, le parchemin dedans
+		c.pieces.push_back({0, 0, kStoneBlockW * 2, kStoneBlockH * 2, kStoneBlockX, 0, kStoneBlockW, kStoneBlockH});
+		c.w = kStoneBlockW * 2;
+		c.h = kStoneBlockH * 2;
 	} else {
 		// Le parchemin (pixels doublés) ; à sa droite, la colonne de la boussole (l'atlas, la lampe,
 		// la bourse), à la même échelle. Les messages sont au-dessus des personnages (ou, interface
@@ -279,7 +269,7 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 	// (0.99) Le parchemin seul : la pierre autour devient transparente (interfaces regroupée et en fenêtres).
 	// Ligne par ligne, du premier au dernier pixel du parchemin ou de ses rouleaux (jaunes, dorés) ; le texte
 	// entre eux reste. Sans sort, il n'y a rien à montrer.
-	if (which == kCompSpells && !classicBar()) {
+	if (which == kCompSpells && !classicBar() && !columnView()) {
 		std::vector<int> x0(c.h, -1), x1(c.h, -1);
 		int first = -1, last = -1;
 		for (int y = 0; y < c.h && y < c.texH; y++) {
@@ -350,26 +340,6 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 			const int from = y < first ? first : last;
 			for (int x = 0; x < W; x++)
 				memcpy(px(x, y), px(x, from), 3);
-		}
-	}
-	// (1.25) « Colonne » : le parchemin seul, sans la marge vide autour (il se pose au-dessus des personnages, à leur largeur).
-	if (which == kCompSpells && columnView()) {
-		int x0 = c.w, x1 = -1, y0 = c.h, y1 = -1;
-		for (int y = 0; y < c.h && y < c.texH; y++)
-			for (int x = 0; x < c.w && x < c.texW; x++)
-				if (c.px[((size_t)y * c.texW + x) * 4 + 3]) {
-					x0 = std::min(x0, x); x1 = std::max(x1, x);
-					y0 = std::min(y0, y); y1 = std::max(y1, y);
-				}
-		if (x1 > x0 && y1 > y0) {
-			for (int y = y0; y <= y1; y++)
-				memmove(&c.px[(size_t)(y - y0) * c.texW * 4], &c.px[((size_t)y * c.texW + x0) * 4], (size_t)(x1 - x0 + 1) * 4);
-			c.w = x1 - x0 + 1;
-			c.h = y1 - y0 + 1;
-			for (Piece &pc : c.pieces) {
-				pc.dx -= x0;
-				pc.dy -= y0;
-			}
 		}
 	}
 	// (1.3) Les cases des personnages découpées comme le parchemin (interfaces regroupée et en fenêtres) :

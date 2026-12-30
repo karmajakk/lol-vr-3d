@@ -3,6 +3,19 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.29.0] — The new Column
+
+- Bag: six slots high, exactly as tall as the column, with no stone frame. The quick bar is one column of six; the whole bag
+  is eight. The button for the whole bag is above, the two arrows are below, side by side. With the whole bag open, sorting
+  and going back to the quick bar are above.
+- Bag: in the same plane as the column, glued to it. It stood a little in front.
+- Spellbook: the game's own carved stone block with its scroll, under the characters. Closed at first, it opens by itself
+  when you receive the book.
+- Character sheet: glued to the column, on the side opposite the bag, on the left if the bag is off. Click a character to open
+  it; EXIT or the same character closes it.
+- The gold corners go around everything attached to the column, bag and spellbook included, and resize it all.
+- Sorting leaves the six slots of the quick bar alone (eight before).
+
 ## [1.28.2] — Magic with the right stick, the gear, mine stairs
 
 - Magic: B opens the levels, the right stick picks one up or down, B casts, Y cancels. The stick does not turn you while the

@@ -23,12 +23,14 @@ Une fenêtre que tu déplaces se tourne vers tes yeux. Pour déplacer ou redimen
 
 En mode immersif, « Réglages VR » → « Interface » choisit entre **Colonne**, d'origine, et **Regroupée**, le grand bloc décrit plus haut. La **Colonne**, d'après Lands of Lore 2 : seuls les personnages restent en vue, l'un sous l'autre, à droite. (Le bloc décrit plus haut est celui de la vue « Fenêtres », en Classique et en Réalité mixte.) Sous les personnages, deux boutons :
 
-- la bourse : ouvre ou ferme le sac, à côté des personnages. Il s'ouvre sur la barre rapide, la première rangée, encadrée de pierre. Dessous, sur un socle de pierre, les flèches gauche et droite changent de rangée, et le bouton sous elles ouvre tout le sac. Sous le sac entier, un bouton le trie (jamais la barre rapide), l'autre revient à la barre rapide ;
-- le parchemin noué : ouvre ou ferme le parchemin des sorts, sous les boutons. Les deux peuvent rester ouverts.
+- la bourse : ouvre ou ferme le sac, à côté des personnages, exactement de la hauteur de la colonne. Il s'ouvre sur la barre rapide, six cases. Le bouton au-dessus ouvre tout le sac, huit colonnes de six ; les deux flèches dessous, côte à côte, montrent les autres colonnes. Au-dessus du sac entier, un bouton revient à la barre rapide, l'autre trie (jamais la barre rapide) ;
+- le parchemin noué : ouvre ou ferme le livre de sorts, le bloc de pierre sculpté du jeu et son parchemin, sous la colonne. Fermé au départ, il s'ouvre seul quand vous le recevez. Les deux peuvent rester ouverts.
 
 La boussole est entre les deux, toujours en vue ; dans cette vue, elle quitte le bras. Les personnages, les boutons et le parchemin des sorts ouvert sont posés sur une plaque de la pierre du jeu, toujours haute de trois personnages.
 
-Les cases du sac ont la taille du jeu, à côté des portraits. Le sac se colle à gauche ou à droite des personnages : décollez-le et approchez-le de l'autre côté, il s'y met et s'ouvre par là. Le sac et le livre ouverts se décollent : gâchette maintenue dessus, tirez. La pièce reste où vous la lâchez, avec ses boutons, et ses coins la redimensionnent seule. Rapportée près de sa place, elle s'y recolle, à sa taille d'origine ; la manette vibre un peu les deux fois. Gâchette maintenue sur les personnages, toute la colonne se déplace.
+Un clic sur un personnage ouvre sa fiche contre la colonne, du côté opposé au sac (à gauche si le sac est décollé). EXIT, ou le même personnage, la ferme. Les coins dorés font le tour de tout ce qui tient à la colonne et redimensionnent l'ensemble.
+
+Les cases du sac ont à peu près la taille du jeu, à côté des portraits. Le sac se colle à gauche ou à droite des personnages : décollez-le et approchez-le de l'autre côté, il s'y met et s'ouvre par là. Le sac et le livre ouverts se décollent : gâchette maintenue dessus, tirez. La pièce reste où vous la lâchez, avec ses boutons, et ses coins la redimensionnent seule. Rapportée près de sa place, elle s'y recolle, à sa taille d'origine ; la manette vibre un peu les deux fois. Gâchette maintenue sur les personnages, toute la colonne se déplace.
 
 La ligne de texte n'a pas de place fixe : elle paraît en bas devant vous quand le jeu écrit quelque chose, et s'efface quatre secondes après. Un clic bref la ferme. Gâchette maintenue dessus, vous la déplacez : elle reste visible tant que vous la tenez, et les textes suivants paraissent là où vous l'avez laissée. Ses coins la redimensionnent.
 

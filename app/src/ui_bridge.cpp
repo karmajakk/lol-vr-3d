@@ -502,7 +502,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.chooserOpen = app.chooserOpen;
 	in.screenHidden = !app.screenShown && app.cinema <= 0.0f;
 	in.curveRadius = app.cinema > 0.0f ? cinemaRadius(app) : screenCurveRadius(app);
-	in.screenLocked = false; // (l'écran du mode cinéma se déplace et se redimensionne aussi)
+	in.screenLocked = sheetGlued(app); // (1.29 : la fiche tient à la Colonne ; sinon l'écran du mode cinéma se déplace et se redimensionne aussi)
 	in.screenOnWrist = app.menuOnWrist;
 	in.screenFrameless = screenFrameless(app);
 	in.cinemaOn = (app.cinemaWanted || app.cinema > 0.0f) && app.gameStarted;
@@ -896,6 +896,14 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	app.controlsShown = out.controlsShown; // (1.27)
 	for (int h = 0; h < 2; h++)
 		app.controls[h] = out.controls[h];
+	app.sheetValid = out.sheetValid; // (1.29)
+	if (out.sheetValid) {
+		const float yaw = atan2f(-out.sheetRight.z, out.sheetRight.x);
+		const Quat turn = quatYaw(yaw);
+		app.sheetC = out.sheetCenter;
+		app.sheetRot = multiply(turn, lolvr::quatAxisAngle({1, 0, 0}, atan2f(dot(out.sheetUp, rotate(turn, {0, 0, 1})), out.sheetUp.y)));
+		app.sheetW = 2.0f * out.sheetHalfH / lolvr::kSplitViewHeight;
+	}
 	app.giftHeld = out.giftValid;
 	app.giftC = out.giftCenter;
 	app.giftR = out.giftRight;

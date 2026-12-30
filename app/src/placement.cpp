@@ -15,7 +15,9 @@ float &menuWidth(App &app) {
 	return app.menuWidths[app.environment];
 }
 
-float &shownWidth(App &app) { return app.menuOnWrist ? app.wristGameMenuW : app.menuAlone && app.split ? menuWidth(app) : screenWidth(app); }
+bool sheetGlued(const App &app) { return app.dungeonMode && app.charSheet && app.split && app.sheetValid && !app.menuAlone && !app.menuOnWrist && !cinemaPlaced(app); }
+
+float &shownWidth(App &app) { return sheetGlued(app) ? app.sheetW : app.menuOnWrist ? app.wristGameMenuW : app.menuAlone && app.split ? menuWidth(app) : screenWidth(app); }
 
 // (0.96) Un menu du jeu montré seul, au-dessus du poignet de l'engrenage : son bord du bas juste
 // au-dessus du poignet, tourné vers les yeux (de côté seulement, comme l'écran).
@@ -47,6 +49,8 @@ Quat screenRot(const App &app) {
 	float yaw;
 	if (wristMenuPose(app, c, yaw))
 		return quatYaw(yaw);
+	if (sheetGlued(app))
+		return app.sheetRot;
 	return quatYaw(cinemaPlaced(app) ? app.cinemaYaw : app.screenYaw);
 }
 

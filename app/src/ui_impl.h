@@ -798,15 +798,14 @@ struct Ui::Impl {
 	static const int kPlateW = 74, kPlateRim = 4, kPlateGap = 3, kPlateRow = 26, kPlateBtn = 19;
 	static const int kPartyH = 106; // (1.25.1) la place de trois personnages, toujours : la colonne garde sa hauteur
 	static const int kStoneW = 80, kStoneH = 26;
+	// (1.29) Le bloc de pierre sculpté du jeu autour du parchemin, tel quel : sa place dans l'image du jeu
+	static const int kStoneBlockX = 8, kStoneBlockW = 96, kStoneBlockH = 106;
+	static const int kColBtnCell = 42, kColBtnThin = 21, kColBtnH = 29; // (les images des boutons du sac)
 	std::vector<uint8_t> stonePx; // la pierre nue, relevée dans l'image du jeu (RGB) : à gauche, au-dessus des flèches
 	void readStone(const UiFrameInput &in);
 	GLuint plateTex = 0;
 	int plateH = 0, plateKey = -1, plateStamp = -1;
 	bool plateStone = false;
-	GLuint bagPlateTex = 0; // (1.27.1) le socle de pierre sous le sac, qui porte ses boutons
-	int bagPlateW = 0, bagPlateH = 0;
-	bool bagPlateStone = false;
-	void makeBagPlate(int w, int h);
 	void makePlate(int partyH, int scrollH, bool bag, bool book, int hot);
 	void makeColumnButtons();
 	void composePartyColumn(const UiFrameInput &in, const uint8_t *game);
