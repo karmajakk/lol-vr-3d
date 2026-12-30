@@ -6,10 +6,10 @@
 Expected at first launch. Copy the CD content into `Android/data/com.karmajakk.lolvr3d/files/lol` (see [Installation](Installation.md)). With the GOG version, copying `GAME.DAT` as it is is enough: the app extracts the game from it.
 
 **The app is in the wrong language.**
-The app follows the game: floppy on your left wrist, "Game controls", then "Language is".
+The app follows the game: gear on your left wrist, "Game controls", then "Language is".
 
 **I don't remember the buttons.**
-Look at your left hand, click the floppy, then "VR controls" and "Controller mapping". See also [Controls](Controls.md).
+Look at your left hand, click the gear, then "VR controls" and "Controller mapping". See also [Controls](Controls.md).
 
 **My pictures (window, portrait) don't show up.**
 Check that the files are in `Android/data/com.karmajakk.lolvr3d/files/decor`, in PNG or JPEG (not WebP or HEIC). See [Scenery and pictures](Scenery-and-pictures.md).
@@ -26,7 +26,7 @@ The left stick gives one direction at a time, the one it leans the most toward; 
 **I lost my saves.**
 Uninstalling the app erases the `sauvegardes` folder. To update, install the APK over the old one without uninstalling.
 
-**A scene is stuck and the floppy is greyed.**
+**A scene is stuck and the gear is greyed.**
 Hold the menu button of the left controller for 2 seconds: the ScummVM menu opens, even there. Load a save, or "Resume" to go back. Avoid "Return to Launcher", which leaves the game.
 
 **Something else.**

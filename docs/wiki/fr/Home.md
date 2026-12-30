@@ -8,14 +8,14 @@ Le jeu original tourne sur [ScummVM](https://www.scummvm.org) ; l'application aj
 - **Mode immersif** : tu marches dans le donjon, reconstruit en 3D autour de toi à partir de tes propres fichiers du jeu. L'écran du jeu n'apparaît qu'au besoin (boutiques, conversations, carte, menus).
 - **Vue classique** : le jeu original sur un grand écran, dans une bibliothèque médiévale, dans ta propre pièce (réalité mixte) ou sur un vieux PC 486, avec une interface déplaçable.
 
-Au premier lancement, l'introduction joue sur le grand écran. Au menu du titre, une note te montre la disquette sur ton poignet gauche : elle ouvre une fenêtre avec le mode, ta langue et les courtes notes d'aide ; « Confirmer » applique tes choix ; tu peux changer quand tu veux dans « Réglages VR », dans le menu du jeu (la disquette sur ton poignet gauche).
+Au premier lancement, l'introduction joue sur le grand écran. Au menu du titre, une note te montre l'engrenage sur ton poignet gauche : il ouvre une fenêtre avec le mode, ta langue et les courtes notes d'aide ; « Confirmer » applique tes choix ; tu peux changer quand tu veux dans « Réglages VR », dans le menu du jeu (l'engrenage sur ton poignet gauche).
 
 **Les fichiers du jeu ne sont pas fournis** : il te faut ta propre copie du jeu (version CD ou GOG).
 
 ## Pour commencer
 
 - [Installation](Installation.md) : installer l'application et copier les fichiers du jeu
-- [Commandes](Controls.md) : manettes, disquette et plume du poignet, réglages VR, déplacer l'écran et les fenêtres
+- [Commandes](Controls.md) : manettes, engrenage et disquette du poignet, réglages VR, déplacer l'écran et les fenêtres
 - [Mode immersif](Immersive-mode.md) : le donjon en 3D
 - [Fenêtres](Detached-interface.md) : inventaire, sorts, messages et portraits dans des fenêtres libres
 - [Décors et images](Scenery-and-pictures.md) : la bibliothèque, la réalité mixte, tes propres images

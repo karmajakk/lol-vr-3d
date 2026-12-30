@@ -175,7 +175,7 @@ struct Loader {
 		if (id < 0 || a.kind != Json::kObj || a["sparse"].kind != Json::kNull)
 			return false;
 		static const char *const types[5] = {"", "SCALAR", "VEC2", "VEC3", "VEC4"};
-		if (a["type"].str != types[dims])
+		if (a["type"].str != (dims == 16 ? "MAT4" : types[dims]))
 			return false;
 		const double cnt = a["count"].number(-1.0), off = a["byteOffset"].number(0.0);
 		if (cnt < 0.0 || cnt > (double)limit || off < 0.0)
@@ -255,7 +255,56 @@ struct Loader {
 		return m;
 	}
 
-	bool mesh(int id, const Mat4 &at, const std::string &name) {
+	// (1.28.2) Les places de tous les nœuds, et les os d'une forme articulée : sa matrice au repos, la pièce qu'il porte.
+	std::vector<Mat4> world;
+	struct Bone {
+		Mat4 at;
+		float kind;
+	};
+	void place(int id, const Mat4 &parent, int depth) {
+		const Json &n = j["nodes"].at((size_t)id);
+		if (id < 0 || n.kind != Json::kObj || depth > 32 || ++visits > 4096 || (size_t)id >= world.size())
+			return;
+		world[(size_t)id] = multiply(parent, local(n));
+		for (const Json &c : n["children"].items)
+			place(c.integer(-1), world[(size_t)id], depth + 1);
+	}
+	static float boneKind(const std::string &n) {
+		auto ends = [&](const char *t) { return n.size() >= strlen(t) && !n.compare(n.size() - strlen(t), std::string::npos, t); };
+		if (n.find("trigger_front") != std::string::npos)
+			return (float)kPieceTrigger;
+		if (n.find("trigger_grip") != std::string::npos)
+			return (float)kPieceGrip;
+		if (n.find("thumbstick") != std::string::npos)
+			return (float)kPieceStick;
+		if (n.find("button_oculus") != std::string::npos)
+			return (float)kPieceMenu;
+		return ends("button_x") || ends("button_a") ? (float)kPieceLower : ends("button_y") || ends("button_b") ? (float)kPieceUpper : 0.0f;
+	}
+	bool bones(int skin, std::vector<Bone> &b) const {
+		const Json &s = j["skins"].at((size_t)skin);
+		const std::vector<Json> &js = s["joints"].items;
+		std::vector<float> inv;
+		if (js.empty() || js.size() > 256)
+			return false;
+		if (s["inverseBindMatrices"].kind == Json::kNum && (!read(s["inverseBindMatrices"].integer(-1), 16, &inv, nullptr, 256) || inv.size() < js.size() * 16))
+			return false;
+		for (size_t i = 0; i < js.size(); i++) {
+			const int id = js[i].integer(-1);
+			if (id < 0 || (size_t)id >= world.size())
+				return false;
+			Mat4 m = identity();
+			if (!inv.empty())
+				memcpy(m.m, &inv[i * 16], sizeof(m.m));
+			b.push_back({multiply(world[(size_t)id], m), boneKind(j["nodes"].at((size_t)id)["name"].str)});
+		}
+		return true;
+	}
+
+	bool mesh(int id, const Mat4 &at, const std::string &name, int skin) {
+		std::vector<Bone> bone;
+		if (skin >= 0 && !bones(skin, bone))
+			out.notes += "  os illisibles : la forme telle quelle\n";
 		const Json &prims = j["meshes"].at((size_t)id)["primitives"];
 		if (prims.items.size() > 64)
 			return false;
@@ -274,6 +323,9 @@ struct Loader {
 				return false;
 			}
 			const size_t n = pos.size() / 3;
+			std::vector<float> jn, jw;
+			const bool jointed = !bone.empty() && read(at2["JOINTS_0"].integer(-1), 4, &jn, nullptr, kMaxVerts) && read(at2["WEIGHTS_0"].integer(-1), 4, &jw, nullptr, kMaxVerts) && jn.size() == n * 4 && jw.size() == n * 4;
+			out.skinned = out.skinned || jointed;
 			if (!read(at2["NORMAL"].integer(-1), 3, &nor, nullptr, kMaxVerts) || nor.size() != pos.size())
 				nor.clear();
 			if (!read(at2["TEXCOORD_0"].integer(-1), 2, &uv, nullptr, kMaxVerts) || uv.size() != n * 2)
@@ -305,8 +357,29 @@ struct Loader {
 			Vec3 lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
 			for (size_t i = 0; i < n; i++) {
 				Model3D::Vert v = {};
-				const Vec3 p = transformPoint(at, {pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]});
-				Vec3 m = nor.empty() ? Vec3{0, 0, 0} : transformDir(at, {nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]});
+				const Vec3 raw = {pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]}, rawN = nor.empty() ? Vec3{0, 0, 0} : Vec3{nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]};
+				Vec3 p = transformPoint(at, raw), m = transformDir(at, rawN);
+				if (jointed) { // (porté par ses os, au repos)
+					Vec3 sp = {0, 0, 0}, sn = {0, 0, 0};
+					float sum = 0.0f, most = 0.0f;
+					for (size_t k = 0; k < 4; k++) {
+						const float w = jw[i * 4 + k];
+						const size_t b = (size_t)(jn[i * 4 + k] < 0.0f ? 0.0f : jn[i * 4 + k]);
+						if (w <= 0.0f || b >= bone.size())
+							continue;
+						sp = sp + transformPoint(bone[b].at, raw) * w;
+						sn = sn + transformDir(bone[b].at, rawN) * w;
+						sum += w;
+						if (w > most) {
+							most = w;
+							v.kind = bone[b].kind;
+						}
+					}
+					if (sum > 0.01f) {
+						p = sp * (1.0f / sum);
+						m = sn;
+					}
+				}
 				if (length(m) > 1e-9f)
 					m = normalize(m);
 				v.pos[0] = p.x; v.pos[1] = p.y; v.pos[2] = p.z;
@@ -357,9 +430,8 @@ struct Loader {
 			snprintf(line, sizeof(line), "  pièce « %.60s » en %.3f %.3f %.3f\n", n["name"].str.c_str(), at.m[12], at.m[13], at.m[14]);
 			out.notes += line;
 		}
-		// (une forme articulée est donnée au repos : ses pièces ne la déplacent pas)
 		const int m = n["mesh"].integer(-1);
-		if (m >= 0 && !mesh(m, n["skin"].kind == Json::kNum ? identity() : at, n["name"].str)) {
+		if (m >= 0 && !mesh(m, n["skin"].kind == Json::kNum ? identity() : at, n["name"].str, n["skin"].integer(-1))) {
 			if (why.empty())
 				why = "forme illisible";
 			return false;
@@ -384,6 +456,10 @@ struct Loader {
 			}
 		}
 		const Json &scene = j["scenes"].at((size_t)(j["scene"].integer(0) < 0 ? 0 : j["scene"].integer(0)));
+		world.assign(std::min<size_t>(j["nodes"].items.size(), 4096), identity());
+		for (const Json &r : scene["nodes"].items)
+			place(r.integer(-1), identity(), 0);
+		visits = 0;
 		for (const Json &r : scene["nodes"].items)
 			if (!node(r.integer(-1), identity(), 0))
 				return false;
@@ -554,7 +630,96 @@ static bool piecesAsPlaced(Model3D &m, int hand, bool say) {
 
 // (1.27.1) Le casque ne donne pas forcément le modèle dans le repère attendu (chez le mainteneur, il était à l'envers) : on
 // essaie les 24 orientations droites, son coin ramené au bon endroit, et on garde celle où toutes les pièces sont à leur place.
+// (1.28.2) Une manette d'une seule forme articulée (celle que donne le Quest 3) : les os disent quelle pièce est où. On la
+// tourne et la déplace pour que ses cinq pièces tombent sur celles qu'on attend (moindres carrés, quaternion de Horn).
+static bool piecesByBones(Model3D &m, int hand) {
+	Vec3 lo[kPieceCount], hi[kPieceCount];
+	for (int k = 0; k < kPieceCount; k++)
+		lo[k] = {1e9f, 1e9f, 1e9f}, hi[k] = {-1e9f, -1e9f, -1e9f};
+	for (const Model3D::Vert &v : m.verts) {
+		const int k = (int)v.kind;
+		lo[k] = {fminf(lo[k].x, v.pos[0]), fminf(lo[k].y, v.pos[1]), fminf(lo[k].z, v.pos[2])};
+		hi[k] = {fmaxf(hi[k].x, v.pos[0]), fmaxf(hi[k].y, v.pos[1]), fmaxf(hi[k].z, v.pos[2])};
+	}
+	Vec3 from[5], to[5], cf = {0, 0, 0}, ct = {0, 0, 0};
+	bool all = true;
+	for (int k = kPieceTrigger; k <= kPieceUpper; k++) {
+		const bool have = lo[k].x < hi[k].x;
+		m.notes += std::string("  os : ") + kBoxes[k].name + (have ? " trouvé\n" : " absent\n");
+		all = all && have;
+		const int i = k - kPieceTrigger;
+		const Vec3 b = (kBoxes[k].lo + kBoxes[k].hi) * 0.5f;
+		from[i] = (lo[k] + hi[k]) * 0.5f;
+		to[i] = {hand ? -b.x : b.x, b.y, b.z};
+		cf = cf + from[i] * 0.2f;
+		ct = ct + to[i] * 0.2f;
+	}
+	if (!all)
+		return false;
+	float s[3][3] = {{0}};
+	for (int i = 0; i < 5; i++) {
+		const Vec3 a = from[i] - cf, b = to[i] - ct;
+		const float av[3] = {a.x, a.y, a.z}, bv[3] = {b.x, b.y, b.z};
+		for (int r = 0; r < 3; r++)
+			for (int c = 0; c < 3; c++)
+				s[r][c] += av[r] * bv[c] * 1e4f;
+	}
+	const float n[4][4] = {{s[0][0] + s[1][1] + s[2][2], s[1][2] - s[2][1], s[2][0] - s[0][2], s[0][1] - s[1][0]},
+	                       {s[1][2] - s[2][1], s[0][0] - s[1][1] - s[2][2], s[0][1] + s[1][0], s[2][0] + s[0][2]},
+	                       {s[2][0] - s[0][2], s[0][1] + s[1][0], s[1][1] - s[0][0] - s[2][2], s[1][2] + s[2][1]},
+	                       {s[0][1] - s[1][0], s[2][0] + s[0][2], s[1][2] + s[2][1], s[2][2] - s[0][0] - s[1][1]}};
+	float shift = 0.0f; // (la plus grande valeur propre : la matrice décalée pour qu'elle soit aussi la plus grande en taille)
+	for (int r = 0; r < 4; r++) {
+		float sum = 0.0f;
+		for (int c = 0; c < 4; c++)
+			sum += fabsf(n[r][c]);
+		shift = fmaxf(shift, sum);
+	}
+	float q[4] = {0.6f, 0.5f, 0.4f, 0.3f};
+	for (int it = 0; it < 3000; it++) {
+		float x[4], len = 0.0f;
+		for (int r = 0; r < 4; r++) {
+			x[r] = shift * q[r];
+			for (int c = 0; c < 4; c++)
+				x[r] += n[r][c] * q[c];
+			len += x[r] * x[r];
+		}
+		len = sqrtf(len);
+		if (!(len > 1e-12f))
+			return false;
+		for (int r = 0; r < 4; r++)
+			q[r] = x[r] / len;
+	}
+	const Quat rot = {q[1], q[2], q[3], q[0]};
+	float worst = 0.0f;
+	for (int i = 0; i < 5; i++)
+		worst = fmaxf(worst, length(rotate(rot, from[i] - cf) + ct - to[i]));
+	char line[160];
+	snprintf(line, sizeof(line), "  os : tournée de %.0f degrés, écart au plus %.1f mm\n", 2.0f * acosf(clampf(fabsf(q[0]), 0.0f, 1.0f)) * 57.29578f, worst * 1000.0f);
+	m.notes += line;
+	if (worst > 0.020f) // (une autre manette)
+		return false;
+	m.lo = {1e9f, 1e9f, 1e9f};
+	m.hi = {-1e9f, -1e9f, -1e9f};
+	for (Model3D::Vert &v : m.verts) {
+		const Vec3 p = rotate(rot, Vec3{v.pos[0], v.pos[1], v.pos[2]} - cf) + ct, d = rotate(rot, Vec3{v.normal[0], v.normal[1], v.normal[2]});
+		v.pos[0] = p.x; v.pos[1] = p.y; v.pos[2] = p.z;
+		v.normal[0] = d.x; v.normal[1] = d.y; v.normal[2] = d.z;
+		m.lo = {fminf(m.lo.x, p.x), fminf(m.lo.y, p.y), fminf(m.lo.z, p.z)};
+		m.hi = {fmaxf(m.hi.x, p.x), fmaxf(m.hi.y, p.y), fmaxf(m.hi.z, p.z)};
+		if ((int)v.kind == kPieceMenu) // (elle n'a pas sa propre teinte)
+			v.kind = 0.0f;
+	}
+	return true;
+}
+
 bool findControllerPieces(Model3D &m, int hand) {
+	if (m.skinned) {
+		if (piecesByBones(m, hand))
+			return true;
+		for (Model3D::Vert &v : m.verts)
+			v.kind = 0.0f;
+	}
 	if (piecesAsPlaced(m, hand, false))
 		return piecesAsPlaced(m, hand, true);
 	const std::vector<Model3D::Vert> verts = m.verts;

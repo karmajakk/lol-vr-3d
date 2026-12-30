@@ -19,7 +19,7 @@
 #include "../src/core_host.h"
 #include "../src/tips.h"
 #include "../src/gestures.h"
-#include "../src/spell_hold.h"
+#include "../src/spell_stick.h"
 #include "../src/dungeon_data.h"
 #include "../src/frame_checks.h"
 
@@ -282,6 +282,23 @@ static void modelTests(Check check) {
 					turned = turned && fabsf(q.verts[i].pos[0] - ref.verts[i].pos[0]) < 0.006f && fabsf(q.verts[i].pos[2] - ref.verts[i].pos[2]) < 0.006f;
 			}
 		check(turned, "manette 3D : donnée à l'envers ou couchée, remise d'aplomb");
+		bool boned = true;
+		for (int h = 0; h < 2; h++) { // (1.28.2 : une seule forme articulée, tournée de 200 degrés ; ses os disent les pièces)
+			Model3D q = boxes(h, -1);
+			const Model3D ref = q;
+			q.skinned = true;
+			const float c = cosf(3.49f), sn = sinf(3.49f);
+			for (size_t i = 0; i < q.verts.size(); i++) {
+				Model3D::Vert &v = q.verts[i];
+				const Vec3 a = {v.pos[0], v.pos[1], v.pos[2]};
+				v.pos[0] = a.x + 0.007f; v.pos[1] = c * a.y - sn * a.z - 0.02f; v.pos[2] = sn * a.y + c * a.z - 0.03f;
+				v.kind = (float)(i / 8);
+			}
+			boned = boned && findControllerPieces(q, h);
+			for (size_t i = 0; i < q.verts.size(); i++)
+				boned = boned && q.verts[i].kind == (float)(i / 8) && fabsf(q.verts[i].pos[0] - ref.verts[i].pos[0]) < 0.001f && fabsf(q.verts[i].pos[1] - ref.verts[i].pos[1]) < 0.001f && fabsf(q.verts[i].pos[2] - ref.verts[i].pos[2]) < 0.001f;
+		}
+		check(boned, "manette 3D : articulée et tournée, repérée par ses os et remise d'aplomb");
 		Model3D q = boxes(0, kPieceTrigger), w = boxes(1, -1);
 		check(!findControllerPieces(q, 0) && q.verts[8].kind == 0.0f, "manette 3D : une pièce manque, la manette garde son aspect");
 		check(!findControllerPieces(w, 0), "manette 3D : une droite à la place d'une gauche, non reconnue");
@@ -1135,24 +1152,23 @@ int main(int argc, char **argv) {
 						check(alpha() > 0.99f, "dialogue fini : la colonne revient");
 						in.dt = dt0;
 					}
-					{ // (1.28) B tenu : court, rien ; tenu, le niveau monte jusqu'au plus haut possible, lâcher lance ; Y annule
-						auto run = [&](double holdS, int levels, double closeAt) {
-							SpellHold h;
-							SpellHoldOutput r;
-							int top = -1;
-							const double dt = 1.0 / 72.0;
-							for (double t = 0.0;; t += dt) {
-								const bool dn = t < holdS;
-								r = h.update(10.0 + t, dn, t == 0.0, t < 0.10 || (closeAt > 0.0 && t > closeAt) ? -1 : 0, levels);
-								top = std::max(top, r.level);
-								if (!dn)
-									return r.cast ? r.level : -1 - 10 * (top + 1);
-							}
+					{ // (1.28.2) Les niveaux d'un sort au joystick : une ligne par poussée, répétée si on le garde ; pas de côté
+						SpellStick k;
+						double t = 5.0;
+						auto push = [&](float x, float y, double s) {
+							int sum = 0;
+							for (double e = t + s; t < e; t += 1.0 / 72.0)
+								sum += k.update(t, x, y);
+							return sum;
 						};
-						check(run(0.15, 4, 0.0) < 0, "B tenu : un appui court ne lance rien");
-						check(run(0.40, 4, 0.0) == 0 && run(0.70, 4, 0.0) == 1 && run(1.00, 4, 0.0) == 2 && run(1.30, 4, 0.0) == 3, "B tenu : niveaux 1, 2, 3, 4 en une seconde environ");
-						check(run(3.0, 2, 0.0) == 1 && run(3.0, 4, 0.0) == 3, "B tenu : jamais plus haut que ce que le personnage peut lancer");
-						check(run(1.0, 4, 0.5) < 0 && run(1.0, 0, 0.0) < 0, "B tenu : refermé par Y, ou aucun niveau possible : rien ne part");
+						k.reset(false);
+						check(push(0, -0.9f, 0.2) == 1 && push(0, 0, 0.1) == 0 && push(0, 0.9f, 0.2) == -1, "niveau du sort : vers le bas, la ligne d'en dessous ; vers le haut, celle d'au-dessus");
+						push(0, 0, 0.1);
+						check(push(0, -0.9f, 1.0) == 3, "niveau du sort : le joystick gardé, les lignes défilent");
+						push(0, 0, 0.1);
+						check(push(0.9f, -0.5f, 0.5) == 0 && push(0.1f, 0.35f, 0.5) == 0, "niveau du sort : de côté, ou à peine : rien");
+						k.reset(true);
+						check(push(0, -0.9f, 1.0) == 0 && push(0, 0, 0.1) == 0 && push(0, -0.9f, 0.1) == 1, "niveau du sort : déjà poussé à l'ouverture, il doit repasser par le centre");
 					}
 					ui.setColumn(0, true);
 					ui.update(in, o, tmp);
@@ -2337,7 +2353,7 @@ int main(int argc, char **argv) {
 					ui.update(in, o, tmp);
 					for (const SceneState::Panel &p : tmp.panels) {
 						lost = lost || (p.visible && length(p.center) < 0.01f);
-						there = there || (p.visible && p.texW == 416 && length(p.center - in.wristPos) < 0.8f);
+						there = there || (p.visible && p.texW == 208 && length(p.center - in.wristPos) < 0.8f);
 					}
 					in.triggerDown = in.triggerPressed = false;
 				}
@@ -2415,7 +2431,7 @@ int main(int argc, char **argv) {
 			ui.update(in, o, tmp);
 			int shown4 = 0, menu = -1;
 			for (int i = 0; i < SceneState::kMaxPanels; i++)
-				if (tmp.panels[i].visible) { shown4++; if (tmp.panels[i].texW == kMenuW) menu = i; }
+				if (tmp.panels[i].visible) { shown4++; if (tmp.panels[i].texW == kMenuW / 2) menu = i; }
 			SceneState::Panel m = tmp.panels[menu >= 0 ? menu : 0];
 			const Vec3 wb = wristCuffPoint(in.wristPos, in.wristRot);
 			check(menu >= 0 && shown4 >= shown + 1 && m.center.y > wb.y + 0.02f && length(m.center - wb) < 0.5f, "réglages VR (0.96) : la fenêtre s'ouvre au-dessus du poignet gauche");
@@ -2465,7 +2481,7 @@ int main(int argc, char **argv) {
 				UiFrameOutput cf = click(6);
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
-					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
+					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW / 2) pm = tmp.panels[i];
 				check(cf.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (12.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : sixième ligne, le confort (sa page, douze lignes)");
 				m = pm;
 				rows = 12;
@@ -2492,7 +2508,7 @@ int main(int argc, char **argv) {
 				click(10);
 				const SceneState::Panel pc = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
-					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) m = tmp.panels[i];
+					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW / 2) m = tmp.panels[i];
 				rows = 10;
 				clickX = 330.0f;
 				const UiFrameOutput adj = click(1);
@@ -2504,7 +2520,7 @@ int main(int argc, char **argv) {
 				rows = 12;
 				UiFrameOutput back = click(11); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
-					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
+					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW / 2) pm = tmp.panels[i];
 				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
 				m = pm;
 				rows = 10;
@@ -2515,7 +2531,7 @@ int main(int argc, char **argv) {
 			ui.openMenu();
 			ui.update(in, o, tmp);
 			for (int i = 0; i < SceneState::kMaxPanels; i++)
-				if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) m = tmp.panels[i];
+				if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW / 2) m = tmp.panels[i];
 			rows = 7;
 			check(fabsf(m.halfH / m.halfW - (7.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : vue classique, sept lignes");
 			check(click(2).action == kUiActionCycleView, "réglages VR : deuxième ligne, la vue (classique, réalité mixte)");
@@ -2525,7 +2541,7 @@ int main(int argc, char **argv) {
 				click(3);
 				SceneState::Panel pm = m;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
-					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW) pm = tmp.panels[i];
+					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW / 2) pm = tmp.panels[i];
 				check(fabsf(pm.halfH / pm.halfW - (12.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
 				ui.openMenu(); // (rouvert : la page des réglages)
 				ui.update(in, o, tmp);
@@ -3167,7 +3183,7 @@ int main(int argc, char **argv) {
 						printf("image : %s\n", why.c_str());
 				printf("manette %d : %zu sommets, de %.3f %.3f %.3f à %.3f %.3f %.3f\n", h, md.verts.size(), md.lo.x, md.lo.y, md.lo.z, md.hi.x, md.hi.y, md.hi.z);
 				in.controllerKnown[h] = findControllerPieces(md, h);
-				printf("%s", md.notes.substr(md.notes.find("  repérage")).c_str());
+				printf("%s", md.notes.c_str() + (md.notes.size() > 1200 ? md.notes.size() - 1200 : 0));
 				in.heldButtons = getenv("LOLVR_TENU") ? (uint32_t)strtoul(getenv("LOLVR_TENU"), nullptr, 0) : 0;
 				scene.setController(h, md);
 				ui.update(in, uo, st);

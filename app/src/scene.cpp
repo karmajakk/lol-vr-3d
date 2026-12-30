@@ -299,6 +299,7 @@ uniform sampler2D uPrev;   // (mode cinéma) une image d'avant, en fondu par-des
 uniform float uPrevMix;
 uniform float uGamma;     // la luminosité de l'image du jeu (le confort ; 1 pour les fenêtres de l'application)
 uniform float uDim;       // (1.12.2) la lumière du donjon, pour la vue en direct posée sur un mur
+uniform float uFine; // (1.28.2) dessous, des pixels deux fois plus fins
 uniform float uEdgeBrown; // un bord brun (pixels du jeu) : la zone de texte, sans les lignes claires de son cadre
 uniform vec4 uEdgeBlack; // (mode cinéma) épaisseur, en pixels du jeu, d'un bord noir à gauche, en haut, à droite, en bas
 in vec2 vUv;
@@ -345,22 +346,23 @@ void main() {
 		// Pixels nets quand l'image est grande ; quand un pixel du jeu tient sur moins de deux
 		// pixels du casque (fenêtre lointaine ou vue de biais), une moyenne de plusieurs prises :
 		// sinon les traits d'un pixel (les lettres l, r, i) tombent entre deux et disparaissent.
-		vec2 texel = vUv * uGameSize;
-		vec2 dd = fwidth(texel);
+		vec2 size = uGameSize * (vUv.y > uFine ? 2.0 : 1.0);
+		vec2 texel = vUv * size;
+		vec2 dd = fwidth(vUv) * size;
 		float spp = max(max(dd.x, dd.y), 1e-4);
 		if (spp > 0.5) {
 			vec2 o = dd * 0.25;
-			c = (texture(uGame, clamp((texel + vec2(-o.x, -o.y)) / uGameSize, uRect.xy, uRect.zw)).rgb +
-			     texture(uGame, clamp((texel + vec2(o.x, -o.y)) / uGameSize, uRect.xy, uRect.zw)).rgb +
-			     texture(uGame, clamp((texel + vec2(-o.x, o.y)) / uGameSize, uRect.xy, uRect.zw)).rgb +
-			     texture(uGame, clamp((texel + vec2(o.x, o.y)) / uGameSize, uRect.xy, uRect.zw)).rgb) * 0.25;
+			c = (texture(uGame, clamp((texel + vec2(-o.x, -o.y)) / size, uRect.xy, uRect.zw)).rgb +
+			     texture(uGame, clamp((texel + vec2(o.x, -o.y)) / size, uRect.xy, uRect.zw)).rgb +
+			     texture(uGame, clamp((texel + vec2(-o.x, o.y)) / size, uRect.xy, uRect.zw)).rgb +
+			     texture(uGame, clamp((texel + vec2(o.x, o.y)) / size, uRect.xy, uRect.zw)).rgb) * 0.25;
 		} else {
 			float k = 1.0 / spp;
 			vec2 ti = floor(texel);
 			vec2 tc = texel - ti - 0.5;
 			vec2 region = vec2(0.5 - 0.5 / k);
 			vec2 fpp = (tc - clamp(tc, -region, region)) * k + 0.5;
-			c = texture(uGame, clamp((ti + fpp) / uGameSize, uRect.xy, uRect.zw)).rgb;
+			c = texture(uGame, clamp((ti + fpp) / size, uRect.xy, uRect.zw)).rgb;
 		}
 		c = pow(c * uDim, vec3(uGamma));
 		if (uGlow > 0.5 && uGlow < 1.5)
@@ -741,7 +743,7 @@ struct Scene::Impl {
 	} controllers[2];
 	GLuint whiteTex = 0;
 	struct {
-		GLint viewProj, game, gameSize, rect, border, alpha, hot, mode, glow, edgeBlack, edgeBrown, prev, prevMix, gamma, dim;
+		GLint viewProj, game, gameSize, rect, border, alpha, hot, mode, glow, edgeBlack, edgeBrown, prev, prevMix, gamma, dim, fine;
 	} panel;
 	// Panneaux et poignées à dessiner pour l'image courante (triés du plus loin au plus près).
 	struct PanelDraw {
@@ -753,6 +755,7 @@ struct Scene::Impl {
 		float light = 1.0f;
 		GLuint texture = 0;
 		float texSize[2] = {320, 200};
+		float fine = 2.0f;
 		Vec3 center = {0, 0, 0};
 	};
 	std::vector<PanelDraw> panelDraws;
@@ -990,6 +993,7 @@ bool Scene::init(bool srgbTarget) {
 	d->panel.glow = glGetUniformLocation(d->panelProgram, "uGlow");
 	d->panel.edgeBlack = glGetUniformLocation(d->panelProgram, "uEdgeBlack");
 	d->panel.edgeBrown = glGetUniformLocation(d->panelProgram, "uEdgeBrown");
+	d->panel.fine = glGetUniformLocation(d->panelProgram, "uFine");
 	d->panel.prev = glGetUniformLocation(d->panelProgram, "uPrev");
 	d->panel.prevMix = glGetUniformLocation(d->panelProgram, "uPrevMix");
 	d->panel.gamma = glGetUniformLocation(d->panelProgram, "uGamma");
@@ -1428,7 +1432,8 @@ void Scene::prepare(const SceneState &s) {
 		for (int k = 0; k < 4; k++)
 			pd.hot[k] = pn.hot[k];
 		pd.texture = tex;
-		pd.game = pn.texture == 0;
+		pd.game = pn.texture == 0 || pn.likeGame;
+		pd.fine = pn.fine;
 		pd.texSize[0] = (float)(pn.texture ? pn.texW : s.gameWidth);
 		pd.texSize[1] = (float)(pn.texture ? pn.texH : s.gameHeight);
 		pd.center = pn.center;
@@ -1736,6 +1741,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		const bool band = d->cinemaBandMesh.count > 0;
 		glUniform4f(d->panel.edgeBlack, 1.0f, 1.0f, 1.0f, band ? 0.0f : 1.0f);
 		glUniform1f(d->panel.edgeBrown, 0.0f);
+		glUniform1f(d->panel.fine, 2.0f);
 		if (s.cinemaPrevTexture && s.cinemaPrevMix > 0.0f) {
 			glActiveTexture(GL_TEXTURE1);
 			glBindTexture(GL_TEXTURE_2D, (GLuint)s.cinemaPrevTexture);
@@ -1846,6 +1852,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			glUniform1f(d->panel.mode, pd.mode);
 			glUniform1f(d->panel.glow, pd.glow);
 			glUniform1f(d->panel.edgeBrown, pd.edgeBrown);
+			glUniform1f(d->panel.fine, pd.fine);
 			glUniform1f(d->panel.gamma, pd.game ? s.gamma : 1.0f);
 			glUniform1f(d->panel.dim, d->manualSrgb ? powf(clampf(pd.light, 0.0f, 1.0f), 1.0f / 2.2f) : clampf(pd.light, 0.0f, 1.0f));
 			if (pd.onTop)
@@ -1855,6 +1862,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 				glEnable(GL_DEPTH_TEST);
 		}
 		glUniform1f(d->panel.edgeBrown, 0.0f);
+		glUniform1f(d->panel.fine, 2.0f);
 		glUniform1f(d->panel.dim, 1.0f);
 		glBindTexture(GL_TEXTURE_2D, 0);
 		glEnable(GL_CULL_FACE);

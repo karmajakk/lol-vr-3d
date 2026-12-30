@@ -566,9 +566,12 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					// plafond en pente dès l'entrée. Avant, 0,30 : une pente douce, mais le passage, qui continue
 					// sous la case d'après, n'avait que 80 cm sous son plafond, et un linteau bas pendait au-dessus
 					// des marches (« fait pour des lutins »). Au bout, 1,8 m sous le plafond. Les mines aussi.
-					const int N = 10;
+					// (1.28.2, l'option choisie par le mainteneur sur image) Dans les mines, une pente plus douce, six marches au
+					// nez clair : elles se voient depuis la case d'avant (avant, un trou).
+					const bool soft = g.stairsBlackHole;
+					const int N = soft ? 6 : 10;
 					const float d0s = 0.10f * S;            // (le palier de plain-pied, devant)
-					const float Hd = H * 0.68f;             // (la profondeur des marches, au fond)
+					const float Hd = H * (soft ? 0.45f : 0.68f); // (la profondeur des marches, au fond)
 					// (le haut de l'ouverture au fond : la hauteur du passage. 1.3 : hors des mines, à taille d'homme —
 					// 2,1 m au-dessus des marches du fond, sous le haut du trou du mur ; avant, 1,7 m, un passage de nain)
 					// (1.7.1 : le haut du trou du mur, sans linteau : le plafond en pente part de là)
@@ -629,7 +632,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					for (int i = 0; i < N; i++) {
 						const float da = d0s + (Dk - d0s) * (float)i / N, db = d0s + (Dk - d0s) * (float)(i + 1) / N;
 						const float ya = yBot - Hd * (float)i / N, yb = yBot - Hd * (float)(i + 1) / N;
-						const float sh = sh0 * (0.95f - 0.75f * (float)(i + 1) / N);
+						const float sh = sh0 * (soft ? 1.35f - 0.85f * (float)(i + 1) / N : 0.95f - 0.75f * (float)(i + 1) / N);
 						// la contremarche (la roche du mur, à sa vraie échelle : plus de rayures)
 						rect(-0.5f * S, 0.5f * S, yb, ya, da, da, WLs, 0.5f - cw * 0.5f, 0.5f + cw * 0.5f, vOf(ya + H * 0.5f), vOf(yb + H * 0.5f), sh * 0.55f);
 						// la marche
@@ -639,6 +642,15 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						at(0.5f * S, yb, db, 0.5f + cw * 0.5f, db / S, m2);
 						at(-0.5f * S, yb, db, 0.5f - cw * 0.5f, db / S, m3);
 						quad(m0, m1, m2, m3, FLs, sh, true);
+						if (soft) { // (le nez de la marche)
+							const float e = 0.10f, ye = ya + 0.004f;
+							float n0[5], n1[5], n2[5], n3[5];
+							at(-0.5f * S, ye, da - e, 0.0f, 0.60f, n0);
+							at(0.5f * S, ye, da - e, 1.0f, 0.60f, n1);
+							at(0.5f * S, ye, da, 1.0f, 0.64f, n2);
+							at(-0.5f * S, ye, da, 0.0f, 0.64f, n3);
+							quad(n0, n1, n2, n3, FLs, std::min(1.45f, sh0 * (2.3f - 1.3f * (float)(i + 1) / N)), true); // (au-delà de 1,5, la teinte veut dire autre chose : noir)
+						}
 					}
 					// au fond : en haut, la roche du passage ; en bas, l'ouverture.
 					if (g.stairsBlackHole) {

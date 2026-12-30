@@ -16,7 +16,7 @@ The dungeon is rebuilt in true 3D around you, at real size, from your own game f
 
 Doors rise into their frame step by step, like in the game. Thrown items and projectiles fly through the dungeon at the height the game gives them.
 
-Switch to the classic view in "VR controls" (game menu, floppy on the left wrist): "VR mode", Classic or Mixed reality.
+Switch to the classic view in "VR controls" (game menu, gear on the left wrist): "VR mode", Classic or Mixed reality.
 
 ## Classic interface
 

@@ -31,6 +31,7 @@ struct Model3D {
 	std::vector<Part> parts;
 	std::vector<Image> images;
 	Vec3 lo = {0, 0, 0}, hi = {0, 0, 0}; // ses dimensions, en mètres
+	bool skinned = false; // (1.28.2) forme articulée : kind vient du nom de l'os qui porte chaque sommet
 	std::string notes; // ce qu'il contient (pièces, places), pour les rapports
 };
 

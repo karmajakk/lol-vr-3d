@@ -3,6 +3,18 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.28.2] — Magic with the right stick, the gear, mine stairs
+
+- Magic: B opens the levels, the right stick picks one up or down, B casts, Y cancels. The stick does not turn you while the
+  levels are open. They open on the last level this character cast, or on the highest one still possible. Holding B no longer
+  does anything special.
+- A gear opens the game menu everywhere, on the wrist and in the game's own picture, in every view. The floppy now makes the
+  quick save, in place of the quill.
+- VR controls: as sharp as the game's own menu, drawn on the same pixels, and brightened like it by the brightness setting.
+- Mines: the stairs that go down have a gentler slope and light edges. You see them from the block before.
+- Controls page: the controllers are recognised by the parts the headset names, whichever way it holds the model, so they
+  should stand upright with their labels.
+
 ## [1.28.1] — Lyle's answers, scenes, the text box, the keyboard
 
 - Column: the answers offered under a text show again (Lyle: HELP, KILL, LEAVE). The text box stopped right above them.

@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.28.1, 30 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.28.2, 30 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -38,6 +38,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.27.3 (publiée) | Sac à la proportion du jeu, grands boutons, cadre de pierre ; menus au poignet dès leur première image ; mur qui grandissait derrière un lieu ; liste de contrôle allégée (215 points, puis 25) |
 | 1.28.0 (publiée) | B tenu pour la magie ; sac à gauche ou à droite ; Colonne cachée pendant les scènes, effacée devant un bouton de porte ; vue Regroupée de retour en immersif |
 | 1.28.1 (publiée) | Réponses de Lyle, Colonne cachée dans toutes les scènes, boîte de texte, clavier, sortie de l'auberge |
+| 1.28.2 (publiée) | Magie au joystick droit (B tenu retiré), engrenage pour le menu et disquette pour la sauvegarde rapide, dans l'image du jeu aussi ; menu VR aussi net que celui du jeu ; escaliers des mines ; manettes repérées par leurs os |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |

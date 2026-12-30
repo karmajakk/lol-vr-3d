@@ -26,7 +26,7 @@ Le casque n'accepte les applications hors de la boutique de Meta qu'en mode dév
 1. Télécharge `lol-vr-3d.apk` depuis la [dernière version](https://github.com/karmajakk/lol-vr-3d/releases/latest).
 2. Ouvre SideQuest. Le point en haut à gauche doit être vert (casque connecté). Clique sur « Install APK file from folder » et choisis l'APK.
 3. Dans le casque : Bibliothèque → filtre « Sources inconnues » → **Lands of Lore VR 3D**.
-4. Choisis ta langue, puis le **mode immersif** ou la **vue classique** (tu pourras changer plus tard : disquette sur ton poignet gauche, puis « Réglages VR »).
+4. Choisis ta langue, puis le **mode immersif** ou la **vue classique** (tu pourras changer plus tard : engrenage sur ton poignet gauche, puis « Réglages VR »).
 
 Un écran dit ensuite que les fichiers du jeu manquent : c'est normal. Ce premier lancement crée le dossier où ils vont.
 
@@ -68,7 +68,7 @@ Si tu utilisais l'ancienne application `lol-vr` : celle-ci s'installe à côté 
 
 ## Langue
 
-La langue choisie dans la première fenêtre est celle de l'application et du jeu (version CD, qui a les trois). Ensuite, l'application suit la langue choisie dans les options du jeu : disquette sur ton poignet gauche, « Game controls », « Language is ». Avant que le jeu ait démarré, elle prend la dernière langue vue, et au tout premier lancement celle du casque (anglais, français ou allemand).
+La langue choisie dans la première fenêtre est celle de l'application et du jeu (version CD, qui a les trois). Ensuite, l'application suit la langue choisie dans les options du jeu : engrenage sur ton poignet gauche, « Game controls », « Language is ». Avant que le jeu ait démarré, elle prend la dernière langue vue, et au tout premier lancement celle du casque (anglais, français ou allemand).
 
 ## Mettre à jour
 

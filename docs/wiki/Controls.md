@@ -14,18 +14,18 @@
 | **Y** | **Right click** where you aim: drink a potion, use an item. With the spell levels open: close them without casting |
 | **X** | The **next spell** of the spellbook; with the spell levels open, the next level |
 | Map | **Left stick click (L3)** in immersive mode; or the atlas on your wrist, or the game's interface |
-| Menu button (left controller) | The game menu, like the floppy. During a scene or in a shop, a note says it comes back afterwards. Held 2 seconds: the ScummVM menu, a way out if a scene is ever stuck |
-| **Floppy, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, comfort, controller mapping |
-| **Quill, next to the floppy** | A click: quick save (a new one each time, named with the date and time; three short buzzes when done). Held 1 s: loads the newest one |
-| **Arrow, in place of the quill** | For 8 seconds after a load: undoes it |
-| **ZZZ, next to the floppy** | Rest |
+| Menu button (left controller) | The game menu, like the gear. During a scene or in a shop, a note says it comes back afterwards. Held 2 seconds: the ScummVM menu, a way out if a scene is ever stuck |
+| **Gear, side of the left wrist** | The game menu (load, save, language...), and in it "VR controls": VR mode, view, comfort, controller mapping |
+| **Floppy, next to the gear** | A click: quick save (a new one each time, named with the date and time; three short buzzes when done). Held 1 s: loads the newest one |
+| **Arrow, in place of the floppy** | For 8 seconds after a load: undoes it |
+| **ZZZ, next to the gear** | Rest |
 | Right stick click | Recenter the screen, the room and the windows in front of you; in immersive mode it also puts your eyes at the party's height, seated or standing. Held one second, it recenters even if your profile gives it another action |
 | Short left stick click (L3) | Immersive mode: the map, once the party has it. Classic and mixed reality: next view (big screen → windows → 486 PC) |
 | Left stick click held + right stick | Up/down: screen size; left/right: distance |
 
-## Floppy and quill on the wrist, VR controls
+## Gear and floppy on the wrist, VR controls
 
-Two buttons sit on the side of your left wrist, as on a watch: a floppy disk, like the game's own, and, next to it toward the elbow, a quill. At first launch, a note under your gaze and a light buzz in the left controller point you to the floppy, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the floppy again to close it. The quill (shown while a game is going on) makes a quick save: a new one each time, named with the date and time ("Quick 12/31 21:05"), with a small quill before their name in the game's Load menu; held 2 seconds, it loads the newest one. For 8 seconds after a load, an arrow takes its place and undoes the load. Left-handed mode puts all of these on the right wrist.
+Two buttons sit on the side of your left wrist, as on a watch: a gear, as in the game's picture, and, next to it toward the elbow, a floppy. At first launch, a note under your gaze and a light buzz in the left controller point you to the gear, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the gear again to close it. The floppy (shown while a game is going on) makes a quick save: a new one each time, named with the date and time ("Quick 12/31 21:05"), with a small floppy before their name in the game's Load menu; held 2 seconds, it loads the newest one. For 8 seconds after a load, an arrow takes its place and undoes the load. Left-handed mode puts all of these on the right wrist.
 
 The wrist buttons are there in immersive mode and in the Windows view (Classic or Mixed reality). On the Big screen and the PC 486, where the whole game screen is in front of you, the arms are bare: the menu button of the left controller opens the game menu, with the VR controls in it.
 
@@ -41,7 +41,7 @@ At the bottom of that menu, left of "Resume game", **VR controls** opens the hea
   - **Vibrations**: Off, Weak, Normal or Strong. The controllers buzz when you hit a monster, for doors, levers, spells, explosions, when you walk into a wall, and when a companion is hurt — from where the blow came: from the front both hands at once, from a side mostly the hand on that side, from behind two close jolts (left, then right) with a discreet red glow at the edges of your view.
   - **Brightness** `<` `>`: Normal to +4. Lightens the game's view (the 3D dungeon, the game screen, the cinema screen) without burning the bright parts; the app's windows and menus stay the same.
   - **Calibrate my height**: stand or sit as you play and click: your eyes are put at the game's eye height (R3 does it too, and also recenters the view).
-  - **Pause when removed**: Yes or No (see above).
+  - **Headset off**: Pause or No pause (see above).
   - **Monster relief**: Yes or No (immersive mode). Monsters and characters bulge toward you (thicker in the middle, thin at the edges) instead of being flat pictures; worked out from the game's picture, the outline unchanged. An experiment.
   - **Tips**: Yes or No. No: none of the short notes ever shows, and the game never waits for you (it does for three of them: the first fight, the first blow in the back, the first fallen character).
   - **3D sound**: Yes or No (immersive mode). The sound effects the game plays from a square of the dungeon (monsters, doors, levers...) come from that square, around you (binaural rendering), and sound muffled behind a solid wall. Their loudness stays the game's; music, voices and the party's own sounds are not moved.
@@ -49,7 +49,7 @@ At the bottom of that menu, left of "Resume game", **VR controls** opens the hea
   - **Profile** `<` `>`: choose a profile (it is used at once). **Classic**, the default, is always there and cannot be changed or deleted.
   - A, B, X, Y, the grips (Classic: change character) and the two stick clicks: click an action to switch to the next one (the left arrow goes back): attack, magic, use (right click), map, recenter, map or view with the screen size, Enter, Escape, atlas window, next character, keyboard, next spell or nothing. The buttons work that way right away.
   - **Save** (your own profiles), **Save as new** (type a name on the keyboard, Enter saves), **Delete**, **Back**. Changes not saved are dropped when the panel closes.
-  - The trigger, the sticks (walk, turn), the menu button, the floppy and the quill always stay the same.
+  - The trigger, the sticks (walk, turn), the menu button, the gear and the floppy always stay the same.
 - **Credits & Requirements**: a short note on what the mod runs on and who made it possible (also on the first-launch window).
 - **Close**.
 
@@ -61,7 +61,7 @@ The keyboard opens by itself when the game asks for a save description, and clos
 
 ## Button combat
 
-In the dungeon, one character is "selected": they have the game's pale blue frame in the party column. **A** makes them attack, hold **B** for magic: the level rises from 1, one step about every quarter of a second, up to what the character can cast, and letting go casts the spell (**Y** cancels). A short press on **B** opens the levels of the spell chosen in the spellbook, the last level this character cast framed; **X** frames the next level the character can cast (1, 2, 3, 4, back to 1), **B** again casts it, and **Y** closes the levels without casting. Clicking a level with the trigger works too. The grips pick the previous (left) or next (right) character. In menus, cutscenes, the map and a character sheet, A and B go back to Enter and Escape; the Escape key is also on the keyboard.
+In the dungeon, one character is "selected": they have the game's pale blue frame in the party column. **A** makes them attack, **B** is magic: it opens the levels of the spell chosen in the spellbook, the last level this character cast framed (or the highest one still possible); the **right stick**, up or down, picks another (it does not turn while the levels are open); **X** frames the next level the character can cast (1, 2, 3, 4, back to 1), **B** again casts it, and **Y** closes the levels without casting. Clicking a level with the trigger works too. The grips pick the previous (left) or next (right) character. In menus, cutscenes, the map and a character sheet, A and B go back to Enter and Escape; the Escape key is also on the keyboard.
 
 To **drink a potion** or use an item: aim at it in the inventory and press **Y** (a right click, like in the original game).
 

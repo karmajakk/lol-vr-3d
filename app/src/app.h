@@ -72,7 +72,7 @@
 #include "dungeon.h"
 #include "dungeon_data.h"
 #include "gestures.h"
-#include "spell_hold.h"
+#include "spell_stick.h"
 #include "scene.h"
 #include "model3d.h"
 #include "ui.h"
@@ -517,7 +517,7 @@ struct App {
 	bool attackDown = false, magicDown = false, charFlick = false;
 	// Le menu des niveaux de sort : le niveau en surbrillance (0 = niveau 1), R3 le change, B le lance.
 	double columnHideUntil = -1.0; // (1.28) la colonne cachée jusque-là
-	lolvr::SpellHold spellHold; // (1.28) le bouton de la magie tenu
+	lolvr::SpellStick spellStick; // (1.28.2) le niveau du sort au joystick droit
 	int spellLevel = 0, spellMenuChar = -1;
 	int spellLast[4] = {0, 0, 0, 0}; // (1.10) le dernier niveau lancé par chacun : le menu s'ouvre dessus
 	double menuHeldSince = -1.0;     // (1.10) le bouton menu tenu, depuis (-1 : relâché, ou déjà servi)

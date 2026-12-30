@@ -537,9 +537,9 @@ void Ui::Impl::renderChooser() {
 		}
 	}
 	int y = 470;
-	for (const std::string &l : Canvas::wrap(latin1(tr(language, "You can change this later: the floppy on your left wrist opens the game menu, then \"VR controls\".",
-	                                                   "Tu pourras changer plus tard : la disquette sur ton poignet gauche ouvre le menu du jeu, puis \"Réglages VR\".",
-	                                                   "Du kannst das später ändern: Die Diskette an deinem linken Handgelenk öffnet das Spielmenü, dann \"VR-Optionen\".")),
+	for (const std::string &l : Canvas::wrap(latin1(tr(language, "You can change this later: the gear on your left wrist opens the game menu, then \"VR controls\".",
+	                                                   "Tu pourras changer plus tard : l'engrenage sur ton poignet gauche ouvre le menu du jeu, puis \"Réglages VR\".",
+	                                                   "Du kannst das später ändern: Das Zahnrad an deinem linken Handgelenk öffnet das Spielmenü, dann \"VR-Optionen\".")),
 	                                         kHelpW - 48, 2)) {
 		cv.gcenter(l, 0, kHelpW, y, 2, kGold);
 		y += 22;
@@ -609,7 +609,7 @@ static const char *fnShort(int lang, int f, bool immersive, int hand) {
 static const char *fnSentence(int L, int f, bool immersive) {
 	switch (f) {
 	case kFnAttack: return tr(L, "Attack. In a menu: confirm", "Attaquer. Dans un menu : valider", "Angreifen. Im Menü: bestätigen");
-	case kFnMagic: return tr(L, "Magic. Hold to raise the level, let go to cast. In a menu: go back", "Magie. Tenir : le niveau monte ; lâcher : lancer. Dans un menu : retour", "Magie. Halten: Stufe steigt; loslassen: wirken. Im Menü: zurück");
+	case kFnMagic: return tr(L, "Magic: opens the levels. Right stick up or down to choose, again to cast. In a menu: go back", "Magie : ouvre les niveaux. Joystick droit, haut ou bas, pour choisir ; encore pour lancer. Dans un menu : retour", "Magie: öffnet die Stufen. Rechter Stick hoch oder runter: wählen; nochmal: wirken. Im Menü: zurück");
 	case kFnNextSpell: return tr(L, "Next spell, or next level while the levels are open", "Sort suivant, ou niveau suivant si les niveaux sont ouverts", "Nächster Zauber, oder nächste Stufe, wenn die Stufen offen sind");
 	case kFnNextChar: return tr(L, "Left: previous character. Right: next character", "Gauche : personnage précédent. Droite : personnage suivant", "Links: vorige Figur. Rechts: nächste Figur");
 	case kFnRightClick: return tr(L, "Use an item (right click): drink, eat, read", "Utiliser un objet (clic droit) : boire, manger, lire", "Gegenstand benutzen (Rechtsklick): trinken, essen, lesen");
@@ -683,10 +683,10 @@ void Ui::Impl::renderHelp() {
 			add(0, kNoIcon, tr(L, "A window", "Une fenêtre", "Ein Fenster"), tr(L, "Hold the trigger on it to move it", "Tenir la gâchette dessus pour la déplacer", "Abzug darauf halten, um es zu bewegen"));
 			add(0, kNoIcon, tr(L, "Its corner", "Son coin", "Seine Ecke"), tr(L, "Hold the trigger on it to resize the window", "Tenir la gâchette dessus pour agrandir ou réduire", "Abzug darauf halten, um die Größe zu ändern"));
 		}
-		add(1, kIcoFloppy, tr(L, "Quill", "Plume", "Feder"), tr(L, "Quick save. Held for 1 second: load that save", "Sauvegarde rapide. Tenue 1 seconde : recharger cette sauvegarde", "Schnellspeichern. 1 Sekunde gehalten: diesen Stand laden"));
+		add(1, kIcoFloppy, tr(L, "Floppy disk", "Disquette", "Diskette"), tr(L, "Quick save. Held for 1 second: load that save", "Sauvegarde rapide. Tenue 1 seconde : recharger cette sauvegarde", "Schnellspeichern. 1 Sekunde gehalten: diesen Stand laden"));
 		add(1, kIcoUndo, tr(L, "Arrow", "Flèche", "Pfeil"), tr(L, "Undo the load, for 8 seconds after it", "Annuler le chargement, pendant les 8 secondes qui suivent", "Laden rückgängig machen, 8 Sekunden lang danach"));
 		add(1, kIcoZzz, "Z", tr(L, "Rest", "Se reposer", "Rasten"));
-		add(1, kIcoGear, tr(L, "Floppy disk", "Disquette", "Diskette"), tr(L, "Game menu and VR settings. The menu button opens it too", "Menu du jeu et réglages VR. Le bouton menu l'ouvre aussi", "Spielmenü und VR-Optionen. Die Menütaste öffnet es auch"), kHeldMenu);
+		add(1, kIcoGear, tr(L, "Gear", "Engrenage", "Zahnrad"), tr(L, "Game menu and VR settings. The menu button opens it too", "Menu du jeu et réglages VR. Le bouton menu l'ouvre aussi", "Spielmenü und VR-Optionen. Die Menütaste öffnet es auch"), kHeldMenu);
 	}
 	Canvas cv{kHelpW, kHelpH, std::vector<uint8_t>((size_t)kHelpW * kHelpH * 4)};
 	cv.window();
@@ -933,24 +933,25 @@ static const char *const kFloppy[16] = {
 	"................",
 };
 
-// (1.21.1) La sauvegarde rapide : une plume d'écrivain. (Avant, la disquette ; mais dans le jeu, la disquette ouvre le menu.)
-static const char *const kQuill[16] = {
-	"................",
-	".............WW.",
-	"...........WWWWW",
-	".........WWWWLWW",
-	"........WWWWLWW.",
-	".......WWWWLWWW.",
-	"......WWWWLWWG..",
-	".....WWWWLWWG...",
-	".....WWWLWWG....",
-	"....WWWLWWG.....",
-	"....WWLWGG......",
-	"....WLWG........",
-	"....LGG.........",
-	"...N............",
-	"..N..IIII.II....",
-	".N..............",
+// (1.28.2) Le menu du jeu : un engrenage doré, à la place de la disquette, dans l'image du jeu aussi (gui_lol.cpp, le même).
+// La disquette fait la sauvegarde rapide (une plume de la 1.21.1 à la 1.28.1).
+static const char *const kGear[16] = {
+	"......LLLL......",
+	".......LL.......",
+	"...L..LLLL..M...",
+	"..LLLLLLLMMMMM..",
+	"...LLLLLMMMMM...",
+	"...LLLKKKKMMM...",
+	"L.LLLK....KMMM.D",
+	"LLLLLK....KMMDDD",
+	"LLLLMK....KMDDDD",
+	"L.LMMK....KDDD.D",
+	"...MMMKKKKDDD...",
+	"...MMMMMMDDDD...",
+	"..MMMMMMDDDDDD..",
+	"...M..MDDD..D...",
+	".......DD.......",
+	"......DDDD......",
 };
 
 // (1.6.2) Annuler le chargement : une flèche qui revient en arrière, claire comme l'engrenage
@@ -974,15 +975,15 @@ static const char *const kUndo[16] = {
 };
 
 static Rgb glyphColor(int which, char c) {
-	if (which == 1) // la plume : ivoire, sa tige, son ombre, la pointe, l'encre
-		return c == 'W' ? Rgb{240, 234, 214} : c == 'L' ? Rgb{168, 140, 96} : c == 'G' ? Rgb{190, 180, 160} : c == 'N' ? Rgb{236, 190, 90} : Rgb{40, 34, 60};
+	if (which == 0) // l'engrenage : l'or, du clair au sombre, et le bord de son trou
+		return c == 'L' ? Rgb{250, 214, 120} : c == 'M' ? Rgb{214, 160, 62} : c == 'D' ? Rgb{140, 92, 34} : Rgb{84, 52, 22};
 	if (which == 2)
 		return Rgb{222, 224, 228};
 	return c == 'L' ? Rgb{184, 176, 216} : c == 'W' ? Rgb{150, 142, 190} : c == 'S' ? Rgb{168, 168, 184} : c == 'D' ? Rgb{48, 48, 64} : Rgb{56, 60, 104};
 }
 
-// L'image d'un bouton du poignet : 0 la disquette (le menu du jeu, comme son bouton d'origine ; un engrenage jusqu'à
-// la 1.21, d'où les noms « gear »), 1 la plume (la sauvegarde rapide ; noms « floppy »), 2 annuler le chargement. (1.8 : à part, la
+// L'image d'un bouton du poignet : 0 l'engrenage (le menu du jeu), 1 la disquette
+// (la sauvegarde rapide), 2 annuler le chargement. (1.8 : à part, la
 // page des contrôles montre les mêmes.)
 Canvas Ui::Impl::wristButton(int which) const {
 	const int N = kGearSize, S = 3, ox = (N - 16 * S) / 2 + 1, oy = (N - 16 * S) / 2;
@@ -1005,7 +1006,7 @@ Canvas Ui::Impl::wristButton(int which) const {
 		for (int pass = 0; pass < 2; pass++)
 			for (int y = 0; y < 16; y++)
 				for (int x = 0; x < 16; x++) {
-					const char c = which == 0 ? kFloppy[y][x] : which == 2 ? kUndo[y][x] : kQuill[y][x];
+					const char c = which == 0 ? kGear[y][x] : which == 2 ? kUndo[y][x] : kFloppy[y][x];
 					if (c == '.')
 						continue;
 					const Rgb col = pass ? glyphColor(which, c) : kDark; // (l'ombre d'abord)
@@ -1017,7 +1018,7 @@ Canvas Ui::Impl::wristButton(int which) const {
 }
 
 void Ui::Impl::renderGear() {
-	// Deux boutons de terre cuite, sans cadre : la disquette (le menu du jeu) et la plume (une
+	// Deux boutons de terre cuite, sans cadre : l'engrenage (le menu du jeu) et la disquette (une
 	// sauvegarde rapide) ; et (1.6.2) la flèche qui annule un chargement.
 	const int N = kGearSize;
 	for (int which = 0; which < 3; which++) {
@@ -1026,8 +1027,8 @@ void Ui::Impl::renderGear() {
 			upload(undoTex, cv.px, N, N, "annuler le chargement");
 			continue;
 		}
-		upload(which == 0 ? gearTex : floppyTex, cv.px, N, N, which == 0 ? "disquette" : "plume");
-		{ // (1.1 : la disquette aussi, grisée pendant le menu du jeu)
+		upload(which == 0 ? gearTex : floppyTex, cv.px, N, N, which == 0 ? "engrenage" : "disquette");
+		{ // (1.1 : l'engrenage aussi, grisé pendant le menu du jeu)
 			// (inactif : tramé d'un damier noir, comme le jeu le fait de son bouton ZZZ quand on ne peut
 			// pas se reposer — un point sur deux, à la taille des points du bouton du jeu)
 			std::vector<uint8_t> off = cv.px;
@@ -1038,7 +1039,7 @@ void Ui::Impl::renderGear() {
 						uint8_t *q = &off[((size_t)y * N + x) * 4];
 						q[0] = q[1] = q[2] = 0;
 					}
-			upload(which == 0 ? gearOffTex : floppyOffTex, off, N, N, which == 0 ? "disquette inactive" : "plume inactive");
+			upload(which == 0 ? gearOffTex : floppyOffTex, off, N, N, which == 0 ? "engrenage inactif" : "disquette inactive");
 		}
 	}
 }
@@ -1048,6 +1049,7 @@ void Ui::Impl::renderMenu() {
 	// dessous, deux grands boutons.
 	const int kMenuH = menuH(), kMenuRows = menuRows();
 	Canvas cv{kMenuW, kMenuH, std::vector<uint8_t>((size_t)kMenuW * kMenuH * 4)};
+	cv.grid = true;
 	cv.window();
 	static const char *const modes[3][3] = {{"Immersive", "Classic", "Mixed reality"}, {"Immersif", "Classique", "Réalité mixte"}, {"Immersiv", "Klassisch", "Mixed Reality"}};
 	static const char *const views[3][3] = {{"Big screen", "Windows", "486 PC"}, {"Grand écran", "Fenêtres", "PC 486"}, {"Großbild", "Fenster", "486er-PC"}};
@@ -1058,7 +1060,7 @@ void Ui::Impl::renderMenu() {
 	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? hud : views[lg][view]};
 	const int split = 196, th = Canvas::textH(2);
 	auto setting = [&](const std::string &n, const std::string &v, int ty, int by0, int by1) {
-		cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
+		cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 16, 2)), ty, Canvas::fit(n, split - 16, 2), kGold);
 		cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
 		cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
 	};
@@ -1087,7 +1089,7 @@ void Ui::Impl::renderMenu() {
 					snprintf(v, sizeof v, "<   +%d   >", c.brightness);
 				setting(latin1(tr(L, "Brightness", "Luminosité", "Helligkeit")), latin1(v), ty, by0, by1);
 			} else if (i == 26)
-				setting(latin1(tr(L, "Pause when removed", "Pause casque retiré", "Pause abgenommen")), latin1(yesNo[lg][c.presencePause ? 1 : 0]), ty, by0, by1);
+				setting(latin1(tr(L, "Headset off", "Casque retiré", "Abgesetzt")), latin1(c.presencePause ? tr(L, "Pause", "Pause", "Pause") : tr(L, "No pause", "Sans pause", "Ohne Pause")), ty, by0, by1);
 			else if (i == 27)
 				setting(latin1(tr(L, "3D sound", "Son 3D", "3D-Klang")), latin1(yesNo[lg][c.spatialAudio ? 1 : 0]), ty, by0, by1);
 			else if (i == 14)
@@ -1112,7 +1114,7 @@ void Ui::Impl::renderMenu() {
 			if (i >= 31 && i <= 38) {
 				const int k = i >= 35 ? 1 : 0, a = (i - 31) % 4;
 				static const char *const axes[3][4] = {{"left-right", "up-down", "near-far", "turn"}, {"gauche-droite", "haut-bas", "avant-arrière", "rotation"}, {"links-rechts", "oben-unten", "vor-zurück", "Drehung"}};
-				const std::string n = latin1((std::string(k ? tr(L, "Map", "Carte", "Karte") : tr(L, "Menus", "Menus", "Menüs")) + " : " + axes[lg][a]).c_str());
+				const std::string n = latin1((std::string(k ? tr(L, "Map", "Carte", "Karte") : tr(L, "Menus", "Menus", "Menüs")) + ", " + axes[lg][a]).c_str());
 				const WristAdjust &w = wristAdj[k];
 				char v[32];
 				if (a == 0)
@@ -1138,7 +1140,7 @@ void Ui::Impl::renderMenu() {
 			// (0.96 : le poignet de l'engrenage, selon la main)
 			static const char *const maps[3][3] = {{"Floating", "Wrist", "Classic"}, {"Flottante", "Poignet", "Classique"}, {"Schwebend", "Handgelenk", "Klassisch"}};
 			const std::string n = latin1(tr(L, "Map", "Carte", "Karte")), v = latin1(maps[lg][mapClassic ? 2 : mapWrist ? 1 : 0]);
-			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
+			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 16, 2)), ty, Canvas::fit(n, split - 16, 2), kGold);
 			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
 		} else if (i <= 4) {
@@ -1146,7 +1148,7 @@ void Ui::Impl::renderMenu() {
 			static const char *const intros[3][2] = {{"Scenery", "Dark"}, {"Décor", "Noir"}, {"Kulisse", "Dunkel"}};
 			const std::string n = latin1(i <= 2 ? names[i - 1] : i == 3 ? tr(L, "Cinema", "Cinéma", "Kino") : tr(L, "Intro, menus", "Intro, menus", "Intro, Menüs"));
 			const std::string v = latin1(i <= 2 ? values[i - 1] : i == 3 ? cines[lg][cinemaSize < 0 || cinemaSize > 3 ? 0 : cinemaSize] : intros[lg][cinemaIntro ? 1 : 0]);
-			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 24, 2)), ty, Canvas::fit(n, split - 24, 2), kGold);
+			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 16, 2)), ty, Canvas::fit(n, split - 16, 2), kGold);
 			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
 		} else {
@@ -1398,10 +1400,9 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		// (1.9.2 : aussi comment choisir le niveau)
 		const std::string b = name(slotOf(kFnMagic));
 		const int s = slotOf(kFnNextSpell);
-		std::string t = tr(L, "Magic: hold ", "La magie : tiens ", "Magie: Halte ") + b + tr(L, ", the level rises; let go, the spell is cast. A short press opens the levels", ", le niveau monte ; lâche, le sort part. Un appui court ouvre les niveaux", ", die Stufe steigt; lass los, und er wird gewirkt. Kurz gedrückt öffnet es die Stufen"); // (1.28)
-		if (s >= 0)
-			t += ", " + name(s) + tr(L, " picks the level", " choisit le niveau", " wählt die Stufe");
-		t += ", " + b + tr(L, " again casts it. A grey level is still too hard.", " encore le lance. Un niveau gris est encore trop fort.", " noch einmal wirkt ihn. Eine graue Stufe ist noch zu schwer.");
+		// (1.28.2 : le niveau au joystick droit ; avant, B tenu)
+		std::string t = tr(L, "Magic: ", "La magie : ", "Magie: ") + b + tr(L, " opens the levels; the right stick, up or down, picks one; ", " ouvre les niveaux ; le joystick droit, vers le haut ou le bas, en choisit un ; ", " öffnet die Stufen; der rechte Stick, hoch oder runter, wählt eine; ") + b +
+		                tr(L, " again casts it. A grey level is still too hard.", " encore le lance. Un niveau gris est encore trop fort.", " noch einmal wirkt sie. Eine graue Stufe ist noch zu schwer.");
 		if (many && s >= 0)
 			t += std::string(" ") + tr(L, "Levels closed, ", "Niveaux fermés, ", "Stufen geschlossen: ") + name(s) + tr(L, " goes to the next spell.", " passe au sort suivant.", " wählt den nächsten Zauber.");
 		return t;
@@ -1421,7 +1422,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		          "Un combat tourne mal ? Tu peux aussi fuir : recule, ou fais demi-tour, joystick droit vers le bas.",
 		          "Ein Kampf läuft schlecht? Du darfst auch fliehen: zurückgehen oder umdrehen, rechter Stick nach unten.");
 	case kTipFloppy:
-		return tr(L, "The quill on your ", "La plume de ton ", "Die Feder an deinem ") + wrist +
+		return tr(L, "The floppy on your ", "La disquette de ton ", "Die Diskette an deinem ") + wrist +
 		       tr(L, " saves your game in one click. Held one second, it loads it back.", " sauvegarde ta partie d'un clic. Tenue une seconde, elle la recharge.",
 		          " speichert mit einem Klick. Eine Sekunde gehalten, lädt sie den Stand.");
 	case kTipInventory:
@@ -1447,9 +1448,9 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		          "Tu as trouvé une lanterne. Elle éclaire d'elle-même les lieux sombres et faiblit quand l'huile baisse. Clique-la pour voir ce qu'il en reste.",
 		          "Du hast eine Laterne gefunden. Sie erhellt dunkle Orte von selbst und wird schwächer, wenn das Öl zur Neige geht. Klicke sie an, um den Rest zu sehen.");
 	case kTipComfort:
-		return tr(L, "Make yourself at ease: the floppy, then VR controls, has the comfort options, the left hand and the buttons.",
-		          "Mets-toi à l'aise : la disquette, puis Réglages VR, offre les options de confort, la main gauche et les boutons.",
-		          "Mach es dir bequem: Diskette, dann VR-Optionen: Komfort, linke Hand und Tasten.");
+		return tr(L, "Make yourself at ease: the gear, then VR controls, has the comfort options, the left hand and the buttons.",
+		          "Mets-toi à l'aise : l'engrenage, puis Réglages VR, offre les options de confort, la main gauche et les boutons.",
+		          "Mach es dir bequem: Zahnrad, dann VR-Optionen: Komfort, linke Hand und Tasten.");
 	// (1.11) Ce que dit le manuel du jeu, dans nos mots, avec nos boutons.
 	case kTipMenuWin:
 		return tr(L, "A golden corner, trigger held, resizes this window; trigger held on a window or its bar moves it. It works for all of them: scenes, party, bag. Finer settings: VR controls, Comfort.",
@@ -1566,9 +1567,9 @@ void Ui::Impl::renderHint() {
 	const std::string l1 = latin1(!hintOnArm ? tr(language, "Menu button, left controller:", "Bouton menu, manette gauche :", "Menütaste, linker Controller:")
 	                              : leftHanded ? tr(language, "Look at your right wrist:", "Regarde ton poignet droit :", "Schau auf dein rechtes Handgelenk:")
 	                                           : tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));
-	const std::string l2 = latin1(hintPending ? tr(language, "click the floppy to choose how to play.", "clique la disquette pour choisir ton mode de jeu.", "klicke die Diskette an und wähle deinen Spielmodus.")
+	const std::string l2 = latin1(hintPending ? tr(language, "click the gear to choose how to play.", "clique l'engrenage pour choisir ton mode de jeu.", "klicke das Zahnrad an und wähle deinen Spielmodus.")
 	                              : !hintOnArm ? tr(language, "it opens the game menu and VR settings.", "il ouvre le menu du jeu et les réglages VR.", "öffnet Spielmenü und VR-Einstellungen.")
-	                                         : tr(language, "the floppy opens the game menu.", "la disquette ouvre le menu du jeu.", "die Diskette öffnet das Spielmenü."));
+	                                         : tr(language, "the gear opens the game menu.", "l'engrenage ouvre le menu du jeu.", "das Zahnrad öffnet das Spielmenü."));
 	cv.gtext(l1, 80, 18, Canvas::fit(l1, kHintW - 92, 2), kWhite);
 	cv.gtext(l2, 80, 46, Canvas::fit(l2, kHintW - 92, 2), kGold);
 	upload(hintTex, cv.px, kHintW, kHintH, "invitation");

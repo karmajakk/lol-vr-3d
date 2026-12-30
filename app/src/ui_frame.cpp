@@ -2615,6 +2615,12 @@ void Ui::Frame::draw() {
 		p.texture = w == 0 ? d->gearTex : w == 1 ? d->menuTex : w == 2 ? d->noticeTex : w == 4 ? d->undoTex : in.quickSaveOk ? d->floppyTex : d->floppyOffTex;
 		p.texW = w == 0 || w >= 3 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
 		p.texH = w == 0 || w >= 3 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
+		p.likeGame = true;
+		if (w == 1) { // (1.28.2 : aussi net que le menu du jeu ; le pied, plus fin)
+			p.fine = (float)(d->menuH() - kMenuFootH) / (float)d->menuH();
+			p.texW /= 2;
+			p.texH /= 2;
+		}
 		if (w == 1 && d->menuHot >= 1) {
 			p.hot[0] = 0.0f;
 			p.hot[1] = (float)(d->menuHot * kMenuRowH) / (float)d->menuH();

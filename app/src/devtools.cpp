@@ -8,22 +8,25 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(lyle1281|Scènes|1.28.1 : parler à Lyle jusqu'à sa question|Les trois réponses se voient et se cliquent ; pas de Colonne
+static const char *const kChecklist = R"(magie1282|Combat|1.28.2 : B, le joystick droit vers le haut ou le bas, B|Le niveau change d'une ligne par poussée, sans tourner ; le sort part ; Y annule
+engrenage1282|Menus|1.28.2 : le poignet gauche, puis l'image du jeu en grand écran|L'engrenage ouvre le menu, la disquette sauvegarde ; l'engrenage est aussi dans l'image du jeu
+nettete1282|Menus|1.28.2 : ouvrir le menu du jeu, puis Réglages VR|La même netteté et les mêmes couleurs
+escalier1282|Lieux|1.28.2 : dans les mines, un escalier qui descend, une case avant|Les marches se voient, leur bord est clair
+manettes1282|Interface|1.28.2 : Réglages VR → Manettes et boutons|Les manettes à l'endroit, avec leurs étiquettes ; sinon, un rapport de là
+lyle1281|Scènes|1.28.1 : parler à Lyle jusqu'à sa question|Les trois réponses se voient et se cliquent ; pas de Colonne
 objet1281|Scènes|1.28.1 : la marina, le marais, Draracle : quelqu'un attend un objet|La Colonne est cachée pendant qu'on parle, et revient pour donner l'objet
 auberge1281|Lieux|1.28.1 : sortir de l'auberge avec Timothy|Aucune boîte vide ; la Colonne se voit quand le compas apparaît
 texte1281|Textes|1.28.1 : prendre un objet, viser la boîte de texte, la tenir ; puis un clic bref|Elle se déplace de partout ; le clic bref la ferme ; son cadre est entier
 clavier1281|Clavier|1.28.1 : taper vite un nom de sauvegarde ou de rapport|Les bonnes lettres
 scene1280|Scènes|1.28 : Timothy à l'auberge, un compagnon qui parle, puis une boutique|La Colonne disparaît, puis revient ; en boutique elle reste, sans couvrir l'image
 porte1280|Portes|1.28 : la colonne devant le bouton d'une porte|Elle s'éclaircit au regard, s'efface quand la main vise le bouton ; le clic ouvre la porte
-menu1273a|Menus au poignet|1.27.3 : pendant l'introduction, cliquer la disquette|Le menu au poignet, aucun éclair devant les yeux
-menu1273b|Menus au poignet|1.27.3 : devant la marina, la disquette, puis « Charger une partie »|La liste au poignet, jamais un grand écran devant
+menu1273a|Menus au poignet|1.27.3 : pendant l'introduction, cliquer l'engrenage|Le menu au poignet, aucun éclair devant les yeux
+menu1273b|Menus au poignet|1.27.3 : devant la marina, l'engrenage, puis « Charger une partie »|La liste au poignet, jamais un grand écran devant
 lieu1273|Lieux|1.27.3 : avancer vers l'auberge et la marina|L'image du lieu, le décor autour immobile
 colonne1271b|Interface|1.27.1 : décoller le sac, l'agrandir par un coin, le recoller ; pareil pour le livre|L'équerre paraît au coin ; recollé, il reprend sa taille
 scene1271|Scènes|1.27.1 : l'auberge, puis une boutique, sac ouvert|La Colonne est à côté de l'image, sans la couvrir ; après, elle est où tu l'avais
-plume1271|Menus|1.27.1 : la plume tenue une seconde|La sauvegarde rapide se recharge
+plume1271|Menus|1.27.1 : la disquette du poignet tenue une seconde|La sauvegarde rapide se recharge
 astuces1271|Astuces|1.27.1 : Manettes et boutons → Astuces|Trois pages à lire ; rien ne revient en jeu
-manettes1271|Interface|1.27.1 : Réglages VR → Manettes et boutons|La page devant toi ; les manettes à l'endroit, habillées, avec leurs étiquettes ; un bouton enfoncé s'allume
-manettes1270a|Interface|1.27 : Réglages VR → Manettes et boutons|Tes vraies manettes de chaque côté de la page, la gauche à gauche, les boutons visibles ; elles pivotent doucement
 livre1260|Scènes|1.26 (Colonne) : recevoir les sorts après l'empoisonnement de Richard|Le livre s'ouvre seul et se forme sur la pierre, sous les boutons ; il reste ouvert
 )";
 

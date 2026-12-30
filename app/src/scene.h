@@ -69,6 +69,8 @@ struct SceneState {
 		bool blank = false;                   // fenêtre éteinte : du noir à la place de l'image
 		bool cutout = false;                  // image détourée (alpha), sans bordure : le curseur du jeu
 		bool onTop = false;                   // dessiné par-dessus tout (sans test de profondeur)
+		bool likeGame = false;                // (1.28.2) une fenêtre de l'app qui imite celles du jeu : éclaircie comme elles
+		float fine = 2.0f;                    // (1.28.2) à partir de cette hauteur (v), des pixels deux fois plus fins : le petit texte du pied
 		float edgeBrown = 0.0f;               // un bord brun, en pixels du jeu, à la place des siens (la zone de texte)
 		float light = 1.0f;                   // (1.12.2) la lumière du donjon sur la vue en direct posée sur un mur
 		// (1.12.2) Découpé en bandes de colonnes, chacune étirée jusqu'en bas du panneau : (de, à, en part de la

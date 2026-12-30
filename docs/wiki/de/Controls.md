@@ -14,18 +14,18 @@
 | **Y** | **Rechtsklick**, wohin du zielst: Trank trinken, Gegenstand benutzen. Bei offenen Zauberstufen: schließen, ohne zu zaubern |
 | **X** | Der **nächste Zauber** im Zauberbuch; bei offenen Zauberstufen die nächste Stufe |
 | Karte | **Linken Stick klicken (L3)** im immersiven Modus; oder der Atlas an deinem Handgelenk, oder die Oberfläche des Spiels |
-| Menütaste (linker Controller) | Das Spielmenü, wie die Diskette. Während einer Szene oder in einem Laden sagt ein Hinweis, dass es danach wiederkommt. 2 Sekunden gehalten: das ScummVM-Menü, ein Notausgang, falls eine Szene hängen bleibt |
-| **Diskette, Seite des linken Handgelenks** | Das Spielmenü (laden, speichern, Sprache …), und darin „VR-Optionen“: VR-Modus, Ansicht, Komfort, Steuerung und Tasten |
-| **Feder, neben der Diskette** | Ein Klick: Schnellspeichern (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt; drei kurze Vibrationen am Ende). 1 s gehalten: lädt den neuesten |
-| **Pfeil, anstelle der Feder** | 8 Sekunden nach einem Laden: macht es rückgängig |
-| **ZZZ, neben der Diskette** | Rasten |
+| Menütaste (linker Controller) | Das Spielmenü, wie das Zahnrad. Während einer Szene oder in einem Laden sagt ein Hinweis, dass es danach wiederkommt. 2 Sekunden gehalten: das ScummVM-Menü, ein Notausgang, falls eine Szene hängen bleibt |
+| **Zahnrad, Seite des linken Handgelenks** | Das Spielmenü (laden, speichern, Sprache …), und darin „VR-Optionen“: VR-Modus, Ansicht, Komfort, Steuerung und Tasten |
+| **Diskette, neben dem Zahnrad** | Ein Klick: Schnellspeichern (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt; drei kurze Vibrationen am Ende). 1 s gehalten: lädt den neuesten |
+| **Pfeil, anstelle der Diskette** | 8 Sekunden nach einem Laden: macht es rückgängig |
+| **ZZZ, neben dem Zahnrad** | Rasten |
 | Rechten Stick klicken | Bildschirm, Raum und Fenster vor dir neu ausrichten. Eine Sekunde gehalten, zentriert er auch, wenn dein Profil ihm etwas anderes gibt |
 | Linken Stick kurz klicken (L3) | Immersiver Modus: die Karte, sobald die Gruppe sie hat. Klassisch und Mixed Reality: nächste Ansicht (Großbild → Fenster → 486er-PC) |
 | Linken Stick gedrückt halten + rechter Stick | Auf/ab: Bildschirmgröße; links/rechts: Abstand |
 
-## Diskette und Feder am Handgelenk, die VR-Optionen
+## Zahnrad und Diskette am Handgelenk, die VR-Optionen
 
-Zwei Knöpfe sitzen an der Seite deines linken Handgelenks, wie an einer Uhr: eine Diskette wie im Spiel und daneben, zum Ellbogen hin, eine Feder. Beim ersten Start weisen dich ein Hinweis unter deinem Blick und ein leichtes Vibrieren des linken Controllers auf die Diskette hin, bis du sie einmal anklickst. Klicke sie mit dem Abzug der rechten Hand an: Das Spielmenü öffnet sich (laden, speichern, ein Spiel löschen, Spiel- und Toneinstellungen, beenden). Klicke erneut auf die Diskette, um es zu schließen. Die Feder (während eines Spiels sichtbar) speichert schnell: jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Feder vor dem Namen in der Liste des Spiels; 2 Sekunden gehalten, lädt sie den neuesten. 8 Sekunden lang nach einem Laden steht ein Pfeil an ihrer Stelle und macht es rückgängig. Im Linkshändermodus sitzt das alles am rechten Handgelenk.
+Zwei Knöpfe sitzen an der Seite deines linken Handgelenks, wie an einer Uhr: ein Zahnrad wie im Spielbild und daneben, zum Ellbogen hin, eine Diskette. Beim ersten Start weisen dich ein Hinweis unter deinem Blick und ein leichtes Vibrieren des linken Controllers auf das Zahnrad hin, bis du es einmal anklickst. Klicke es mit dem Abzug der rechten Hand an: Das Spielmenü öffnet sich (laden, speichern, ein Spiel löschen, Spiel- und Toneinstellungen, beenden). Klicke erneut auf das Zahnrad, um es zu schließen. Die Diskette (während eines Spiels sichtbar) speichert schnell: jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Diskette vor dem Namen in der Liste des Spiels; 2 Sekunden gehalten, lädt sie den neuesten. 8 Sekunden lang nach einem Laden steht ein Pfeil an ihrer Stelle und macht es rückgängig. Im Linkshändermodus sitzt das alles am rechten Handgelenk.
 
 Die Knöpfe am Handgelenk gibt es im immersiven Modus und in der Fensteransicht (Klassisch oder Mixed Reality). Auf der großen Leinwand und am PC 486, wo der ganze Spielbildschirm vor dir steht, sind die Arme leer: Die Menütaste des linken Controllers öffnet das Spielmenü mit den VR-Optionen darin.
 
@@ -39,7 +39,7 @@ Unten in diesem Menü, links von „Resume game“, öffnet **VR-Optionen** die 
   - **Vibration**: von aus bis stark. Einen Treffer spürst du auf der Seite, von der er kommt.
   - **Helligkeit**: von normal bis +4, nur für die Sicht des Spiels.
   - **Meine Höhe kalibrieren**: Setz oder stell dich hin, wie du spielst, und klicke; deine Augen kommen auf die Höhe des Spiels.
-  - **Pause abgenommen**: Das Absetzen des Headsets öffnet das Spielmenü, das Spiel wartet.
+  - **Abgesetzt**: Das Absetzen des Headsets öffnet das Spielmenü, das Spiel wartet.
   - **Monster-Relief** (immersiver Modus): Monster wölben sich dir entgegen, statt flach zu sein. Ein Versuch.
   - **Tipps**: Bei Nein erscheint kein kurzer Hinweis, und das Spiel wartet nie auf dich (bei drei Hinweisen tut es das: beim ersten Kampf, beim ersten Treffer in den Rücken und wenn die erste Figur zu Boden geht).
   - **3D-Klang** (immersiver Modus): Die Geräusche des Dungeons kommen von dort, wo sie entstehen.
@@ -47,7 +47,7 @@ Unten in diesem Menü, links von „Resume game“, öffnet **VR-Optionen** die 
   - **Profil** `<` `>`: wähle ein Profil (es gilt sofort). **Klassisch**, die Vorgabe, ist immer da und lässt sich weder ändern noch löschen.
   - A, B, X, Y, die Griffe („Klassisch“: Figur wechseln) und die beiden Stick-Klicks: klicke auf eine Aktion, um zur nächsten zu wechseln (der linke Pfeil geht zurück): Angreifen, Magie, Benutzen (Rechtsklick), Karte, Zentrieren, Karte oder Ansicht mit Bildgröße, Eingabe, Esc, Atlas-Fenster, nächste Figur, Tastatur oder nichts. Die Tasten gehen sofort so.
   - **Speichern** (eigene Profile), **Neues Profil** (Namen tippen, Eingabe speichert), **Löschen**, **Zurück**. Nicht Gespeichertes wird beim Schließen verworfen.
-  - Abzug, Sticks (gehen, drehen), Menütaste, Diskette und Feder bleiben immer gleich.
+  - Abzug, Sticks (gehen, drehen), Menütaste, Zahnrad und Diskette bleiben immer gleich.
 - **Credits & Voraussetzungen**: ein kurzer Hinweis, worauf die Mod läuft und wer sie möglich gemacht hat (auch im Fenster beim ersten Start).
 - **Schließen**.
 
@@ -59,7 +59,7 @@ Die Tastatur öffnet sich von selbst, wenn das Spiel nach dem Namen eines Spiels
 
 ## Kampf mit den Tasten
 
-Im Dungeon ist eine Figur „gewählt“: Sie trägt in der Gruppenspalte den hellblauen Rahmen des Spiels. **A** lässt sie angreifen, **B** gehalten ist die Magie: Die Stufe steigt ab 1, etwa jede Viertelsekunde um eine, bis zur höchsten, die die Figur wirken kann, und Loslassen wirkt den Zauber (**Y** bricht ab). Kurz gedrückt öffnet **B** die Stufen des im Zauberbuch gewählten Zaubers, die zuletzt gewirkte Stufe dieser Figur umrahmt; **X** umrahmt die nächste Stufe, die die Figur wirken kann (1, 2, 3, 4, dann 1), **B** noch einmal wirkt sie, und **Y** schließt die Stufen, ohne zu zaubern. Eine Stufe mit dem Abzug anklicken geht auch. Die Griffe wählen die vorige (links) oder nächste (rechts) Figur. In Menüs, Zwischensequenzen, auf der Karte und in einem Figurenbogen werden A und B wieder zu Eingabe und Esc; die Esc-Taste ist auch auf der Tastatur.
+Im Dungeon ist eine Figur „gewählt“: Sie trägt in der Gruppenspalte den hellblauen Rahmen des Spiels. **A** lässt sie angreifen, **B** ist die Magie: Es öffnet die Stufen des im Zauberbuch gewählten Zaubers, die zuletzt gewirkte Stufe dieser Figur umrahmt (oder die höchste noch mögliche); der **rechte Stick**, hoch oder runter, wählt eine andere (er dreht nicht, solange die Stufen offen sind); **X** umrahmt die nächste Stufe, die die Figur wirken kann (1, 2, 3, 4, dann 1), **B** noch einmal wirkt sie, und **Y** schließt die Stufen, ohne zu zaubern. Eine Stufe mit dem Abzug anklicken geht auch. Die Griffe wählen die vorige (links) oder nächste (rechts) Figur. In Menüs, Zwischensequenzen, auf der Karte und in einem Figurenbogen werden A und B wieder zu Eingabe und Esc; die Esc-Taste ist auch auf der Tastatur.
 
 Um einen **Trank zu trinken** oder einen Gegenstand zu benutzen: ziele im Inventar darauf und drücke **Y** (ein Rechtsklick, wie im Originalspiel).
 

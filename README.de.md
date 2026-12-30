@@ -6,7 +6,7 @@ Eine **inoffizielle Fan-Mod**, um *Lands of Lore: The Throne of Chaos* (Westwood
 Meta Quest 3 zu spielen, eigenständig, ohne PC.
 Das Originalspiel läuft in [ScummVM](https://www.scummvm.org) und entscheidet alles (Kämpfe,
 Gegenstände, Zauber, Spielstände). Zwei Arten zu spielen, jederzeit umschaltbar unter
-„VR-Optionen“ im Spielmenü (die Diskette an deinem linken Handgelenk):
+„VR-Optionen“ im Spielmenü (das Zahnrad an deinem linken Handgelenk):
 
 - **Immersiver Modus**: der Dungeon **in echtem 3D um dich herum** nachgebaut, in Originalgröße, aus
   dem Level, das das Spiel geladen hat. Nur eine Ansicht; der Spielbildschirm erscheint bei Bedarf
@@ -15,7 +15,7 @@ Gegenstände, Zauber, Spielstände). Zwei Arten zu spielen, jederzeit umschaltba
   Bibliothek, in deinem eigenen Zimmer (Mixed Reality) oder auf einem alten 486er-PC, mit der
   Oberfläche in verschiebbaren Fenstern.
 
-Beim ersten Start öffnet im Titelmenü die Diskette an deinem Arm ein Fenster, in dem du eine auswählst, und deine Sprache (Englisch, Französisch oder Deutsch).
+Beim ersten Start öffnet im Titelmenü das Zahnrad an deinem Arm ein Fenster, in dem du eine auswählst, und deine Sprache (Englisch, Französisch oder Deutsch).
 
 Dieses Projekt enthält jetzt [lol-vr](https://github.com/karmajakk/lol-vr), in dem die klassische
 Ansicht zuerst entwickelt wurde (seine Geschichte bleibt hier erhalten; sein Änderungsprotokoll
@@ -35,7 +35,7 @@ Spielbar und noch im Test im Headset (ein vollständiger Durchlauf dort steht no
 - Die Schritte und Drehungen der Gruppe gleiten sanft; Türen, die sich öffnen oder schließen,
   aktualisieren die Wände.
 - Alles aus lol-vr: der Spielbildschirm, die losgelösten Fenster, die Controller und die Tastatur.
-  Am linken Handgelenk: der Rast-Knopf, die Diskette (Spielmenü) und die Feder (Schnellspeichern). Zauberbuch, Inventar,
+  Am linken Handgelenk: der Rast-Knopf, das Zahnrad (Spielmenü) und die Diskette (Schnellspeichern). Zauberbuch, Inventar,
   Figuren und Nachrichten schweben in Fenstern, die du platzierst, wo du willst.
 - Ladentüren und Durchgänge in andere Gegenden bleiben vor dir, wie eine Wand mit ihrem Bild: geh
   hinein, und der Spielbildschirm zeigt den Laden, oder die neue Gegend erscheint.
@@ -81,9 +81,9 @@ Zielen und den Abzug drücken, um zu klicken, Y für einen Rechtsklick (Trank tr
 benutzen), X für den nächsten Zauber im Zauberbuch (bei offenen Zauberstufen: die nächste Stufe), die
 Griffe zum Wechseln der Figur, linker Stick zum Gehen, rechter Stick zum Drehen, A zum Angreifen, B
 für Magie. Im immersiven Modus öffnet der Klick auf den linken Stick die Karte. Schau auf deine linke Hand und klicke auf das
-Diskette für das Spielmenü; dort findest du „VR-Optionen“, die Einstellungen des Headsets (VR-Modus,
-die Ansicht in Klassisch und Mixed Reality, Komfort, Steuerung und Tasten). Die Feder daneben
-speichert schnell (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Feder vor dem Namen); 1 s gehalten, lädt sie den neuesten. 8 s lang nach einem Laden steht ein Pfeil an ihrer Stelle und macht es rückgängig. „Komfort“
+Zahnrad für das Spielmenü; dort findest du „VR-Optionen“, die Einstellungen des Headsets (VR-Modus,
+die Ansicht in Klassisch und Mixed Reality, Komfort, Steuerung und Tasten). Die Diskette daneben
+speichert schnell (jedes Mal ein neuer Spielstand, nach Datum und Uhrzeit benannt, mit einer kleinen Diskette vor dem Namen); 1 s gehalten, lädt sie den neuesten. 8 s lang nach einem Laden steht ein Pfeil an ihrer Stelle und macht es rückgängig. „Komfort“
 regelt die Vignette beim Bewegen, die Schritte (gleiten, Blende, sofort), die Vibration, die
 Helligkeit, deine Höhe und den 3D-Klang (die Geräusche des Dungeons um dich herum); das Headset abnehmen öffnet das Spielmenü (das Spiel pausiert). Die App spricht die Sprache, die in den Optionen des Spiels gewählt
 ist (Englisch, Französisch oder Deutsch). Die Tastatur erscheint von selbst, um einen Spielstand zu

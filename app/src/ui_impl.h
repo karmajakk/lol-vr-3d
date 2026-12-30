@@ -181,7 +181,15 @@ const Rgb kGold = {246, 207, 121}, kWhite = {255, 255, 255}, kBlue = {79, 192, 2
 struct Canvas {
 	int w, h;
 	std::vector<uint8_t> px;
+	// (1.28.2) Dessiner par carrés de 2 pixels, comme le menu du jeu dont chaque pixel en fait deux ici : l'image se lit alors
+	// à sa vraie taille, aussi nette que lui. Le petit texte (échelle 1) garde ses pixels.
+	bool grid = false;
 	void rect(int x0, int y0, int x1, int y1, uint8_t r, uint8_t g, uint8_t b) {
+		if (grid && (x1 - x0 > 1 || y1 - y0 > 1)) {
+			x0 &= ~1; y0 &= ~1;
+			x1 = std::max(x0 + 2, x1 & ~1);
+			y1 = std::max(y0 + 2, y1 & ~1);
+		}
 		for (int y = y0 < 0 ? 0 : y0; y < y1 && y < h; y++)
 			for (int x = x0 < 0 ? 0 : x0; x < x1 && x < w; x++) {
 				uint8_t *p = &px[((size_t)y * w + x) * 4];
