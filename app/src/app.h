@@ -464,6 +464,9 @@ struct App {
 	// (1.27.1) « Colonne » : la boîte de texte, dans le donjon, se déplace à la gâchette tenue et se redimensionne par ses coins.
 	// Sa place, par rapport au joueur (lacet, tangage, distance du milieu de son bord du bas), et sa largeur par pixel du jeu.
 	lolvr::UiPlacement textPl = kTextPlace;
+	lolvr::UiPlacement sceneTextPl;      // (1.32) pendant une scène, si le joueur l'a déplacée : vue des yeux, par rapport au milieu de l'image
+	bool sceneTextMoved = false;
+	int sheetLiveSent = -1;              // (1.32) dit au jeu : la fiche ouverte n'arrête pas les monstres
 	int bandHold = 0;            // 0 rien, 1 la gâchette vient d'être enfoncée dessus, 2 tenue, 3 un coin tenu
 	double bandHoldAt = 0.0;
 	bool bandAim = false, bandCorner = false; // ce que vise le doigt sur elle

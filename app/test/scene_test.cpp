@@ -1101,6 +1101,33 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 						ui.columnOff(offBag, offBook, last);
 						findBag();
 						check(loose && snapR && !offBag && ui.bagRight() && fabsf(dot(bag->center - pl.center, pl.right) - pl.halfW - bag->halfW) < 0.003f, "sac à droite : approché de ce côté, il s'y colle");
+						check(o.sheetValid && fabsf(o.sheetHalfH - tmp.panels[plate()].halfH) < 0.002f, "fiche : de la hauteur de la colonne entière, la boussole comprise");
+						{ // (1.32) le livre : rapporté au-dessus des personnages, il s'y colle ; dessous, il y revient
+							ui.setColumn(0, true);
+							in.time += 1.0;
+							ui.update(in, o, tmp);
+							ui.update(in, o, tmp);
+							const SceneState::Panel b0 = book(), pt = tmp.panels[plate()];
+							const Vec3 above = pt.center + pt.up * (pt.halfH + b0.halfH);
+							hold(b0.center);
+							pull(b0.center + pt.right * 0.60f);
+							const bool snapT = pull(above);
+							drop();
+							ui.update(in, o, tmp);
+							ui.columnOff(offBag, offBook, last);
+							const SceneState::Panel b1 = book();
+							check(snapT && !offBook && ui.bookTop() && fabsf(dot(b1.center - pt.center, pt.up) - pt.halfH - b1.halfH) < 0.004f, "livre : approché du haut de la colonne, il s'y colle");
+							hold(b1.center);
+							pull(b1.center + pt.right * 0.60f);
+							pull(b0.center);
+							drop();
+							ui.columnOff(offBag, offBook, last);
+							check(!offBook && !ui.bookTop(), "livre : rapporté dessous, il y revient");
+							ui.setColumn(2, false);
+							in.time += 1.0;
+							ui.update(in, o, tmp);
+							ui.update(in, o, tmp);
+						}
 						auto slotAt = [&](float cx, float cy) { // (gâchette tenue pour déplacer : le clic part en la relâchant)
 							in.time += 1.0;
 							findBag();
@@ -3219,14 +3246,18 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 			click.triggerDown = click.triggerPressed = true;
 			ui.update(click, uo, st);
 			if (!uo.clicked) { // refermé par une prise précédente : on rouvre
+				if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 				ui.update(in, uo, st);
 				ui.update(click, uo, st);
 			}
 		}
+		if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 		ui.update(in, uo, st);
+		if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 		ui.update(in, uo, st);
 		in.dt = 0.1f;
 		for (int k = 0; cineShot && k < 40; k++) // (mode cinéma : les fenêtres descendent)
+			if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 			ui.update(in, uo, st);
 		if (getenv("LOLVR_FONDU")) { // (1.23 : le bloc effacé, comme en « Grouped-fade »)
 			ui.setHudMode(3);
@@ -3235,6 +3266,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 			in.aimValid = false;
 			in.fadeBehind = 1;
 			for (int k = 0; k < 20; k++)
+				if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 				ui.update(in, uo, st);
 			in.fadeBehind = 0;
 			in.headDir = hd;
@@ -3242,7 +3274,9 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 		if (getenv("LOLVR_SHOT_MODAL")) { // (1.5 : un menu du jeu seul par-dessus — la défaite)
 			in.gameModal = true;
 			in.gameSerial++;
+			if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 			ui.update(in, uo, st);
+			if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 			ui.update(in, uo, st);
 		}
 		if (sh.mode == 7) {
@@ -3294,6 +3328,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 				printf("%s", md.notes.c_str() + (md.notes.size() > 1200 ? md.notes.size() - 1200 : 0));
 				in.heldButtons = getenv("LOLVR_TENU") ? (uint32_t)strtoul(getenv("LOLVR_TENU"), nullptr, 0) : 0;
 				scene.setController(h, md);
+				if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 				ui.update(in, uo, st);
 				for (int g = 0; g <= h; g++) {
 					st.controllers[g] = uo.controls[g];
@@ -3303,12 +3338,15 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 			}
 		}
 		if (getenv("LOLVR_DECOLLE") && getenv("LOLVR_COLONNE")) { // (1.26) le sac et le livre décollés
+			if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 			ui.update(in, uo, st);
 			ui.placement[kPanelInventory].a += 0.25f;
 			ui.placement[kPanelSpells].a += 0.95f;
 			ui.placement[kPanelSpells].b += 0.25f;
 			ui.setColumnOff(true, true, 2);
+			if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 			ui.update(in, uo, st);
+			if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 			ui.update(in, uo, st);
 		}
 		if (getenv("LOLVR_MAGIE") && getenv("LOLVR_COLONNE")) { // (1.25.1) chaque niveau, visé dans la colonne : l'endroit du jeu qui reçoit le clic
@@ -3325,6 +3363,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 						ui.update(a, ao, as);
 						printf("niveau %d : jeu x %.1f y %.1f, clic %d%s\n", k + 1, ao.gu * 320.0f, ao.gv * 200.0f, (int)(ao.pointerValid && ao.buttonsToGame), (int)(ao.gv * 200.0f - 144.0f) / 8 == k ? "" : " FAUX");
 					}
+			if (getenv("LOLVR_LIVRE_HAUT")) ui.setBookTop(true); // (1.32)
 			ui.update(in, uo, st);
 		}
 		if (getenv("LOLVR_COLONNE")) // (dans le donjon, rien du décor ne passe devant les fenêtres)

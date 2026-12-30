@@ -790,6 +790,7 @@ struct Ui::Impl {
 	int colBag = 0;
 	int colLast = 1; // (1.25.1) comment le sac se rouvre : la barre rapide seule, ou tout
 	bool colBook = false;
+	bool bookTop = false; // (1.32) le livre collé au-dessus des personnages, au lieu de dessous
 	bool bagRight = false; // (1.28) le côté de la colonne où le sac se colle et s'ouvre
 	// (1.28) La colonne s'efface devant le bouton d'une porte, et se cache pendant une scène
 	float doorFade = 0.0f, hideFade = 0.0f, doorT = 0.0f, doorOutT = 0.0f, lookT = 0.0f, lookOutT = 0.0f;

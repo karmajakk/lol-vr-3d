@@ -213,6 +213,8 @@ public:
 	void inventoryClick(int slot);
 	void inventorySort();
 	void useHandItem(int character);  // (1.30) l'objet en main, par ce personnage (comme le clic droit du jeu)
+	void sheetLive(bool on);          // (1.32) une fiche ouverte n'arrête pas les monstres (le donjon en 3D)
+	void closeSheet();                // (1.32) la refermer
 	void storeHandItem(int quick);    // (1.30) … rangé : la première case libre après la barre rapide (ses cases), puis elle
 	void pickAtPointer();             // (1.30) l'objet au sol sous le pointeur, dans l'image du jeu
 	void testKillParty(); // (le banc d'essai : tout le groupe tombe)

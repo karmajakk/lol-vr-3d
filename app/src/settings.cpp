@@ -132,6 +132,15 @@ void loadSettings(App &app, int &environment) {
 			lolvr::UiPlacement t;
 			if (sscanf(rest, "%f %f %f %f", &t.a, &t.b, &t.c, &t.scale) == 4 && fabsf(t.a) <= 3.2f && fabsf(t.b) <= 1.31f && t.c >= 0.5f && t.c <= 5.0f && t.scale >= 0.0017f && t.scale <= 0.013f)
 				app.textPl = {t.a, t.b, t.c, t.scale};
+		} else if (!strcmp(name, "boite_scene")) { // (1.32) … et pendant les scènes, par rapport à leur image
+			lolvr::UiPlacement t;
+			if (sscanf(rest, "%f %f %f %f", &t.a, &t.b, &t.c, &t.scale) == 4 && fabsf(t.a) <= 3.2f && fabsf(t.b) <= 1.31f && t.c >= 0.5f && t.c <= 6.0f && t.scale >= 0.0017f && t.scale <= 0.030f) {
+				app.sceneTextPl = {t.a, t.b, t.c, t.scale};
+				app.sceneTextMoved = true;
+			}
+		} else if (!strcmp(name, "livre_haut")) { // (1.32) le livre de sorts collé au-dessus
+			if (sscanf(rest, "%d", &iv) == 1)
+				app.ui.setBookTop(iv != 0);
 		} else if (!strcmp(name, "colonne_taille")) { // (1.27.3) la colonne a déjà pris sa nouvelle taille
 			colSized = true;
 		} else if (!strcmp(name, "colonne_decollee")) { // (1.26) le sac, le livre ; comment le sac se rouvre
@@ -268,6 +277,9 @@ static std::string settingsText(App &app) {
 	fprintf(f, "panneaux %d\n", app.detached ? 1 : 0);
 	fprintf(f, "interface %d\n", app.hudMode);
 	fprintf(f, "boite_texte %.4f %.4f %.4f %.5f\n", app.textPl.a, app.textPl.b, app.textPl.c, app.textPl.scale);
+	if (app.sceneTextMoved)
+		fprintf(f, "boite_scene %.4f %.4f %.4f %.5f\n", app.sceneTextPl.a, app.sceneTextPl.b, app.sceneTextPl.c, app.sceneTextPl.scale);
+	fprintf(f, "livre_haut %d\n", app.ui.bookTop() ? 1 : 0);
 	{
 		bool bag = false, book = false;
 		int last = 1;

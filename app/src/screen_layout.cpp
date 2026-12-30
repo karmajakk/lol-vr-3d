@@ -320,40 +320,54 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		c = out.partyBlockTopLeft + r * ((bx + bw * 0.5f - out.partyBlockGameX) * pxX) -
 		    u * ((gy + gh * 0.5f - out.partyBlockGameY) * pxb * 1.2f) + n * 0.002f;
 	}
-	if (column && cinemaPlaced(app)) {
+	const bool scene = column && cinemaPlaced(app);
+	if (scene && !app.sceneTextMoved) {
 		// (1.24) « Colonne », pendant une scène : sous son image, à la largeur d'une image 4:3 au plus.
 		pxUsed = fminf(app.dispW, app.dispH * 4.0f / 3.0f) / bw;
 		halfW = bw * pxUsed * 0.5f;
 		halfH = bh * pxUsed * 0.6f;
 		c = viewCenter(app) - u * (app.dispH * 0.5f + 0.02f + halfH) + n * 0.02f;
 		bend = app.cinema > 0.0f ? cinemaRadius(app) : 0.0f; // (1.25.3 : la courbe de l'image au-dessus)
+		// (1.32) Tenue, elle se déplace et se redimensionne, comme dans le donjon ; sa place vaut pour toutes les scènes.
+		movable = true;
+		app.bandAnchor = c + u * (halfH - 10.0f * pxUsed * 1.2f);
+		if (app.bandHold >= 2) {
+			const Vec3 v = app.bandAnchor - app.cinemaHead;
+			const float d = clampf(length(v), 0.5f, 6.0f);
+			app.sceneTextPl = {wrapAngle(atan2f(-v.x, -v.z) - app.cinemaYaw), asinf(clampf(v.y / d, -0.95f, 0.95f)), d, pxUsed};
+			app.sceneTextMoved = true;
+		}
 	} else if (column) {
 		// … et dans le donjon : en bas devant soi, tournée vers les yeux. (1.27.1 : ou là où le joueur l'a mise)
+		// (1.32 : pendant une scène, sa place à elle, vue des yeux et par rapport à l'image)
 		movable = true;
+		lolvr::UiPlacement &pl = scene ? app.sceneTextPl : app.textPl;
+		const Vec3 from = scene ? app.cinemaHead : in.anchorPos;
+		const float ahead = scene ? app.cinemaYaw : in.anchorYaw;
 		if (app.bandHold == 2 && in.aimValid) {
-			const Vec3 want = in.tip + in.dir * app.bandAimT + app.bandOff - in.anchorPos;
-			const float d = clampf(length(want), 0.5f, 5.0f);
-			app.textPl.c = d;
-			app.textPl.b = clampf(asinf(clampf(want.y / d, -1.0f, 1.0f)), -1.3f, 1.3f);
-			app.textPl.a = wrapAngle(atan2f(-want.x, -want.z) - in.anchorYaw);
+			const Vec3 want = in.tip + in.dir * app.bandAimT + app.bandOff - from;
+			const float d = clampf(length(want), 0.5f, scene ? 6.0f : 5.0f);
+			pl.c = d;
+			pl.b = clampf(asinf(clampf(want.y / d, -1.0f, 1.0f)), -1.3f, 1.3f);
+			pl.a = wrapAngle(atan2f(-want.x, -want.z) - ahead);
 		}
-		const lolvr::UiPlacement &pl = app.textPl;
-		const float yaw = in.anchorYaw + pl.a, cb = cosf(pl.b);
+		const float yaw = ahead + pl.a, cb = cosf(pl.b);
 		const Vec3 at = Vec3{-sinf(yaw) * cb, sinf(pl.b), -cosf(yaw) * cb} * pl.c;
 		n = normalize(at * -1.0f);
 		r = normalize(cross(Vec3{0, 1, 0}, n));
 		u = cross(n, r);
-		app.bandAnchor = in.anchorPos + at;
+		app.bandAnchor = from + at;
 		if (app.bandHold == 3 && in.aimValid) {
 			const float den = dot(in.dir, n);
 			const float t = fabsf(den) > 1e-4f ? dot(app.bandAnchor - in.tip, n) / den : -1.0f;
 			if (t > 0.0f)
-				app.textPl.scale = clampf(2.0f * fabsf(dot(in.tip + in.dir * t - app.bandAnchor, r)) / bw, 0.0018f, 0.012f);
+				pl.scale = clampf(2.0f * fabsf(dot(in.tip + in.dir * t - app.bandAnchor, r)) / bw, 0.0018f, scene ? 0.028f : 0.012f);
 		}
 		pxUsed = pl.scale;
 		halfW = bw * pxUsed * 0.5f;
 		halfH = bh * pxUsed * 0.6f;
-		c = app.bandAnchor + u * (halfH - 10.0f * pxUsed * 1.2f); // (1.25.3 : son bas ne bouge pas, qu'il y ait une ligne ou six)
+		// (1.25.3 : son bas ne bouge pas, qu'il y ait une ligne ou six ; 1.32 : dans une scène son haut, elle est sous l'image)
+		c = app.bandAnchor + u * ((halfH - 10.0f * pxUsed * 1.2f) * (scene ? -1.0f : 1.0f));
 	}
 	lolvr::SceneState::Panel &p = app.ss.panels[lolvr::SceneState::kMaxPanels - 2];
 	p = lolvr::SceneState::Panel();

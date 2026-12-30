@@ -655,6 +655,8 @@ void CoreHost::testKillParty() { retro_lolvr_inventory(99, 0); }
 void CoreHost::inventoryClick(int slot) { retro_lolvr_inventory(1, slot); }
 void CoreHost::inventorySort() { retro_lolvr_inventory(2, 0); }
 void CoreHost::useHandItem(int character) { retro_lolvr_inventory(28, character); }
+void CoreHost::sheetLive(bool on) { retro_lolvr_inventory(31, on ? 1 : 0); }
+void CoreHost::closeSheet() { retro_lolvr_inventory(32, 0); }
 void CoreHost::storeHandItem(int quick) { retro_lolvr_inventory(29, quick); }
 void CoreHost::pickAtPointer() { retro_lolvr_inventory(30, 0); }
 void CoreHost::quickSave(int slot) { retro_lolvr_inventory(6, slot); }

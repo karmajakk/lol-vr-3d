@@ -426,6 +426,8 @@ public:
 	void columnOff(bool &bag, bool &book, int &last) const;
 	void setBagRight(bool right); // (1.28) le sac se colle, et s'ouvre, à droite de la colonne (à gauche d'origine)
 	bool bagRight() const;
+	void setBookTop(bool top); // (1.32) le livre de sorts collé au-dessus de la colonne
+	bool bookTop() const;
 	void setColumn(int bag, bool book); // (1.24) « Colonne » : ce qui est ouvert (le banc d'essai)
 	// Le mode cinéma, montré dans les réglages VR : la taille de l'écran (0 moyen, 1 grand, 2 petit,
 	// 3 sans), et l'intro et les menus d'avant la partie dans le noir aussi.

@@ -3,6 +3,13 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.32.0] — Character sheet, spellbook on top, text box in scenes
+
+- Immersive mode: an open character sheet no longer stops the game. Monsters go on, and can hit you. A step or a turn closes it.
+- The character sheet is as tall as the whole column, compass included.
+- Column: the spellbook also snaps on above the characters. Pull it off, bring it there: it stays, after a restart too.
+- Scenes: hold the trigger on the text box to move it, on a corner to resize it. It keeps that place and size for every scene.
+
 ## [1.31.0] — Menus and controllers
 
 - Immersive mode: the interface goes away while a menu is open, the game's or the app's.

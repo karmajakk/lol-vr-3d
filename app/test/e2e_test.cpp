@@ -562,6 +562,25 @@ int main(int argc, char **argv) {
 			pump(0.03);
 			host.setMouseButtons(false, false);
 			pump(after);
+		} else if (op == "monstres") { // (1.32) où sont les monstres proches, toutes les demi-secondes, pendant S secondes
+			double secs = 3.0;
+			cs >> secs;
+			for (double t = 0.0; t < secs; t += 0.5) {
+				pump(0.5);
+				LevelSnapshot ls;
+				GameState gs;
+				if (!host.levelSnapshot(ls) || !host.gameState(gs))
+					continue;
+				printf("  monstres %4.1f s, fiche %d :", t + 0.5, (int)gs.charSheet);
+				for (const LevelSprite &sp : ls.sprites)
+					if (sp.kind == 0 && (sp.id & 0xC000) != 0x4000)
+						printf(" %x@%d,%d", sp.id, sp.x, sp.y);
+				printf(" ; vies %d %d %d %d\n", ls.charHp[0], ls.charHp[1], ls.charHp[2], ls.charHp[3]);
+			}
+		} else if (op == "ficheviva" || op == "fichefermee") { // (1.32) la fiche n'arrête pas les monstres N ; la refermer
+			int n = 1;
+			cs >> n;
+			op == "ficheviva" ? host.sheetLive(n != 0) : host.closeSheet();
 		} else if (op == "utilise" || op == "range" || op == "ramasse") { // (1.30) l'objet en main : utilise PERSO, range CASES ; ramasse : sous le pointeur, en U V
 			float n = 0.0f, v = 0.0f;
 			cs >> n >> v;

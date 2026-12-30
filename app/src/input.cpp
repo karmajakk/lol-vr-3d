@@ -197,7 +197,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			if (app.bandHold == 3)
 				pulse(app, hand, 0.45f, 0.03f);
 		}
-	} else if (!app.triggerDown[hand] || !app.aimValid[hand] || !app.inDungeon) {
+	} else if (!app.triggerDown[hand] || !app.aimValid[hand] || !(app.inDungeon || app.bandShown)) {
 		if (app.bandHold == 1 && app.triggerDown[hand] == false) {
 			if (app.level.textRect == 0 && !app.level.sceneBusy && !app.cutscene) {
 				app.lineClosed = app.lineHash; // (1.28.1 : un simple message se ferme d'un clic)
@@ -476,6 +476,16 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		pulse(app, hand, 0.28f, 0.018f);
 	}
 
+	// (1.32) Une fiche ouverte dans le donjon en 3D : les monstres continuent ; un pas ou un virage la referme, puis se fait.
+	const int live = app.dungeonMode ? 1 : 0;
+	if (app.gameStarted && live != app.sheetLiveSent) {
+		CoreHost::get().sheetLive(live != 0);
+		app.sheetLiveSent = live;
+	}
+	const bool sheetFirst = app.dungeonMode && app.charSheet;
+	if (sheetFirst && (sqrtf(left.x * left.x + left.y * left.y) > 0.6f || fabsf(right.x) > 0.6f) && !app.gameMenuOpen && !ui.dragging)
+		CoreHost::get().closeSheet();
+
 	// Joysticks : gauche = avancer/reculer/pas de côté, droit = tourner.
 	bool zoomMode = fnDown[lolvr::kFnView];
 	bool viewMap = false;
@@ -538,7 +548,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.gazeOffSince = 0.0;
 		}
 		app.moveDir = dir;
-		bool moveOk = now >= app.moveBlockUntil && app.alignTurn == 0;
+		bool moveOk = now >= app.moveBlockUntil && app.alignTurn == 0 && !sheetFirst;
 		if (!pushed)
 			app.placeStickWait = false;
 		setKey(app.kUp, dir == 1 && moveOk && !app.placeStickWait, RETROK_UP);
@@ -622,7 +632,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		pulse(app, kRight, 0.55f, 0.05f);
 	}
 	const bool down = app.inDungeon && !app.kTurnL.down && !app.kTurnR.down && -right.y > fabsf(right.x);
-	const bool noTurn = stickBusy || app.turnBackLock || down;
+	const bool noTurn = stickBusy || app.turnBackLock || down || sheetFirst;
 	setKey(app.kTurnL, !noTurn && threshold(app.kTurnL.down, -right.x), RETROK_HOME);
 	setKey(app.kTurnR, !noTurn && threshold(app.kTurnR.down, right.x), RETROK_PAGEUP);
 

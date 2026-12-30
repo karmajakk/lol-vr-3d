@@ -328,7 +328,7 @@ void Ui::Frame::prepare() {
 	// (1.26) Le livre de sorts apparaît dans l'histoire : ouvert d'office, à sa place, pour qu'on le voie se former.
 	if (in.scrollGift && !d->scrollGift && d->columnView()) {
 		d->colBook = true;
-		d->bookOff = false;
+		d->bookOff = d->bookTop = false;
 	}
 	d->scrollGift = in.scrollGift;
 	if (in.scrollGift)
@@ -711,10 +711,27 @@ void Ui::Frame::place() {
 			const Composite &cs = d->comp[kCompSpells];
 			// (1.29) Le bloc de pierre du jeu, sculpté, son parchemin dedans : sous la colonne, à sa largeur, dans son plan.
 			const float w = (float)Impl::kPlateW * s, h = w * 1.2f * (float)cs.h / (float)(cs.w > 0 ? cs.w : 1);
-			const Vec3 dock = pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy + h * 0.5f) + back;
+			// (1.32) Dessous, ou au-dessus des personnages : décollé, il se recolle du côté dont on l'approche, comme le sac.
+			auto dockAt = [&](bool high) {
+				return high ? pq.c + pq.u * (pq.hh + rim * 1.2f + h * 0.5f) + back : pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy + h * 0.5f) + back;
+			};
+			if (d->drag == kPanelSpells && !d->sceneCol && d->bookOff) {
+				const UiPlacement &pl = placement[kPanelSpells];
+				const Vec3 at = in.anchorPos + directionFor(in.anchorYaw + pl.a, pl.b) * pl.c - in.headPos;
+				auto away = [&](bool high) {
+					const Vec3 v = dockAt(high) - in.headPos;
+					return length(at) < 0.05f ? 1e9f : length(at * (length(v) / length(at)) - v);
+				};
+				const bool high = away(true) < away(false);
+				if (high != d->bookTop && fminf(away(true), away(false)) < pq.hw) {
+					d->bookTop = high;
+					out.layoutChanged = true;
+				}
+			}
+			const Vec3 dock = dockAt(d->bookTop);
 			if (!pieceFree(kPanelSpells, d->bookOff, dock, pq.hw)) {
 				open(kPanelSpells, dock, w, h);
-				under = h;
+				under = d->bookTop ? 0.0f : h;
 			}
 		} else if ((in.scrollGift || in.time < d->giftUntil) && d->colBook && !d->bookOff) {
 			// (1.26) Le livre qui se forme : la pierre lui fait déjà sa place. L'image du jeu fait 104 sur 64 ; le bloc de
@@ -793,8 +810,9 @@ void Ui::Frame::place() {
 		{
 			const bool right = !d->bagOff && !d->bagRight;
 			out.sheetValid = true;
-			out.sheetHalfW = 104.0f * s;
-			out.sheetHalfH = 60.0f * sy;
+			// (1.32 : de la hauteur de la colonne entière, la boussole comprise ; avant, des personnages seuls)
+			out.sheetHalfH = 0.5f * (top + 2.0f * pq.hh + foot);
+			out.sheetHalfW = out.sheetHalfH * 104.0f / (60.0f * 1.2f);
 			out.sheetCenter = pq.c + pq.r * ((right ? 1.0f : -1.0f) * (pq.hw + rim + out.sheetHalfW)) + pq.u * (pq.hh + top - out.sheetHalfH) + back;
 			out.sheetRight = pq.r;
 			out.sheetUp = pq.u;
