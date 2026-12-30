@@ -32,9 +32,9 @@ The compass sits between the two, so it is always in view; in this view it leave
 
 The slots of the bag have the game's own size, next to the portraits. The bag sits on the left or on the right of the characters: pull it away and bring it to the other side, it snaps on there and opens that way. The open bag and the open spell scroll come off: hold the trigger on one and pull it away. It stays where you let go, with its buttons, and its corners resize it on its own. Bring it back near its place and it snaps on again; at its own size; the controller ticks both times. Holding the trigger on the characters moves the whole column.
 
-The text line has no place of its own: it appears low in front of you when the game writes something, and goes away four seconds later. A short click goes through it. Hold the trigger on it to move it: it stays as long as you hold it, and the next texts appear where you left it. Its corners resize it.
+The text line has no place of its own: it appears low in front of you when the game writes something, and goes away four seconds later. A short click closes it. Hold the trigger on it to move it: it stays as long as you hold it, and the next texts appear where you left it. Its corners resize it.
 
-During a scene or a conversation, the column disappears, and the text is under the picture. In a shop, or in front of someone you can give an object to, it stands right beside the picture without covering it. Your own layout comes back afterwards.
+During a scene or a conversation, the column disappears, and the text is under the picture. It comes back as soon as the game waits for you, an object to give or something to buy, and stands right beside the picture without covering it. Your own layout comes back afterwards.
 
 It turns lighter when it hides the button of a door you look at, and fades away when your hand aims at that button: the click goes to the button. Not while a monster stands ahead.
 

@@ -30,9 +30,9 @@ Der Kompass sitzt zwischen beiden und ist immer im Blick; in dieser Ansicht verl
 
 Die Fächer der Tasche haben die Größe des Spiels, neben den Porträts. Die Tasche sitzt links oder rechts von den Figuren: Lösen Sie sie ab und bringen Sie sie auf die andere Seite, dort rastet sie ein und öffnet sich dorthin. Der offene Beutel und die offene Zauberrolle lassen sich ablösen: Abzug darauf gedrückt halten und wegziehen. Das Teil bleibt, wo Sie es loslassen, mit seinen Knöpfen, und seine Ecken ändern nur seine Größe. In die Nähe seines Platzes zurückgebracht, rastet es in seiner ursprünglichen Größe wieder ein; der Controller vibriert beide Male kurz. Mit gedrücktem Abzug auf den Figuren bewegt sich die ganze Spalte.
 
-Die Textzeile hat keinen festen Platz: Sie erscheint unten vor Ihnen, wenn das Spiel etwas schreibt, und verschwindet vier Sekunden später. Ein kurzer Klick geht hindurch. Mit gedrücktem Abzug verschieben Sie sie: Sie bleibt sichtbar, solange Sie sie halten, und die nächsten Texte erscheinen dort, wo Sie sie losgelassen haben. Ihre Ecken ändern die Größe.
+Die Textzeile hat keinen festen Platz: Sie erscheint unten vor Ihnen, wenn das Spiel etwas schreibt, und verschwindet vier Sekunden später. Ein kurzer Klick schließt sie. Mit gedrücktem Abzug verschieben Sie sie: Sie bleibt sichtbar, solange Sie sie halten, und die nächsten Texte erscheinen dort, wo Sie sie losgelassen haben. Ihre Ecken ändern die Größe.
 
-Während einer Szene oder eines Gesprächs verschwindet die Spalte, und der Text steht unter dem Bild. In einem Laden, oder vor jemandem, dem man etwas geben kann, steht sie direkt neben dem Bild, ohne es zu verdecken. Danach ist Ihre Anordnung wieder da.
+Während einer Szene oder eines Gesprächs verschwindet die Spalte, und der Text steht unter dem Bild. Sobald das Spiel auf Sie wartet, auf einen Gegenstand oder einen Kauf, kommt sie zurück und steht direkt neben dem Bild, ohne es zu verdecken. Danach ist Ihre Anordnung wieder da.
 
 Sie wird heller, wenn sie den Knopf einer Tür verdeckt, den Sie ansehen, und verblasst, wenn die Hand auf ihn zielt: Der Klick geht an den Knopf. Nicht, solange ein Monster davor steht.
 

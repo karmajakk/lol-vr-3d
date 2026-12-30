@@ -129,7 +129,7 @@ static float columnBox(App &app, double now, float bx, float by, float bw, float
 	const int fw = app.frame.width, fh = app.frame.height;
 	if (fw < 320 || fh < 200 || app.frame.rgba.size() < (size_t)fw * fh * 4)
 		return app.boxH;
-	if (app.frame.serial == app.boxSerial && now - app.boxLitAt < 0.4)
+	if (app.frame.serial == app.boxSerial && now - app.boxLitAt < 0.4 && !app.level.answersBottom)
 		return app.boxH;
 	app.boxSerial = app.frame.serial;
 	const int x0 = (int)bx + 4, x1 = std::min(319, (int)(bx + bw)) - 6, y0 = (int)by, y1 = std::min(200, (int)(by + bh));
@@ -158,7 +158,9 @@ static float columnBox(App &app, double now, float bx, float by, float bw, float
 	} else if (now - app.boxLitAt > 0.4) {
 		app.boxH = 0.0f;
 	}
-	return app.boxH;
+	// (1.28.1) Des réponses au bas de la boîte (AIDER, TUER, PARTIR) : jusque sous elles. Leur trait sombre passait pour la fin.
+	const float answers = (float)app.level.answersBottom - by;
+	return answers > 8.0f ? fminf(bh, fmaxf(app.boxH, answers)) : app.boxH;
 }
 
 static void readMessageLine(App &app, double now) {
@@ -185,6 +187,8 @@ static void readMessageLine(App &app, double now) {
 	if (text && (!app.lineText || h != app.lineHash))
 		app.lineTextAt = now;
 	app.lineText = text;
+	if (!text)
+		app.lineClosed = 0;
 	app.lineHash = h;
 }
 
@@ -300,13 +304,14 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	p.v0 = by / 200.0f;
 	p.u1 = (bx + bw) / 320.0f;
 	p.v1 = (by + bh) / 200.0f;
-	p.border = out.partyBlockValid ? 0.002f : 0.004f; // (une ligne sombre, comme les fenêtres)
+	p.border = column ? 3.0f * pxUsed : out.partyBlockValid ? 0.002f : 0.004f; // (une ligne sombre, comme les fenêtres)
 	p.bend = bend;
 	p.layer = 1; // (dessinée après le bloc qu'elle recouvre)
 	// (son cadre, dans le jeu, a des lignes claires — sous l'image de l'auberge, avec Timothy — : on les
 	// voyait en blanc autour de la fenêtre ; à la place, une rangée d'un pixel brun, la couleur du fond ;
 	// seulement sous une scène du mode cinéma)
-	p.edgeBrown = app.cinema > 0.5f ? 1.0f : 0.0f;
+	// (1.28.1) Dans la colonne, un vrai cadre : une ligne claire entre deux sombres, de la même épaisseur sur les quatre côtés.
+	p.edgeBrown = column ? 1.5f : app.cinema > 0.5f ? 1.0f : 0.0f;
 	// Le pointeur sur la bande (si rien d'autre n'est visé devant elle ; posée sur le bloc des
 	// personnages, elle passe devant lui)
 	if (movable && in.aimValid && !out.dragging) { // (1.27.1) la prendre : son milieu la déplace, ses coins la redimensionnent
@@ -343,8 +348,8 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	}
 	if (!in.aimValid || out.dragging)
 		return;
-	if (column && app.level.textRect == 0 && !app.level.sceneBusy)
-		return; // (1.24 : un simple message ne prend pas les clics : ils vont au donjon)
+	// (1.28.1) Un simple message arrête le doigt sur toute sa surface : tenu, il se déplace ; un clic bref le ferme (input.cpp).
+	const bool plain = column && app.level.textRect == 0 && !app.level.sceneBusy && !app.cutscene;
 	float t = -1.0f, hx = 0.0f, hy = 0.0f;
 	if (bend > 0.05f) { // (un cylindre debout, celui qui regarde au milieu)
 		const Vec3 o = in.tip - c;
@@ -369,8 +374,8 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	hy = dot(h - c, u) / halfH;
 	if (fabsf(hx) > 1.0f || fabsf(hy) > 1.0f)
 		return;
-	out.pointerValid = true;
-	out.buttonsToGame = true;
+	out.pointerValid = !plain;
+	out.buttonsToGame = !plain;
 	out.hitValid = true;
 	out.hit = h + n * 0.002f;
 	out.hitRight = r;
@@ -477,10 +482,14 @@ void updateLayout(App &app, double now) {
 		bool band = (app.dungeonMode || windowsView(app)) && (app.level.sceneBusy || app.level.textRect != 0 || app.cutscene || app.noteShown) && !app.charSheet && !app.menuAlone;
 		// (1.24) « Colonne » : la ligne de messages n'est dans aucune fenêtre ; elle paraît quand le jeu y écrit, et
 		// s'efface quatre secondes après le dernier changement. Pendant une scène, tant qu'elle dit quelque chose.
-		if (app.dungeonMode && app.hudMode == 4 && app.level.textRect == 0 && !app.cutscene && !app.noteShown) {
+		// (1.28.1) Aussi quand le jeu tient les commandes, seulement si elle dit quelque chose : à la sortie de l'auberge, une
+		// boîte vide paraissait dans le noir. Et rien par-dessus un parchemin qu'on lit.
+		if (app.dungeonMode && app.hudMode == 4 && app.noteShown)
+			band = false;
+		else if (app.dungeonMode && app.hudMode == 4 && app.level.textRect == 0) {
 			readMessageLine(app, now);
 			const bool under = !(app.level.scenePicture && sr && (int)((sr >> 9) & 127) + (int)((sr >> 25) & 127) * 2 > 124); // (pas sous l'image)
-			band = (app.lineText || app.bandHold > 0) && under && app.gameStarted && !app.gameMenuOpen && !app.automapOpen && !app.menuAlone && (app.level.sceneBusy || app.bandHold > 0 || now - app.lineTextAt < 4.0); // (1.27.1 : tenue, elle reste)
+			band = (app.lineText || app.bandHold > 0) && under && app.gameStarted && !app.gameMenuOpen && !app.automapOpen && !app.menuAlone && (app.level.sceneBusy || app.cutscene || app.bandHold > 0 || now - app.lineTextAt < 4.0) && (app.bandHold > 0 || app.lineHash != app.lineClosed); // (1.27.1 : tenue, elle reste)
 		}
 		// Une conversation ou la remarque d'un personnage : toute la zone de texte, avec le portrait de
 		// celui qui parle (le moteur dit où elle est). La bande est une fenêtre à part, sous le cadre :

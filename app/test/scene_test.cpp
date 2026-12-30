@@ -1607,6 +1607,28 @@ int main(int argc, char **argv) {
 			check(k.keyCount == 1 && k.keys[0] == 13, "clavier : Entrée");
 			k = press(1.5f, 0.5f);
 			check(k.keyCount == 1 && k.keys[0] == '2' && k.keyPressed, "clavier : les chiffres en haut, et la touche vibre");
+			{ // (1.28.1) la touche part dès l'appui ; la main qui glisse en appuyant ne change pas la lettre
+				const bool hold0 = in.holdToMove;
+				in.holdToMove = true;
+				const Vec3 d0 = in.dir;
+				auto keyAt = [&](int col, int row) { aimAt(keyPos((float)col + 0.5f, (float)row + 0.5f)); };
+				in.time += 1.0;
+				for (int n = 0; n < 10; n++) {
+					in.time += 1.0 / 72.0;
+					keyAt(2, 1);
+					ui.update(in, o, tmp);
+				}
+				in.time += 1.0 / 72.0;
+				keyAt(3, 1); // (la secousse de la gâchette)
+				in.triggerDown = in.triggerPressed = true;
+				ui.update(in, o, tmp);
+				const unsigned got = o.keyCount == 1 ? o.keys[0] : 0;
+				in.triggerDown = in.triggerPressed = false;
+				ui.update(in, o, tmp);
+				check(got == 'e' && o.keyCount == 0, "clavier : la lettre part dès l'appui, celle qu'on visait");
+				in.holdToMove = hold0;
+				in.dir = d0;
+			}
 			// Du bout du doigt : traverser la surface tape la touche, une seule fois tant qu'on ne ressort pas
 			{
 				Vec3 n = cross(kb.right, kb.up);

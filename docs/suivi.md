@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.28.0, 29 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.28.1, 30 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -37,6 +37,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.27.2 (publiée) | Page des contrôles en deux pages, texte au long et d'une seule taille ; étiquettes des manettes : l'action seule |
 | 1.27.3 (publiée) | Sac à la proportion du jeu, grands boutons, cadre de pierre ; menus au poignet dès leur première image ; mur qui grandissait derrière un lieu ; liste de contrôle allégée (215 points, puis 25) |
 | 1.28.0 (publiée) | B tenu pour la magie ; sac à gauche ou à droite ; Colonne cachée pendant les scènes, effacée devant un bouton de porte ; vue Regroupée de retour en immersif |
+| 1.28.1 (publiée) | Réponses de Lyle, Colonne cachée dans toutes les scènes, boîte de texte, clavier, sortie de l'auberge |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -162,11 +163,11 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 | Bogue | État | Ce qu'il manque |
 |---|---|---|
-| Sortie du manoir de Roland | À reproduire | Une sauvegarde juste avant |
 | Mauvaise sauvegarde jointe à un rapport | Ne peut plus arriver depuis la 1.6.0, cause jamais trouvée | Rien |
 
 Fermés le 29 décembre 2026, constaté par le mainteneur dans le casque : la ligne mince à la place de Lyle, les portes du
 château. Jamais reproduits sur PC : on ne sait pas quelle version les a réglés.
+Le 30 décembre 2026 : la sortie du manoir de Roland, cochée par lui dans la liste (rapport de la 1.28.0).
 
 ## À vérifier dans le casque
 

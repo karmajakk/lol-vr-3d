@@ -677,6 +677,11 @@ struct Ui::Impl {
 	}
 	bool helpDirty = true, menuDirty = true, hintDirty = true, chooserDirty = true;
 	bool menuKeyboard = false; // état montré dans le menu
+	struct KeyAim {
+		double first = -1e9;
+		int second = -1;
+	} keyAim[16]; // (1.28.1) les touches visées dernièrement, et quand
+	int keyAimPos = 0;
 	int dungeonMode = 1;
 	void renderHint();
 	// (1.9) Les astuces : la note, redessinée quand ce qu'elle dit change (le bouton, la langue, la main)

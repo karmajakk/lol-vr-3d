@@ -202,6 +202,10 @@ struct LolvrLevelData {
 	// (1.28) the button that opens the door right ahead: where a click on it counts, on the game's screen, packed as
 	// sceneRect (0: no such button)
 	uint32_t doorButton;
+	// (1.28.1) the answers offered at the bottom of the text box (HELP, KILL, LEAVE): the line of the screen just under
+	// them (0: none now); and the turns of the game's main loop: it stands still while a scene plays or somebody speaks
+	int32_t answersBottom;
+	uint32_t mainTurns;
 };
 
 #endif // LOLVR_ABI_H

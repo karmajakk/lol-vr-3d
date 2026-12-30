@@ -446,6 +446,9 @@ struct App {
 	bool lineText = false;               // il y a un texte dans cette ligne
 	double lineTextAt = -100.0;          // … depuis quand il n'a pas changé
 	uint32_t lineHash = 0;
+	uint32_t lineClosed = 0;             // (1.28.1) … celui que le joueur a fermé d'un clic
+	uint32_t turnsSeen = 0;              // (1.28.1) la boucle du jeu tourne : le joueur a la main (columnState)
+	double turnsAt = -100.0;
 	uint64_t lineSerial = 0;
 	// (1.25.3) La boîte de texte de la colonne, à la taille de ce qu'elle dit (columnBox, screen_layout.cpp)
 	uint64_t boxSerial = 0;

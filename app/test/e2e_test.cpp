@@ -397,6 +397,15 @@ int main(int argc, char **argv) {
 				char line[420];
 				snprintf(line, sizeof line, "niveau %d mode %d scène %d image %d texte %08x rect %08x case %d dir %d sort %d clarté %d menu %08x teinte %d porte %d anim %d atlas %d%d note %d quitte %d don %08x", gs.level, gs.controlMode, w.sceneBusy, (int)w.scenePicture + (int)w.sceneCinema, w.textRect, w.sceneRect, w.block, w.direction, (int)w.spellBusy * 100000 + (int)std::count_if(w.spellAlpha.begin(), w.spellAlpha.end(), [](uint8_t v) { return v != 0; }), w.light / 32, w.menuRect, w.spellTint, (int)gs.doorAnim, (int)w.animBusy, (int)gs.automapOpen, (int)gs.atlasOther, (int)gs.noteShown, (int)w.stepLeaves, w.giftRect);
 				snprintf(line + strlen(line), sizeof line - strlen(line), " vue %d persos %d lieu %d eu %d", lum, gs.characters, w.viewPlace, w.partyHas);
+				if (w.answersBottom) // (1.28.1)
+					snprintf(line + strlen(line), sizeof line - strlen(line), " réponses %d", w.answersBottom);
+				{
+					static uint32_t turns = 0;
+					static int still = 0;
+					still = w.mainTurns != turns ? 0 : still + 1;
+					snprintf(line + strlen(line), sizeof line - strlen(line), " boucle %s", still < 25 ? "tourne" : "arrêtée");
+					turns = w.mainTurns;
+				}
 				if (w.doorButton) // (1.28)
 					snprintf(line + strlen(line), sizeof line - strlen(line), " bouton %d,%d %dx%d", w.doorButton & 511, (w.doorButton >> 9) & 127, (w.doorButton >> 16) & 511, ((w.doorButton >> 25) & 127) * 2);
 				// (un compagnon blessé : par quel monstre, d'où — sa case)

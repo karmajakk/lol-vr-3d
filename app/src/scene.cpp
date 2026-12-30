@@ -339,6 +339,8 @@ void main() {
 		// soupçon de brun au bord extérieur pour qu'elle ne soit pas qu'un trou noir).
 		float e = clamp(max(outside.x / uBorder.x, outside.y / uBorder.y), 0.0, 1.0);
 		c = mix(vec3(0.035, 0.025, 0.018), vec3(0.17, 0.12, 0.08), smoothstep(0.55, 1.0, e));
+		if (uEdgeBrown > 1.25) // (1.28.1) la boîte de texte de la colonne : une ligne claire entre deux sombres
+			c = e > 0.33 && e < 0.72 ? vec3(0.56, 0.44, 0.33) : vec3(0.07, 0.045, 0.03);
 	} else {
 		// Pixels nets quand l'image est grande ; quand un pixel du jeu tient sur moins de deux
 		// pixels du casque (fenêtre lointaine ou vue de biais), une moyenne de plusieurs prises :

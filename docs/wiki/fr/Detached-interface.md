@@ -30,9 +30,9 @@ La boussole est entre les deux, toujours en vue ; dans cette vue, elle quitte le
 
 Les cases du sac ont la taille du jeu, à côté des portraits. Le sac se colle à gauche ou à droite des personnages : décollez-le et approchez-le de l'autre côté, il s'y met et s'ouvre par là. Le sac et le livre ouverts se décollent : gâchette maintenue dessus, tirez. La pièce reste où vous la lâchez, avec ses boutons, et ses coins la redimensionnent seule. Rapportée près de sa place, elle s'y recolle, à sa taille d'origine ; la manette vibre un peu les deux fois. Gâchette maintenue sur les personnages, toute la colonne se déplace.
 
-La ligne de texte n'a pas de place fixe : elle paraît en bas devant vous quand le jeu écrit quelque chose, et s'efface quatre secondes après. Un clic bref passe au travers. Gâchette maintenue dessus, vous la déplacez : elle reste visible tant que vous la tenez, et les textes suivants paraissent là où vous l'avez laissée. Ses coins la redimensionnent.
+La ligne de texte n'a pas de place fixe : elle paraît en bas devant vous quand le jeu écrit quelque chose, et s'efface quatre secondes après. Un clic bref la ferme. Gâchette maintenue dessus, vous la déplacez : elle reste visible tant que vous la tenez, et les textes suivants paraissent là où vous l'avez laissée. Ses coins la redimensionnent.
 
-Pendant une scène ou un dialogue, la colonne disparaît, et le texte est sous l'image. Dans une boutique, ou devant quelqu'un à qui l'on peut donner un objet, elle se tient juste à côté de l'image, sans la couvrir. Votre disposition revient ensuite.
+Pendant une scène ou un dialogue, la colonne disparaît, et le texte est sous l'image. Elle revient dès que le jeu attend un geste, un objet à donner ou un achat, et se tient juste à côté de l'image, sans la couvrir. Votre disposition revient ensuite.
 
 Elle s'éclaircit quand elle cache le bouton d'une porte que vous regardez, et s'efface quand la main le vise : le clic va au bouton. Pas quand un monstre est devant.
 

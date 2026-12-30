@@ -182,8 +182,13 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		}
 	} else if (!app.triggerDown[hand] || !app.aimValid[hand] || !app.inDungeon) {
 		if (app.bandHold == 1 && app.triggerDown[hand] == false) {
-			bandClick = clicked[hand] = true;
-			app.holdTrigger = false;
+			if (app.level.textRect == 0 && !app.level.sceneBusy && !app.cutscene) {
+				app.lineClosed = app.lineHash; // (1.28.1 : un simple message se ferme d'un clic)
+				pulse(app, hand, 0.25f, 0.02f);
+			} else {
+				bandClick = clicked[hand] = true;
+				app.holdTrigger = false;
+			}
 		} else {
 			app.lineTextAt = now; // (posée : elle s'efface quatre secondes plus tard)
 			app.settingsDirty = true;

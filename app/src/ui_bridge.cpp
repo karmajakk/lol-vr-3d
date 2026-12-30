@@ -161,7 +161,14 @@ static void columnState(App &app, lolvr::UiFrameInput &in, double now) {
 	const lolvr::LevelSnapshot &l = app.level;
 	if (app.hudMode != 4 || !app.dungeonMode || !app.gameStarted)
 		return;
-	const bool talk = app.cutscene || (l.sceneBusy && l.textRect != 0 && !l.scenePicture && !l.itemInHand);
+	// (1.28.1) Le jeu dit s'il attend le joueur : sa boucle tourne. Arrêtée pendant une image de scène ou une réplique (Lyle, ses
+	// réponses comprises), la colonne se cache ; elle revient quand la boucle repart (un objet à donner, une boutique).
+	if (l.mainTurns != app.turnsSeen) {
+		app.turnsSeen = l.mainTurns;
+		app.turnsAt = now;
+	}
+	const bool waits = now - app.turnsAt < 0.25;
+	const bool talk = app.cutscene || (!waits && (l.scenePicture || l.textRect != 0)) || (l.sceneBusy && l.textRect != 0 && !l.scenePicture && !l.itemInHand);
 	if (talk && l.giftRect == 0 && !app.gameMenuOpen && !app.charSheet)
 		app.columnHideUntil = now + 0.3; // (d'une réplique à l'autre, elle ne revient pas)
 	in.columnHide = now < app.columnHideUntil && l.giftRect == 0;
@@ -178,8 +185,8 @@ static void columnState(App &app, lolvr::UiFrameInput &in, double now) {
 		const float x = gu * 320.0f, y = gv * 200.0f;
 		return x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad;
 	};
-	in.doorSeen = near(in.headPos, in.headDir, 16.0f); // (un regard n'est jamais précis)
-	in.doorAim = in.aimValid && near(in.tip, in.dir, 2.0f);
+	in.doorSeen = near(in.headPos, in.headDir, 30.0f); // (un regard n'est jamais précis)
+	in.doorAim = in.aimValid && near(in.tip, in.dir, 12.0f); // (1.28.1 : tout le bouton et son montant ; 2 avant)
 	app.pickFace = face0;
 	app.pickItem = item0;
 }

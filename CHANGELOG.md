@@ -3,6 +3,19 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.28.1] — Lyle's answers, scenes, the text box, the keyboard
+
+- Column: the answers offered under a text show again (Lyle: HELP, KILL, LEAVE). The text box stopped right above them.
+- Column: it disappears in every scene while somebody speaks or the game shows something, and comes back when the game waits
+  for you: an object to give, a shop.
+- Leaving the inn: no more empty text boxes in the dark.
+- Reading a scroll: the message box no longer stays over it.
+- Text box: the pointer stops on it everywhere. Hold the trigger to move it; a short click closes a simple message.
+- Text box: a full frame, the same on all four sides.
+- Door buttons behind the column: it makes way for the whole button and its post, not only for the middle.
+- Keyboard: a letter is typed as you press, and it is the one you were aiming at. It was typed on release, where the hand had
+  moved to.
+
 ## [1.28.0] — Hold B for magic, and a column that gets out of the way
 
 - Magic: hold B, the spell level rises from 1; let go and the spell is cast. All four levels go by in about a second. Y

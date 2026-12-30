@@ -1621,7 +1621,16 @@ void Ui::Frame::click() {
 	}
 	// Ce qu'une gâchette maintenue déplacerait (voir update).
 	d->lastHoldable = false;
-	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelKeyboard && keyboardWrist) && !(hitIndex == kPanelAtlas && atlasWrist) && !(hitIndex == kPanelHelp && (helpWrist || menuInScreen))) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked && !in.screenOnWrist))) {
+	bool onKey = false; // (1.28.1)
+	if (hitKind == kHitPanel && hitIndex == kPanelKeyboard) {
+		float t, x, y;
+		if (rayQuad(in.tip, in.dir, content[kPanelKeyboard], t, x, y)) {
+			const int col = (int)((x + 1.0f) * 0.5f * (float)kCols), row = (int)((1.0f - y) * 0.5f * (float)kKbH / (float)kCellH);
+			for (const Key &key : d->keys)
+				onKey = onKey || (key.row == row && col >= key.col && col < key.col + key.span);
+		}
+	}
+	if (in.aimValid && d->drag == -1 && d->resize == -1 && ((hitKind == kHitPanel && hitIndex >= 0 && hitIndex < kUiPanelCount && !(hitIndex == kPanelKeyboard && (keyboardWrist || onKey)) /* (1.28.1 : une touche part dès l'appui ; avant, au relâcher, la main déjà ailleurs) */ && !(hitIndex == kPanelAtlas && atlasWrist) && !(hitIndex == kPanelHelp && (helpWrist || menuInScreen))) || (hitKind == kHitScreen && !in.screenHidden && !in.screenLocked && !in.screenOnWrist))) {
 		const Vec3 p = in.tip + in.dir * bestT;
 		d->lastHoldable = true;
 		d->lastHoldTarget = hitKind == kHitScreen ? Impl::kScreenTarget : hitIndex;
@@ -2137,8 +2146,26 @@ void Ui::Frame::click() {
 			// (0.91) Un léger tic dans la main qui vise, quand la touche visée change
 			if (d->hotKey >= 0 && d->hotKey != d->lastHotKey)
 				out.keyTick = true;
-			if (d->hotKey >= 0 && in.triggerPressed)
-				pressKey(d->hotKey);
+			// (1.28.1) La touche voulue est celle qu'on visait en appuyant : enfoncer la gâchette fait bouger la main. La plus visée du
+			// dernier dixième de seconde.
+			if (d->keyAim[(d->keyAimPos + 15) & 15].first < in.time)
+				d->keyAimPos = (d->keyAimPos + 1) & 15;
+			d->keyAim[(d->keyAimPos + 15) & 15].first = in.time;
+			d->keyAim[(d->keyAimPos + 15) & 15].second = d->hotKey;
+			if (in.triggerPressed) {
+				int best = d->hotKey, most = 0;
+				for (int a = 0; a < 16; a++) {
+					int n = 0;
+					for (int b = 0; b < 16; b++)
+						n += d->keyAim[a].second >= 0 && d->keyAim[b].second == d->keyAim[a].second && in.time - d->keyAim[b].first < 0.11 ? 1 : 0;
+					if (n > most) {
+						most = n;
+						best = d->keyAim[a].second;
+					}
+				}
+				if (best >= 0)
+					pressKey(best);
+			}
 		} else {
 			if (false) {
 				// Le bandeau : ouvrir ou replier le livre de sorts. Le bas de la fenêtre (les messages)

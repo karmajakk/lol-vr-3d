@@ -8,39 +8,23 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(magie1280a|Combat|1.28 : B tenu, lâcher à chaque niveau ; puis très vite, en combat|Le niveau monte de 1 à 4 en une seconde environ, une vibration à chaque cran ; lâcher lance. Dis si c'est trop lent ou trop vite
-magie1280b|Combat|1.28 : B tenu, puis Y sans lâcher B|Les niveaux se ferment, rien ne part
-sac1280|Interface|1.28 : décoller le sac, l'approcher de l'autre côté de la colonne ; relancer le jeu|Il se colle de ce côté et y reste
+static const char *const kChecklist = R"(lyle1281|Scènes|1.28.1 : parler à Lyle jusqu'à sa question|Les trois réponses se voient et se cliquent ; pas de Colonne
+objet1281|Scènes|1.28.1 : la marina, le marais, Draracle : quelqu'un attend un objet|La Colonne est cachée pendant qu'on parle, et revient pour donner l'objet
+auberge1281|Lieux|1.28.1 : sortir de l'auberge avec Timothy|Aucune boîte vide ; la Colonne se voit quand le compas apparaît
+texte1281|Textes|1.28.1 : prendre un objet, viser la boîte de texte, la tenir ; puis un clic bref|Elle se déplace de partout ; le clic bref la ferme ; son cadre est entier
+clavier1281|Clavier|1.28.1 : taper vite un nom de sauvegarde ou de rapport|Les bonnes lettres
 scene1280|Scènes|1.28 : Timothy à l'auberge, un compagnon qui parle, puis une boutique|La Colonne disparaît, puis revient ; en boutique elle reste, sans couvrir l'image
 porte1280|Portes|1.28 : la colonne devant le bouton d'une porte|Elle s'éclaircit au regard, s'efface quand la main vise le bouton ; le clic ouvre la porte
-vue1280|Interface|1.28 : Réglages VR → Interface|Colonne, puis Regroupée, puis Colonne ; chacune où tu l'avais laissée
-sac1273a|Interface|1.27.3 : ouvrir la barre rapide, puis tout le sac, puis le livre|Cases plus grandes, gros boutons ; le bas du sac à la hauteur du bas du livre
-sac1273b|Interface|1.27.3 : la barre rapide dans le sac ouvert|Un cadre de pierre, plus de jaune
 menu1273a|Menus au poignet|1.27.3 : pendant l'introduction, cliquer la disquette|Le menu au poignet, aucun éclair devant les yeux
 menu1273b|Menus au poignet|1.27.3 : devant la marina, la disquette, puis « Charger une partie »|La liste au poignet, jamais un grand écran devant
 lieu1273|Lieux|1.27.3 : avancer vers l'auberge et la marina|L'image du lieu, le décor autour immobile
-controles1272a|Interface|1.27.2 : Réglages VR → Manettes et boutons, page 1 puis « Page 2 »|Tout se lit sans s'approcher ; aucune ligne plus petite que les autres
-controles1272b|Interface|1.27.2 : la page 1 ouverte, enfoncer le joystick gauche|La page 2 arrive, sa ligne s'allume ; la gâchette et les joysticks ne tournent pas la page
-controles1272c|Interface|1.27.2 : les étiquettes des manettes|L'action seule, au long ; on voit quel bouton grâce au fil
-colonne1271a|Interface|1.27.1 : ouvrir le sac, puis tout le sac|Les boutons sont sous les cases, sur un socle de pierre ; rien ne dépasse
 colonne1271b|Interface|1.27.1 : décoller le sac, l'agrandir par un coin, le recoller ; pareil pour le livre|L'équerre paraît au coin ; recollé, il reprend sa taille
-texte1271a|Textes|1.27.1 : foncer dans une porte fermée ou cliquer la bourse, gâchette tenue sur le texte, le déplacer|Il suit le doigt et reste tant que tu tiens ; le texte suivant paraît là
-texte1271b|Textes|1.27.1 : le même texte, par un coin|Il grandit et rapetisse
-texte1271c|Textes|1.27.1 : un clic bref à travers le texte|Il agit sur le donjon derrière
 scene1271|Scènes|1.27.1 : l'auberge, puis une boutique, sac ouvert|La Colonne est à côté de l'image, sans la couvrir ; après, elle est où tu l'avais
-auberge1271|Lieux|1.27.1 : face à l'auberge, deux quarts de tour, puis deux autres|Son image d'un coup, jamais le mur de forêt
-marina1271|Lieux|1.27.1 : la même chose à la marina|Pas de noir en se détournant, pas de forêt en revenant
 plume1271|Menus|1.27.1 : la plume tenue une seconde|La sauvegarde rapide se recharge
 astuces1271|Astuces|1.27.1 : Manettes et boutons → Astuces|Trois pages à lire ; rien ne revient en jeu
 manettes1271|Interface|1.27.1 : Réglages VR → Manettes et boutons|La page devant toi ; les manettes à l'endroit, habillées, avec leurs étiquettes ; un bouton enfoncé s'allume
 manettes1270a|Interface|1.27 : Réglages VR → Manettes et boutons|Tes vraies manettes de chaque côté de la page, la gauche à gauche, les boutons visibles ; elles pivotent doucement
-colonne1260a|Interface|1.26 (Colonne) : gâchette tenue sur le sac ouvert, le tirer, le lâcher|Il se décolle avec une petite vibration et reste là ; les personnages ne bougent pas ; ses boutons le suivent
-colonne1260b|Interface|1.26 (Colonne) : rapporter le sac près de sa place|Il se recolle à la pierre, une vibration
-colonne1260c|Interface|1.26 (Colonne) : la même chose avec le livre de sorts|Il se décolle et se recolle ; la pierre se referme et se rouvre
-colonne1260d|Interface|1.26 (Colonne) : sac décollé, passer d'une rangée à tout le sac, l'agrandir par un coin, le fermer et le rouvrir|La barre rapide ne bouge pas ; il garde sa place et sa taille
-colonne1260e|Interface|1.26 (Colonne) : tout placer, quitter, relancer|La colonne, le sac et le livre sont où tu les as laissés
 livre1260|Scènes|1.26 (Colonne) : recevoir les sorts après l'empoisonnement de Richard|Le livre s'ouvre seul et se forme sur la pierre, sous les boutons ; il reste ouvert
-sortie1163|Manoir de Roland|1.16.3 : sortir du manoir|Le noir dès le dernier pas, jamais dans un mur, puis la forêt.
 )";
 
 std::vector<DevItem> devChecklist() {
