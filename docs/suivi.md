@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.30.0, 30 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.30.1, 30 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -41,6 +41,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.28.2 (publiée) | Magie au joystick droit (B tenu retiré), engrenage pour le menu et disquette pour la sauvegarde rapide, dans l'image du jeu aussi ; menu VR aussi net que celui du jeu ; escaliers des mines ; manettes repérées par leurs os |
 | 1.29.0 (publiée) | Nouvelle « Colonne » : sac de six cases de haut à la hauteur de la colonne, onglets dehors, livre de sorts en bloc de pierre sous les personnages, fiche collée à l'opposé du sac, coins autour de l'ensemble |
 | 1.30.0 (publiée) | Objet en main : gâchette tenue sur un personnage ou joystick droit vers le haut pour l'utiliser, Y ou la bourse pour le ranger |
+| 1.30.1 (publiée) | Engrenage argent partout, filet d'or autour de la barre rapide, auberge en se retournant, plus de boîte de texte vide |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -77,6 +78,10 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 ## Décisions
 
+- **Deux canaux de publication (préversions d'essai, puis version stable) : juste avant l'annonce publique**, pas avant (30 décembre 2026).
+  D'ici là, le rythme actuel : troisième chiffre par défaut, deuxième pour une nouveauté, premier jamais sans demander.
+- **Lieux codés en dur (1.30.1)** : `placeFacing` dans `dungeon_view.cpp` donne la direction où le jeu montre l'image d'un lieu
+  (niveau 2 case 328, niveau 3 cases 526, 688, 712 et 804), relevée au banc ; ses quatre murs sont pareils, rien d'autre ne la dit.
 **Les astuces (1.9.0), 21 décembre 2026**
 
 - Montrées à tout le monde, une seule fois par installation ; un réglage « Revoir les astuces » les remet.
@@ -164,6 +169,8 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 ## Bogues ouverts
 
+- **Auberge, engrenage cliqué devant sa fenêtre avant d'entrer (30 décembre 2026)** : pas reproduit au banc. La 1.30.1 empêche le pas
+  automatique vers le lieu de partir en même temps que le menu (hypothèse) ; à confirmer avec le rapport du mainteneur.
 | Bogue | État | Ce qu'il manque |
 |---|---|---|
 | Mauvaise sauvegarde jointe à un rapport | Ne peut plus arriver depuis la 1.6.0, cause jamais trouvée | Rien |

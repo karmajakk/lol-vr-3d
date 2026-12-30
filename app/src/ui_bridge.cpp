@@ -200,6 +200,7 @@ void gameMenuButton(App &app, double now) {
 		return;
 	}
 	// La disquette du poignet : le bouton des options du jeu (11..32, 179..199), ou referme le menu.
+	app.menuAskedAt = now;
 	if (app.gameMenuOpen) {
 		typeKey(app, RETROK_ESCAPE, 0, now);
 	} else if (app.gameStarted && app.inDungeon && app.level.sceneBusy && app.atHold && app.holdPlaceShown && app.placeLeavingStep == 0) {

@@ -3,6 +3,18 @@
 
 namespace lolvrapp {
 
+// (1.30.1) Sur la case d'un lieu, la direction où le jeu en montre l'image : ses quatre murs sont pareils, rien d'autre ne le dit.
+// Relevé au banc d'essai (dirs : « lieu »). Ailleurs, elle s'apprend en y passant (placeFaceDir).
+static int placeFacing(int level, int block) {
+	static const struct {
+		int level, block, dir;
+	} known[] = {{2, 328, 2}, {3, 526, 0}, {3, 688, 1}, {3, 712, 2}, {3, 804, 0}}; // (la marina ; l'auberge ; les autres lieux du niveau 3)
+	for (const auto &k : known)
+		if (k.level == level && k.block == block)
+			return k.dir;
+	return -1;
+}
+
 // Les régions à ciel ouvert : pas de plafond, le ciel.
 bool isOutdoorTileset(const char *t) {
 	return !strcmp(t, "FOREST1") || !strcmp(t, "SWAMP") || !strcmp(t, "YVEL1");
@@ -512,13 +524,16 @@ void updateDungeon(App &app, float dt) {
 			if (moved == (step[k] & 1023) && k != (l.direction & 3))
 				app.holdAway = true;
 		app.holdDir = l.direction & 3;
-	} else if ((l.direction & 3) != app.holdDir && !l.sceneBusy && l.viewPlace < 0) {
-		app.holdAway = true;
-	} else if (app.holdAway && l.viewPlace < 0 && !l.sceneBusy && app.placeFaceLevel == l.level && app.placeFaceBlock == (int)l.block && app.placeFaceDir == (l.direction & 3)) {
+	} else if (app.holdAway && l.viewPlace < 0 && !l.sceneBusy &&
+	           (app.placeFaceLevel == l.level && app.placeFaceBlock == (int)l.block ? app.placeFaceDir : placeFacing(l.level, l.block)) == (l.direction & 3)) {
+		// (1.30.1 : ce cas d'abord, et sans l'avoir déjà vu de face : arrivé de côté, ou une partie chargée dessus, la forêt
+		// paraissait encore un instant)
 		// (1.27.1) … sans attendre qu'il l'ait redessinée : une demi-seconde à l'auberge, où l'on voyait le mur de forêt.
 		app.holdAway = false;
 		app.holdDir = l.direction & 3;
 		app.placeBack = true;
+	} else if ((l.direction & 3) != app.holdDir && !l.sceneBusy && l.viewPlace < 0) {
+		app.holdAway = true;
 	} else if (app.holdAway && l.viewPlace >= 0) {
 		// (1.25.3) Retourné vers le lieu sans changer de case (l'auberge, une fois sorti) : le jeu en montre de nouveau
 		// l'image, et la vue 3D gardait la forêt.

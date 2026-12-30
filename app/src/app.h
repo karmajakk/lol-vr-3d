@@ -453,6 +453,9 @@ struct App {
 	uint64_t lineSerial = 0;
 	// (1.25.3) La boîte de texte de la colonne, à la taille de ce qu'elle dit (columnBox, screen_layout.cpp)
 	uint64_t boxSerial = 0;
+	GLuint boxTex = 0;                   // (1.30.1) la moitié basse de l'image du jeu, la dernière fois qu'un texte y était
+	int boxTexW = 0, boxTexH = 0;
+	uint64_t boxTexSerial = 0;
 	double boxLitAt = -100.0;            // … la dernière fois qu'un texte y était
 	float boxH = 0.0f;                   // sa hauteur, en pixels du jeu (0 : rien à montrer)
 	// (1.27.1) « Colonne » : la boîte de texte, dans le donjon, se déplace à la gâchette tenue et se redimensionne par ses coins.
@@ -673,6 +676,7 @@ struct App {
 	double placeFacedAt = -1.0, placeStepAt = -10.0;
 	bool placeStickWait = false;    // le joystick tenu en y arrivant n'y fait pas entrer : à relâcher d'abord
 	bool placeHail = false;         // devant l'auberge, avant Timothy : le clic qui fait dire la réplique, à faire
+	double menuAskedAt = -100.0;    // (1.30.1) l'engrenage cliqué : pas de pas automatique vers un lieu par-dessus
 	double menuAfterStep = -1.0;    // l'engrenage cliqué devant un lieu : le menu après le pas en arrière
 	bool menuOverPlace = false;     // le menu du jeu ouvert devant un lieu : à sa fermeture, le lieu tout de suite
 	// Ressortir de l'intérieur (la marina) : le jeu remet devant sa porte, tourné vers elle ; un pas en arrière et

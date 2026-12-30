@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.30.1] — Silver gear, quick bar edge, inn and text box
+
+- The gear is silver again everywhere: at the wrist, on the controls page and on the game's own panel.
+- The quick bar has a golden edge, one game pixel wide, so it stands apart from the rest of the bag.
+- Inn, marina and other places of the first regions: turning towards the place on its own tile no longer shows the forest wall
+  for a moment before the picture.
+- Gear clicked in front of such a place: the automatic step into the place no longer starts at the same time as the menu.
+- The text box goes away with its text. It stayed empty on screen for almost half a second at the end of each dialogue.
+
 ## [1.30.0] — Using and storing the item in hand
 
 - Hold the trigger on a character, with an item in hand that can be used: they use it (drink, eat, read, cast). A golden

@@ -770,6 +770,20 @@ int main(int argc, char **argv) {
 				check(btn(5) >= 0 && btn(7) < 0 && press(5) && o.colBag == 2 && shown(1), "colonne : son bouton, tout le sac");
 				findBag();
 				check(fabsf(bag->halfW / 8.0f - cell1) < 0.0005f, "colonne : les cases à la même taille, une rangée ou tout le sac");
+				{ // (1.30.1) la barre rapide, cerclée d'un pixel d'or : sa colonne est contre la plaque, ici à droite du sac
+					GLint was = 0;
+					GLuint fb = 0;
+					uint8_t px[2][4] = {};
+					glGetIntegerv(GL_FRAMEBUFFER_BINDING, &was);
+					glGenFramebuffers(1, &fb);
+					glBindFramebuffer(GL_FRAMEBUFFER, fb);
+					glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, bag->texture, 0);
+					glReadPixels(154, 60, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px[0]);
+					glReadPixels(0, 60, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px[1]);
+					glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)was);
+					glDeleteFramebuffers(1, &fb);
+					check(px[0][0] == 222 && px[0][1] == 172 && px[1][0] != 222, "colonne : le filet d'or autour de la barre rapide, pas du reste du sac");
+				}
 				{
 					const SceneState::Panel pl = tmp.panels[plate()];
 					check(fabsf(dot(pl.center - bag->center, pl.right) - pl.halfW - bag->halfW) < 0.001f, "colonne : le sac contre la plaque");

@@ -158,11 +158,40 @@ static CursorSpots gCursor;
 // (1.25.3) « Colonne » : la boîte de texte agrandie du jeu couvre la place des portraits, qui ne sont pas là. On n'en
 // montre que ce qui sert : du haut jusqu'à la dernière ligne écrite, rien tant qu'elle est vide ou qu'elle s'ouvre. Elle
 // grandit avec le texte et ne rapetisse qu'une fois vidée. Rend sa hauteur, 0 pour ne rien montrer.
+// (1.30.1) Vidée, elle disparaît aussitôt : on la voyait vide près d'une demi-seconde à la fin de chaque réplique. Le temps
+// d'être sûr qu'aucun texte ne suit (kBoxGap, le jeu efface une réplique puis écrit l'autre), elle garde la dernière image
+// où il y en avait un : jamais une boîte vide.
+static const double kBoxGap = 0.12;
+static void keepBox(App &app) {
+	const int fw = app.frame.width, fh = app.frame.height;
+	if (app.boxTex && app.boxTexSerial == app.frame.serial)
+		return;
+	if (!app.boxTex) {
+		glGenTextures(1, &app.boxTex);
+		glBindTexture(GL_TEXTURE_2D, app.boxTex);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	}
+	glBindTexture(GL_TEXTURE_2D, app.boxTex);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	const uint8_t *from = app.frame.rgba.data() + (size_t)(fh / 2) * fw * 4;
+	if (app.boxTexW != fw || app.boxTexH != fh / 2)
+		glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, fw, fh / 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, from);
+	else
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, fw, fh / 2, GL_RGBA, GL_UNSIGNED_BYTE, from);
+	glBindTexture(GL_TEXTURE_2D, 0);
+	app.boxTexW = fw;
+	app.boxTexH = fh / 2;
+	app.boxTexSerial = app.frame.serial;
+}
+
 static float columnBox(App &app, double now, float bx, float by, float bw, float bh) {
 	const int fw = app.frame.width, fh = app.frame.height;
 	if (fw < 320 || fh < 200 || app.frame.rgba.size() < (size_t)fw * fh * 4)
 		return app.boxH;
-	if (app.frame.serial == app.boxSerial && now - app.boxLitAt < 0.4 && !app.level.answersBottom)
+	if (app.frame.serial == app.boxSerial && now - app.boxLitAt < 0.05 && !app.level.answersBottom)
 		return app.boxH;
 	app.boxSerial = app.frame.serial;
 	const int x0 = (int)bx + 4, x1 = std::min(319, (int)(bx + bw)) - 6, y0 = (int)by, y1 = std::min(200, (int)(by + bh));
@@ -184,11 +213,12 @@ static float columnBox(App &app, double now, float bx, float by, float bw, float
 			last = y;
 	}
 	if (total >= 24) {
-		if (now - app.boxLitAt > 0.4)
+		if (now - app.boxLitAt > kBoxGap)
 			app.boxH = 0.0f; // (un nouveau texte : à sa taille)
 		app.boxLitAt = now;
+		keepBox(app);
 		app.boxH = fmaxf(app.boxH, fminf((float)(bottom - y0), fmaxf(20.0f, (float)(last - y0) + 7.0f)));
-	} else if (now - app.boxLitAt > 0.4) {
+	} else if (now - app.boxLitAt > kBoxGap) {
 		app.boxH = 0.0f;
 	}
 	// (1.28.1) Des réponses au bas de la boîte (AIDER, TUER, PARTIR) : jusque sous elles. Leur trait sombre passait pour la fin.
@@ -337,6 +367,14 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	p.v0 = by / 200.0f;
 	p.u1 = (bx + bw) / 320.0f;
 	p.v1 = (by + bh) / 200.0f;
+	if (column && app.level.textRect != 0 && app.boxTex) { // (1.30.1 : la dernière image où elle disait quelque chose)
+		p.texture = app.boxTex;
+		p.texW = app.boxTexW;
+		p.texH = app.boxTexH;
+		p.v0 = p.v0 * 2.0f - 1.0f;
+		p.v1 = p.v1 * 2.0f - 1.0f;
+		p.likeGame = true;
+	}
 	p.border = column ? 3.0f * pxUsed : out.partyBlockValid ? 0.002f : 0.004f; // (une ligne sombre, comme les fenêtres)
 	p.bend = bend;
 	p.layer = 1; // (dessinée après le bloc qu'elle recouvre)

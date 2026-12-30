@@ -314,6 +314,10 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		const int key = (int)app.level.block * 4 + (app.level.direction & 3);
 		if (app.placeFacedAt < 0.0)
 			app.placeFacedAt = now;
+		// (1.30.1) L'engrenage cliqué devant le lieu : on y reste, menu ouvert puis refermé ; le pas automatique partait en même
+		// temps que le menu.
+		if (app.menuAfterStep > 0.0 || now - app.menuAskedAt < 2.5)
+			app.placeStepKey = key;
 		// (niveaux 2 et 3 : l'auberge, Buck, le manoir, les marinas. À Yvel, le pas entre tout de suite dans le
 		// lieu, ou dans sa scène : il reste au joueur.)
 		if ((app.level.level == 2 || app.level.level == 3) && key != app.placeStepKey && now - app.placeFacedAt > 0.2 && !app.level.sceneBusy && app.alignTurn == 0) {

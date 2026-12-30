@@ -902,26 +902,41 @@ static const char *const kFloppy[16] = {
 	"................",
 };
 
-// (1.28.2) Le menu du jeu : un engrenage doré, à la place de la disquette, dans l'image du jeu aussi (gui_lol.cpp, le même).
-// La disquette fait la sauvegarde rapide (une plume de la 1.21.1 à la 1.28.1).
-static const char *const kGear[16] = {
-	"......LLLL......",
-	".......LL.......",
-	"...L..LLLL..M...",
-	"..LLLLLLLMMMMM..",
-	"...LLLLLMMMMM...",
-	"...LLLKKKKMMM...",
-	"L.LLLK....KMMM.D",
-	"LLLLLK....KMMDDD",
-	"LLLLMK....KMDDDD",
-	"L.LMMK....KDDD.D",
-	"...MMMKKKKDDD...",
-	"...MMMMMMDDDD...",
-	"..MMMMMMDDDDDD..",
-	"...M..MDDD..D...",
-	".......DD.......",
-	"......DDDD......",
-};
+// (1.30.1) Le menu du jeu : l'engrenage d'acier d'avant la 1.21.1 (doré de la 1.28.2 à la 1.30.0). Le même, plus petit, dans
+// l'image du jeu (gui_lol.cpp). La disquette fait la sauvegarde rapide.
+// Un engrenage d'acier, large et trapu comme une icône de réglages (26 x 26, deux pixels du casque
+// par point) : six grosses dents, un moyeu percé (le bouton se voit au travers), un liseré clair en haut
+// à gauche et sombre en bas à droite. '.' vide, 'G' acier, 'H' reflet, 'S' ombre.
+const int kGearGrid = 26;
+static bool gearSolid(int x, int y) {
+	if (x < 0 || y < 0 || x >= kGearGrid || y >= kGearGrid)
+		return false;
+	const float C = kGearGrid * 0.5f, R0 = 8.84f, R1 = 12.31f, hole = 3.29f, duty = 0.44f, ramp = 0.07f;
+	int cov = 0;
+	for (int sy = 0; sy < 4; sy++)
+		for (int sx = 0; sx < 4; sx++) {
+			const float cx = (float)x + ((float)sx + 0.5f) / 4.0f - C, cy = (float)y + ((float)sy + 0.5f) / 4.0f - C;
+			const float r = sqrtf(cx * cx + cy * cy), a = atan2f(cy, cx) + 1.5707963f;
+			float ph = a * 6.0f / 6.2831853f;
+			ph -= floorf(ph);
+			const float d = fabsf(ph - 0.5f);
+			// (des dents en trapèze : le flanc en pente douce)
+			const float R = d < duty * 0.5f ? R1 : d > duty * 0.5f + ramp ? R0 : R0 + (R1 - R0) * (duty * 0.5f + ramp - d) / ramp;
+			if (r >= hole && r <= R)
+				cov++;
+		}
+	return cov >= 8;
+}
+static char gearCell(int x, int y) {
+	if (!gearSolid(x, y))
+		return '.';
+	if (!gearSolid(x - 1, y) || !gearSolid(x, y - 1))
+		return 'H';
+	if (!gearSolid(x + 1, y) || !gearSolid(x, y + 1))
+		return 'S';
+	return 'G';
+}
+static Rgb gearColor(char c) { return c == 'H' ? Rgb{222, 224, 228} : c == 'S' ? Rgb{88, 90, 98} : Rgb{160, 163, 170}; }
 
 // (1.6.2) Annuler le chargement : une flèche qui revient en arrière, claire comme l'engrenage
 static const char *const kUndo[16] = {
@@ -944,8 +959,6 @@ static const char *const kUndo[16] = {
 };
 
 static Rgb glyphColor(int which, char c) {
-	if (which == 0) // l'engrenage : l'or, du clair au sombre, et le bord de son trou
-		return c == 'L' ? Rgb{250, 214, 120} : c == 'M' ? Rgb{214, 160, 62} : c == 'D' ? Rgb{140, 92, 34} : Rgb{84, 52, 22};
 	if (which == 2)
 		return Rgb{222, 224, 228};
 	return c == 'L' ? Rgb{184, 176, 216} : c == 'W' ? Rgb{150, 142, 190} : c == 'S' ? Rgb{168, 168, 184} : c == 'D' ? Rgb{48, 48, 64} : Rgb{56, 60, 104};
@@ -972,15 +985,16 @@ Canvas Ui::Impl::wristButton(int which) const {
 		} else {
 			cv.bevel(0, 0, N, N, 3, true);
 		}
+		const int n = which == 0 ? kGearGrid : 16, sc = which == 0 ? 2 : S, gx = which == 0 ? (N - n * sc) / 2 + 1 : ox, gy = which == 0 ? (N - n * sc) / 2 : oy;
 		for (int pass = 0; pass < 2; pass++)
-			for (int y = 0; y < 16; y++)
-				for (int x = 0; x < 16; x++) {
-					const char c = which == 0 ? kGear[y][x] : which == 2 ? kUndo[y][x] : kFloppy[y][x];
+			for (int y = 0; y < n; y++)
+				for (int x = 0; x < n; x++) {
+					const char c = which == 0 ? gearCell(x, y) : which == 2 ? kUndo[y][x] : kFloppy[y][x];
 					if (c == '.')
 						continue;
-					const Rgb col = pass ? glyphColor(which, c) : kDark; // (l'ombre d'abord)
-					const int px = ox + x * S - (pass ? 0 : 2), py = oy + y * S + (pass ? 0 : 2);
-					cv.rect(px, py, px + S, py + S, col);
+					const Rgb col = !pass ? kDark : which == 0 ? gearColor(c) : glyphColor(which, c); // (l'ombre d'abord)
+					const int px = gx + x * sc - (pass ? 0 : 2), py = gy + y * sc + (pass ? 0 : 2);
+					cv.rect(px, py, px + sc, py + sc, col);
 				}
 		return cv;
 	}

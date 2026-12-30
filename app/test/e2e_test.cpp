@@ -575,6 +575,60 @@ int main(int argc, char **argv) {
 				host.pickAtPointer();
 			}
 			pump(1.5);
+		} else if (op == "boite") {
+			// boite S [NOM] : pendant S secondes, la zone de texte du jeu et combien de points clairs elle a : quand elle est vide
+			double secs = 5;
+			std::string name;
+			cs >> secs >> name;
+			timespec b0, b1;
+			clock_gettime(CLOCK_MONOTONIC, &b0);
+			std::string last;
+			for (;;) {
+				usleep(4000);
+				readAud();
+				host.fetchFrame(f);
+				LevelSnapshot w;
+				host.levelSnapshot(w);
+				clock_gettime(CLOCK_MONOTONIC, &b1);
+				const int ms = (int)((b1.tv_sec - b0.tv_sec) * 1000 + (b1.tv_nsec - b0.tv_nsec) / 1000000);
+				if (ms > secs * 1000 || host.finished())
+					break;
+				int lit = 0;
+				const uint32_t t = w.textRect;
+				const int tx = t & 511, ty = ((t >> 9) & 127) + 100, tw = (t >> 16) & 511, th = (t >> 25) & 127;
+				auto brown = [&](int x, int y) {
+					const uint8_t *q = &f.rgba[((size_t)(y * f.height / 200) * f.width + (size_t)(x * f.width / 320)) * 4];
+					return q[0] >= 24 && q[0] <= 78 && abs(q[1] * 3 - q[0] * 2) <= 18 && abs(q[2] * 2 - q[0]) <= 14;
+				};
+				int rows = 0, face = 0;
+				for (int y = std::max(ty + 4, 134); t && y < ty + th - 2 && y < 200 && brown(tx + 4, y) && brown(tx + tw - 7, y); y++, rows++)
+					for (int x = tx + 6; x < tx + tw - 8 && x < 320; x++) {
+						const uint8_t *q = &f.rgba[((size_t)(y * f.height / 200) * f.width + (size_t)(x * f.width / 320)) * 4];
+						(x >= 137 ? lit : face) += std::max(q[0], std::max(q[1], q[2])) > 120 ? 1 : 0;
+					}
+				char line[160];
+				snprintf(line, sizeof line, "boîte %d,%d %dx%d texte %s portrait %s lignes %d", tx, t ? ty : 0, tw, th, lit == 0 ? "0" : lit < 24 ? "<24" : "oui", face > 10 ? "oui" : "non", rows / 20);
+				if (last != line) {
+					last = line;
+					printf("  %5d ms : %s (%d)\n", ms, line, lit);
+					if (!name.empty())
+						saveFrame(f, out + "/" + name + "_" + std::to_string(ms) + ".ppm");
+				}
+			}
+		} else if (op == "mursde") { // les quatre murs d'une case (nord, est, sud, ouest), et les lieux connus du niveau
+			int b = 0;
+			cs >> b;
+			LevelSnapshot w;
+			host.fetchFrame(f);
+			host.levelSnapshot(w);
+			printf("  murs %d : %d %d %d %d ; lieux :", b, w.walls[b * 4], w.walls[b * 4 + 1], w.walls[b * 4 + 2], w.walls[b * 4 + 3]);
+			for (size_t i = 0; i < w.placeTypes.size(); i++)
+				printf(" %d", (int)w.placeTypes[i]);
+			printf("\n");
+			for (int k = 0; k < 1024; k++)
+				for (int d = 0; d < 4; d++)
+					if (std::find(w.placeTypes.begin(), w.placeTypes.end(), w.walls[k * 4 + d]) != w.placeTypes.end() && w.walls[k * 4 + d])
+						printf("  lieu : case %d côté %d type %d\n", k, d, w.walls[k * 4 + d]);
 		} else if (op == "goto") {
 			// goto NIVEAU CASE DIR : le groupe va directement là (banc d'essai)
 			int lv = 1, b = 0, d = 0;

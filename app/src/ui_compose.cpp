@@ -4,6 +4,16 @@
 
 namespace lolvr {
 
+// (1.30.1) Une ligne d'or d'un pixel du jeu, au bord d'un rectangle : la barre rapide se distingue du reste du sac.
+static void goldEdge(Composite &c, int x0, int y0, int w, int h) {
+	for (int y = y0; y < y0 + h; y++)
+		for (int x = x0; x < x0 + w; x++)
+			if (x == x0 || y == y0 || x == x0 + w - 1 || y == y0 + h - 1) {
+				uint8_t *p = &c.px[((size_t)y * c.texW + x) * 4];
+				p[0] = 222; p[1] = 172; p[2] = 72; p[3] = 255;
+			}
+}
+
 void Ui::Impl::composeInv(const UiFrameInput &in) {
 	Composite &c = comp[kCompInv];
 	const int key = 1000 + (invExpanded ? 1 : 0) + invRow * 2 + (columnView() ? 2000 + colBag * 100 : 0);
@@ -33,6 +43,8 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 				}
 			}
 		}
+		if (cols == 8 || invRow % 8 == 0) // (1.30.1) la barre rapide, cerclée d'un pixel d'or
+			goldEdge(c, cols == 1 || bagRight ? 0 : 154, 0, 22, 132);
 		upload(c.tex, c.px, c.texW, c.texH, "inventaire debout");
 		return;
 	}
@@ -56,6 +68,8 @@ void Ui::Impl::composeInv(const UiFrameInput &in) {
 		}
 	// (1.10 : plus de cadre doré autour de la rangée choisie, inventaire ouvert)
 	// (1.1 : plus de cadre jaune sur la case visée — le curseur et l'objet tenu suffisent)
+	if (first == 0) // (1.30.1)
+		goldEdge(c, 0, 0, 176, 22);
 	upload(c.tex, c.px, c.texW, c.texH, "inventaire");
 }
 

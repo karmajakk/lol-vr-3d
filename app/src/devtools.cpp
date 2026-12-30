@@ -8,7 +8,12 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(utiliser1300|Combat|1.30 : un remède en main, garder la gâchette sur un personnage blessé|Un cercle se remplit, puis il l'utilise ; relâcher avant la fin ne fait rien ; un clic bref ouvre la fiche
+static const char *const kChecklist = R"(engrenage1301|Interface|1.30.1 : l'engrenage au poignet, sur la page des contrôles et dans l'image du jeu|Argent partout
+filet1301|Interface|1.30.1 : la barre rapide, seule puis avec tout le sac|Un mince filet doré autour d'elle seulement
+auberge1301|Lieux|1.30.1 : sur la case de l'auberge, se tourner vers elle|Son image tout de suite, sans mur de forêt avant
+menu1301|Lieux|1.30.1 : devant la fenêtre de l'auberge, avant d'entrer, cliquer l'engrenage|Le menu s'ouvre ; refermé, on est encore devant l'auberge
+boite1301|Interface|1.30.1 : la fin d'un dialogue, et entre deux répliques|Jamais de boîte vide
+utiliser1300|Combat|1.30 : un remède en main, garder la gâchette sur un personnage blessé|Un cercle se remplit, puis il l'utilise ; relâcher avant la fin ne fait rien ; un clic bref ouvre la fiche
 joystick1300|Combat|1.30 : un remède en main, joystick droit vers le haut|Le personnage visé l'utilise, sinon celui au cadre bleu ; jamais en tournant
 ranger1300|Interface|1.30 : Y, un objet en main, puis Y en visant un objet au sol|Il va dans le sac, après la barre rapide ; celui du sol y va d'un coup
 bourse1300|Interface|1.30 : cliquer la bourse, un objet en main|L'objet est rangé, le sac reste ouvert ou fermé
