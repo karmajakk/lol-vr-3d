@@ -188,7 +188,7 @@ struct App {
 	std::vector<XrViewConfigurationView> viewConfigs;
 	Swapchain eyeSwapchains[2];
 	Swapchain quadSwapchain;
-	Swapchain sharpSwapchains[2];        // (1.30.2) le menu VR et une fenêtre de l'app, chacun sa couche (SceneState::Panel::sharp)
+	Swapchain sharpSwapchains[lolvr::SceneState::kSharp];        // (1.30.2) le menu VR et une fenêtre de l'app, chacun sa couche (SceneState::Panel::sharp)
 
 	// Réalité mixte (XR_FB_passthrough, xr_meta.cpp)
 	bool metaPassthroughExt = false; // le casque la propose

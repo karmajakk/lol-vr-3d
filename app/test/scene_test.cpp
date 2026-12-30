@@ -1913,14 +1913,78 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				// (1.28) reconnues : une étiquette par bouton, un fil vers chacun, et ce qu'on enfonce s'allume
 				in.controllerKnown[0] = in.controllerKnown[1] = true;
 				in.heldButtons = 0;
+				in.helpOpen = false; // (elle s'ouvre toujours sur les manettes)
+				ui.update(in, o, tmp);
+				in.helpOpen = true;
+				ui.update(in, o, tmp);
 				ui.update(in, o, tmp);
 				auto tagPanels = [&]() {
 					int k = 0;
 					for (int i = 0; i < SceneState::kMaxPanels; i++)
-						k += tmp.panels[i].visible && tmp.panels[i].texW == 330 ? 1 : 0;
+						k += tmp.panels[i].visible && tmp.panels[i].texW == 372 ? 1 : 0;
 					return k;
 				};
-				check(tagPanels() == 2 && o.controls[0].wires == 7 && o.controls[1].wires == 9 && o.controls[0].lit[kPieceLower] == 0.0f, "manettes 3D : leurs étiquettes et leurs fils, rien d'allumé");
+				check(tagPanels() == 2 && o.controls[0].wires == 12 && o.controls[1].wires == 10 && o.controls[0].lit[kPieceLower] == 0.0f, "manettes 3D : leurs étiquettes et leurs fils, rien d'allumé");
+				{ // (1.34) plus de fenêtre de texte ; les étiquettes entre les manettes, sans se toucher ; les fils ne se croisent pas
+					const SceneState::Panel *bar = nullptr, *tl = nullptr, *tr = nullptr;
+					int letters = 0;
+					for (int i = 0; i < SceneState::kMaxPanels; i++) {
+						const SceneState::Panel &p = tmp.panels[i];
+						if (!p.visible)
+							continue;
+						if (p.texW == 640) bar = &p;
+						if (p.texW == 372) (tl ? tr : tl) = &p;
+						if (p.texW == 160) letters++;
+					}
+					check(bar && tl && tr && bar->texH == 104 && letters == 5, "manettes : la barre de boutons, deux colonnes d'étiquettes, cinq lettres");
+					if (bar && tl && tr) {
+						const Vec3 r = bar->right, u = bar->up;
+						const float gap = dot(tr->center - tl->center, r) - tl->halfW - tr->halfW;
+						const float below = dot(tl->center - bar->center, u) - tl->halfH - bar->halfH;
+						check(gap > 0.0f && below > 0.0f && dot(tr->center - bar->center, u) - tr->halfH > bar->halfH, "manettes : étiquettes et boutons ne se touchent pas");
+						bool clear = true;
+						for (int h = 0; h < 2; h++) {
+							const SceneState::Controller &ct = o.controls[h];
+							const Vec3 c = transformPoint(ct.at, {0, 0, 0});
+							clear = clear && (h ? dot(c - tr->center, r) - tr->halfW : dot(tl->center - c, r) - tl->halfW) > 0.02f;
+							for (int a = 0; a < ct.wires; a += 2)
+								for (int b = a + 2; b < ct.wires; b += 2) { // (vus de face : le même ordre aux deux bouts)
+									auto cross2 = [&](Vec3 p, Vec3 q, Vec3 s) { return dot(q - p, r) * dot(s - p, u) - dot(q - p, u) * dot(s - p, r); };
+									const Vec3 *w1 = ct.wire[a], *w2 = ct.wire[b];
+									if (cross2(w1[0], w1[1], w2[0]) * cross2(w1[0], w1[1], w2[1]) < 0.0f && cross2(w2[0], w2[1], w1[0]) * cross2(w2[0], w2[1], w1[1]) < 0.0f) {
+										printf("  fils croisés : main %d, %d et %d\n", h, a / 2, b / 2);
+										clear = false;
+									}
+								}
+						}
+						check(clear, "manettes : aucun fil n'en croise un autre");
+						// Prise à la gâchette, elle tourne ; relâchée, elle reste ; la page rouverte, elle revient.
+						const Mat4 was = o.controls[0].at;
+						const Vec3 c = transformPoint(was, {0, 0, 0});
+						in.time += 1.0;
+						aimAt(c);
+						in.triggerDown = in.triggerPressed = true;
+						ui.update(in, o, tmp);
+						in.triggerPressed = false;
+						const bool got = o.grabbed && o.dragging;
+						for (int k = 1; k <= 10; k++) {
+							aimAt(c + r * (0.03f * (float)k));
+							ui.update(in, o, tmp);
+						}
+						in.triggerDown = false;
+						ui.update(in, o, tmp);
+						ui.update(in, o, tmp);
+						const Vec3 a0 = normalize(transformDir(was, {1, 0, 0})), a1 = normalize(transformDir(o.controls[0].at, {1, 0, 0}));
+						check(got && dot(a0, a1) < 0.9f && !o.dragging && fabsf(length(transformDir(o.controls[0].at, {1, 0, 0})) - length(transformDir(was, {1, 0, 0}))) < 1e-4f && length(transformPoint(o.controls[0].at, {0, 0, 0}) - c) < 1e-4f,
+						      "manettes : prise à la gâchette, elle tourne sur place et y reste");
+						in.helpOpen = false;
+						ui.update(in, o, tmp);
+						in.helpOpen = true;
+						ui.update(in, o, tmp);
+						ui.update(in, o, tmp);
+						check(dot(normalize(transformDir(o.controls[0].at, {1, 0, 0})), a0) > 0.999f, "manettes : la page rouverte, elle est revenue");
+					}
+				}
 				in.heldButtons = 1u << kSlotX;
 				ui.update(in, o, tmp);
 				check(o.controls[0].lit[kPieceLower] == 1.0f && o.controls[0].lit[kPieceUpper] == 0.0f && o.controls[1].lit[kPieceLower] == 0.0f, "manettes 3D : X tenu, le bouton X s'allume, lui seul");

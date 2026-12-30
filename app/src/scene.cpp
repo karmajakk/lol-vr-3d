@@ -543,14 +543,16 @@ void main() {
 	} else if (kind == 3) {
 		c = dark * 0.9;
 	} else if (kind == 4 || kind == 5) {
-		c = mix(brass, ink, letter);
-		metal = 1.0 - letter;
+		c = brass; // (1.34 : sa lettre est posée dessus, en grand : celle de l'image d'origine ne se lisait pas)
+		metal = 1.0;
 	} else if (h > 0.0145 && facing > 0.80) {
 		float well = length(vec2(vP.x + 0.009, e + 0.0265));
 		if (well < 0.0098) {
 			c = well > 0.0086 ? brass : dark * 0.9;
 			metal = well > 0.0086 ? 1.0 : 0.0;
 		} else {
+			if (menu < 0.0052)
+				letter = 0.0; // (1.34 : son signe est redessiné dessus, lisible)
 			c = mix(steel, ink, letter);
 			metal = 1.0 - letter;
 			// des rivets de laiton près du bord, comme sur la plaque du gant

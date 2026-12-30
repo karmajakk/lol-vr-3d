@@ -39,7 +39,7 @@ struct Ui::Frame {
 	    : ui(u), d(u.d), in(i), out(o), scene(s), placement(u.placement), placed(u.placed), cineCustom(u.cineCustom) {}
 
 	static constexpr int kHandleScreen = kUiPanelCount, kHandleCount = kUiPanelCount + 1;
-	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon, kHitStem, kHitTip, kHitSheet };
+	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon, kHitStem, kHitTip, kHitSheet, kHitControl };
 	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnBag, kBtnBook, kBtnCompass, kBtnPlate, kBtnRowLeft, kBtnRowRight, kBtnBagSize, kBtnBagSort, kBtnCount }; // les boutons de l'inventaire et du livre de sorts
 
 	// 0. préparation
@@ -73,6 +73,9 @@ struct Ui::Frame {
 	bool stripVisible = false;
 	Quad tagQ[2];          // (1.28) les étiquettes des vraies manettes
 	bool tagVis[2] = {false, false};
+	Vec3 helpShift{0, 0, 0};  // (1.34) les boutons de la page, sous son milieu
+	Vec3 ctlC[2];          // les manettes, à prendre pour les tourner
+	float ctlR = 0.0f;
 	Quad sheetQ;           // (1.33) la fiche d'un personnage, à part
 	bool sheetVis = false;
 	Quad noticeQ;
@@ -243,6 +246,17 @@ void Ui::Frame::prepare() {
 	if (in.helpOpen && d->helpMode == 0 && !d->helpDirty && d->helpTex && (in.heldButtons & ~d->helpHeldWas & d->helpOther)) {
 		d->helpPage ^= 1;
 		d->helpDirty = true;
+	}
+	{ // (1.34) les vraies manettes sont là : la page n'est plus que ses boutons
+		const bool bar = in.helpOpen && !in.chooserOpen && d->helpMode == 0 && d->helpPage == 0 && in.controllerKnown[0] && in.controllerKnown[1];
+		if (bar != d->helpBar) {
+			d->helpBar = bar;
+			d->helpDirty = true;
+		}
+		if (!in.helpOpen) {
+			d->ctlGrab = -1;
+			d->ctlTurn[0] = d->ctlTurn[1] = Quat{0, 0, 0, 1};
+		}
 	}
 	// (1.8.1 : seulement ouverte ; fermée, elle se redessinait au début et à la fin de chaque scène)
 	if (in.helpOpen && (d->helpDirty || !d->helpTex))
@@ -520,6 +534,8 @@ void Ui::Frame::place() {
 		float sw = ci >= 0 && d->comp[ci].w ? (float)d->comp[ci].w : kSources[i].w, sh = ci >= 0 && d->comp[ci].h ? (float)d->comp[ci].h : kSources[i].h;
 		if (i == kPanelHelp && in.chooserOpen)
 			sh = (float)kChooserH;
+		else if (i == kPanelHelp && d->helpBar)
+			sh = (float)Impl::kBarH;
 		q.hw = sw * scale * 0.5f;
 		q.hh = sh * pixelAspect(i) * scale * 0.5f;
 		if (in.roomClamp)
@@ -556,6 +572,14 @@ void Ui::Frame::place() {
 			hq.hh = thick;
 			hq.hw = fminf(q.hw, longSide);
 			hq.c = q.c + q.u * (q.hh + border + hq.hh + 0.002f);
+		}
+		if (i == kPanelHelp && d->helpBar) { // (1.34 : les étiquettes au milieu, les boutons dessous)
+			d->renderTags(0, in.heldButtons);
+			d->renderTags(1, in.heldButtons);
+			const float px = 2.0f * q.hw / (float)kHelpW;
+			helpShift = q.u * (0.5f * (float)(std::max(d->tagTexH(0), d->tagTexH(1)) + 14) * px);
+			q.c = q.c - helpShift;
+			hq.c = q.c - q.u * (q.hh + border + hq.hh + 0.002f);
 		}
 	}
 	// (0.94) La minicarte au poignet : environ 20 cm de large, son bord du bas juste au-dessus du poignet,
@@ -891,22 +915,34 @@ void Ui::Frame::place() {
 			tab(kBtnDown, 1.0f, cell * 0.5f, cell * 0.5f);
 		}
 	}
-	// (1.27) Les vraies manettes de chaque côté de la page des contrôles : debout, le dessus penché vers les yeux, elles
-	// oscillent doucement pour qu'on en voie les côtés. (L'axe -Z du modèle va de la paume au pouce, +Y vers les yeux.)
-	if (visible[kPanelHelp] && in.helpOpen && !in.chooserOpen) {
+	// (1.27) Les vraies manettes de chaque côté de la page des contrôles : debout, le dessus penché vers les yeux. (1.34 : leurs
+	// étiquettes entre elles, tournées vers le joueur ; elles ne bougent que si on les tourne.) (L'axe -Z du modèle va de la
+	// paume au pouce, +Y vers les yeux.)
+	if (visible[kPanelHelp] && in.helpOpen && !in.chooserOpen && (d->helpBar || !(in.controllerKnown[0] && in.controllerKnown[1]))) {
 		const Quad &hq = content[kPanelHelp];
-		const float size = 0.80f * hq.hh, k = size / 0.13f; // (une manette : environ 13 cm)
+		const Vec3 mid = hq.c + helpShift, n = cross(hq.r, hq.u);
+		const float px = 2.0f * hq.hw / (float)kHelpW, size = (d->helpBar ? 270.0f : 208.0f) * px, k = size / 0.13f; // (une manette : environ 13 cm)
 		out.controlsShown = true;
+		ctlR = d->helpBar ? 0.55f * size : 0.0f;
 		for (int h = 0; h < 2; h++) {
 			SceneState::Controller &ct = out.controls[h];
-			const bool known = in.controllerKnown[h];
+			const bool known = d->helpBar;
 			const float side = h == 0 ? -1.0f : 1.0f, lean = 0.65f;
-			// (1.28 : avec ses étiquettes, elle bouge à peine)
-			const float turn = (known ? 0.16f : 0.45f) * sinf((float)fmod(in.time, 628.0) * 0.8f) * side;
-			const Vec3 n = cross(hq.r, hq.u), r = hq.r * cosf(turn) + n * -sinf(turn), f = cross(r, hq.u);
+			const Vec3 c = known ? mid + hq.r * (side * ((24.0f + (float)Impl::kTagW) * px + 0.62f * size)) + n * (0.12f * size) : mid + hq.r * (side * (hq.hw + 0.62f * size)) + n * (0.10f * size);
+			Vec3 r0 = hq.r, f0 = n;
+			if (known) { // (de face pour les yeux, pas pour la page)
+				const Vec3 to = in.anchorPos - c, flat = to - hq.u * dot(to, hq.u);
+				f0 = length(flat) > 0.05f ? normalize(flat) : n;
+				r0 = cross(hq.u, f0);
+			}
+			const float turn = known ? 0.0f : 0.45f * sinf((float)fmod(in.time, 628.0) * 0.8f) * side;
+			const Vec3 r = r0 * cosf(turn) + f0 * -sinf(turn), f = cross(r, hq.u);
 			const Vec3 up = hq.u * cosf(lean) + f * sinf(lean), y = f * cosf(lean) - hq.u * sinf(lean), z = up * -1.0f;
-			const Vec3 c = hq.c + hq.r * (side * (hq.hw + (known ? 0.50f : 0.62f) * size)) + n * (0.10f * size);
-			const Vec3 ax[3] = {r * k, y * k, z * k};
+			Vec3 ax[3] = {r, y, z};
+			for (Vec3 &a : ax) {
+				const Vec3 v = rotate(d->ctlTurn[h], {dot(a, r0), dot(a, hq.u), dot(a, f0)});
+				a = (r0 * v.x + hq.u * v.y + f0 * v.z) * k;
+			}
 			for (int c3 = 0; c3 < 3; c3++) {
 				ct.at.m[c3 * 4 + 0] = ax[c3].x;
 				ct.at.m[c3 * 4 + 1] = ax[c3].y;
@@ -915,32 +951,29 @@ void Ui::Frame::place() {
 			ct.at.m[12] = c.x;
 			ct.at.m[13] = c.y;
 			ct.at.m[14] = c.z;
+			ctlC[h] = c;
 			if (!known)
 				continue;
-			// Ses étiquettes, en colonne du côté de l'extérieur, tournées vers les yeux, à l'échelle de la page.
-			d->renderTags(h, in.heldButtons);
-			const float px = 2.0f * hq.hw / (float)kHelpW;
+			// Ses étiquettes, dans le plan de la page, leur haut au même niveau.
 			Quad &tq = tagQ[h];
+			tq.r = hq.r;
+			tq.u = hq.u;
 			tq.hw = 0.5f * (float)Impl::kTagW * px;
 			tq.hh = 0.5f * (float)d->tagTexH(h) * px;
-			tq.c = hq.c + hq.r * (side * (hq.hw + 1.02f * size + tq.hw));
-			const Vec3 to = in.anchorPos - tq.c, flat = to - hq.u * dot(to, hq.u);
-			const Vec3 tn = length(flat) > 0.05f ? normalize(flat) : n;
-			tq.c = tq.c + tn * (0.35f * tq.hw); // (le bord extérieur ne recule pas derrière la page)
-			tq.u = hq.u;
-			tq.r = cross(hq.u, tn);
+			tq.c = mid + hq.r * (side * (8.0f * px + tq.hw)) + hq.u * (((float)Impl::kBarH * 0.5f + 7.0f) * px + 0.5f * (float)std::max(d->tagTexH(0), d->tagTexH(1)) * px - tq.hh);
 			tagVis[h] = true;
-			ct.wireR = 0.9f * px * 0.6f;
-			for (size_t i = 0; i < d->tags[h].size(); i++) {
-				const Impl::Tag &g = d->tags[h][i];
+			ct.wireR = 0.55f * px;
+			for (const Impl::Tag &g : d->tags[h]) {
 				if (g.held & in.heldButtons)
 					ct.lit[g.piece] = 1.0f;
-				const float row = tq.hh - ((float)i * (Impl::kTagH + Impl::kTagGap) + 0.5f * Impl::kTagH) * px;
-				if (ct.wires < SceneState::Controller::kMaxWires) {
-					ct.wire[ct.wires][0] = tq.c + tq.r * (-side * tq.hw) + tq.u * row;
-					ct.wire[ct.wires][1] = transformPoint(ct.at, controllerAnchor(h, g.piece));
-					ct.wires++;
-				}
+				if (ct.wires + 2 > SceneState::Controller::kMaxWires)
+					continue;
+				const float row = tq.hh - 0.5f * (float)(g.y0 + g.y1) * px;
+				const Vec3 way = transformPoint(ct.at, controllerWay(h, g.piece));
+				ct.wire[ct.wires][0] = tq.c + tq.r * (side * tq.hw) + tq.u * row;
+				ct.wire[ct.wires++][1] = way;
+				ct.wire[ct.wires][0] = way;
+				ct.wire[ct.wires++][1] = transformPoint(ct.at, controllerAnchor(h, g.piece));
 			}
 		}
 	}
@@ -1375,6 +1408,21 @@ void Ui::Frame::aim() {
 	d->lastHotKey = d->hotKey;
 	d->hotKey = -1;
 	bestT = fminf(bestT, in.coverT);
+	if (d->ctlGrab >= 0) { // (1.34) une manette tenue : elle suit le doigt, comme une boule qu'on roule
+		if (in.triggerDown && in.aimValid && d->helpBar) {
+			const Vec3 e = in.dir - d->ctlDir, c = ctlC[d->ctlGrab], to = normalize(in.anchorPos - c);
+			const Vec3 r0 = normalize(cross(Vec3{0, 1, 0}, to));
+			const float a = clampf(dot(e, r0) * 6.0f, -0.5f, 0.5f), b = clampf(-e.y * 6.0f, -0.5f, 0.5f);
+			Quat q = multiply(multiply(quatAxisAngle({0, 1, 0}, a), quatAxisAngle({1, 0, 0}, b)), d->ctlTurn[d->ctlGrab]);
+			const float len = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+			d->ctlTurn[d->ctlGrab] = {q.x / len, q.y / len, q.z / len, q.w / len};
+			d->ctlDir = in.dir;
+			out.dragging = true;
+			return;
+		}
+		d->ctlGrab = -1;
+		out.released = true;
+	}
 	if (in.aimValid && d->drag == -1 && d->resize == -1) {
 		for (int k = 0; k < 2; k++) { // (1.2 : les tiges, un peu plus larges à viser qu'à voir)
 			if (true || !stemOn[k] || d->stemDrag) // (1.4 : plus de tige à viser)
@@ -1440,6 +1488,12 @@ void Ui::Frame::aim() {
 				bestT = t; hitKind = kHitIcon; hx = x; hy = y;
 				hitIndex = stripFirst + (int)((x + 1.0f) * 0.5f * (float)(Impl::kIconCount - stripFirst));
 				hitIndex = hitIndex < stripFirst ? stripFirst : hitIndex >= Impl::kIconCount ? Impl::kIconCount - 1 : hitIndex;
+			}
+		}
+		for (int h = 0; h < 2 && d->helpBar; h++) { // (1.34)
+			const float t = dot(ctlC[h] - in.tip, in.dir);
+			if (t > 0.0f && t < bestT && length(in.tip + in.dir * t - ctlC[h]) < ctlR) {
+				bestT = t; hitKind = kHitControl; hitIndex = h; hx = hy = 0.0f;
 			}
 		}
 		if (sheetVis && !gone(kPanelInventory)) {
@@ -1706,7 +1760,7 @@ void Ui::Frame::click() {
 		d->lastHoldable = true;
 		d->lastHoldTarget = hitKind == kHitScreen ? Impl::kScreenTarget : hitIndex;
 		d->lastHoldT = bestT;
-		d->lastHoldOffset = (hitKind == kHitScreen ? in.screenPos : content[hitIndex].c) - p;
+		d->lastHoldOffset = (hitKind == kHitScreen ? in.screenPos : hitIndex == kPanelHelp ? content[hitIndex].c + helpShift : content[hitIndex].c) - p;
 	}
 
 	// (1.4) La gâchette appuyée sur une fenêtre du poignet : peut-être pour la monter ou la descendre.
@@ -1824,6 +1878,18 @@ void Ui::Frame::click() {
 		if (in.triggerPressed) {
 			out.clicked = true;
 			out.tipClosed = true;
+		}
+	} else if (hitKind == kHitControl) { // (1.34)
+		out.hitValid = true;
+		out.hit = in.tip + in.dir * (bestT - 0.5f * ctlR);
+		out.hitRight = content[kPanelHelp].r;
+		out.hitUp = content[kPanelHelp].u;
+		out.hitRadius = 0.010f * bestT;
+		if (in.triggerPressed) {
+			d->ctlGrab = hitIndex;
+			d->ctlDir = in.dir;
+			out.grabbed = true;
+			out.dragging = true;
 		}
 	} else if (hitKind == kHitSheet) { // (1.33)
 		const Quad &q = sheetQ;
@@ -2149,9 +2215,9 @@ void Ui::Frame::click() {
 			}
 		} else if (hitIndex == kPanelHelp && d->helpMode == 0) {
 			// L'aide : Modifier (la fenêtre des boutons), Astuces, l'autre page, Fermer.
-			const int px = (int)(u * (float)kHelpW), py = (int)(v * (float)kHelpH);
+			const int px = (int)(u * (float)kHelpW), py = (int)(v * (float)(d->helpBar ? Impl::kBarH : kHelpH));
 			for (int k = 0; k < 4; k++)
-				if (px >= kHelpBtn4X[k][0] && px < kHelpBtn4X[k][1] && py >= kHelpBtnY0 && py < kHelpBtnY1)
+				if (px >= kHelpBtn4X[k][0] && px < kHelpBtn4X[k][1] && py >= (d->helpBar ? Impl::kBarBtnY0 : kHelpBtnY0) && py < (d->helpBar ? Impl::kBarBtnY1 : kHelpBtnY1))
 					d->helpHot = k;
 			if (in.triggerPressed && d->helpHot >= 0) {
 				out.clicked = true;
@@ -2455,13 +2521,14 @@ void Ui::Frame::draw() {
 				}
 			} else if (i == kPanelHelp) {
 				p.texture = d->helpMode == 1 && d->editTex ? d->editTex : d->helpMode == 2 && d->tipListTex ? d->tipListTex : d->helpTex;
+				const int high = d->helpBar ? Impl::kBarH : kHelpH;
 				p.texW = kHelpW;
-				p.texH = kHelpH;
+				p.texH = high;
 				// Le bouton visé, encadré
 				int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 				if (d->helpMode != 1 && d->helpHot >= 0) {
 					const int *bx = d->helpMode == 0 ? kHelpBtn4X[d->helpHot] : kHelpBtnX[std::min(d->helpHot, 2)];
-					x0 = bx[0]; x1 = bx[1]; y0 = kHelpBtnY0; y1 = kHelpBtnY1;
+					x0 = bx[0]; x1 = bx[1]; y0 = d->helpBar ? Impl::kBarBtnY0 : kHelpBtnY0; y1 = d->helpBar ? Impl::kBarBtnY1 : kHelpBtnY1;
 				} else if (d->helpMode == 1 && d->editHot >= 0) {
 					const int z = d->editHot;
 					if (z >= 100) {
@@ -2479,9 +2546,9 @@ void Ui::Frame::draw() {
 				if (x1 > x0) {
 					p.hotOutline = true;
 					p.hot[0] = (float)x0 / kHelpW;
-					p.hot[1] = (float)y0 / kHelpH;
+					p.hot[1] = (float)y0 / (float)high;
 					p.hot[2] = (float)x1 / kHelpW;
-					p.hot[3] = (float)y1 / kHelpH;
+					p.hot[3] = (float)y1 / (float)high;
 				} else if (d->helpMode == 0 && d->helpLit) { // (la ligne du bouton appuyé, éclairée en entier)
 					for (const Impl::HelpRow &r : d->helpRows)
 						if (r.held == d->helpLit) {
@@ -2669,10 +2736,35 @@ void Ui::Frame::draw() {
 		p.halfW = tagQ[h].hw;
 		p.halfH = tagQ[h].hh;
 		p.border = 0.0f;
-		p.cutout = true;
+		p.likeGame = true;
+		p.sharp = 1 + h;
 		p.texture = d->tagTex[h];
 		p.texW = Impl::kTagW;
 		p.texH = d->tagTexH(h);
+	}
+	if (d->helpBar && tagVis[0]) { // (1.34) la lettre de chaque bouton, posée dessus
+		if (!d->letterTex)
+			d->makeLetters();
+		static const struct { int hand, piece, cell; float half; } marks[5] = {{0, kPieceUpper, 3, 0.0040f}, {0, kPieceLower, 2, 0.0040f}, {1, kPieceUpper, 1, 0.0040f}, {1, kPieceLower, 0, 0.0040f}, {0, kPieceMenu, 4, 0.0026f}};
+		for (const auto &m : marks) {
+			if (np >= SceneState::kMaxPanels - 3)
+				break;
+			const Mat4 &at = out.controls[m.hand].at;
+			SceneState::Panel &p = scene.panels[np++];
+			p = SceneState::Panel();
+			p.visible = true;
+			p.center = transformPoint(at, controllerAnchor(m.hand, m.piece) + kControllerUp * (m.piece == kPieceMenu ? 0.0012f : 0.0050f));
+			p.right = normalize(transformDir(at, {1, 0, 0}));
+			p.up = normalize(transformDir(at, kControllerTop));
+			p.halfW = p.halfH = m.half * length(transformDir(at, {1, 0, 0}));
+			p.border = 0.0f;
+			p.cutout = true;
+			p.texture = d->letterTex;
+			p.texW = 160;
+			p.texH = 32;
+			p.u0 = (float)m.cell / 5.0f;
+			p.u1 = (float)(m.cell + 1) / 5.0f;
+		}
 	}
 	if (palmVisible && np < SceneState::kMaxPanels - 3) {
 		// (le ZZZ du bouton du jeu)
@@ -2708,7 +2800,7 @@ void Ui::Frame::draw() {
 	}
 	// (1.30.2) Le menu VR, sa fenêtre et la page des contrôles : leur propre couche dans le casque, à pleine résolution, comme
 	// le menu du jeu. Dessinés dans l'image 3D, plus grossière, ils restaient flous à côté de lui.
-	int sharp = visible[kPanelHelp] ? 1 : 0;
+	int sharp = tagVis[0] ? 3 : visible[kPanelHelp] ? 1 : 0;
 	for (int w = 0; w < 5; w++) {
 		// (1.27.3) Un menu ouvert par ce clic-ci n'a pas encore sa place : il attend l'image suivante. Avant, il paraissait une
 		// image à l'origine du monde, contre les yeux.

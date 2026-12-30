@@ -752,15 +752,25 @@ struct Ui::Impl {
 	struct Tag {
 		int piece;     // la pièce de la manette (ControllerPiece)
 		uint32_t held; // le bouton qui l'allume
-		std::string text;
+		std::vector<std::string> lines;
+		int y0, y1;
 	};
-	static const int kTagW = 330, kTagH = 28, kTagGap = 7;
+	// (1.34) La page des manettes : une colonne d'étiquettes par main, qui disent tout, et dessous les boutons de la page. Plus de
+	// fenêtre de texte. Les manettes se tournent, prises à la gâchette.
+	static const int kTagW = 372, kBarH = 104, kBarBtnY0 = 56, kBarBtnY1 = 94;
+	bool helpBar = false;
+	int ctlGrab = -1;                    // la manette tenue
+	Vec3 ctlDir{0, 0, -1};               // … où le doigt visait à l'image d'avant
+	Quat ctlTurn[2] = {{0, 0, 0, 1}, {0, 0, 0, 1}};
+	GLuint letterTex = 0;                // A, B, X, Y et les trois traits du menu
+	void makeLetters();
+	void renderBar();
 	std::vector<Tag> tags[2];
 	GLuint tagTex[2] = {0, 0};
 	GLuint sheetTex = 0; // (1.33) la fiche à part
 	uint32_t sheetSeen = 0;
 	std::string tagKey[2];
-	int tagTexH(int h) const { return (int)tags[h].size() * (kTagH + kTagGap) - kTagGap; }
+	int tagTexH(int h) const { return tags[h].empty() ? 1 : tags[h].back().y1; }
 	void renderTags(int hand, uint32_t held);
 	uint32_t helpLit = 0, helpHeldWas = 0; // … le dernier appuyé, encore allumé
 	double helpLitUntil = 0.0;

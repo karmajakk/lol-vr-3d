@@ -720,7 +720,7 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 		return;
 
 	XrCompositionLayerQuad quadLayer{XR_TYPE_COMPOSITION_LAYER_QUAD};
-	XrCompositionLayerQuad sharpLayers[2];
+	XrCompositionLayerQuad sharpLayers[SceneState::kSharp];
 	XrCompositionLayerCylinderKHR cylinderLayer{XR_TYPE_COMPOSITION_LAYER_CYLINDER_KHR};
 	XrCompositionLayerProjection projLayer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
 	XrCompositionLayerProjectionView projViews[2] = {{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
@@ -833,7 +833,7 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 			}
 		}
 
-		for (int k = 0; k < 2; k++) {
+		for (int k = 0; k < SceneState::kSharp; k++) {
 			app.ss.sharpReady[k] = app.screenPlaced && renderSharpLayer(app, k, sharpLayers[k]);
 			if (app.ss.sharpReady[k])
 				layers.push_back((const XrCompositionLayerBaseHeader *)&sharpLayers[k]);

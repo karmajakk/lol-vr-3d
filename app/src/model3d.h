@@ -46,5 +46,9 @@ enum ControllerPiece { kPieceBody = 0, kPieceTrigger, kPieceGrip, kPieceStick, k
 bool findControllerPieces(Model3D &m, int hand);
 // Où pointe l'étiquette d'une pièce, dans le repère du modèle (hand : 0 la gauche).
 Vec3 controllerAnchor(int hand, int piece);
+// (1.34) … et par où son fil arrive : au-dessus du bouton, ou par le côté pour la gâchette et le grip, sinon le plateau le cachait.
+Vec3 controllerWay(int hand, int piece);
+// Le plateau : l'axe qui en sort, et le haut des lettres.
+const Vec3 kControllerUp = {0.0f, 0.7915f, -0.6112f}, kControllerTop = {0.0f, -0.6112f, -0.7915f};
 
 } // namespace lolvr

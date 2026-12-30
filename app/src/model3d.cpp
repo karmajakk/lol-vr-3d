@@ -554,6 +554,15 @@ Vec3 controllerAnchor(int hand, int piece) {
 	return {hand ? -c.x : c.x, c.y, c.z};
 }
 
+Vec3 controllerWay(int hand, int piece) {
+	Vec3 c = controllerAnchor(0, piece) + kControllerUp * 0.014f;
+	if (piece == kPieceTrigger)
+		c = {0.043f, -0.026f, -0.042f};
+	else if (piece == kPieceGrip)
+		c = {0.040f, 0.001f, 0.018f};
+	return {hand ? -c.x : c.x, c.y, c.z};
+}
+
 static bool piecesAsPlaced(Model3D &m, int hand, bool say) {
 	const float side = hand ? -1.0f : 1.0f, tol = 0.0025f;
 	auto fits = [&](Vec3 lo, Vec3 hi, const PieceBox &b, float t) {

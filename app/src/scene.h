@@ -83,7 +83,8 @@ struct SceneState {
 	};
 	static const int kMaxPanels = 24;         // 21 pour l'interface (fenêtres, boutons, poignets : 0.96, les icônes), un mur vivant, la bande de texte, le curseur du jeu
 	Panel panels[kMaxPanels];
-	bool sharpReady[2] = {false, false};      // (1.30.2) cette couche est prête : le panneau n'est plus qu'une ouverture dans le décor
+	static const int kSharp = 3; // (1.34 : la page des manettes en a trois, ses boutons et une colonne d'étiquettes par main)
+	bool sharpReady[kSharp] = {};      // (1.30.2) cette couche est prête : le panneau n'est plus qu'une ouverture dans le décor
 
 	// Poignées en laiton : on les attrape pour déplacer un panneau ou l'écran.
 	struct Handle {
@@ -102,7 +103,7 @@ struct SceneState {
 		Mat4 at = identity();
 		bool dressed = false;                        // (1.28) ses pièces sont repérées : fer, cuir et laiton
 		float lit[7] = {0, 0, 0, 0, 0, 0, 0};        // … celles qu'on enfonce (ControllerPiece)
-		static const int kMaxWires = 10;
+		static const int kMaxWires = 16;
 		int wires = 0;                               // … les fils vers ses étiquettes, dans le monde
 		Vec3 wire[kMaxWires][2] = {};
 		float wireR = 0.0008f;

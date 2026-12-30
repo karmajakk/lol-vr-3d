@@ -612,6 +612,10 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 // (1.27.2) Deux pages, une seule taille de texte ; une phrase trop longue passe à la ligne (avant, elle rapetissait).
 // Page 1 : se déplacer, combattre. Page 2 : la carte et les fenêtres, le poignet.
 void Ui::Impl::renderHelp() {
+	if (helpBar) {
+		renderBar();
+		return;
+	}
 	const int L = language;
 	enum { kNoIcon = -1, kIcoGear = 0, kIcoFloppy, kIcoUndo, kIcoZzz };
 	struct Row {
@@ -729,7 +733,7 @@ void Ui::Impl::renderHelp() {
 	}
 	// En bas : modifier les boutons, les astuces, l'autre page, fermer.
 	const char *labels[4] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Tips", "Astuces", "Tipps"),
-	                         helpPage == 0 ? tr(L, "Page 2", "Page 2", "Seite 2") : tr(L, "Page 1", "Page 1", "Seite 1"), tr(L, "Close", "Fermer", "Schließen")};
+	                         helpPage == 0 ? tr(L, "Page 2", "Page 2", "Seite 2") : tr(L, "Controls", "Contrôles", "Steuerung"), tr(L, "Close", "Fermer", "Schließen")};
 	for (int k = 0; k < 4; k++) {
 		cv.bevel(kHelpBtn4X[k][0], kHelpBtnY0, kHelpBtn4X[k][1], kHelpBtnY1, 2, true);
 		const int sc = Canvas::fit(latin1(labels[k]), kHelpBtn4X[k][1] - kHelpBtn4X[k][0] - 8, 2);
@@ -740,43 +744,102 @@ void Ui::Impl::renderHelp() {
 	tipListDirty = true; // (la langue, les boutons ont pu changer)
 }
 
-// Les étiquettes d'une manette, de haut en bas dans l'ordre de ses boutons (les fils ne se croisent pas).
+// (1.34) Les boutons de la page des manettes, sous les étiquettes.
+void Ui::Impl::renderBar() {
+	const int L = language;
+	Canvas cv{kHelpW, kBarH, std::vector<uint8_t>((size_t)kHelpW * kBarH * 4)};
+	cv.window();
+	const std::string title = latin1(tr(L, "Controls", "Les contrôles", "Steuerung"));
+	const std::string prof = latin1(tr(L, "Buttons", "Boutons", "Tasten")) + " : " + profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "");
+	cv.gtext(title, 14, 12, 2, kWhite);
+	const int sc = Canvas::fit(prof, kHelpW - 60 - Canvas::textW(title, 2), 2);
+	cv.gtext(prof, kHelpW - 14 - Canvas::textW(prof, sc), 12, sc, kPale);
+	cv.gcenter(latin1(tr(L, "Hold the trigger on a controller to turn it.", "Tiens la gâchette sur une manette pour la tourner.", "Abzug auf einem Controller halten, um ihn zu drehen.")), 0, kHelpW, 37, 1, kPale);
+	const char *labels[4] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Tips", "Astuces", "Tipps"), tr(L, "On the wrist", "Au poignet", "Am Gelenk"), tr(L, "Close", "Fermer", "Schließen")};
+	for (int k = 0; k < 4; k++) {
+		cv.bevel(kHelpBtn4X[k][0], kBarBtnY0, kHelpBtn4X[k][1], kBarBtnY1, 2, true);
+		const int s2 = Canvas::fit(latin1(labels[k]), kHelpBtn4X[k][1] - kHelpBtn4X[k][0] - 8, 2);
+		cv.gcenter(latin1(labels[k]), kHelpBtn4X[k][0], kHelpBtn4X[k][1], (kBarBtnY0 + kBarBtnY1 - Canvas::textH(s2)) / 2, s2, kGold);
+	}
+	upload(helpTex, cv.px, kHelpW, kBarH, "manettes");
+	helpRows.clear();
+	helpOther = 0;
+	helpDirty = false;
+	tipListDirty = true;
+}
+
+// Les lettres des boutons, posées sur les vraies manettes : cinq cases de 32 pixels.
+void Ui::Impl::makeLetters() {
+	static const char *const art[5][9] = {
+		{"..###..", ".##.##.", "##...##", "##...##", "#######", "##...##", "##...##", "##...##", "##...##"},
+		{"######.", "##...##", "##...##", "##...##", "######.", "##...##", "##...##", "##...##", "######."},
+		{"##...##", "##...##", ".##.##.", "..###..", "..###..", "..###..", ".##.##.", "##...##", "##...##"},
+		{"##...##", "##...##", "##...##", ".##.##.", "..###..", "...#...", "..##...", "..##...", "..##..."},
+		{".......", "#######", "#######", ".......", "#######", "#######", ".......", "#######", "#######"}};
+	std::vector<uint8_t> px((size_t)160 * 32 * 4, 0);
+	for (int k = 0; k < 5; k++)
+		for (int y = 0; y < 27; y++)
+			for (int x = 0; x < 21; x++)
+				if (art[k][y / 3][x / 3] == '#') {
+					uint8_t *p = &px[((size_t)(y + 2) * 160 + k * 32 + 5 + x) * 4];
+					p[0] = 30; p[1] = 18; p[2] = 10; p[3] = 255;
+				}
+	upload(letterTex, px, 160, 32, "lettres");
+}
+
+// Les étiquettes d'une manette, de haut en bas dans l'ordre de ses boutons (les fils ne se croisent pas). (1.34 : des phrases
+// entières, celles de l'ancienne fenêtre de texte.)
 void Ui::Impl::renderTags(int hand, uint32_t held) {
 	const int L = language;
 	std::vector<Tag> &t = tags[hand];
 	t.clear();
-	// (1.27.2) L'action seule, au long : le bouton se voit sur la manette. Le joystick a deux lignes, d'où « Enfoncé ».
-	auto add = [&](int piece, uint32_t bit, const std::string &what) { t.push_back({piece, bit, latin1(what.c_str())}); };
-	auto slot = [&](int piece, int sl, const char *before) {
-		add(piece, 1u << sl, std::string(before) + (draft[sl] == kFnMagic ? tr(L, "Magic. Hold: level", "Magie. Tenu : niveau", "Magie. Halten: Stufe") : fnShort(L, draft[sl], dungeonMode, hand)));
+	auto add = [&](int piece, uint32_t bit, std::initializer_list<std::string> what) {
+		Tag g{piece, bit, {}, 0, 0};
+		for (const std::string &w : what)
+			for (const std::string &l : Canvas::wrap(latin1(w.c_str()), kTagW - 28, 2))
+				g.lines.push_back(l);
+		t.push_back(g);
 	};
-	add(kPieceTrigger, kHeldTrigger, tr(L, "Click", "Cliquer", "Klicken"));
-	add(kPieceStick, hand ? kHeldRightStick : kHeldLeftStick, hand ? tr(L, "Turn", "Tourner", "Drehen") : tr(L, "Walk", "Marcher", "Gehen"));
-	if (hand) { // (1.31) ce que ce joystick fait encore, vers le haut et vers le bas
-		add(kPieceStick, 0, tr(L, "Down: turn 180", "Bas : demi-tour (180)", "Unten: umdrehen (180)"));
-		add(kPieceStick, 0, tr(L, "Up: use item in hand", "Haut : utiliser l'objet", "Oben: Objekt benutzen"));
-		add(kPieceStick, 0, tr(L, "Magic: up/down = level", "Magie : haut/bas = niveau", "Magie: hoch/runter = Stufe"));
-	}
-	slot(kPieceStick, hand ? kSlotR3 : kSlotL3, tr(L, "Pressed: ", "Enfoncé : ", "Gedrückt: "));
-	slot(kPieceUpper, hand ? kSlotB : kSlotY, "");
-	slot(kPieceLower, hand ? kSlotA : kSlotX, "");
+	auto says = [&](int sl) -> std::string {
+		if (draft[sl] == kFnNextChar)
+			return fnShort(L, kFnNextChar, dungeonMode, hand);
+		return fnSentence(L, draft[sl], dungeonMode);
+	};
+	const std::string pressed = tr(L, "Pressed: ", "Enfoncé : ", "Gedrückt: ");
+	add(kPieceTrigger, kHeldTrigger, {tr(L, "Take, open. Held on a character: use the item in hand", "Prendre, ouvrir. Tenue sur un personnage : utiliser l'objet en main", "Nehmen, öffnen. Auf einer Figur gehalten: Gegenstand benutzen")});
+	if (hand)
+		add(kPieceStick, kHeldRightStick | 1u << kSlotR3, {tr(L, "Turn. Down: about-face", "Tourner. Bas : demi-tour", "Drehen. Unten: umdrehen"), tr(L, "Up: use the item in hand", "Haut : utiliser l'objet en main", "Oben: Gegenstand benutzen"), pressed + says(kSlotR3)});
+	else
+		add(kPieceStick, kHeldLeftStick | 1u << kSlotL3, {tr(L, "Walk where you look", "Marcher là où tu regardes", "Dorthin gehen, wohin du schaust"), pressed + says(kSlotL3)});
+	add(kPieceUpper, 1u << (hand ? kSlotB : kSlotY), {says(hand ? kSlotB : kSlotY)});
+	add(kPieceLower, 1u << (hand ? kSlotA : kSlotX), {says(hand ? kSlotA : kSlotX)});
 	if (!hand)
-		add(kPieceMenu, kHeldMenu, tr(L, "Game menu", "Menu du jeu", "Spielmenü"));
-	slot(kPieceGrip, kSlotGrip, "");
+		add(kPieceMenu, kHeldMenu, {tr(L, "Game menu and VR settings", "Menu du jeu et réglages VR", "Spielmenü und VR-Optionen")});
+	add(kPieceGrip, 1u << kSlotGrip, {says(kSlotGrip)});
+	const int lineH = Canvas::textH(2) + 3;
 	std::string key;
-	for (const Tag &g : t)
-		key += g.text + (g.held & held ? "*" : "") + "\n";
+	int y = 0;
+	for (Tag &g : t) {
+		g.y0 = y;
+		y += (int)g.lines.size() * lineH + 17;
+		g.y1 = y;
+		for (const std::string &l : g.lines)
+			key += l + "|";
+		key += (g.held & held) ? "*" : ".";
+	}
 	key += g_font.ok() ? "j" : "s";
 	if (key == tagKey[hand] && tagTex[hand])
 		return;
 	tagKey[hand] = key;
 	Canvas cv{kTagW, tagTexH(hand), std::vector<uint8_t>((size_t)kTagW * tagTexH(hand) * 4)};
-	for (size_t i = 0; i < t.size(); i++) {
-		const int y = (int)i * (kTagH + kTagGap);
-		const bool on = (t[i].held & held) != 0;
-		cv.bevel(0, y, kTagW, y + kTagH, 2, !on, on ? kLight : kFace);
-		const int sc = Canvas::fit(t[i].text, kTagW - 16, 2);
-		cv.gcenter(t[i].text, 0, kTagW, y + (kTagH - Canvas::textH(sc)) / 2, sc, on ? kWhite : kPale);
+	for (const Tag &g : t) {
+		const bool on = (g.held & held) != 0;
+		cv.bevel(0, g.y0, kTagW, g.y1, 2, !on, on ? kLight : kFace);
+		int ty = g.y0 + 9;
+		for (const std::string &l : g.lines) {
+			cv.gtext(l, 14, ty, 2, on ? kWhite : kPale);
+			ty += lineH;
+		}
 	}
 	upload(tagTex[hand], cv.px, kTagW, tagTexH(hand), hand ? "etiquettes_d" : "etiquettes_g");
 }

@@ -3,6 +3,13 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.34.0] — The controls page is your controllers
+
+- Controls page: no more text window. Each label next to your controllers says all its button does, in full.
+- A, B, X, Y and the menu button are lettered on the controllers, and the wires end on the right buttons.
+- Hold the trigger on a controller to turn it and see every side.
+- The map, the windows and the wrist's icons are under "On the wrist".
+
 ## [1.33.0] — The game goes on under the character sheet
 
 - Column: the character sheet is now a window of its own. Attack, cast, pick up, equip and turn while it is open; a step closes it.

@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.33.0, 30 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.34.0, 30 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -46,6 +46,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.31.0 (publiée) | Billets 17 et 29 : interface effacée dans les menus, manettes coupées du jeu pendant les réglages VR, page des contrôles devant le groupe, étiquettes, liste déroulante, B tenu ; liste de contrôle retirée |
 | 1.32.0 (publiée) | Billets 11, 12 et 27 : fiche à la hauteur de la colonne et qui n'arrête plus le jeu, livre de sorts au-dessus, boîte de texte des scènes à déplacer et redimensionner |
 | 1.33.0 (publiée) | Billets 2, 11, 12, 23, 27, 30 et 31 : le jeu continue sous la fiche, la pierre entoure le livre, boîte de texte des scènes, sous-titres au premier choix, escaliers de la Tour blanche |
+| 1.34.0 (publiée) | Billet 17 : la page des contrôles, ce sont les manettes ; étiquettes complètes, lettres sur les boutons, fils au bon endroit, rotation à la gâchette |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
