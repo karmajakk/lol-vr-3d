@@ -360,9 +360,17 @@ const int kEditArrowX[2][2] = {{232, 272}, {578, 618}};
 const int kEditBtnY0 = 438, kEditBtnY1 = 478;
 const int kEditBtnX[4][2] = {{12, 158}, {168, 314}, {324, 470}, {480, 628}};
 
-// La zone visée dans la fenêtre de modification : 0 et 1 profil précédent ou suivant, 10 + bouton
-// (20 + bouton : à gauche, la fonction précédente), 30 + n les boutons du bas ; -1 rien.
-inline int editorZone(int px, int py) {
+// (1.31) La liste déroulante d'un bouton : toutes les actions, à la hauteur de sa ligne, sans sortir de la page.
+const int kDropRowH = 30;
+inline int dropY0(int slot) { return std::max(42, std::min(kEditRowY0 + slot * kEditRowH - 40, kHelpH - 8 - (kFnCount * kDropRowH + 8))); }
+
+// La zone visée dans la fenêtre de modification : 0 et 1 profil précédent ou suivant, 10 + bouton, 30 + n les boutons du bas ;
+// -1 rien.
+inline int editorZone(int px, int py, int drop) {
+	if (drop >= 0) { // (1.31) la liste ouverte : 100 + l'action, 99 ailleurs (elle se referme)
+		const int y0 = dropY0(drop);
+		return px >= kEditValX0 && px < kEditValX1 && py >= y0 + 4 && py < y0 + 4 + kFnCount * kDropRowH ? 100 + (py - y0 - 4) / kDropRowH : 99;
+	}
 	if (py >= kEditProfY0 && py < kEditProfY1)
 		for (int k = 0; k < 2; k++)
 			if (px >= kEditArrowX[k][0] && px < kEditArrowX[k][1])
@@ -370,7 +378,7 @@ inline int editorZone(int px, int py) {
 	for (int s = 0; s < kSlotCount; s++) {
 		const int y0 = kEditRowY0 + s * kEditRowH;
 		if (py >= y0 + 3 && py < y0 + kEditRowH - 3 && px >= kEditValX0 && px < kEditValX1)
-			return (px < kEditValX0 + 44 ? 20 : 10) + s;
+			return 10 + s;
 	}
 	if (py >= kEditBtnY0 && py < kEditBtnY1)
 		for (int k = 0; k < 4; k++)
@@ -726,6 +734,7 @@ struct Ui::Impl {
 	uint32_t helpOther = 0;           // … les boutons dont la ligne est sur l'autre page
 	bool helpWasOpen = false, naming = false, namingKbSeen = false;
 	std::string nameText;
+	int dropSlot = -1; // (1.31) le bouton dont la liste est ouverte
 	int helpHot = -1, editHot = -1;
 	GLuint editTex = 0;
 	bool editDirty = true;
@@ -744,7 +753,7 @@ struct Ui::Impl {
 		uint32_t held; // le bouton qui l'allume
 		std::string text;
 	};
-	static const int kTagW = 250, kTagH = 28, kTagGap = 7;
+	static const int kTagW = 330, kTagH = 28, kTagGap = 7;
 	std::vector<Tag> tags[2];
 	GLuint tagTex[2] = {0, 0};
 	std::string tagKey[2];
@@ -832,10 +841,9 @@ struct Ui::Impl {
 	// Mode développeur : la liste de contrôle (par pages) et la fenêtre du rapport
 	bool devMode = false;
 	bool freshAsked = false; // (1.9.1) demandé : le bouton le dit
-	std::vector<DevItem> devItems;
 	std::string devNote, devName, devStatus, devSig;
 	int devFocus = 0; // où écrit le clavier : 0 la note, 1 le nom du rapport
-	int devPage = 0, devItem = -1;
+	int devTicket = 0; // (1.31) le billet de la feuille du mainteneur (0 : aucun)
 	int noticeH() const;
 	Vec3 noticePos{0, 0, 0}, noticeRight{1, 0, 0}, noticeUp{0, 1, 0};
 	void renderNotice();
@@ -850,7 +858,7 @@ struct Ui::Impl {
 	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
 	// (1.5) La page « Poignet » (menuPage 2) : le titre, huit réglages (les menus, puis la carte), « Retour » ; le
 	// confort y mène (une ligne de plus).
-	int menuRowsBase() const { return menuPage == 1 ? 12 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 3 : 0); }
+	int menuRowsBase() const { return menuPage == 1 ? 12 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); }
 	int menuRows() const { return menuRowsBase(); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
@@ -883,7 +891,7 @@ struct Ui::Impl {
 	// (dessous, sans bouton, les remerciements)
 	int menuH() const { return kMenuRowH * menuRows() + kMenuFootH; }
 	// 1 mode, 2 vue, 3 cinéma, 4 avant-partie, 10 la carte (immersif), 11 le confort, 5 manettes, 6 crédits, 7 fermer ; mode
-	// développeur : 8 la liste de contrôle, 9 signaler un bug, juste avant « Fermer ». La page du confort : 21 la vignette, 22 les
+	// développeur : 9 signaler un bug, juste avant « Fermer ». La page du confort : 21 la vignette, 22 les
 	// pas, 23 les vibrations, 24 la luminosité, 25 calibrer la hauteur, 26 la pause au retrait du casque, 27 le son 3D,
 	// 28 le relief des monstres, 29 retour.
 	int menuItem(int row) const {
@@ -896,8 +904,6 @@ struct Ui::Impl {
 		if (menuPage == 2)
 			return row == 9 ? 39 : 30 + row; // (1.5 : 31 à 34 les menus — gauche-droite, haut-bas, avant-arrière, rotation —, 35 à 38 la carte, 39 retour)
 		const int rows = menuRowsBase();
-		if (devMode && row == rows - 4)
-			return 8;
 		if (devMode && row == rows - 3)
 			return 9;
 		if (devMode && row == rows - 2)

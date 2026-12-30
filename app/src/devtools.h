@@ -1,4 +1,4 @@
-// lol-vr-3d — mode développeur (le temps des travaux) : la liste de contrôle dans le casque, et les
+// lol-vr-3d — mode développeur (le temps des travaux) : les
 // rapports de bug (une sauvegarde, une capture de la vue, l'image du jeu, le journal des dernières
 // secondes et une note, réunis dans un seul .zip).
 #pragma once
@@ -8,17 +8,6 @@
 #include <vector>
 
 namespace lolvr {
-
-// Les points à vérifier de cette version (voir devtools.cpp), et ce que le joueur en a coché.
-struct DevItem {
-	std::string id, region, point, expect;
-	bool checked = false;
-};
-std::vector<DevItem> devChecklist();
-// Les coches : un fichier texte, une ligne par point (« id <tab> 0|1 <tab> point »).
-void devLoadChecks(std::vector<DevItem> &items, const std::string &path);
-bool devSaveChecks(const std::vector<DevItem> &items, const std::string &path);
-std::string devChecksText(const std::vector<DevItem> &items);
 
 // Le journal : une ligne par changement de l'état du jeu et de l'application, gardée 30 s.
 class DevJournal {

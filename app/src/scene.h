@@ -102,7 +102,7 @@ struct SceneState {
 		Mat4 at = identity();
 		bool dressed = false;                        // (1.28) ses pièces sont repérées : fer, cuir et laiton
 		float lit[7] = {0, 0, 0, 0, 0, 0, 0};        // … celles qu'on enfonce (ControllerPiece)
-		static const int kMaxWires = 7;
+		static const int kMaxWires = 10;
 		int wires = 0;                               // … les fils vers ses étiquettes, dans le monde
 		Vec3 wire[kMaxWires][2] = {};
 		float wireR = 0.0008f;

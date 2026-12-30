@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.30.2, 30 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.31.0, 30 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -43,6 +43,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.30.0 (publiée) | Objet en main : gâchette tenue sur un personnage ou joystick droit vers le haut pour l'utiliser, Y ou la bourse pour le ranger |
 | 1.30.1 (publiée) | Engrenage argent partout, filet d'or autour de la barre rapide, auberge en se retournant, plus de boîte de texte vide |
 | 1.30.2 (publiée) | Billets 2, 3, 4, 7, 16, 18, 23, 24 et 28 : menus de l'app nets, auberge de côté, éclairs du menu, boussole, objet en main, encadré du sort, plafond des mines, boîte des boutiques |
+| 1.31.0 (publiée) | Billets 17 et 29 : interface effacée dans les menus, manettes coupées du jeu pendant les réglages VR, page des contrôles devant le groupe, étiquettes, liste déroulante, B tenu ; liste de contrôle retirée |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -54,7 +55,6 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
 | À l'essai | Les vraies manettes en 3D de chaque côté de la page des contrôles (1.27), données par le casque (`XR_FB_render_model`) |
 | À l'essai | L'habillage des manettes 3D, une étiquette par bouton, le bouton enfoncé s'allume (1.27.1). Si leurs pièces ne sont pas reconnues, elles gardent l'aspect du casque ; un rapport (`manettes.txt`) dit alors pourquoi |
-| Ensuite | Une liste sur chaque étiquette. A, B, X, Y : Attaquer, Magie, Sort suivant, Clic droit, Carte, Rien. Clic des joysticks : Recentrer, Carte, Atlas, Clavier, Rien. Grips ensemble : Changer de personnage, Rien. Gâchette, menu et déplacement fixes. Une action déjà prise s'échange avec l'autre bouton. Changer « Classique » crée la copie « Mon profil ». La page « Modifier » reste |
 | Après l'annonce : aide et bestiaire | Bouton « ? » au poignet ; page du bestiaire proposée après un combat |
 | Fin du projet | Consolider les principes de `CLAUDE.md` (environ 45, un noyau en tête), avec un tableau avant / après à approuver, avant Eye of the Beholder |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
@@ -79,6 +79,10 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 ## Décisions
 
+- **Tenir B pour la magie : remis en 1.31**, à la demande du mainteneur (retiré en 1.28.2 quand le joystick l'a remplacé) : les deux marchent.
+- **Réglages VR ouverts (1.31)** : rien des manettes ne va au jeu, joysticks compris. (De la 1.8.3 à la 1.30, ils marchaient encore ; le
+  jeu gardait les gestes et les jouait à la fermeture.) L'interface s'efface dans tous les menus, en immersif.
+- **Listes sur les étiquettes des manettes** : remplacées par une vraie liste déroulante dans « Modifier » (1.31).
 - **Menus de l'app sur leur propre couche (1.30.2)** : le menu VR, sa fenêtre et la page des contrôles passent par une couche du casque
   (`renderSharpLayer`), comme l'écran du jeu. C'était la seule cause du flou : les redessiner sur les mêmes pixels (1.28.2) n'y changeait rien.
 - **Escalier des mines (1.30.2)** : plafond en pente douce (option B sur image), le noir plus haut.
@@ -185,8 +189,8 @@ Le 30 décembre 2026 : la sortie du manoir de Roland, cochée par lui dans la li
 
 ## À vérifier dans le casque
 
-La liste à jour est dans le jeu (menu VR, « Liste de contrôle »). En attente : l'entrée dans l'auberge, chez Buck, au
-manoir et à la marina en un seul pas (et si un joystick gardé poussé saute un dialogue), et les points de la 1.8.1.
+La feuille des billets du mainteneur (« À vérifier dans le casque », claude.ai) remplace la liste de contrôle du casque, retirée en
+1.31 : un numéro par billet, un statut (À corriger, À valider, OK, Pas pu essayer), sa note. Un rapport de bogue porte le numéro.
 
 ## Ce que la surveillance mémoire a couvert
 

@@ -159,6 +159,8 @@ static void fadeBehind(App &app, lolvr::UiFrameInput &in) {
 // laisse les commandes : elle reste. Et le bouton de la porte droit devant : la tête le regarde, la main le vise.
 static void columnState(App &app, lolvr::UiFrameInput &in, double now) {
 	const lolvr::LevelSnapshot &l = app.level;
+	// (1.31) Un menu ouvert, du jeu ou de l'app : l'interface s'efface partout, en immersif.
+	in.menuHide = app.dungeonMode && app.gameStarted && (app.gameMenuOpen || app.ui.settingsOpen() || app.helpOpen);
 	if (app.hudMode != 4 || !app.dungeonMode || !app.gameStarted)
 		return;
 	// (1.28.1) Le jeu dit s'il attend le joueur : sa boucle tourne. Arrêtée pendant une image de scène ou une réplique (Lyle, ses
@@ -346,7 +348,6 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.keyboardOpen = app.keyboardOpen;
 	in.devMode = app.devMode;
 	in.freshAsked = app.freshAskedAt > 0.0 && now - app.freshAskedAt < 6.0;
-	in.devItems = &app.devItems;
 	in.devNote = app.devNote;
 	in.devName = app.devName;
 	in.devStatus = app.devStatus;
@@ -604,11 +605,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 			app.devStatus.clear();
 		}
 	}
-	app.devItemSel = out.devItem;
-	if (out.devToggle >= 0 && out.devToggle < (int)app.devItems.size()) {
-		app.devItems[(size_t)out.devToggle].checked = !app.devItems[(size_t)out.devToggle].checked;
-		lolvr::devSaveChecks(app.devItems, app.devDir + "/liste.txt");
-	}
+	app.devTicket = out.devTicket;
 	if (out.devSubmit && !app.devPending)
 		devStartReport(app, now);
 	for (int i = 0; i < out.keyCount; i++) {
@@ -668,7 +665,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		if (app.helpOpen) {
 			// Les manettes s'ouvrent par-dessus l'écran du jeu (ou droit devant, l'écran caché),
 			// un peu en avant de lui, à la même taille apparente qu'avant.
-			const Vec3 target = app.screenShown ? viewCenter(app) : app.headPos + rotate(app.headRot, {0, 0, -1.5f});
+			// (1.31) En immersif : droit devant le groupe, à hauteur des yeux, où que l'on regarde (le menu est au bras).
+			const bool party = app.dungeonMode && app.gameStarted;
+			const Vec3 target = party ? app.headPos + Vec3{-sinf(app.dunYaw), 0.0f, -cosf(app.dunYaw)} * 1.5f : app.screenShown ? viewCenter(app) : app.headPos + rotate(app.headRot, {0, 0, -1.5f});
 			const Vec3 v = target - app.anchorPos;
 			const float len = length(v) > 0.1f ? length(v) : 0.1f;
 			const float dist = clampf(len - 0.35f, 0.7f, 1.05f);

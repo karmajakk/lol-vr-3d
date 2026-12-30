@@ -42,9 +42,6 @@ void android_main(android_app *androidApp) {
 	lolvr::crashLogInstall(app.devDir + "/plantage.txt");
 	if (app.devMode) {
 		makeDirs(app.devDir);
-		app.devItems = lolvr::devChecklist();
-		lolvr::devLoadChecks(app.devItems, app.devDir + "/liste.txt");
-		lolvr::devSaveChecks(app.devItems, app.devDir + "/liste.txt");
 	}
 	extractAssetDir(activity->assetManager, "scummvm/theme", app.systemDir + "/scummvm/theme");
 	extractAssetDir(activity->assetManager, "scummvm/extra", app.systemDir + "/scummvm/extra");

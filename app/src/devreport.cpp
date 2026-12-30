@@ -59,7 +59,7 @@ void devStartReport(App &app, double now) {
 		askSave(app, now);
 	app.devPending = true;
 	app.devSubmitAt = now;
-	app.devPendingItem = app.devItemSel;
+	app.devPendingTicket = app.devTicket;
 	app.devPendingNote = app.devNote;
 	app.devPendingName = app.devName;
 	app.devStatus = "Enregistrement…";
@@ -95,12 +95,7 @@ void devFinishReport(App &app, double now) {
 	}
 	if (!app.devPendingName.empty())
 		note += "Nom : " + app.devPendingName + "\n";
-	if (app.devPendingItem >= 0 && app.devPendingItem < (int)app.devItems.size()) {
-		const lolvr::DevItem &it = app.devItems[(size_t)app.devPendingItem];
-		note += "Point : " + it.id + " (" + it.region + " : " + it.point + ")\nAttendu : " + it.expect + "\n";
-	} else {
-		note += "Point : autre\n";
-	}
+	note += "Billet : " + (app.devPendingTicket > 0 ? std::to_string(app.devPendingTicket) : std::string("aucun")) + "\n";
 	note += "\nNote :\n" + app.devPendingNote + "\n";
 	lolvr::ZipWriter zip;
 	// La sauvegarde : le fichier *.998 du dossier des sauvegardes, s'il vient d'être écrit.
@@ -142,7 +137,6 @@ void devFinishReport(App &app, double now) {
 	zip.add("journal.txt", app.devMoment.journal);
 	if (!app.controllerNotes.empty()) // (1.27 : ce que le casque a donné de ses manettes : noms et tailles)
 		zip.add("manettes.txt", app.controllerNotes);
-	zip.add("liste.txt", lolvr::devChecksText(app.devItems));
 	if (!app.devMoment.game.empty())
 		zip.add("jeu.ppm", app.devMoment.game);
 	if (!app.devMoment.view.empty())

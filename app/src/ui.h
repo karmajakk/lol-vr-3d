@@ -239,7 +239,6 @@ struct UiFrameInput {
 	// Mode développeur (le temps des travaux) : « Liste » et « Signaler » au menu du poignet.
 	bool devMode = false;
 	bool freshAsked = false; // (1.9.1) le prochain lancement se fera comme après une installation neuve
-	const std::vector<DevItem> *devItems = nullptr; // la liste de contrôle et ses coches
 	std::string devNote;   // la note du rapport, écrite au clavier
 	std::string devName;   // le nom du rapport (celui de son fichier)
 	std::string devStatus; // une ligne sous la note : « Rapport enregistré : ... »
@@ -262,6 +261,7 @@ struct UiFrameInput {
 	int fadeBehind = 0;
 	bool fadeAim = false;
 	// (1.28) La colonne : cachée pendant une scène ou un dialogue ; le bouton de la porte devant, regardé, ou visé par la main
+	bool menuHide = false; // (1.31) un menu est ouvert : plus rien de l'interface autour
 	bool columnHide = false, doorSeen = false, doorAim = false;
 	// Zone à mettre en valeur dans la fenêtre du groupe (pixels de l'image du jeu ; largeur 0 = aucune) :
 	// le personnage choisi pour les boutons d'attaque et de magie.
@@ -393,9 +393,8 @@ struct UiFrameOutput {
 	bool gameClick = false;    // (gâchette maintenue pour déplacer) un appui bref : un clic au jeu, ici
 	bool pressPending = false; // la gâchette vient d'être enfoncée sur une fenêtre : rien au jeu encore
 	// Mode développeur
-	int devToggle = -1;     // le point de la liste coché ou décoché
 	bool devSubmit = false; // « Enregistrer le rapport »
-	int devItem = -1;       // le point choisi pour le rapport (-1 : aucun)
+	int devTicket = 0;      // le billet choisi pour le rapport (0 : aucun)
 	bool devReportOpen = false; // la fenêtre du rapport est ouverte (le clavier écrit la note)
 	int devFocus = 0;           // ... et où : 0 la note, 1 le nom
 };
@@ -459,7 +458,7 @@ public:
 	void setVrState(int mode, int view);
 	// Rappel (la première fois en vue classique ou en réalité mixte) : L3 change la vue.
 	void openViewNotice();
-	void openDevPanel(int kind); // mode développeur : 2 la liste de contrôle, 3 un rapport
+	void openDevPanel(int kind); // mode développeur : 3 un rapport
 	// Livre de sorts replié (le bandeau et les messages seulement) ou ouvert.
 	bool spellsCollapsed() const;
 	void setSpellsCollapsed(bool collapsed);

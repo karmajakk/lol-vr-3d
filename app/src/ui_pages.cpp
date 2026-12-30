@@ -557,7 +557,7 @@ static const char *fnShort(int lang, int f, bool immersive, int hand) {
 	case kFnMagic: return tr(lang, "Magic", "Magie", "Magie");
 	case kFnRightClick: return tr(lang, "Use", "Utiliser", "Benutzen");
 	case kFnMap: return tr(lang, "Map", "Carte", "Karte");
-	case kFnStore: return tr(lang, "Store", "Ranger", "Einpacken");
+	case kFnStore: return tr(lang, "Store item", "Ranger l'objet", "Einpacken");
 	case kFnRecenter: return tr(lang, "Recenter", "Recentrer", "Zentrieren");
 	case kFnView:
 		if (hand < 0) // (à ne pas confondre avec « Carte », dans la liste)
@@ -577,7 +577,7 @@ static const char *fnShort(int lang, int f, bool immersive, int hand) {
 static const char *fnSentence(int L, int f, bool immersive) {
 	switch (f) {
 	case kFnAttack: return tr(L, "Attack. In a menu: confirm", "Attaquer. Dans un menu : valider", "Angreifen. Im Menü: bestätigen");
-	case kFnMagic: return tr(L, "Magic: opens the levels. Right stick up or down to choose, again to cast. In a menu: go back", "Magie : ouvre les niveaux. Joystick droit, haut ou bas, pour choisir ; encore pour lancer. Dans un menu : retour", "Magie: öffnet die Stufen. Rechter Stick hoch oder runter: wählen; nochmal: wirken. Im Menü: zurück");
+	case kFnMagic: return tr(L, "Magic: opens the levels, right stick up or down to choose, again to cast. Held: the level rises, let go to cast. In a menu: back", "Magie : ouvre les niveaux, joystick droit haut ou bas pour choisir, encore pour lancer. Tenu : le niveau monte, lâcher lance. Dans un menu : retour", "Magie: öffnet die Stufen, rechter Stick hoch oder runter wählt, nochmal wirkt. Gehalten: die Stufe steigt, Loslassen wirkt. Im Menü: zurück");
 	case kFnNextSpell: return tr(L, "Next spell, or next level while the levels are open", "Sort suivant, ou niveau suivant si les niveaux sont ouverts", "Nächster Zauber, oder nächste Stufe, wenn die Stufen offen sind");
 	case kFnNextChar: return tr(L, "Left: previous character. Right: next character", "Gauche : personnage précédent. Droite : personnage suivant", "Links: vorige Figur. Rechts: nächste Figur");
 	case kFnRightClick: return tr(L, "Use an item (right click): drink, eat, read", "Utiliser un objet (clic droit) : boire, manger, lire", "Gegenstand benutzen (Rechtsklick): trinken, essen, lesen");
@@ -743,9 +743,16 @@ void Ui::Impl::renderTags(int hand, uint32_t held) {
 	t.clear();
 	// (1.27.2) L'action seule, au long : le bouton se voit sur la manette. Le joystick a deux lignes, d'où « Enfoncé ».
 	auto add = [&](int piece, uint32_t bit, const std::string &what) { t.push_back({piece, bit, latin1(what.c_str())}); };
-	auto slot = [&](int piece, int sl, const char *before) { add(piece, 1u << sl, std::string(before) + fnShort(L, draft[sl], dungeonMode, hand)); };
+	auto slot = [&](int piece, int sl, const char *before) {
+		add(piece, 1u << sl, std::string(before) + (draft[sl] == kFnMagic ? tr(L, "Magic. Hold: level", "Magie. Tenu : niveau", "Magie. Halten: Stufe") : fnShort(L, draft[sl], dungeonMode, hand)));
+	};
 	add(kPieceTrigger, kHeldTrigger, tr(L, "Click", "Cliquer", "Klicken"));
 	add(kPieceStick, hand ? kHeldRightStick : kHeldLeftStick, hand ? tr(L, "Turn", "Tourner", "Drehen") : tr(L, "Walk", "Marcher", "Gehen"));
+	if (hand) { // (1.31) ce que ce joystick fait encore, vers le haut et vers le bas
+		add(kPieceStick, 0, tr(L, "Down: turn 180", "Bas : demi-tour (180)", "Unten: umdrehen (180)"));
+		add(kPieceStick, 0, tr(L, "Up: use item in hand", "Haut : utiliser l'objet", "Oben: Objekt benutzen"));
+		add(kPieceStick, 0, tr(L, "Magic: up/down = level", "Magie : haut/bas = niveau", "Magie: hoch/runter = Stufe"));
+	}
 	slot(kPieceStick, hand ? kSlotR3 : kSlotL3, tr(L, "Pressed: ", "Enfoncé : ", "Gedrückt: "));
 	slot(kPieceUpper, hand ? kSlotB : kSlotY, "");
 	slot(kPieceLower, hand ? kSlotA : kSlotX, "");
@@ -853,9 +860,9 @@ void Ui::Impl::renderEditor() {
 		const std::string n = latin1(slotName(L, sl)), v = latin1(fnShort(L, draft[sl], dungeonMode, -1));
 		cv.gtext(n, 22, ty, Canvas::fit(n, kEditValX0 - 34, 2), kGold);
 		cv.bevel(kEditValX0, by0, kEditValX1, by1, 2, true);
-		cv.gtext("<", kEditValX0 + 14, ty, 2, kLight);
-		cv.gtext(">", kEditValX1 - 26, ty, 2, kLight);
-		cv.gcenter(v, kEditValX0 + 40, kEditValX1 - 30, ty, Canvas::fit(v, kEditValX1 - kEditValX0 - 76, 2), kPale);
+		cv.gcenter(v, kEditValX0 + 8, kEditValX1 - 34, ty, Canvas::fit(v, kEditValX1 - kEditValX0 - 50, 2), kPale);
+		for (int k = 0; k < 5; k++) // (la flèche d'une liste déroulante)
+			cv.rect(kEditValX1 - 30 + 2 * k, (by0 + by1) / 2 - 5 + 2 * k, kEditValX1 - 12 - 2 * k, (by0 + by1) / 2 - 3 + 2 * k, kLight);
 	}
 	// Le nom du nouveau profil, tapé au clavier
 	const int ny = kEditRowY0 + kSlotCount * kEditRowH + 4;
@@ -875,8 +882,19 @@ void Ui::Impl::renderEditor() {
 		cv.gcenter(l, kEditBtnX[k][0], kEditBtnX[k][1], (kEditBtnY0 + kEditBtnY1 - th) / 2, Canvas::fit(l, kEditBtnX[k][1] - kEditBtnX[k][0] - 12, 2), off ? kDark : kGold);
 	}
 	const char *hint = naming ? tr(L, "Type the name on the keyboard: Enter saves, Esc cancels.", "Tape le nom au clavier : Entrée enregistre, Échap annule.", "Tippe den Namen: Eingabe speichert, Esc bricht ab.")
-	                          : tr(L, "Click a button's action to change it. Classic stays as it is.", "Clique sur l'action d'un bouton pour la changer. Classique ne change pas.", "Klicke auf eine Aktion, um sie zu ändern. Klassisch bleibt, wie es ist.");
+	                          : tr(L, "Click a button's action to choose another. Classic stays as it is.", "Clique sur l'action d'un bouton pour en choisir une autre. Classique ne change pas.", "Klicke auf eine Aktion, um sie zu ändern. Klassisch bleibt, wie es ist.");
 	cv.gcenter(latin1(hint), 0, kHelpW, kEditBtnY1 + 14, 1, kPale);
+	if (dropSlot >= 0) { // (1.31) la liste ouverte, par-dessus : toutes les actions, celle du bouton en bleu
+		const int y0 = dropY0(dropSlot);
+		cv.bevel(kEditValX0, y0, kEditValX1, y0 + kFnCount * kDropRowH + 8, 4, true);
+		for (int f = 0; f < kFnCount; f++) {
+			const std::string v = latin1(fnShort(L, f, dungeonMode, -1));
+			const int y = y0 + 4 + f * kDropRowH;
+			if (f == draft[dropSlot])
+				cv.rect(kEditValX0 + 4, y, kEditValX1 - 4, y + kDropRowH, kDark);
+			cv.gcenter(v, kEditValX0 + 8, kEditValX1 - 8, y + (kDropRowH - th) / 2, Canvas::fit(v, kEditValX1 - kEditValX0 - 24, 2), f == draft[dropSlot] ? kBlue : kPale);
+		}
+	}
 	upload(editTex, cv.px, kHelpW, kHelpH, "boutons");
 	editDirty = false;
 }
@@ -1137,7 +1155,7 @@ void Ui::Impl::renderMenu() {
 		} else {
 			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 6 ? creditsTitle(L) :
 			                             i == 11 ? tr(L, "Comfort", "Confort", "Komfort") :
-			                             i == 8 ? "Liste de contrôle" : i == 9 ? "Signaler un bug" :
+			                             i == 9 ? "Signaler un bug" :
 			                             i == 13 ? (freshAsked ? tr(L, "Sure? Current game lost", "Sûr ? Partie en cours perdue", "Sicher? Laufendes Spiel weg") : tr(L, "Start over, like new", "Tout recommencer à neuf", "Ganz neu beginnen")) : tr(L, "Close", "Fermer", "Schließen"));
 			cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(l, 12, kMenuW - 12, ty, 2, kGold);
@@ -1165,58 +1183,25 @@ void Ui::Impl::renderMenu() {
 
 int Ui::Impl::noticeH() const { return noticeKind == 1 ? kCreditsH : noticeKind >= 2 ? kDevH : kNoticeH; }
 
+static const int kTicketX[4][2] = {{12, 72}, {78, 128}, {352, 402}, {408, 468}};
+static const char *const kTicketText[4] = {"-10", "-1", "+1", "+10"};
+
 void Ui::Impl::renderDev(Canvas &cv) {
 	const int W = kNoticeW, th = Canvas::textH(2);
 	auto button = [&](int x0, int x1, const std::string &l) {
 		cv.bevel(x0, kDevFootY, x1, kDevFootY + 40, 2, true);
 		cv.gcenter(l, x0, x1, kDevFootY + (40 - th) / 2, Canvas::fit(l, x1 - x0 - 8, 2), kGold);
 	};
-	const int n = (int)devItems.size();
-	if (noticeKind == 2) {
-		int left = 0;
-		for (const DevItem &it : devItems)
-			left += it.checked ? 0 : 1;
-		const std::string title = latin1("Liste de contrôle : ") + std::to_string(left) + latin1(left > 1 ? " à vérifier" : " à vérifier");
-		cv.gcenter(title, 0, W, 12, Canvas::fit(title, W - 24, 2), kWhite);
-		const int pages = n > 0 ? (n + kDevPerPage - 1) / kDevPerPage : 1;
-		devPage = devPage < 0 ? 0 : devPage >= pages ? pages - 1 : devPage;
-		for (int r = 0; r < kDevPerPage; r++) {
-			const int i = devPage * kDevPerPage + r;
-			if (i >= n)
-				break;
-			const DevItem &it = devItems[(size_t)i];
-			const int y = kDevTop + r * kDevRowH;
-			cv.rect(12, y - 2, W - 12, y - 1, kDark);
-			cv.bevel(16, y + 6, 46, y + 36, 2, !it.checked, it.checked ? kDark : kFace);
-			if (it.checked)
-				cv.gcenter("X", 16, 46, y + 6 + (30 - th) / 2, 2, kGold);
-			const std::string head = latin1(it.point.c_str());
-			cv.gtext(head, 56, y + 4, Canvas::fit(head, W - 70, 2), it.checked ? kPale : kGold);
-			int ly = y + 4 + th + 2;
-			int lines = 0;
-			for (const std::string &l : Canvas::wrap(latin1(it.expect.c_str()), W - 70, 2)) {
-				if (++lines > 3)
-					break;
-				cv.gtext(l, 56, ly, 2, kPale);
-				ly += th;
-			}
-		}
-		button(12, 92, "<");
-		cv.gcenter(std::to_string(devPage + 1) + " / " + std::to_string(pages), 96, 226, kDevFootY + (40 - th) / 2, 2, kWhite);
-		button(230, 310, ">");
-		button(318, W - 12, latin1("Fermer"));
-		return;
-	}
 	// Le rapport
 	cv.gcenter(latin1("Signaler un bug"), 0, W, 12, 2, kWhite);
-	cv.gtext(latin1("Point concerné :"), 16, 48, 2, kPale);
-	cv.bevel(12, 72, 60, 112, 2, true);
-	cv.gcenter("<", 12, 60, 72 + (40 - th) / 2, 2, kGold);
-	cv.bevel(420, 72, W - 12, 112, 2, true);
-	cv.gcenter(">", 420, W - 12, 72 + (40 - th) / 2, 2, kGold);
-	cv.bevel(66, 72, 414, 112, 2, false, kDark);
-	const std::string item = devItem >= 0 && devItem < n ? latin1(devItems[(size_t)devItem].point.c_str()) : latin1("Autre (aucun point de la liste)");
-	cv.gcenter(item, 70, 410, 72 + (40 - Canvas::textH(Canvas::fit(item, 332, 2))) / 2, Canvas::fit(item, 332, 2), kGold);
+	cv.gtext(latin1("Billet de la feuille :"), 16, 48, 2, kPale); // (1.31 ; avant, un point de la liste de contrôle)
+	for (int k = 0; k < 4; k++) {
+		cv.bevel(kTicketX[k][0], 72, kTicketX[k][1], 112, 2, true);
+		cv.gcenter(kTicketText[k], kTicketX[k][0], kTicketX[k][1], 72 + (40 - th) / 2, 2, kGold);
+	}
+	cv.bevel(kTicketX[1][1] + 6, 72, kTicketX[2][0] - 6, 112, 2, false, kDark);
+	const std::string item = devTicket > 0 ? latin1("n° ") + std::to_string(devTicket) : latin1("Aucun");
+	cv.gcenter(item, kTicketX[1][1] + 6, kTicketX[2][0] - 6, 72 + (40 - th) / 2, 2, kGold);
 	// Le nom du rapport (le nom du fichier) et la note : un clic choisit où écrit le clavier.
 	cv.gtext(latin1("Nom du rapport :"), 16, 120, 2, devFocus == 1 ? kGold : kPale);
 	cv.bevel(12, 142, W - 12, 180, 2, false, kDark);
@@ -1240,26 +1225,7 @@ void Ui::Impl::renderDev(Canvas &cv) {
 }
 
 void Ui::Impl::devClick(float x, float y, UiFrameOutput &out) {
-	const int n = (int)devItems.size();
 	const bool foot = y >= kDevFootY && y <= kDevFootY + 40;
-	if (noticeKind == 2) {
-		const int pages = n > 0 ? (n + kDevPerPage - 1) / kDevPerPage : 1;
-		if (foot) {
-			if (x < 92)
-				devPage = devPage > 0 ? devPage - 1 : pages - 1;
-			else if (x >= 230 && x < 310)
-				devPage = devPage + 1 < pages ? devPage + 1 : 0;
-			else if (x >= 318)
-				noticeOpen = false;
-			noticeDirty = true;
-			return;
-		}
-		const int r = (int)((y - kDevTop) / kDevRowH);
-		const int i = devPage * kDevPerPage + r;
-		if (y >= kDevTop && r >= 0 && r < kDevPerPage && i < n)
-			out.devToggle = i; // (l'application coche, enregistre, et renvoie la liste)
-		return;
-	}
 	// (1.6) Un clic dans le nom ou la note rouvre aussi le clavier, s'il a été fermé
 	if (y >= 142 && y <= 180) {
 		devFocus = 1;
@@ -1274,10 +1240,10 @@ void Ui::Impl::devClick(float x, float y, UiFrameOutput &out) {
 		return;
 	}
 	if (y >= 72 && y <= 112) {
-		if (x < 60)
-			devItem = devItem <= -1 ? n - 1 : devItem - 1;
-		else if (x >= 420)
-			devItem = devItem + 1 >= n ? -1 : devItem + 1;
+		static const int step[4] = {-10, -1, 1, 10};
+		for (int k = 0; k < 4; k++)
+			if (x >= kTicketX[k][0] && x < kTicketX[k][1])
+				devTicket = std::max(0, std::min(999, devTicket + step[k]));
 		noticeDirty = true;
 		return;
 	}
@@ -1294,7 +1260,7 @@ void Ui::Impl::renderNotice() {
 	const int nh = noticeH();
 	Canvas cv{kNoticeW, nh, std::vector<uint8_t>((size_t)kNoticeW * nh * 4)};
 	cv.window();
-	if (noticeKind == 2 || noticeKind == 3) {
+	if (noticeKind == 3) {
 		renderDev(cv);
 		upload(noticeTex, cv.px, kNoticeW, nh, "dev");
 		noticeDirty = false;

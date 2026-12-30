@@ -73,6 +73,7 @@
 #include "dungeon_data.h"
 #include "gestures.h"
 #include "item_use.h"
+#include "spell_hold.h"
 #include "spell_stick.h"
 #include "scene.h"
 #include "model3d.h"
@@ -527,6 +528,8 @@ struct App {
 	lolvr::StickUp useStick;  // (1.30) … ou le joystick droit vers le haut
 	int quickSlots = 8;       // (1.30) les cases de la barre rapide de la vue en cours
 	int cursorRing = -1;      // (1.30) le cercle autour de l'objet tenu, tel que dessiné (-1 : aucun)
+	lolvr::SpellHold spellHold;   // (1.28, remis en 1.31) B tenu : le niveau monte, lâcher lance
+	bool stickWait = false;       // (1.31) un menu VR était ouvert : les joysticks attendent d'être relâchés
 	lolvr::SpellStick spellStick; // (1.28.2) le niveau du sort au joystick droit
 	int spellLevel = 0, spellMenuChar = -1;
 	int spellLast[4] = {0, 0, 0, 0}; // (1.10) le dernier niveau lancé par chacun : le menu s'ouvre dessus
@@ -562,17 +565,16 @@ struct App {
 	// Mode développeur (le temps des travaux) : la liste de contrôle et « Signaler un bug » du menu
 	// du poignet. Les rapports vont dans rapports/ (un .zip chacun), les coches dans rapports/liste.txt.
 	bool devMode = true;
-	std::vector<lolvr::DevItem> devItems;
 	std::string devDir, devNote, devName, devStatus;
 	lolvr::DevJournal devJournal;
 	bool devReportOpen = false, devKbAuto = false;
-	int devItemSel = -1;
+	int devTicket = 0;
 	// Un rapport en cours : la sauvegarde 998 demandée, la vue de l'œil gauche à lire au rendu.
 	bool devPending = false, devSaveAsked = false;
 	double devAskedAt = 0, devSubmitAt = 0;
 	DevMoment devMoment; // (1.9.1)
 	time_t devAskedWall = 0; // (1.6) l'heure du rapport demandé : la sauvegarde jointe doit être plus récente
-	int devSaveSerial = -1, devPendingItem = -1;
+	int devSaveSerial = -1, devPendingTicket = 0;
 	std::string devPendingNote, devPendingName;
 	// Le clavier ouvert tout seul pour écrire le nom d'une sauvegarde : il se referme à la fin.
 	double stripUnsafeUntil = 0.0; // (1.15.1) voir UiFrameInput::stripUnsafe

@@ -188,12 +188,8 @@ void Ui::Frame::prepare() {
 		if (!in.devMode && d->noticeKind >= 2)
 			d->noticeOpen = false;
 	}
-	if (in.devItems)
-		d->devItems = *in.devItems;
 	if (d->noticeOpen && d->noticeKind >= 2) {
-		std::string sig = in.devNote + "\x01" + in.devName + "\x01" + std::to_string(d->devFocus) + "\x01" + in.devStatus + "\x01" + std::to_string(d->devPage) + "\x01" + std::to_string(d->devItem);
-		for (const DevItem &it : d->devItems)
-			sig += it.checked ? '1' : '0';
+		std::string sig = in.devNote + "\x01" + in.devName + "\x01" + std::to_string(d->devFocus) + "\x01" + in.devStatus + "\x01" + std::to_string(d->devTicket);
 		if (sig != d->devSig) {
 			d->devSig = sig;
 			d->noticeDirty = true;
@@ -203,7 +199,7 @@ void Ui::Frame::prepare() {
 	d->devName = in.devName;
 	d->devStatus = in.devStatus;
 	out.devFocus = d->devFocus;
-	out.devItem = d->devItem;
+	out.devTicket = d->devTicket;
 	out.devReportOpen = d->noticeOpen && d->noticeKind == 3;
 	for (int i = 0; i < SceneState::kMaxPanels; i++)
 		scene.panels[i].visible = false;
@@ -380,7 +376,7 @@ void Ui::Frame::prepare() {
 	// des manettes, un menu du jeu montré seul. (Le rapport reste devant, avec le clavier.)
 	// (1.27.1 : plus la page des contrôles : en grand, devant soi, avec les manettes et leurs étiquettes)
 	helpWrist = false;
-	noticeWrist = d->wristHave && d->noticeOpen && (d->noticeKind == 1 || d->noticeKind == 2);
+	noticeWrist = d->wristHave && d->noticeOpen && d->noticeKind == 1;
 	menuWrist = d->wristHave && d->menuOpen;
 	// (1.13) Sans fenêtres aux bras (le grand écran, le PC 486), ces mêmes menus se posent dans l'écran, à sa taille,
 	// comme le menu du jeu ; avant, ils flottaient dans le vide devant le joueur.
@@ -399,6 +395,11 @@ void Ui::Frame::prepare() {
 		d->renderTip(in.tipId, in.spellsMany, wristIcons);
 	visible[kPanelKeyboard] = placed && in.keyboardOpen;
 	visible[kPanelHelp] = placed && (in.helpOpen || in.chooserOpen);
+	if (!in.helpOpen || d->helpMode != 1)
+		d->dropSlot = -1;
+	if (in.menuHide && !d->columnView()) // (1.31 ; la colonne, elle, s'efface : columnFade)
+		for (int i : {(int)kPanelParty, (int)kPanelInventory, (int)kPanelSpells, (int)kPanelColumn})
+			visible[i] = false;
 	d->chooserHot = -1;
 	d->helpHot = d->editHot = -1;
 
@@ -1067,7 +1068,7 @@ void Ui::Frame::place() {
 	}
 	if (menuInScreen && d->menuOpen)
 		onScreen(menuQ, (float)kMenuW, (float)d->menuH());
-	if (menuInScreen && d->noticeOpen && (d->noticeKind == 1 || d->noticeKind == 2))
+	if (menuInScreen && d->noticeOpen && d->noticeKind == 1)
 		onScreen(noticeQ, (float)kNoticeW, (float)d->noticeH());
 	d->menuHot = -1;
 	menuSet = d->menuOpen;
@@ -1286,7 +1287,7 @@ void Ui::Frame::fade() {
 // bouton d'une porte : regardé à travers elle, elle s'éclaircit ; visé par la main, elle s'efface et le doigt passe.
 void Ui::Frame::columnFade() {
 	const bool use = d->columnView();
-	const bool hide = use && in.columnHide && !in.scrollGift && in.time >= d->giftUntil;
+	const bool hide = use && (in.menuHide || (in.columnHide && !in.scrollGift && in.time >= d->giftUntil));
 	// (une scène arrive d'un coup : la colonne part d'un coup ; elle revient en douceur)
 	d->hideFade = !use ? 0.0f : hide && in.cinemaOn ? 1.0f : clampf(d->hideFade + (hide ? in.dt : -in.dt) / 0.2f, 0.0f, 1.0f);
 	auto covers = [&](Vec3 o, Vec3 v) {
@@ -1902,7 +1903,7 @@ void Ui::Frame::click() {
 				out.restClick = true;
 				out.clicked = true;
 			}
-		} else if (hitIndex == 2 && (d->noticeKind == 2 || d->noticeKind == 3)) {
+		} else if (hitIndex == 2 && d->noticeKind == 3) {
 			// Mode développeur : les boutons de la liste ou du rapport
 			if (in.triggerPressed) {
 				out.clicked = true;
@@ -2022,9 +2023,9 @@ void Ui::Frame::click() {
 					d->menuOpen = false;
 				} else if (row == 13) {
 					out.action = kUiActionFirstTime;
-				} else if (row == 8 || row == 9) {
-					// Mode développeur : la liste de contrôle, ou un rapport, devant le joueur.
-					d->noticeKind = row == 8 ? 2 : 3;
+				} else if (row == 9) {
+					// Mode développeur : un rapport, devant le joueur.
+					d->noticeKind = 3;
 					d->noticeDirty = true;
 					d->noticeOpen = true;
 					d->noticeAhead = true;
@@ -2119,7 +2120,7 @@ void Ui::Frame::click() {
 				}
 			}
 		} else if (hitIndex == kPanelHelp) {
-			const int zone = editorZone((int)(u * (float)kHelpW), (int)(v * (float)kHelpH));
+			const int zone = editorZone((int)(u * (float)kHelpW), (int)(v * (float)kHelpH), d->dropSlot);
 			d->editHot = zone;
 			if (in.triggerPressed && zone >= 0) {
 				out.clicked = true;
@@ -2130,14 +2131,21 @@ void Ui::Frame::click() {
 						out.action = kUiActionCloseKeyboard;
 					}
 				};
-				if (zone <= 1) {
+				if (zone >= 99) { // (1.31) dans la liste : l'action choisie ; ailleurs, elle se referme
+					if (zone >= 100)
+						d->draft[d->dropSlot] = (uint8_t)(zone - 100);
+					d->dropSlot = -1;
+					d->editHot = -1;
+					d->helpDirty = d->editDirty = true;
+				} else if (zone <= 1) {
 					endNaming();
 					d->selectProfileIndex((d->activeProfile + (zone ? 1 : n - 1)) % n);
 					out.layoutChanged = true; // (le profil choisi est retenu)
 				} else if (zone >= 10 && zone < 30) {
-					const int sl = zone % 10;
-					d->draft[sl] = (uint8_t)((d->draft[sl] + (zone >= 20 ? kFnCount - 1 : 1)) % kFnCount);
-					d->helpDirty = d->editDirty = true;
+					endNaming();
+					d->dropSlot = zone - 10;
+					d->editHot = -1;
+					d->editDirty = true;
 				} else if (zone == 30) {
 					if (d->activeProfile > 0 && d->draftChanged()) {
 						memcpy(d->profiles[d->activeProfile].fn, d->draft, kSlotCount);
@@ -2392,10 +2400,13 @@ void Ui::Frame::draw() {
 					x0 = bx[0]; x1 = bx[1]; y0 = kHelpBtnY0; y1 = kHelpBtnY1;
 				} else if (d->helpMode == 1 && d->editHot >= 0) {
 					const int z = d->editHot;
-					if (z <= 1) {
+					if (z >= 100) {
+						x0 = kEditValX0 + 4; x1 = kEditValX1 - 4; y0 = dropY0(std::max(0, d->dropSlot)) + 4 + (z - 100) * kDropRowH; y1 = y0 + kDropRowH;
+					} else if (z == 99) {
+					} else if (z <= 1) {
 						x0 = kEditArrowX[z][0]; x1 = kEditArrowX[z][1]; y0 = kEditProfY0; y1 = kEditProfY1;
 					} else if (z < 30) {
-						x0 = z >= 20 ? kEditValX0 : kEditValX0 + 44; x1 = z >= 20 ? kEditValX0 + 44 : kEditValX1;
+						x0 = kEditValX0; x1 = kEditValX1;
 						y0 = kEditRowY0 + (z % 10) * kEditRowH + 3; y1 = y0 + kEditRowH - 6;
 					} else {
 						x0 = kEditBtnX[z - 30][0]; x1 = kEditBtnX[z - 30][1]; y0 = kEditBtnY0; y1 = kEditBtnY1;

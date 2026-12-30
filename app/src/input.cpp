@@ -80,6 +80,9 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	sync.activeActionSets = &active;
 	xrSyncActions(app.session, &sync);
 
+	// (1.31) Les réglages VR, une de leurs fenêtres ou la page des contrôles : rien de la manette ne va au jeu. Il attendait derrière,
+	// gardait chaque pas et chaque touche, et les jouait tous à la fermeture.
+	const bool vrMenu = app.ui.settingsOpen() || app.helpOpen || app.devReportOpen;
 	// Les boutons changeables : ce que fait chacun selon le profil de manettes (Réglages VR,
 	// Manettes et boutons). fnDown[f] : un bouton qui fait f est enfoncé.
 	bool fnDown[lolvr::kFnCount] = {false};
@@ -98,7 +101,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.heldButtons |= slot[i] ? bit : 0;
 			if (!slot[i])
 				app.helpSwallow &= ~bit;
-			else if (app.helpOpen && map[i] != lolvr::kFnRecenter)
+			else if (vrMenu && map[i] != lolvr::kFnRecenter)
 				app.helpSwallow |= bit;
 		}
 		for (int i = 0; i < lolvr::kSlotCount; i++)
@@ -146,7 +149,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.squeezeValue[h] = getFloat(app, app.squeezeAction, h);
 		bool trigger = threshold(app.triggerDown[h], app.triggerValue[h]);
 		bool squeeze = threshold(app.squeezeDown[h], app.squeezeValue[h]);
-		gripPressed[h] = squeeze && !app.squeezeDown[h] && !app.helpOpen; // (1.8.3 : page des contrôles ouverte, sans effet)
+		gripPressed[h] = squeeze && !app.squeezeDown[h] && !vrMenu; // (1.8.3 : page des contrôles ouverte, sans effet)
 		bool pressedNow = trigger && !app.triggerDown[h];
 		int other = 1 - h;
 		if (pressedNow && app.aimValid[h] && !app.triggerDown[other] && !app.squeezeDown[other])
@@ -175,6 +178,12 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	}
 	lolvr::UiFrameOutput ui;
 	updateUi(app, time, dt, now, true, clicked[hand] && app.triggerDown[hand], right, ui);
+	if (vrMenu)
+		app.stickWait = true;
+	else if (sqrtf(left.x * left.x + left.y * left.y) < 0.25f && sqrtf(right.x * right.x + right.y * right.y) < 0.25f)
+		app.stickWait = false;
+	if (app.stickWait) // (et ensuite, seulement une fois relâchés)
+		left = right = XrVector2f{0.0f, 0.0f};
 	// (1.27.1) La boîte de texte de la colonne : gâchette tenue, elle suit le doigt (par un coin, elle grandit) ; un clic bref
 	// va où il serait allé sans elle, au relâcher.
 	bool bandClick = false;
@@ -207,7 +216,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.bandHold = 2;
 		pulse(app, hand, 0.45f, 0.03f);
 	}
-	bool toGame = ui.buttonsToGame && !ui.dragging;
+	bool toGame = ui.buttonsToGame && !ui.dragging && !vrMenu;
 	if (ui.keyPressed) // (1.10 : chaque touche tapée, au doigt ou à la gâchette, et plus nettement)
 		pulse(app, ui.pokeHand >= 0 ? ui.pokeHand : hand, 0.85f, 0.045f);
 	if (ui.tipClosed)
@@ -598,6 +607,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 				const int to = std::max(0, std::min(n - 1, app.spellLevel + step));
 				if (step && to != app.spellLevel) {
 					app.spellLevel = to;
+					app.spellHold.cancel(); // (choisi au joystick : B tenu ne le change plus)
 					pulse(app, kRight, 0.20f + 0.10f * (float)to, 0.03f);
 				}
 			}
@@ -755,6 +765,22 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.synthClickUntil = now + 0.16;
 			pulse(app, kRight, 0.25f, 0.03f);
 		}
+		if (!gestures) { // (1.28, remis en 1.31) tenu : le niveau monte ; lâché, le sort part
+			const lolvr::SpellHoldOutput h = app.spellHold.update(now, bDown, bDown && !app.magicDown && menu < 0, menu, (int)app.level.magicLevels);
+			if (h.level >= 0)
+				app.spellLevel = h.level;
+			if (h.step)
+				pulse(app, kRight, 0.20f + 0.10f * (float)h.level, 0.03f);
+			if (h.cast) {
+				app.tipGestures |= 1u << lolvr::kTipSpell;
+				app.spellLast[menu & 3] = h.level;
+				app.magicCastAt = now;
+				app.synthU = ((float)portraitX(app.characters, menu) + 44.0f + 11.0f) / 320.0f;
+				app.synthV = (144.0f + 8.0f * (float)h.level + 4.0f) / 200.0f;
+				app.synthClickUntil = now + 0.16;
+				pulse(app, kRight, 0.5f, 0.05f);
+			}
+		}
 		// (1.10) Le bouton du clic droit, menu des niveaux ouvert : le refermer sans rien lancer (avant, le
 		// niveau suivant, comme X). N'importe quelle touche le referme ; Espace ne fait rien d'autre.
 		const bool lv = fnDown[lolvr::kFnRightClick] || fnDown[lolvr::kFnStore];
@@ -775,6 +801,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		}
 		app.charFlick = false;
 	} else {
+		app.spellHold.cancel();
 		app.charFlick = false;
 	}
 	app.attackDown = aDown;

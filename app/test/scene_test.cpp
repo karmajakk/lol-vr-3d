@@ -20,6 +20,7 @@
 #include "../src/tips.h"
 #include "../src/gestures.h"
 #include "../src/item_use.h"
+#include "../src/spell_hold.h"
 #include "../src/spell_stick.h"
 #include "../src/dungeon_data.h"
 #include "../src/frame_checks.h"
@@ -428,7 +429,6 @@ int main(int argc, char **argv) {
 		{"cinema_pt", kEnvPassthroughFrame, kThemeKeep, seat, 20, 0, 1.15f, false, 0.0f, 0.0f, 11},
 		{"cinema_bloc", kEnvLibrary, kThemeKeep, seat, 0, -10, 1.15f, false, 0.0f, 0.0f, 13},
 		{"cinema_fenetres", kEnvLibrary, kThemeKeep, seat, 0, -10, 1.15f, false, 0.0f, 0.0f, 14},
-		{"dev_liste", kEnvLibrary, kThemeKeep, seat, 0, -5, 0.9f, false, 0.0f, 0.0f, 15},
 		{"dev_rapport", kEnvLibrary, kThemeKeep, seat, 0, -5, 0.9f, false, 0.0f, 0.0f, 16},
 		{"carte_poignet", kEnvLibrary, kThemeKeep, seat, 14, -10, 0.9f, true, 0.0f, 0.0f, 17},
 		{"carte_poignet_grande", kEnvLibrary, kThemeKeep, seat, 14, -4, 0.9f, true, 0.0f, 0.0f, 18},
@@ -1197,7 +1197,32 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 						in.columnHide = false;
 						run(3.0);
 						check(alpha() > 0.99f, "dialogue fini : la colonne revient");
+						in.menuHide = true;
+						run(0.5);
+						check(alpha() < 0.01f, "un menu ouvert : la colonne s'efface");
+						in.menuHide = false;
+						run(3.0);
+						check(alpha() > 0.99f, "menu fermé : la colonne revient");
 						in.dt = dt0;
+					}
+					{ // (1.28) B tenu : court, rien ; tenu, le niveau monte jusqu'au plus haut possible, lâcher lance ; Y annule
+						auto run = [&](double holdS, int levels, double closeAt) {
+							SpellHold h;
+							SpellHoldOutput r;
+							int top = -1;
+							const double dt = 1.0 / 72.0;
+							for (double t = 0.0;; t += dt) {
+								const bool dn = t < holdS;
+								r = h.update(10.0 + t, dn, t == 0.0, t < 0.10 || (closeAt > 0.0 && t > closeAt) ? -1 : 0, levels);
+								top = std::max(top, r.level);
+								if (!dn)
+									return r.cast ? r.level : -1 - 10 * (top + 1);
+							}
+						};
+						check(run(0.15, 4, 0.0) < 0, "B tenu : un appui court ne lance rien");
+						check(run(0.40, 4, 0.0) == 0 && run(0.70, 4, 0.0) == 1 && run(1.00, 4, 0.0) == 2 && run(1.30, 4, 0.0) == 3, "B tenu : niveaux 1, 2, 3, 4 en une seconde environ");
+						check(run(3.0, 2, 0.0) == 1 && run(3.0, 4, 0.0) == 3, "B tenu : jamais plus haut que ce que le personnage peut lancer");
+						check(run(1.0, 4, 0.5) < 0 && run(1.0, 0, 0.0) < 0, "B tenu : refermé par Y, ou aucun niveau possible : rien ne part");
 					}
 					{ // (1.28.2) Les niveaux d'un sort au joystick : une ligne par poussée, répétée si on le garde ; pas de côté
 						SpellStick k;
@@ -1823,10 +1848,10 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 				auto tagPanels = [&]() {
 					int k = 0;
 					for (int i = 0; i < SceneState::kMaxPanels; i++)
-						k += tmp.panels[i].visible && tmp.panels[i].texW == 250 ? 1 : 0;
+						k += tmp.panels[i].visible && tmp.panels[i].texW == 330 ? 1 : 0;
 					return k;
 				};
-				check(tagPanels() == 2 && o.controls[0].wires == 7 && o.controls[1].wires == 6 && o.controls[0].lit[kPieceLower] == 0.0f, "manettes 3D : leurs étiquettes et leurs fils, rien d'allumé");
+				check(tagPanels() == 2 && o.controls[0].wires == 7 && o.controls[1].wires == 9 && o.controls[0].lit[kPieceLower] == 0.0f, "manettes 3D : leurs étiquettes et leurs fils, rien d'allumé");
 				in.heldButtons = 1u << kSlotX;
 				ui.update(in, o, tmp);
 				check(o.controls[0].lit[kPieceLower] == 1.0f && o.controls[0].lit[kPieceUpper] == 0.0f && o.controls[1].lit[kPieceLower] == 0.0f, "manettes 3D : X tenu, le bouton X s'allume, lui seul");
@@ -1896,8 +1921,19 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 				      "boutons : Classique = A attaque, B magie, X sort suivant, Y clic droit, poignées personnage, L3 vue, R3 recentrer (comme la doc)");
 			}
 			const uint8_t before = ui.buttonMap()[kSlotY];
-			clickAt(helpAt(500, 100 + 3 * 40 + 20)); // la ligne de Y : la fonction suivante
-			check(ui.buttonMap()[kSlotY] == (before + 1) % kFnCount, "boutons : un clic change l'action de Y (aussitôt)");
+			{ // (1.31) la ligne de Y : sa liste s'ouvre, toutes les actions ; ailleurs elle se referme, dessus elle choisit
+				const int top = 84, kDropRowH = 30, want = (before + 1) % kFnCount;
+				clickAt(helpAt(500, 100 + 3 * 40 + 20));
+				const bool opened = ui.buttonMap()[kSlotY] == before;
+				clickAt(helpAt(100, 300));
+				const bool closed = ui.buttonMap()[kSlotY] == before;
+				clickAt(helpAt(500, 100 + 3 * 40 + 20));
+				ui.update(in, o, tmp);
+				clickAt(helpAt(460, (float)(top + 4 + want * kDropRowH + kDropRowH / 2)));
+				check(opened && closed && ui.buttonMap()[kSlotY] == want, "boutons : la liste de Y s'ouvre, se referme à côté, et choisit l'action (aussitôt)");
+				check(top >= 42 && top + kFnCount * kDropRowH + 8 <= 520, "boutons : la liste tient dans la page");
+				ui.update(in, o, tmp);
+			}
 			UiFrameOutput sn = clickAt(helpAt(240, 458)); // Nouveau profil
 			check(sn.action == kUiActionOpenKeyboard, "boutons : Nouveau profil ouvre le clavier");
 			in.keyboardOpen = true;
@@ -2682,47 +2718,37 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 			for (int i = 0; i < SceneState::kMaxPanels; i++) shown7 += tmp.panels[i].visible ? 1 : 0;
 			check(shown7 == shown5, "rappel de la vue : un clic le ferme");
 			in.triggerDown = in.triggerPressed = false;
-			// Mode développeur : la liste de contrôle s'ouvre devant le joueur ; un clic sur la case du
-			// premier point le coche ; le rapport s'enregistre par son bouton.
+			// Mode développeur : le rapport ; son billet se choisit aux flèches, il s'enregistre par son bouton.
 			{
-				std::vector<lolvr::DevItem> items = lolvr::devChecklist();
 				in.devMode = true;
-				in.devItems = &items;
-				ui.openDevPanel(2);
+				ui.openDevPanel(3);
+				ui.update(in, o, tmp);
 				ui.update(in, o, tmp);
 				int dev = -1;
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
-					if (tmp.panels[i].visible && tmp.panels[i].texH == 540) dev = i;
-				check(dev >= 0 && items.size() > 4, "mode développeur : la liste de contrôle s'ouvre");
+					if (tmp.panels[i].visible && tmp.panels[i].texW == 480 && tmp.panels[i].texH == 540) dev = i;
+				check(dev >= 0 && o.devReportOpen, "mode développeur : la fenêtre du rapport est ouverte");
 				if (dev >= 0) {
-					const SceneState::Panel pp = tmp.panels[dev];
-					// la case du premier point : x 16..46, y 50..80 de 480 x 540
-					const Vec3 box = pp.center + pp.right * (pp.halfW * ((31.0f / 480.0f) * 2.0f - 1.0f)) + pp.up * (pp.halfH * (1.0f - (65.0f / 540.0f) * 2.0f));
-					aimAt(box);
+					const SceneState::Panel rp = tmp.panels[dev];
+					auto press = [&](float x, float y) {
+						aimAt(rp.center + rp.right * (rp.halfW * (x / 480.0f * 2.0f - 1.0f)) + rp.up * (rp.halfH * (1.0f - y / 540.0f * 2.0f)));
+						ui.update(in, o, tmp);
+						in.triggerDown = in.triggerPressed = true;
+						ui.update(in, o, tmp);
+						in.triggerDown = in.triggerPressed = false;
+					};
+					press(438, 92);
 					ui.update(in, o, tmp);
-					in.triggerDown = in.triggerPressed = true;
+					press(377, 92);
 					ui.update(in, o, tmp);
-					check(o.devToggle == 0, "mode développeur : cocher le premier point");
-					in.triggerDown = in.triggerPressed = false;
+					press(377, 92);
 					ui.update(in, o, tmp);
-					ui.openDevPanel(3);
-					ui.update(in, o, tmp);
-					SceneState::Panel rp = pp; // (0.96 : le rapport devant, avec le clavier ; la liste était au poignet)
-					for (int i = 0; i < SceneState::kMaxPanels; i++)
-						if (tmp.panels[i].visible && tmp.panels[i].texW == 480 && tmp.panels[i].texH == 540) rp = tmp.panels[i];
-					const Vec3 save = rp.center + rp.right * (rp.halfW * ((150.0f / 480.0f) * 2.0f - 1.0f)) + rp.up * (rp.halfH * (1.0f - (506.0f / 540.0f) * 2.0f));
-					ui.update(in, o, tmp);
-					check(o.devReportOpen, "mode développeur : la fenêtre du rapport est ouverte");
-					aimAt(save);
-					ui.update(in, o, tmp);
-					in.triggerDown = in.triggerPressed = true;
-					ui.update(in, o, tmp);
+					check(o.devTicket == 12, "rapport : +10, +1, +1 : le billet 12");
+					press(150, 506);
 					check(o.devSubmit, "mode développeur : « Enregistrer le rapport »");
-					in.triggerDown = in.triggerPressed = false;
 					ui.update(in, o, tmp);
 				}
 				in.devMode = false;
-				in.devItems = nullptr;
 				ui.update(in, o, tmp);
 			}
 			in.wristValid = false;
@@ -3088,14 +3114,11 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 				in.palmPos = st.hands[1].pos;
 			}
 		}
-		static std::vector<lolvr::DevItem> shotItems = lolvr::devChecklist();
-		shotItems[1].checked = true;
-		in.devMode = sh.mode == 15 || sh.mode == 16;
-		in.devItems = in.devMode ? &shotItems : nullptr;
+		in.devMode = sh.mode == 16;
 		in.devNote = sh.mode == 16 ? "La grille fermée revient un instant avant la forêt, juste après l'animation." : "";
 		in.devStatus = sh.mode == 16 ? "Rapport enregistré : rapport_001.zip" : "";
 		if (in.devMode) {
-			ui.openDevPanel(sh.mode == 15 ? 2 : 3);
+			ui.openDevPanel(3);
 			in.headPos = sh.eye;
 			in.headDir = {0, 0, -1};
 		}

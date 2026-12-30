@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.31.0] — Menus and controllers
+
+- Immersive mode: the interface goes away while a menu is open, the game's or the app's.
+- VR controls open: nothing you do with the controllers reaches the game, sticks included. It used to play it all back on closing.
+- Controller mapping opens straight ahead of the party, wherever you look.
+- Controller labels: right stick down (turn 180) and up (use the item in hand), the spell level with the stick, magic held.
+- Customize: a click on a button's action opens the list of all actions.
+- Magic, held: the spell level rises on its own, let go to cast. A short press works as before, with the right stick.
+- The checklist is gone from the VR menu. A bug report now carries a ticket number.
+
 ## [1.30.2] — Sharp VR menu, inn from the side, menu flashes
 
 - VR controls, their windows and the controls page are now as sharp as the game's own menu: they get their own layer in the headset.
