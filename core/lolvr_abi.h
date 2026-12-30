@@ -206,6 +206,12 @@ struct LolvrLevelData {
 	// them (0: none now); and the turns of the game's main loop: it stands still while a scene plays or somebody speaks
 	int32_t answersBottom;
 	uint32_t mainTurns;
+	// (1.33) the character sheet open over the 3D dungeon, drawn aside while the game goes on: whose (-1: none), and its
+	// picture (208 x 120, RGB); sheetSerial changes with each drawing
+	int32_t sheetChar = -1;
+	uint32_t sheetSerial = 0;
+	const uint8_t *sheetRgb = nullptr;
+	int32_t textOn = 1; // (1.33) the game writes what the voices say (its menu: Voice & Text)
 };
 
 #endif // LOLVR_ABI_H

@@ -127,7 +127,7 @@ inline WristWindow wristWindow(const Vec3 &pos, const Quat &rot, const Vec3 &hea
 // (1.13) La largeur du cadre doré autour de l'image, en part de la largeur de l'image (avant : 0,092).
 const float kFrameRim = 0.046f;
 
-enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionFirstTime, kUiActionChooseTips, kUiActionOpenChooser, kUiActionToggleHud };
+enum UiAction { kUiActionNone = 0, kUiActionToggleFire, kUiActionCloseKeyboard, kUiActionToggleHelp, kUiActionCloseHelp, kUiActionToggleLanguage, kUiActionToggleKeyboard, kUiActionToggleDungeon, kUiActionToggleScreenAlways, kUiActionChooseClassic, kUiActionChooseImmersive, kUiActionGameMenu, kUiActionCycleView, kUiActionChooseLanguage, kUiActionToggleAtlas, kUiActionOpenKeyboard, kUiActionAtlasPrev, kUiActionAtlasNext, kUiActionCycleCinema, kUiActionToggleCinemaIntro, kUiActionToggleMapClassic, kUiActionChooseMixed, kUiActionComfortChanged, kUiActionCalibrateHeight, kUiActionQuickSave, kUiActionToggleHanded, kUiActionQuickLoad, kUiActionUndoLoad, kUiActionFirstTime, kUiActionChooseTips, kUiActionOpenChooser, kUiActionToggleHud, kUiActionChooseSubtitles };
 
 // Les réglages de confort (sous-menu « Confort » des réglages VR). Tous désactivés par défaut, sauf la
 // pause au retrait du casque.
@@ -192,6 +192,7 @@ struct UiMap {
 enum { kHeldLeftStick = 1 << 16, kHeldRightStick = 1 << 17, kHeldTrigger = 1 << 18, kHeldMenu = 1 << 19 }; // (1.8.3)
 struct UiFrameInput {
 	float dt = 0.016f;
+	float coverT = 1e9f;     // (1.33) la boîte de texte est sous le doigt à cette distance : rien derrière elle ne se vise
 	bool itemInHand = false; // (1.30) un objet en main : un clic sur la bourse le range
 	bool itemHold = false;   // (1.30) la gâchette gardée sert l'objet en main : elle ne déplace pas la fenêtre
 	// Ancrage
@@ -235,6 +236,7 @@ struct UiFrameInput {
 	bool controllerKnown[2] = {false, false}; // (1.28) la vraie manette est là et ses pièces repérées : elle a ses étiquettes
 	// Premier lancement : la fenêtre « vue classique ou immersive » (à la place de l'aide).
 	bool chooserOpen = false;
+	bool subtitles = true;     // (1.33) le jeu écrit les paroles sous les voix
 	bool modePending = false;  // (1.21) premier lancement : l'engrenage est au bras dans toutes les vues et ouvre le choix du mode
 	// Mode développeur (le temps des travaux) : « Liste » et « Signaler » au menu du poignet.
 	bool devMode = false;
@@ -292,6 +294,7 @@ struct UiFrameInput {
 	// (1.9) L'astuce à montrer au même endroit (TipId, tips.h ; -1 : aucune), et les cases d'inventaire
 	// occupées (48), pour savoir quelle rangée est pleine.
 	int tipId = -1;
+	int spellCount = 7;      // (1.33) les sorts du livre : la hauteur de son bloc de pierre
 	bool spellsNone = false; // (1.10.2) le jeu ne montre pas encore son livre : pas de fenêtre
 	bool spellsMany = false; // le livre a plus d'un sort (l'astuce des sorts parle alors du suivant)
 	// Le grand écran est caché (donjon 3D : il n'apparaît que lorsqu'on en a besoin).
@@ -303,6 +306,8 @@ struct UiFrameInput {
 	bool sceneOverLine = false;
 	const uint8_t *compassRgb = nullptr; // (1.25.3) la boussole du jeu, 32 x 28, RVB ; change avec compassSerial
 	uint32_t compassSerial = 0;
+	const uint8_t *sheetRgb = nullptr; // (1.33) la fiche d'un personnage ouverte à part, 208 x 120, RVB (nul : fermée)
+	uint32_t sheetSerial = 0;
 	bool scrollGift = false;      // (1.26) le livre de sorts est en train d'apparaître, sur la pierre du jeu
 	bool compassGift = false;     // (1.25.3) la boussole est en train d'apparaître, dans la colonne du jeu
 	int partyHas = 0;             // (1.16.1) bit 0 la boussole, 1 l'atlas, 2 la lanterne
@@ -330,6 +335,7 @@ struct UiFrameOutput {
 	// Pointeur de la souris du jeu
 	bool pointerValid = false;
 	bool tipsOn = true; // (1.13) kUiActionChooseTips : les notes d'aide, oui ou non
+	bool subtitlesOn = true; // (1.33) kUiActionChooseSubtitles
 	int language = -1; // kUiActionChooseLanguage : la langue choisie (UiLanguage)
 	float gu = 0, gv = 0; // 0..1 dans l'image du jeu
 	bool buttonsToGame = false; // les clics de cette image vont au jeu
@@ -380,6 +386,7 @@ struct UiFrameOutput {
 	bool sheetValid = false;
 	Vec3 sheetCenter{0, 0, 0}, sheetRight{1, 0, 0}, sheetUp{0, 1, 0};
 	float sheetHalfW = 0.0f, sheetHalfH = 0.0f;
+	int sheetX = -1, sheetY = -1; // (1.33) un clic sur la fiche à part, en pixels du jeu
 	int invRow = -1;             // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)
 	bool invStore = false;       // (1.30) la bourse cliquée, un objet en main : le ranger
 	int quickSlots = 8;          // (1.30) les cases de la barre rapide (« Colonne » : six)

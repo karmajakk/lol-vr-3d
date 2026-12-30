@@ -412,6 +412,12 @@ void copyLevel() {
 	l.doorButton = s->doorButton;
 	l.answersBottom = s->answersBottom;
 	l.mainTurns = s->mainTurns;
+	l.textOn = s->textOn != 0;
+	l.sheetChar = s->sheetChar;
+	if (s->sheetRgb && l.sheetSerial != s->sheetSerial) {
+		l.sheetSerial = s->sheetSerial;
+		l.sheetRgb.assign(s->sheetRgb, s->sheetRgb + 208 * 120 * 3);
+	}
 	if (s->compassRgb && l.compassSerial != s->compassSerial) {
 		l.compassSerial = s->compassSerial;
 		l.compassRgb.assign(s->compassRgb, s->compassRgb + 32 * 28 * 3);
@@ -655,7 +661,9 @@ void CoreHost::testKillParty() { retro_lolvr_inventory(99, 0); }
 void CoreHost::inventoryClick(int slot) { retro_lolvr_inventory(1, slot); }
 void CoreHost::inventorySort() { retro_lolvr_inventory(2, 0); }
 void CoreHost::useHandItem(int character) { retro_lolvr_inventory(28, character); }
-void CoreHost::sheetLive(bool on) { retro_lolvr_inventory(31, on ? 1 : 0); }
+void CoreHost::sheetLive(int how) { retro_lolvr_inventory(31, how); }
+void CoreHost::setSubtitles(bool on) { retro_lolvr_inventory(34, on ? 1 : 0); }
+void CoreHost::sheetClick(int x, int y) { retro_lolvr_inventory(33, (x & 255) | (y << 8)); }
 void CoreHost::closeSheet() { retro_lolvr_inventory(32, 0); }
 void CoreHost::storeHandItem(int quick) { retro_lolvr_inventory(29, quick); }
 void CoreHost::pickAtPointer() { retro_lolvr_inventory(30, 0); }
@@ -882,6 +890,12 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	out.doorButton = l.doorButton;
 	out.answersBottom = l.answersBottom;
 	out.mainTurns = l.mainTurns;
+	out.textOn = l.textOn;
+	out.sheetChar = l.sheetChar;
+	if (out.sheetSerial != l.sheetSerial) {
+		out.sheetSerial = l.sheetSerial;
+		out.sheetRgb = l.sheetRgb;
+	}
 	if (out.compassSerial != l.compassSerial) {
 		out.compassSerial = l.compassSerial;
 		out.compassRgb = l.compassRgb;

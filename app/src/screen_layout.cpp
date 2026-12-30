@@ -255,7 +255,56 @@ static void readMessageLine(App &app, double now) {
 	app.lineHash = h;
 }
 
+// (1.33) Où le doigt touche la boîte de texte, plate ou courbe : la distance (< 0 : à côté), et le point dans son plan
+// déroulé. Une boîte courbe a ses bords plus près que son plan : ses coins ne se prenaient pas.
+static float bandRay(const App::BandQuad &q, Vec3 tip, Vec3 dir, float &x, float &y) {
+	float t = -1.0f;
+	x = y = 0.0f;
+	const Vec3 o = tip - q.c;
+	if (q.bend > 0.05f) { // (un cylindre debout, celui qui regarde au milieu)
+		const float ox = dot(o, q.r), oz = dot(o, q.n) - q.bend, dx = dot(dir, q.r), dz = dot(dir, q.n);
+		const float a2 = dx * dx + dz * dz, b2 = 2.0f * (ox * dx + oz * dz), c2 = ox * ox + oz * oz - q.bend * q.bend, disc = b2 * b2 - 4.0f * a2 * c2;
+		if (a2 < 1e-8f || disc < 0.0f)
+			return -1.0f;
+		t = (-b2 + sqrtf(disc)) / (2.0f * a2);
+		x = atan2f(ox + dx * t, -(oz + dz * t)) / atanf(q.hw / q.bend) * q.hw;
+	} else {
+		const float den = dot(dir, q.n);
+		if (fabsf(den) < 1e-4f)
+			return -1.0f;
+		t = -dot(o, q.n) / den;
+		x = dot(o + dir * t, q.r);
+	}
+	y = dot(o + dir * t, q.u);
+	return t;
+}
+
+static float bandReach(float t) { return fminf(0.045f * t, 0.09f); }
+
+static bool bandAtCorner(const App::BandQuad &q, float t, float x, float y) {
+	const float k = bandReach(t);
+	x = fabsf(x);
+	y = fabsf(y);
+	return x > q.hw - k * 0.4f && x < q.hw + k && y > q.hh - k * 0.4f && y < q.hh + k;
+}
+
+// (1.33) Avant les fenêtres : la boîte de texte cache ce qui est derrière elle. Pendant une scène, posée devant l'image, c'était
+// l'image qui se prenait, et ses coins qui se tiraient. (Sa place de l'image d'avant ; elle est dessinée par-dessus l'image :
+// elle passe donc avant, même un peu derrière.)
+float bandCover(const App &app, Vec3 tip, Vec3 dir) {
+	if (!app.bandShown || !app.bandQuad.on)
+		return 1e9f;
+	if (app.bandHold > 0)
+		return 0.0f;
+	float x, y;
+	const float t = bandRay(app.bandQuad, tip, dir, x, y);
+	if (t <= 0.0f || !((fabsf(x) <= app.bandQuad.hw && fabsf(y) <= app.bandQuad.hh) || bandAtCorner(app.bandQuad, t, x, y)))
+		return 1e9f;
+	return cinemaPlaced(app) ? 0.75f * t : t;
+}
+
 void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &out) {
+	app.bandQuad.on = false;
 	app.bandAim = app.bandCorner = false;
 	if (!app.bandShown || !app.screenPlaced)
 		return;
@@ -322,8 +371,10 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	}
 	const bool scene = column && cinemaPlaced(app);
 	if (scene && !app.sceneTextMoved) {
-		// (1.24) « Colonne », pendant une scène : sous son image, à la largeur d'une image 4:3 au plus.
-		pxUsed = fminf(app.dispW, app.dispH * 4.0f / 3.0f) / bw;
+		// (1.24) « Colonne », pendant une scène : sous son image. (1.33 : à la proportion du jeu, dont l'écran entier fait 320
+		// pixels de large ; avant, étirée à toute la largeur de l'image : des lettres énormes. Jamais trop petite pour être lue.)
+		const float wide = fminf(app.dispW, app.dispH * 4.0f / 3.0f);
+		pxUsed = fminf(wide / bw, fmaxf(wide / 320.0f, 0.0026f * length(viewCenter(app) - app.cinemaHead)));
 		halfW = bw * pxUsed * 0.5f;
 		halfH = bh * pxUsed * 0.6f;
 		c = viewCenter(app) - u * (app.dispH * 0.5f + 0.02f + halfH) + n * 0.02f;
@@ -356,12 +407,18 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		n = normalize(at * -1.0f);
 		r = normalize(cross(Vec3{0, 1, 0}, n));
 		u = cross(n, r);
+		if (scene) { // (1.33 : debout et courbe, comme l'image)
+			n = normalize(Vec3{-at.x, 0.0f, -at.z});
+			r = normalize(cross(Vec3{0, 1, 0}, n));
+			u = {0, 1, 0};
+			bend = app.cinema > 0.0f ? sqrtf(at.x * at.x + at.z * at.z) : 0.0f;
+		}
 		app.bandAnchor = from + at;
 		if (app.bandHold == 3 && in.aimValid) {
-			const float den = dot(in.dir, n);
-			const float t = fabsf(den) > 1e-4f ? dot(app.bandAnchor - in.tip, n) / den : -1.0f;
-			if (t > 0.0f)
-				pl.scale = clampf(2.0f * fabsf(dot(in.tip + in.dir * t - app.bandAnchor, r)) / bw, 0.0018f, scene ? 0.028f : 0.012f);
+			float x, y;
+			App::BandQuad q = {true, app.bandAnchor, r, u, n, bw * pl.scale * 0.5f, 1.0f, bend};
+			if (bandRay(q, in.tip, in.dir, x, y) > 0.0f)
+				pl.scale = clampf(2.0f * fabsf(x) / bw, 0.0018f, scene ? 0.028f : 0.012f);
 		}
 		pxUsed = pl.scale;
 		halfW = bw * pxUsed * 0.5f;
@@ -369,6 +426,7 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		// (1.25.3 : son bas ne bouge pas, qu'il y ait une ligne ou six ; 1.32 : dans une scène son haut, elle est sous l'image)
 		c = app.bandAnchor + u * ((halfH - 10.0f * pxUsed * 1.2f) * (scene ? -1.0f : 1.0f));
 	}
+	app.bandQuad = {movable, c, r, u, n, halfW, halfH, bend};
 	lolvr::SceneState::Panel &p = app.ss.panels[lolvr::SceneState::kMaxPanels - 2];
 	p = lolvr::SceneState::Panel();
 	p.visible = true;
@@ -400,17 +458,20 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 	// Le pointeur sur la bande (si rien d'autre n'est visé devant elle ; posée sur le bloc des
 	// personnages, elle passe devant lui)
 	if (movable && in.aimValid && !out.dragging) { // (1.27.1) la prendre : son milieu la déplace, ses coins la redimensionnent
-		const float den = dot(in.dir, n), t = fabsf(den) > 1e-4f ? dot(c - in.tip, n) / den : -1.0f;
-		const Vec3 h = in.tip + in.dir * (t > 0.0f ? t : 0.0f) - c;
-		const float x = fabsf(dot(h, r)), y = fabsf(dot(h, u)), reach = fminf(0.045f * t, 0.09f);
-		const bool front = t > 0.0f && !(out.hitValid && length(out.hit - in.tip) < t - 0.002f);
-		app.bandCorner = front && x > halfW - reach * 0.4f && x < halfW + reach && y > halfH - reach * 0.4f && y < halfH + reach;
+		float hx, hy;
+		const float t = bandRay(app.bandQuad, in.tip, in.dir, hx, hy), x = fabsf(hx), y = fabsf(hy);
+		const bool front = t > 0.0f && !(out.hitValid && length(out.hit - in.tip) < t * (scene ? 0.75f : 1.0f) - 0.002f);
+		app.bandCorner = front && bandAtCorner(app.bandQuad, t, hx, hy);
 		app.bandAim = front && (app.bandCorner || (x <= halfW && y <= halfH));
 		if (app.bandHold == 0 && app.bandAim)
 			app.bandAimT = t;
 		if (app.bandCorner || app.bandHold == 3) { // l'équerre de laiton, comme aux fenêtres
-			const float sx = dot(h, r) < 0.0f ? -1.0f : 1.0f, sy = dot(h, u) < 0.0f ? -1.0f : 1.0f, len = 0.07f, th = 0.005f;
-			const Vec3 at = c + r * (sx * (halfW + 0.010f)) + u * (sy * (halfH + 0.010f)) + n * 0.004f;
+			const float sx = hx < 0.0f ? -1.0f : 1.0f, sy = hy < 0.0f ? -1.0f : 1.0f, len = 0.07f, th = 0.005f;
+			// (courbe : le bord avance vers les yeux et tourne avec elle)
+			const float turn = bend > 0.05f ? sx * atanf(halfW / bend) : 0.0f, side = bend > 0.05f ? bend * sinf(turn) : sx * halfW;
+			const Vec3 r0 = r, n0 = n;
+			const Vec3 r = r0 * cosf(turn) + n0 * sinf(turn), n = n0 * cosf(turn) - r0 * sinf(turn);
+			const Vec3 at = c + r0 * side + n0 * (bend > 0.05f ? bend * (1.0f - cosf(turn)) : 0.0f) + r * (sx * 0.010f) + u * (sy * (halfH + 0.010f)) + n * 0.004f;
 			for (int k = 0, i = 0; k < 2 && i < lolvr::SceneState::kMaxHandles; i++) {
 				lolvr::SceneState::Handle &hd = app.ss.handles[i];
 				if (hd.visible)

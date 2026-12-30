@@ -15,6 +15,13 @@ static int placeFacing(int level, int block) {
 	return -1;
 }
 
+// (1.33) … le relevé d'abord : en tournant le dos au lieu, le jeu dit encore un quart de seconde qu'il en montre l'image,
+// et c'est la direction d'à côté qui s'apprenait : sa scène y paraissait (l'auberge, la hutte de Buck).
+static int facingOf(const App &app, int level, int block) {
+	const int known = placeFacing(level, block);
+	return known >= 0 ? known : app.placeFaceLevel == level && app.placeFaceBlock == block ? app.placeFaceDir : -1;
+}
+
 // Les régions à ciel ouvert : pas de plafond, le ciel.
 bool isOutdoorTileset(const char *t) {
 	return !strcmp(t, "FOREST1") || !strcmp(t, "SWAMP") || !strcmp(t, "YVEL1");
@@ -215,7 +222,6 @@ void updateDungeon(App &app, float dt) {
 	g.outdoor = isOutdoorTileset(app.tileset);
 	g.ceilingStyle = lolvr::ceilingStyleOf(app.tileset);
 	g.stoneCeiling = !strncmp(app.tileset, "MINE", 4);
-	g.stairsBlackHole = !strncmp(app.tileset, "MINE", 4) || !strncmp(app.tileset, "URBISH", 6);
 	g.floorWholeBlock = !strncmp(app.tileset, "TOWER", 5);
 	g.floorAsCeiling = !strncmp(app.tileset, "CAVE", 4);
 	g.floorNearPale = !strncmp(app.tileset, "MANOR", 5);
@@ -524,12 +530,12 @@ void updateDungeon(App &app, float dt) {
 			if (moved == (step[k] & 1023) && k != (l.direction & 3))
 				app.holdAway = true;
 		// (1.30.2) Arrivé tout droit, mais sans faire face au lieu (le long de l'auberge) : sa scène paraissait trois secondes.
-		const int faces = app.placeFaceLevel == l.level && app.placeFaceBlock == (int)l.block ? app.placeFaceDir : placeFacing(l.level, l.block);
+		const int faces = facingOf(app, l.level, (int)l.block);
 		if (faces >= 0 && l.viewPlace < 0 && !l.sceneBusy)
 			app.holdAway = faces != (l.direction & 3);
 		app.holdDir = l.direction & 3;
 	} else if (app.holdAway && l.viewPlace < 0 && !l.sceneBusy &&
-	           (app.placeFaceLevel == l.level && app.placeFaceBlock == (int)l.block ? app.placeFaceDir : placeFacing(l.level, l.block)) == (l.direction & 3)) {
+	           facingOf(app, l.level, (int)l.block) == (l.direction & 3)) {
 		// (1.30.1 : ce cas d'abord, et sans l'avoir déjà vu de face : arrivé de côté, ou une partie chargée dessus, la forêt
 		// paraissait encore un instant)
 		// (1.27.1) … sans attendre qu'il l'ait redessinée : une demi-seconde à l'auberge, où l'on voyait le mur de forêt.
@@ -572,7 +578,10 @@ void updateDungeon(App &app, float dt) {
 		// (0.88 : dit par le moteur — la vue montre exactement les pixels de l'image de ce lieu —, et non
 		// plus deviné en comparant l'image du jeu à celle du lieu)
 		app.holdPlaceShown = pic >= 0 && (size_t)pic < l.placeTypes.size() && l.viewPlace == l.placeTypes[pic];
-		if (hold && app.holdPlaceShown && !app.holdAway) {
+		// (1.33 : et la direction d'où il a paru, pas celle où l'on se tourne ensuite)
+		const bool placeNew = app.holdPlaceShown && !app.placeWasShown;
+		app.placeWasShown = app.holdPlaceShown;
+		if (hold && placeNew && !app.holdAway) {
 			app.placeFaceLevel = l.level;
 			app.placeFaceBlock = l.block;
 			app.placeFaceDir = l.direction & 3;

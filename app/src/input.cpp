@@ -477,9 +477,11 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	}
 
 	// (1.32) Une fiche ouverte dans le donjon en 3D : les monstres continuent ; un pas ou un virage la referme, puis se fait.
-	const int live = app.dungeonMode ? 1 : 0;
+	// (1.33) La Colonne : la fiche est une fenêtre à part, le jeu continue dessous (attaquer, lancer un sort, prendre, tourner) ;
+	// un pas la ferme, et c'est le moteur qui le fait.
+	const int live = !app.dungeonMode ? 0 : app.hudMode == 4 ? 2 : 1;
 	if (app.gameStarted && live != app.sheetLiveSent) {
-		CoreHost::get().sheetLive(live != 0);
+		CoreHost::get().sheetLive(live);
 		app.sheetLiveSent = live;
 	}
 	const bool sheetFirst = app.dungeonMode && app.charSheet;

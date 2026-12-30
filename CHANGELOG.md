@@ -3,6 +3,16 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.33.0] — The game goes on under the character sheet
+
+- Column: the character sheet is now a window of its own. Attack, cast, pick up, equip and turn while it is open; a step closes it.
+- Column: the stone goes around the spellbook, above or below, and grows with each spell.
+- Scenes: the text box is smaller by default, at the game's own proportions. It resizes on its own by a corner, keeps its curve when moved, and what is behind it no longer moves with it. Its old place is reset once.
+- First window: subtitles, yes or no.
+- Inn, Buck's hut: turning away from the place no longer shows its scene again.
+- White Tower and everywhere: the stairs going down have the gentle slope and the high ceiling of the mines.
+- Magic, B held: the level rises more slowly.
+
 ## [1.32.0] — Character sheet, spellbook on top, text box in scenes
 
 - Immersive mode: an open character sheet no longer stops the game. Monsters go on, and can hit you. A step or a turn closes it.

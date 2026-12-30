@@ -39,7 +39,7 @@ struct Ui::Frame {
 	    : ui(u), d(u.d), in(i), out(o), scene(s), placement(u.placement), placed(u.placed), cineCustom(u.cineCustom) {}
 
 	static constexpr int kHandleScreen = kUiPanelCount, kHandleCount = kUiPanelCount + 1;
-	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon, kHitStem, kHitTip };
+	enum { kHitNone, kHitHandle, kHitPanel, kHitScreen, kHitCorner, kHitWrist, kHitButton, kHitIcon, kHitStem, kHitTip, kHitSheet };
 	enum { kBtnExpand = 0, kBtnSort, kBtnUp, kBtnDown, kBtnBag, kBtnBook, kBtnCompass, kBtnPlate, kBtnRowLeft, kBtnRowRight, kBtnBagSize, kBtnBagSort, kBtnCount }; // les boutons de l'inventaire et du livre de sorts
 
 	// 0. préparation
@@ -67,11 +67,14 @@ struct Ui::Frame {
 	bool palmVisible = false;
 	Quad palmQ;
 	int stripFirst = 0;  // (1.25.1) la première icône de la bande du bras : sans la boussole quand la colonne la montre
+	int plateHead = 0;   // (1.33) … et celle du livre collé au-dessus
 	int plateScroll = 0; // (1.25) la hauteur du livre ouvert sur la plaque, en pixels du jeu
 	Quad stripQ;
 	bool stripVisible = false;
 	Quad tagQ[2];          // (1.28) les étiquettes des vraies manettes
 	bool tagVis[2] = {false, false};
+	Quad sheetQ;           // (1.33) la fiche d'un personnage, à part
+	bool sheetVis = false;
 	Quad noticeQ;
 	Quad tipQ;             // (1.9) l'invitation de l'engrenage, ou une astuce
 	bool tipVisible = false, tipHot = false, tipBeside = false; // (beside : posée à côté du sac ou de l'atlas)
@@ -285,6 +288,10 @@ void Ui::Frame::prepare() {
 	if (in.gearHint && (d->hintDirty || !d->hintTex || d->hintPending != in.modePending || d->hintOnArm != (d->dungeonMode || d->classicView == 1 || in.modePending))) {
 		d->hintPending = in.modePending;
 		d->renderHint();
+	}
+	if (in.subtitles != d->subtitles) { // (1.33)
+		d->subtitles = in.subtitles;
+		d->chooserDirty = true;
 	}
 	if (in.chooserOpen && (d->chooserDirty || !d->chooserTex))
 		d->renderChooser();
@@ -703,17 +710,20 @@ void Ui::Frame::place() {
 			q.c = c;
 			note(id, 2.0f * q.hw / (d->comp[d->compOf(id)].w > 0 ? (float)d->comp[d->compOf(id)].w : 1.0f));
 		};
-		plateScroll = 0;
+		plateScroll = plateHead = 0;
 		// (1.29 : tout ce qui se colle est dans le plan de la pierre, et non devant : vu de côté, le sac flottait d'un cran)
 		const Vec3 back = cross(pq.r, pq.u) * -0.004f;
 		float under = 0.0f; // (la hauteur de ce qui prolonge la colonne en bas)
 		if (visible[kPanelSpells]) {
 			const Composite &cs = d->comp[kCompSpells];
-			// (1.29) Le bloc de pierre du jeu, sculpté, son parchemin dedans : sous la colonne, à sa largeur, dans son plan.
-			const float w = (float)Impl::kPlateW * s, h = w * 1.2f * (float)cs.h / (float)(cs.w > 0 ? cs.w : 1);
+			// (1.29) Le bloc de pierre du jeu, sculpté, son parchemin dedans. (1.33 : dans la plaque, dont le bord en fait le tour ;
+			// avant, contre elle, hors du cadre.)
+			const float w = 2.0f * pq.hw;
+			const int rows = (int)(w * 1.2f * (float)cs.h / (float)(cs.w > 0 ? cs.w : 1) / sy + 0.5f);
+			const float h = (float)rows * sy;
 			// (1.32) Dessous, ou au-dessus des personnages : décollé, il se recolle du côté dont on l'approche, comme le sac.
 			auto dockAt = [&](bool high) {
-				return high ? pq.c + pq.u * (pq.hh + rim * 1.2f + h * 0.5f) + back : pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy + h * 0.5f) + back;
+				return high ? pq.c + pq.u * (pq.hh + (float)Impl::kPlateGap * sy + h * 0.5f) : pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy + h * 0.5f);
 			};
 			if (d->drag == kPanelSpells && !d->sceneCol && d->bookOff) {
 				const UiPlacement &pl = placement[kPanelSpells];
@@ -731,15 +741,16 @@ void Ui::Frame::place() {
 			const Vec3 dock = dockAt(d->bookTop);
 			if (!pieceFree(kPanelSpells, d->bookOff, dock, pq.hw)) {
 				open(kPanelSpells, dock, w, h);
-				under = d->bookTop ? 0.0f : h;
+				(d->bookTop ? plateHead : plateScroll) = rows;
+				under = d->bookTop ? 0.0f : h + (float)Impl::kPlateGap * sy;
 			}
 		} else if ((in.scrollGift || in.time < d->giftUntil) && d->colBook && !d->bookOff) {
 			// (1.26) Le livre qui se forme : la pierre lui fait déjà sa place. L'image du jeu fait 104 sur 64 ; le bloc de
 			// pierre la montre à partir de x = 8 (1.29) : le parchemin tombe juste où il sera ensuite.
-			const float k = (float)Impl::kPlateW / (float)Impl::kStoneBlockW * s, ky = k * 1.2f;
-			plateScroll = (int)((float)Impl::kStoneBlockH * k / s + 0.5f) - Impl::kPlateGap;
+			const float k = 2.0f * pq.hw / (float)Impl::kStoneBlockW, ky = k * 1.2f;
+			plateScroll = (int)(66.0f * k / s + 0.5f);
 			under = (float)(plateScroll + Impl::kPlateGap) * sy;
-			const Vec3 top = pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy) - pq.r * (pq.hw + rim);
+			const Vec3 top = pq.c - pq.u * (pq.hh + (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy) - pq.r * pq.hw;
 			out.giftValid = in.scrollGift;
 			out.giftHalfW = 52.0f * k;
 			out.giftHalfH = 32.0f * ky;
@@ -757,7 +768,8 @@ void Ui::Frame::place() {
 		// (la plaque entière : elle arrête le pointeur, un clic entre deux boutons ne va pas au donjon)
 		const float top = (float)Impl::kPlateRim * sy;
 		const float foot = (float)(2 * Impl::kPlateGap + Impl::kPlateRow) * sy;
-		button(kBtnPlate, pq.c - pq.r * (pq.hw + rim) + pq.u * (pq.hh + top), 2.0f * (pq.hw + rim), top + 2.0f * pq.hh + foot + (plateScroll ? under : 0.0f), -0.004f);
+		const float over = plateHead ? (float)(plateHead + Impl::kPlateGap) * sy : 0.0f;
+		button(kBtnPlate, pq.c - pq.r * (pq.hw + rim) + pq.u * (pq.hh + top + over), 2.0f * (pq.hw + rim), top + over + 2.0f * pq.hh + foot + (plateScroll ? under : 0.0f), -0.004f);
 		if (visible[kPanelInventory]) {
 			const bool all = d->colBag == 2;
 			const float tall = top + 2.0f * pq.hh + foot;
@@ -816,6 +828,12 @@ void Ui::Frame::place() {
 			out.sheetCenter = pq.c + pq.r * ((right ? 1.0f : -1.0f) * (pq.hw + rim + out.sheetHalfW)) + pq.u * (pq.hh + top - out.sheetHalfH) + back;
 			out.sheetRight = pq.r;
 			out.sheetUp = pq.u;
+			sheetVis = in.sheetRgb != nullptr;
+			sheetQ.r = pq.r;
+			sheetQ.u = pq.u;
+			sheetQ.hw = out.sheetHalfW;
+			sheetQ.hh = out.sheetHalfH;
+			sheetQ.c = out.sheetCenter;
 		}
 		frameVis = true;
 		frameQ = btnQ[kBtnPlate];
@@ -830,6 +848,8 @@ void Ui::Frame::place() {
 				with(content[kPanelSpells]);
 			if (bagVis && !(d->bagOff && !d->sceneCol))
 				with(bagQ);
+			if (sheetVis)
+				with(sheetQ);
 			frameQ.c = frameQ.c + pq.r * ((x0 + x1) * 0.5f) + pq.u * ((y0 + y1) * 0.5f);
 			frameQ.hw = (x1 - x0) * 0.5f;
 			frameQ.hh = (y1 - y0) * 0.5f;
@@ -1313,7 +1333,7 @@ void Ui::Frame::columnFade() {
 			float t, x, y;
 			return rayQuad(o, v, q, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f;
 		};
-		return (btnVis[kBtnPlate] && on(btnQ[kBtnPlate])) || (bagVis && on(bagQ)) || (visible[kPanelSpells] && on(content[kPanelSpells]));
+		return (btnVis[kBtnPlate] && on(btnQ[kBtnPlate])) || (bagVis && on(bagQ)) || (sheetVis && on(sheetQ)) || (visible[kPanelSpells] && on(content[kPanelSpells]));
 	};
 	const bool idle = use && !hide && !in.cinemaOn && d->drag == -1 && d->resize == -1;
 	auto latch = [&](bool want, bool &on, float &t, float &outT, float after) {
@@ -1354,6 +1374,7 @@ void Ui::Frame::aim() {
 	float nearExcess = 1e9f, nearT = 0, nearX = 0, nearY = 0;
 	d->lastHotKey = d->hotKey;
 	d->hotKey = -1;
+	bestT = fminf(bestT, in.coverT);
 	if (in.aimValid && d->drag == -1 && d->resize == -1) {
 		for (int k = 0; k < 2; k++) { // (1.2 : les tiges, un peu plus larges à viser qu'à voir)
 			if (true || !stemOn[k] || d->stemDrag) // (1.4 : plus de tige à viser)
@@ -1419,6 +1440,12 @@ void Ui::Frame::aim() {
 				bestT = t; hitKind = kHitIcon; hx = x; hy = y;
 				hitIndex = stripFirst + (int)((x + 1.0f) * 0.5f * (float)(Impl::kIconCount - stripFirst));
 				hitIndex = hitIndex < stripFirst ? stripFirst : hitIndex >= Impl::kIconCount ? Impl::kIconCount - 1 : hitIndex;
+			}
+		}
+		if (sheetVis && !gone(kPanelInventory)) {
+			float t, x, y;
+			if (rayQuad(in.tip, in.dir, sheetQ, t, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f && t < bestT) {
+				bestT = t; hitKind = kHitSheet; hitIndex = 0; hx = x; hy = y;
 			}
 		}
 		for (int b = 0; b < kBtnCount; b++) {
@@ -1556,7 +1583,7 @@ void Ui::Frame::aim() {
 				}
 			}
 			// Une poignée garde la priorité ; une fenêtre placée devant le coin aussi.
-			if (cornerTarget != -1 && hitKind != kHitHandle && (hitKind == kHitNone || cornerT < bestT - 0.01f)) {
+			if (cornerTarget != -1 && cornerT < in.coverT && hitKind != kHitHandle && (hitKind == kHitNone || cornerT < bestT - 0.01f)) {
 				hitKind = kHitCorner;
 				bestT = cornerT;
 			} else {
@@ -1797,6 +1824,18 @@ void Ui::Frame::click() {
 		if (in.triggerPressed) {
 			out.clicked = true;
 			out.tipClosed = true;
+		}
+	} else if (hitKind == kHitSheet) { // (1.33)
+		const Quad &q = sheetQ;
+		out.hitValid = true;
+		out.hit = q.c + q.r * (hx * q.hw) + q.u * (hy * q.hh) + cross(q.r, q.u) * 0.001f;
+		out.hitRight = q.r;
+		out.hitUp = q.u;
+		out.hitRadius = 0.010f * bestT;
+		if (in.triggerPressed) {
+			out.clicked = true;
+			out.sheetX = (int)clampf((hx + 1.0f) * 104.0f, 0.0f, 207.0f);
+			out.sheetY = (int)clampf((1.0f - hy) * 60.0f, 0.0f, 119.0f);
 		}
 	} else if (hitKind == kHitButton) {
 		const Quad &q = btnQ[hitIndex];
@@ -2082,11 +2121,18 @@ void Ui::Frame::click() {
 			for (int b = 0; b < 2; b++)
 				if (px >= kNotesX[b][0] && px < kNotesX[b][1] && py >= kNotesY0 && py < kNotesY1)
 					d->chooserHot = 20 + b;
+			for (int b = 0; b < 2; b++) // (1.33) les sous-titres : 22 oui, 23 non
+				if (px >= kNotesX[b][0] && px < kNotesX[b][1] && py >= kSubsY0 && py < kSubsY1)
+					d->chooserHot = 22 + b;
 			if (px >= kConfirmX0 && px < kConfirmX1 && py >= kConfirmY0 && py < kConfirmY1)
 				d->chooserHot = 30;
 			// (1.21) Le mode se choisit sans rien fermer ; « Confirmer » l'applique.
 			if (in.triggerPressed && d->chooserHot == 30) {
 				out.action = d->chooserView == 0 ? kUiActionChooseClassic : d->chooserView == 1 ? kUiActionChooseMixed : kUiActionChooseImmersive;
+				out.clicked = true;
+			} else if (in.triggerPressed && d->chooserHot >= 22) {
+				out.action = kUiActionChooseSubtitles;
+				out.subtitlesOn = d->chooserHot == 22;
 				out.clicked = true;
 			} else if (in.triggerPressed && d->chooserHot >= 20) {
 				out.action = kUiActionChooseTips;
@@ -2401,11 +2447,11 @@ void Ui::Frame::draw() {
 					p.hotOutline = true;
 					const bool ok = d->chooserHot == 30, notes = !ok && d->chooserHot >= 20, lg = !ok && !notes && d->chooserHot >= 10;
 					static const int kOkX[2] = {kConfirmX0, kConfirmX1};
-					const int *xs = ok ? kOkX : notes ? kNotesX[d->chooserHot - 20] : lg ? kLangX[d->chooserHot - 10] : kChooseX[d->chooserHot];
+					const int *xs = ok ? kOkX : notes ? kNotesX[(d->chooserHot - 20) & 1] : lg ? kLangX[d->chooserHot - 10] : kChooseX[d->chooserHot];
 					p.hot[0] = (float)xs[0] / (float)kHelpW;
-					p.hot[1] = (float)(ok ? kConfirmY0 : notes ? kNotesY0 : lg ? kLangY0 : kChooseY0) / (float)kChooserH;
+					p.hot[1] = (float)(ok ? kConfirmY0 : notes ? (d->chooserHot >= 22 ? kSubsY0 : kNotesY0) : lg ? kLangY0 : kChooseY0) / (float)kChooserH;
 					p.hot[2] = (float)xs[1] / (float)kHelpW;
-					p.hot[3] = (float)(ok ? kConfirmY1 : notes ? kNotesY1 : lg ? kLangY1 : kChooseY1) / (float)kChooserH;
+					p.hot[3] = (float)(ok ? kConfirmY1 : notes ? (d->chooserHot >= 22 ? kSubsY1 : kNotesY1) : lg ? kLangY1 : kChooseY1) / (float)kChooserH;
 				}
 			} else if (i == kPanelHelp) {
 				p.texture = d->helpMode == 1 && d->editTex ? d->editTex : d->helpMode == 2 && d->tipListTex ? d->tipListTex : d->helpTex;
@@ -2534,7 +2580,7 @@ void Ui::Frame::draw() {
 	if (d->columnView() && !d->colBtnTex)
 		d->makeColumnButtons();
 	if (btnVis[kBtnPlate] && np < SceneState::kMaxPanels - 3) { // (1.25) la pierre derrière les personnages
-		d->makePlate((int)(content[kPanelParty].hh / content[kPanelParty].hw * 66.0f / 1.2f + 0.5f), plateScroll, btnVis[kBtnBag], btnVis[kBtnBook], hotButton == kBtnBag ? 0 : hotButton == kBtnBook ? 1 : -1);
+		d->makePlate((int)(content[kPanelParty].hh / content[kPanelParty].hw * 66.0f / 1.2f + 0.5f), plateHead, plateScroll, btnVis[kBtnBag], btnVis[kBtnBook], hotButton == kBtnBag ? 0 : hotButton == kBtnBook ? 1 : -1);
 		const Quad &q = btnQ[kBtnPlate];
 		SceneState::Panel &p = scene.panels[np++];
 		p = SceneState::Panel();
@@ -2588,6 +2634,28 @@ void Ui::Frame::draw() {
 			p.u0 = (float)(k * 2 + (hot ? 1 : 0)) / 10.0f;
 			p.u1 = p.u0 + (float)(k < 2 ? Impl::kColBtnThin : Impl::kColBtnCell) / (float)p.texW;
 		}
+	}
+	if (sheetVis && np < SceneState::kMaxPanels - 3) { // (1.33) la fiche à part
+		if (!d->sheetTex || d->sheetSeen != in.sheetSerial) {
+			d->sheetSeen = in.sheetSerial;
+			std::vector<uint8_t> px((size_t)208 * 120 * 4, 255);
+			for (size_t i = 0; i < (size_t)208 * 120; i++)
+				memcpy(&px[i * 4], in.sheetRgb + i * 3, 3);
+			d->upload(d->sheetTex, px, 208, 120, "fiche");
+		}
+		SceneState::Panel &p = scene.panels[np++];
+		p = SceneState::Panel();
+		p.visible = true;
+		p.center = sheetQ.c;
+		p.right = sheetQ.r;
+		p.up = sheetQ.u;
+		p.halfW = sheetQ.hw;
+		p.halfH = sheetQ.hh;
+		p.border = blockThin;
+		p.alpha = columnAlpha();
+		p.texture = d->sheetTex;
+		p.texW = 208;
+		p.texH = 120;
 	}
 	for (int h = 0; h < 2; h++) { // (1.28)
 		if (!tagVis[h] || np >= SceneState::kMaxPanels - 3)

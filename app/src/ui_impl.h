@@ -43,7 +43,7 @@ const int kCellW = 46, kCellH = 40, kCols = 11, kRows = 5;
 // Menu du poignet : engrenage et petit menu
 const int kGearSize = 64, kHintW = 440, kHintH = 84, kTipMaxH = 236, kMenuMaxRows = 7; // (kMenuW, kMenuRowH, kMenuFootH : ui.h)
 // Panneau d'aide
-const int kHelpW = 640, kHelpH = 520, kChooserH = 736; // (le choix du premier lancement : un peu plus haut, pour les crédits et « Confirmer »)
+const int kHelpW = 640, kHelpH = 520, kChooserH = 772; // (le choix du premier lancement : un peu plus haut, pour les crédits et « Confirmer »)
 const int kInfoH = 0; // (plus de lignes d'information sous les touches)
 const int kKbW = kCellW * kCols, kKbH = kCellH * kRows + kInfoH;
 
@@ -394,10 +394,11 @@ const int kChooseX[3][2] = {{16, 212}, {222, 418}, {428, 624}}; // classique, r�
 const int kLangY0 = 304, kLangY1 = 412;
 const int kLangX[3][2] = {{24, 212}, {226, 414}, {428, 616}};
 // (1.13) ... et les notes d'aide : oui, non
-const int kNotesY0 = 420, kNotesY1 = 456;
+const int kNotesY0 = 420, kNotesY1 = 450;
+const int kSubsY0 = 456, kSubsY1 = 486; // (1.33) les sous-titres, mêmes colonnes
 const int kNotesX[2][2] = {{428, 516}, {528, 616}};
 // (1.21) ... et tout en bas, « Confirmer » : rien ne se ferme avant
-const int kConfirmY0 = 676, kConfirmY1 = 722, kConfirmX0 = 170, kConfirmX1 = 470;
+const int kConfirmY0 = 710, kConfirmY1 = 756, kConfirmX0 = 170, kConfirmX1 = 470;
 
 // (0.81 : X, le sort suivant ou le niveau suivant ; Y, le clic droit — boire, utiliser ; la carte n'a plus de bouton)
 const uint8_t kClassicMap[kSlotCount] = {kFnAttack, kFnMagic, kFnNextSpell, kFnStore, kFnNextChar, kFnView, kFnRecenter}; // (1.30 : Y range l'objet en main ; avant, le clic droit)
@@ -756,6 +757,8 @@ struct Ui::Impl {
 	static const int kTagW = 330, kTagH = 28, kTagGap = 7;
 	std::vector<Tag> tags[2];
 	GLuint tagTex[2] = {0, 0};
+	GLuint sheetTex = 0; // (1.33) la fiche à part
+	uint32_t sheetSeen = 0;
 	std::string tagKey[2];
 	int tagTexH(int h) const { return (int)tags[h].size() * (kTagH + kTagGap) - kTagGap; }
 	void renderTags(int hand, uint32_t held);
@@ -811,14 +814,21 @@ struct Ui::Impl {
 	static const int kPartyH = 106; // (1.25.1) la place de trois personnages, toujours : la colonne garde sa hauteur
 	static const int kStoneW = 80, kStoneH = 26;
 	// (1.29) Le bloc de pierre sculpté du jeu autour du parchemin, tel quel : sa place dans l'image du jeu
-	static const int kStoneBlockX = 8, kStoneBlockW = 96, kStoneBlockH = 106;
+	static const int kStoneBlockX = 11, kStoneBlockW = 89, kStoneBlockH = 106;
+	// (1.33) Le bloc de pierre s'arrête juste sous le parchemin : il grandit avec chaque sort appris (le jeu dessine 9 lignes
+	// par sort, trois sorts de place pour deux ; ses rouleaux et sa marge en font 32).
+	static int stoneBlockH(int spells) {
+		const int n = spells < 1 ? 1 : spells == 2 ? 3 : spells > 7 ? 7 : spells;
+		return 9 * n + 32;
+	}
 	static const int kColBtnCell = 42, kColBtnThin = 21, kColBtnH = 29; // (les images des boutons du sac)
 	std::vector<uint8_t> stonePx; // la pierre nue, relevée dans l'image du jeu (RGB) : à gauche, au-dessus des flèches
 	void readStone(const UiFrameInput &in);
 	GLuint plateTex = 0;
-	int plateH = 0, plateKey = -1, plateStamp = -1;
+	int plateH = 0, plateStamp = -1;
+	uint32_t plateKey = 0xFFFFFFFFu;
 	bool plateStone = false;
-	void makePlate(int partyH, int scrollH, bool bag, bool book, int hot);
+	void makePlate(int partyH, int headH, int scrollH, bool bag, bool book, int hot);
 	void makeColumnButtons();
 	void composePartyColumn(const UiFrameInput &in, const uint8_t *game);
 	// La disposition de chaque interface, gardée en passant de l'une à l'autre (jusqu'à la fermeture du jeu)
@@ -917,6 +927,7 @@ struct Ui::Impl {
 		return row < 3 ? row : row == 3 ? 11 : row + 1;
 	}
 	// Colonne du groupe recomposée
+	bool subtitles = true; // (1.33)
 	int chooserView = 2; // (1.21) le mode choisi, pas encore confirmé : classique, réalité mixte, immersif
 	bool hintPending = false; // (l'invitation dessinée : celle du choix du mode)
 	int chooserHot = -1; // bouton visé dans la fenêtre du choix de la vue

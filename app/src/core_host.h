@@ -188,6 +188,10 @@ struct LevelSnapshot {
 	uint32_t giftRect = 0;          // (1.22) le parchemin des sorts ou la boussole qui apparaît : sa place à l'écran du jeu
 	uint32_t compassSerial = 0;     // (1.25.3) la boussole telle que le jeu l'a dessinée en dernier (32 x 28, RVB)
 	std::vector<uint8_t> compassRgb;
+	bool textOn = true;             // (1.33) le jeu écrit les paroles sous les voix
+	int sheetChar = -1;             // (1.33) la fiche ouverte à part, par-dessus le donjon : de qui (-1 : fermée)
+	uint32_t sheetSerial = 0;       // … son image (208 x 120, RVB)
+	std::vector<uint8_t> sheetRgb;
 	bool lineWall = false;          // (1.25.3) le dernier message : « vous ne pouvez pas aller par là »
 	int answersBottom = 0;          // (1.28.1) les réponses au bas de la boîte de texte : la ligne juste dessous (0 : aucune)
 	uint32_t mainTurns = 0;         // … les tours de la boucle du jeu (arrêtés pendant une scène, une réplique)
@@ -213,7 +217,9 @@ public:
 	void inventoryClick(int slot);
 	void inventorySort();
 	void useHandItem(int character);  // (1.30) l'objet en main, par ce personnage (comme le clic droit du jeu)
-	void sheetLive(bool on);          // (1.32) une fiche ouverte n'arrête pas les monstres (le donjon en 3D)
+	void sheetLive(int how);          // (1.32) 1 : une fiche ouverte n'arrête pas les monstres ; (1.33) 2 : elle est à part, le jeu continue
+	void setSubtitles(bool on);       // (1.33) écrire les paroles sous les voix, ou les voix seules
+	void sheetClick(int x, int y);    // (1.33) un clic sur la fiche à part (208 x 120)
 	void closeSheet();                // (1.32) la refermer
 	void storeHandItem(int quick);    // (1.30) … rangé : la première case libre après la barre rapide (ses cases), puis elle
 	void pickAtPointer();             // (1.30) l'objet au sol sous le pointeur, dans l'image du jeu

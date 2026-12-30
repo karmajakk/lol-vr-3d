@@ -325,6 +325,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		in.partyHas = app.level.partyHas;
 		in.compassRgb = app.level.compassRgb.size() == 32 * 28 * 3 ? app.level.compassRgb.data() : nullptr;
 		in.compassSerial = app.level.compassSerial;
+		in.sheetRgb = app.level.sheetChar >= 0 && app.level.sheetRgb.size() == 208 * 120 * 3 ? app.level.sheetRgb.data() : nullptr;
+		in.sheetSerial = app.level.sheetSerial;
 		in.scrollGift = app.gameStarted && app.split && app.level.giftRect != 0 && (app.level.giftRect & 511) < 112;
 		in.compassGift = app.level.giftRect != 0 && (app.level.giftRect & 511) >= 288;
 	}
@@ -500,6 +502,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.modePending = !app.viewChosen && !app.chooserOpen;
 	in.gearHint = !app.gearKnown && !app.chooserOpen && (app.gameStarted || (in.modePending && app.titleMenu));
 	in.tipId = now < app.menuLaterUntil ? lolvr::kTipMenuLater : app.gearKnown && now - app.tipsAt < 0.5 ? app.tips.shown() : -1;
+	in.spellCount = app.level.spellCount;
+	in.subtitles = app.level.textOn;
 	in.spellsMany = app.level.spellCount > 1;
 	in.spellsNone = !(app.level.partyHas & 8);
 	in.chooserOpen = app.chooserOpen;
@@ -530,6 +534,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	fadeBehind(app, in);
 	columnState(app, in, now);
+	in.coverT = in.aimValid ? bandCover(app, in.tip, in.dir) : 1e9f;
 	app.ui.update(in, out, app.ss);
 	app.rayTip = in.tip;
 	app.rayDir = in.dir;
@@ -653,6 +658,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	app.quickSlots = out.quickSlots;
 	if (out.invStore)
 		storeItem(app, app.activeHand);
+	if (out.sheetX >= 0)
+		CoreHost::get().sheetClick(out.sheetX, out.sheetY);
 	if (out.invSort)
 		CoreHost::get().inventorySort();
 	switch (out.action) {
@@ -859,6 +866,10 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 				CoreHost::get().setGameLanguage(out.language);
 			app.settingsDirty = true;
 		}
+		pulse(app, kRight, 0.2f, 0.02f);
+		break;
+	case lolvr::kUiActionChooseSubtitles: // (1.33) comme dans le menu du jeu, qui les retient
+		CoreHost::get().setSubtitles(out.subtitlesOn);
 		pulse(app, kRight, 0.2f, 0.02f);
 		break;
 	case lolvr::kUiActionChooseTips:

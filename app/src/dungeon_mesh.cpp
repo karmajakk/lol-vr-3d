@@ -568,10 +568,11 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					// des marches (« fait pour des lutins »). Au bout, 1,8 m sous le plafond. Les mines aussi.
 					// (1.28.2, l'option choisie par le mainteneur sur image) Dans les mines, une pente plus douce, six marches au
 					// nez clair : elles se voient depuis la case d'avant (avant, un trou).
-					const bool soft = g.stairsBlackHole;
-					const int N = soft ? 6 : 10;
+					// (1.33, demandé par le mainteneur) … et partout pareil : la Tour blanche aussi. Avant, 35°, dix marches sombres, et un
+					// plafond qui touchait presque le bas.
+					const int N = 6;
 					const float d0s = 0.10f * S;            // (le palier de plain-pied, devant)
-					const float Hd = H * (soft ? 0.45f : 0.68f); // (la profondeur des marches, au fond)
+					const float Hd = H * 0.45f; // (la profondeur des marches, au fond)
 					// (le haut de l'ouverture au fond : la hauteur du passage. 1.3 : hors des mines, à taille d'homme —
 					// 2,1 m au-dessus des marches du fond, sous le haut du trou du mur ; avant, 1,7 m, un passage de nain)
 					// (1.7.1 : le haut du trou du mur, sans linteau : le plafond en pente part de là)
@@ -632,7 +633,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					for (int i = 0; i < N; i++) {
 						const float da = d0s + (Dk - d0s) * (float)i / N, db = d0s + (Dk - d0s) * (float)(i + 1) / N;
 						const float ya = yBot - Hd * (float)i / N, yb = yBot - Hd * (float)(i + 1) / N;
-						const float sh = sh0 * (soft ? 1.35f - 0.85f * (float)(i + 1) / N : 0.95f - 0.75f * (float)(i + 1) / N);
+						const float sh = sh0 * (1.35f - 0.85f * (float)(i + 1) / N);
 						// la contremarche (la roche du mur, à sa vraie échelle : plus de rayures)
 						rect(-0.5f * S, 0.5f * S, yb, ya, da, da, WLs, 0.5f - cw * 0.5f, 0.5f + cw * 0.5f, vOf(ya + H * 0.5f), vOf(yb + H * 0.5f), sh * 0.55f);
 						// la marche
@@ -642,7 +643,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						at(0.5f * S, yb, db, 0.5f + cw * 0.5f, db / S, m2);
 						at(-0.5f * S, yb, db, 0.5f - cw * 0.5f, db / S, m3);
 						quad(m0, m1, m2, m3, FLs, sh, true);
-						if (soft) { // (le nez de la marche)
+						{ // (le nez de la marche)
 							const float e = 0.10f, ye = ya + 0.004f;
 							float n0[5], n1[5], n2[5], n3[5];
 							at(-0.5f * S, ye, da - e, 0.0f, 0.60f, n0);
@@ -653,7 +654,7 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						}
 					}
 					// au fond : en haut, la roche du passage ; en bas, l'ouverture.
-					if (g.stairsBlackHole) {
+					{
 						// (1.0) Dans les mines, comme avant la 0.99 : en haut, la roche du passage ; en bas,
 						// l'ouverture, toute noire.
 						// (1.7.1 : comme la Tour blanche, un plafond en pente depuis l'entrée ; sous son bout, l'ouverture
@@ -667,70 +668,6 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						at(W0, yRoofT, Dk, 0.5f - cw * 0.5f, vBottom, q3);
 						quad(q0, q1, q2, q3, WLs, sh0 * 0.16f, true);
 						rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yRoofT, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
-					} else {
-					// (1.5 : au début du plafond en pente, voir plus bas, et non au bout de la case : sans fente entre eux)
-					const float dRock = std::min(yOpen, yTop - 0.002f) > -0.01f ? d0s : Dk; // (1.7.1 : la pente dès l'entrée ; avant, le dernier tiers)
-					rect(-0.5f * S, 0.5f * S, yOpen, yTop, dRock, dRock, WLs, 0.0f, 1.0f, vOf(yTop), vOf(yOpen), sh0 * 0.45f); // (0.99 : toute la largeur)
-					// (0.99) Plus de rectangle noir aux bords nets : le passage continue de descendre au-delà, ses
-					// marches, ses parois et son plafond de plus en plus sombres, jusqu'au noir — une obscurité qui
-					// s'épaissit. De part et d'autre de l'ouverture, la roche du fond, sombre.
-					const float yLow = yBot - Hd - H * 0.05f;
-					rect(-0.5f * S, W0, yLow, yOpen, Dk, Dk, WLs, 0.0f, 0.5f - cw * 0.5f, vOf(yOpen), vBottom, sh0 * 0.55f);
-					rect(W1, 0.5f * S, yLow, yOpen, Dk, Dk, WLs, 0.5f + cw * 0.5f, 1.0f, vOf(yOpen), vBottom, sh0 * 0.55f);
-					{
-						const int T = 6;
-						const float Dt = S * 1.2f, slope = Hd / (Dk - d0s), yEnd = yBot - Hd;
-						const float shStep = sh0 * 0.75f, shWall = sh0 * 0.70f, shRoof = sh0 * 0.60f; // (la lumière du groupe baisse déjà avec la distance)
-						// (1.5) Le plafond du passage passe sous le sol du niveau avant le bout de la case : au-delà, il
-						// sortait de la case et croisait le sol de la case d'après (une dalle claire qui flottait dans le
-						// trou). Au-dessus des dernières marches, un plafond en pente y descend.
-						const float yRoofA = std::min(yOpen, yTop - 0.002f), yRoofT = std::min(yRoofA, -0.02f);
-						if (yRoofA > yRoofT + 0.01f) {
-							const float L = Dk - d0s;
-							float q0[5], q1[5], q2[5], q3[5];
-							// (le bas de la roche, uni, et sombre : on passe dessous vers le noir)
-							at(W0, yRoofA, Dk - L, 0.5f - cw * 0.5f, vBottom * 0.62f, q0);
-							at(W1, yRoofA, Dk - L, 0.5f + cw * 0.5f, vBottom * 0.62f, q1);
-							at(W1, yRoofT, Dk, 0.5f + cw * 0.5f, vBottom, q2);
-							at(W0, yRoofT, Dk, 0.5f - cw * 0.5f, vBottom, q3);
-							quad(q0, q1, q2, q3, WLs, sh0 * 0.16f, true);
-						}
-						for (int j = 0; j < T; j++) {
-							const float da = Dk + Dt * (float)j / T, db = Dk + Dt * (float)(j + 1) / T;
-							const float fa = 1.0f - (float)j / T, fb = 1.0f - (float)(j + 1) / T;
-							const float fm = (fa + fb) * 0.5f; // (vers le noir, sans bord net)
-							const float fa_ = da - Dk, fb_ = db - Dk;
-							const float ya = yEnd - slope * fa_, yb = yEnd - slope * fb_;
-							const float ca = yRoofT - slope * fa_, cb = yRoofT - slope * fb_;
-							float q0[5], q1[5], q2[5], q3[5];
-							// (les coordonnées d'image restent dans l'image : au-delà, ses lignes transparentes)
-							const float ta = (float)j / T, tb = (float)(j + 1) / T;
-							// les marches qui continuent
-							at(W0, yb, da, 0.5f - cw * 0.5f, ta, q0);
-							at(W1, yb, da, 0.5f + cw * 0.5f, ta, q1);
-							at(W1, yb, db, 0.5f + cw * 0.5f, tb, q2);
-							at(W0, yb, db, 0.5f - cw * 0.5f, tb, q3);
-							quad(q0, q1, q2, q3, FLs, shStep * fm, true);
-							// le plafond du passage
-							at(W0, ca, da, 0.5f - cw * 0.5f, ta * vBottom, q0);
-							at(W1, ca, da, 0.5f + cw * 0.5f, ta * vBottom, q1);
-							at(W1, cb, db, 0.5f + cw * 0.5f, tb * vBottom, q2);
-							at(W0, cb, db, 0.5f - cw * 0.5f, tb * vBottom, q3);
-							quad(q0, q1, q2, q3, WLs, shRoof * fm, true);
-							// ses parois
-							for (int sgn = 0; sgn < 2; sgn++) {
-								const float lat = sgn ? W1 : W0;
-								at(lat, std::min(ya, yb) - H * 0.05f, da, ta, vBottom, q0);
-								at(lat, std::min(ya, yb) - H * 0.05f, db, tb, vBottom, q1);
-								at(lat, cb, db, tb, vOf(yOpen), q2);
-								at(lat, ca, da, ta, vOf(yOpen), q3);
-								quad(q0, q1, q2, q3, WLs, shWall * fm, true);
-							}
-						}
-						// tout au bout, le noir (toute la largeur et la hauteur : rien ne se voit au-delà)
-						const float ye = yEnd - slope * Dt;
-						rect(-0.5f * S, 0.5f * S, ye - H, std::max(yTop, yOpen) + 0.05f, Dk + Dt, Dk + Dt, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
-					}
 					}
 				} else {
 					static const float bandShade[4] = {0.30f, 0.16f, 0.07f, 0.02f};

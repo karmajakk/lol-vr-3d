@@ -577,10 +577,37 @@ int main(int argc, char **argv) {
 						printf(" %x@%d,%d", sp.id, sp.x, sp.y);
 				printf(" ; vies %d %d %d %d\n", ls.charHp[0], ls.charHp[1], ls.charHp[2], ls.charHp[3]);
 			}
+		} else if (op == "fiche") {
+			// (1.33) fiche NOM [X Y] : la fiche à part, écrite dans NOM.ppm ; X Y : d'abord un clic dessus, en pixels du jeu
+			std::string name;
+			int x = -1, y = -1;
+			cs >> name >> x >> y;
+			if (x >= 0)
+				host.sheetClick(x, y);
+			pump(0.6);
+			LevelSnapshot ls;
+			GameState gs;
+			host.levelSnapshot(ls);
+			host.gameState(gs);
+			printf("  fiche %s : de %d, dessin %u, objet en main %d, fiche du jeu %d, case %d dir %d, vies %d\n", name.c_str(), ls.sheetChar, ls.sheetSerial, ls.itemInHand, (int)gs.charSheet, ls.block, ls.direction, ls.charHp[0]);
+			if (ls.sheetRgb.size() == 208 * 120 * 3)
+				if (FILE *f = fopen((out + "/" + name + ".ppm").c_str(), "wb")) {
+					fprintf(f, "P6\n208 120\n255\n");
+					fwrite(ls.sheetRgb.data(), 1, ls.sheetRgb.size(), f);
+					fclose(f);
+				}
+		} else if (op == "soustitres") { // (1.33) soustitres N : avec (1) ou sans (0)
+			int n = 1;
+			cs >> n;
+			host.setSubtitles(n != 0);
+			pump(0.5);
+			LevelSnapshot ls;
+			host.levelSnapshot(ls);
+			printf("  sous-titres : %d\n", (int)ls.textOn);
 		} else if (op == "ficheviva" || op == "fichefermee") { // (1.32) la fiche n'arrête pas les monstres N ; la refermer
 			int n = 1;
 			cs >> n;
-			op == "ficheviva" ? host.sheetLive(n != 0) : host.closeSheet();
+			op == "ficheviva" ? host.sheetLive(n) : host.closeSheet();
 		} else if (op == "utilise" || op == "range" || op == "ramasse") { // (1.30) l'objet en main : utilise PERSO, range CASES ; ramasse : sous le pointeur, en U V
 			float n = 0.0f, v = 0.0f;
 			cs >> n >> v;
@@ -1470,7 +1497,6 @@ int main(int argc, char **argv) {
 				if (host.gameState(gs)) {
 					g.ceilingStyle = ceilingStyleOf(gs.tileset);
 					g.stoneCeiling = !strncmp(gs.tileset, "MINE", 4);
-					g.stairsBlackHole = !strncmp(gs.tileset, "MINE", 4) || !strncmp(gs.tileset, "URBISH", 6);
 					g.floorAsCeiling = !strncmp(gs.tileset, "CAVE", 4);
 					g.floorWholeBlock = !strncmp(gs.tileset, "TOWER", 5);
 					g.floorNearPale = !strncmp(gs.tileset, "MANOR", 5);

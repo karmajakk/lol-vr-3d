@@ -809,9 +809,11 @@ int main(int argc, char **argv) {
 						if (!p.visible || p.texW != 300)
 							continue;
 						const Vec3 v = p.center - panel(0).center;
-above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f && fabsf(dot(v, p.right)) < 0.001f && fabsf(p.halfW - st1.halfW) < 0.0005f && fabsf(dot(p.center - st1.center, cross(p.right, p.up))) < 0.0003f;
+// (1.33 : dans la pierre, dont le bord en fait le tour)
+						const float low = dot(p.center - st1.center, p.up) - p.halfH + st1.halfH, sides = st1.halfW - p.halfW;
+						above = low > 0.001f && low < 0.06f && sides > 0.001f && sides < 0.04f && fabsf(dot(v, p.right)) < 0.001f && fabsf(p.halfW - panel(0).halfW) < 0.0005f;
 					}
-					check(above, "colonne : le livre, un bloc de pierre collé sous la colonne, à sa largeur");
+					check(above, "colonne : le livre dessous, dans la pierre de la colonne, qui en fait le tour");
 					btn(4);
 					aimAt(at);
 					ui.update(in, o, tmp);
@@ -992,7 +994,7 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 					ui.columnOff(offBag, offBook, last);
 					const SceneState::Panel bk2 = book();
 					check(bk.visible && bsnap && offBook && !offBag && length(bk2.center - bk.center) > 0.2f && fabsf(bk2.halfW - bk.halfW) < 0.001f && fabsf(bk2.halfH - bk.halfH) < 0.002f, "décoller : le livre de sorts, à la même taille");
-					check(fabsf(tmp.panels[plate()].halfH - tallOpen) < 0.002f && length(panel(0).center - party0.center) < 0.001f, "décoller : la colonne et les personnages n'ont pas bougé");
+					check(tmp.panels[plate()].halfH < tallOpen - bk.halfH * 0.9f && length(panel(0).center - party0.center) < 0.001f, "décoller : la pierre se referme derrière le livre, les personnages n'ont pas bougé");
 					{ // une nouvelle application, avec ces réglages : tout revient où c'était
 						const SceneState::Panel keepP = panel(0);
 						Ui again;
@@ -1116,7 +1118,47 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 							ui.update(in, o, tmp);
 							ui.columnOff(offBag, offBook, last);
 							const SceneState::Panel b1 = book();
-							check(snapT && !offBook && ui.bookTop() && fabsf(dot(b1.center - pt.center, pt.up) - pt.halfH - b1.halfH) < 0.004f, "livre : approché du haut de la colonne, il s'y colle");
+							check(snapT && !offBook && ui.bookTop() && [&]() { const SceneState::Panel pn = tmp.panels[plate()]; const float up = pn.halfH - dot(b1.center - pn.center, pn.up) - b1.halfH; return up > 0.001f && up < 0.06f && dot(b1.center - panel(0).center, pn.up) > panel(0).halfH + b1.halfH; }(), "livre : approché du haut de la colonne, il s'y colle");
+							{ // (1.33) les coins de laiton font le tour du livre au-dessus ; son bloc grandit avec les sorts ; la fiche à part
+								float hiY = -1e9f;
+								in.time += 1.0;
+								const SceneState::Panel pn = tmp.panels[plate()];
+								aimAt(pn.center + pn.right * (pn.halfW + 0.012f) + pn.up * (pn.halfH + 0.012f));
+								ui.update(in, o, tmp);
+								ui.update(in, o, tmp);
+								for (const SceneState::Handle &hd : tmp.handles)
+									if (hd.visible)
+										hiY = fmaxf(hiY, dot(hd.center - b1.center, b1.up));
+								check(hiY > b1.halfH - 0.005f, "livre au-dessus : les coins du cadre passent au-dessus de lui");
+								in.spellCount = 1;
+								in.gameSerial++;
+								ui.update(in, o, tmp);
+								ui.update(in, o, tmp);
+								const SceneState::Panel s1 = book();
+								in.spellCount = 5;
+								in.gameSerial++;
+								ui.update(in, o, tmp);
+								ui.update(in, o, tmp);
+								const SceneState::Panel s5 = book();
+								check(s1.halfH < 0.6f * s5.halfH && fabsf(s1.halfW - s5.halfW) < 1e-4f && fabsf(dot(s5.center - s1.center, s1.up) - (s5.halfH - s1.halfH)) < 0.002f, "livre : son bloc de pierre grandit avec les sorts, toujours collé");
+								in.spellCount = 7;
+								std::vector<uint8_t> sheet(208 * 120 * 3, 90);
+								in.sheetRgb = sheet.data();
+								in.sheetSerial = 1;
+								aimAt(o.sheetCenter + o.sheetRight * (o.sheetHalfW * (180.0f / 104.0f - 1.0f)) - o.sheetUp * (o.sheetHalfH * (106.0f / 60.0f - 1.0f)));
+								in.triggerDown = in.triggerPressed = true;
+								ui.update(in, o, tmp);
+								in.triggerDown = in.triggerPressed = false;
+								check(abs(o.sheetX - 180) <= 1 && abs(o.sheetY - 106) <= 1 && o.hitValid && !o.pointerValid, "fiche à part : le clic y arrive, au bon pixel, et pas dans le jeu");
+								in.coverT = 0.01f;
+								in.triggerDown = in.triggerPressed = true;
+								ui.update(in, o, tmp);
+								in.triggerDown = in.triggerPressed = false;
+								check(o.sheetX < 0 && !o.hitValid, "boîte de texte devant : rien derrière elle ne se vise");
+								in.coverT = 1e9f;
+								in.sheetRgb = nullptr;
+								ui.update(in, o, tmp);
+							}
 							hold(b1.center);
 							pull(b1.center + pt.right * 0.60f);
 							pull(b0.center);
@@ -1247,7 +1289,7 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 							}
 						};
 						check(run(0.15, 4, 0.0) < 0, "B tenu : un appui court ne lance rien");
-						check(run(0.40, 4, 0.0) == 0 && run(0.70, 4, 0.0) == 1 && run(1.00, 4, 0.0) == 2 && run(1.30, 4, 0.0) == 3, "B tenu : niveaux 1, 2, 3, 4 en une seconde environ");
+						check(run(0.45, 4, 0.0) == 0 && run(0.85, 4, 0.0) == 1 && run(1.25, 4, 0.0) == 2 && run(1.65, 4, 0.0) == 3, "B tenu : niveaux 1, 2, 3, 4 en une seconde et demie");
 						check(run(3.0, 2, 0.0) == 1 && run(3.0, 4, 0.0) == 3, "B tenu : jamais plus haut que ce que le personnage peut lancer");
 						check(run(1.0, 4, 0.5) < 0 && run(1.0, 0, 0.0) < 0, "B tenu : refermé par Y, ou aucun niveau possible : rien ne part");
 					}
@@ -1320,14 +1362,14 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 					ui.update(in, o, tmp);
 					ui.update(in, o, tmp);
 					ui.columnOff(offBag, offBook, last);
-const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f / 104.0f)) + o.giftUp * o.giftHalfH; // (le bloc de pierre commence à x = 8)
+const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f / 104.0f)) + o.giftUp * o.giftHalfH; // (le bloc de pierre commence à x = 11)
 					check(shut && o.giftValid && o.colBook && !offBook, "livre reçu : ouvert d'office dans la colonne, son apparition à sa place");
 					check(length(gl - (bk.center - bk.right * bk.halfW + bk.up * bk.halfH)) < 0.004f, "livre reçu : le parchemin qui se forme tombe sur le livre ouvert");
 					in.scrollGift = false;
 					in.spellsNone = none0;
 					ui.update(in, o, tmp);
 					ui.update(in, o, tmp);
-					check(!o.giftValid && book().visible && length(book().center - bk.center) < 0.002f, "livre reçu : il reste ouvert ensuite");
+					check(!o.giftValid && book().visible && length(book().center + book().up * book().halfH - bk.center - bk.up * bk.halfH) < 0.002f, "livre reçu : il reste ouvert ensuite");
 					tap(1);
 					in.holdToMove = false;
 				}
@@ -2328,7 +2370,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 			SceneState::Panel ch = tmp.panels[4];
 			check(ch.visible && ch.texture != 0 && ch.texture != help.texture, "choix de la vue : la fenêtre est affichée");
 			auto pressAt = [&](float px, float py) {
-				aimAt(ch.center + ch.right * ((px / 640.0f * 2.0f - 1.0f) * ch.halfW) + ch.up * ((1.0f - py / 736.0f * 2.0f) * ch.halfH));
+				aimAt(ch.center + ch.right * ((px / 640.0f * 2.0f - 1.0f) * ch.halfW) + ch.up * ((1.0f - py / 772.0f * 2.0f) * ch.halfH));
 				in.triggerDown = in.triggerPressed = true;
 				ui.update(in, o, tmp);
 				UiFrameOutput r = o;
@@ -2337,13 +2379,16 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 				return r;
 			};
 			// (1.21) Un mode se choisit sans fermer la fenêtre ; « Confirmer », en bas, l'applique.
-			check(pressAt(160, 200).action == kUiActionNone && pressAt(320, 700).action == kUiActionChooseClassic, "choix de la vue : classique, puis confirmer");
-			check(pressAt(320, 200).action == kUiActionNone && pressAt(320, 700).action == kUiActionChooseMixed, "choix de la vue : réalité mixte, puis confirmer");
-			check(pressAt(520, 200).action == kUiActionNone && pressAt(320, 700).action == kUiActionChooseImmersive, "choix de la vue : immersif, puis confirmer");
+			check(pressAt(160, 200).action == kUiActionNone && pressAt(320, 733).action == kUiActionChooseClassic, "choix de la vue : classique, puis confirmer");
+			check(pressAt(320, 200).action == kUiActionNone && pressAt(320, 733).action == kUiActionChooseMixed, "choix de la vue : réalité mixte, puis confirmer");
+			check(pressAt(520, 200).action == kUiActionNone && pressAt(320, 733).action == kUiActionChooseImmersive, "choix de la vue : immersif, puis confirmer");
 			UiFrameOutput fr = pressAt(320, 358), de = pressAt(522, 358), en = pressAt(118, 358);
 			check(fr.action == kUiActionChooseLanguage && fr.language == kLangFrench && de.language == kLangGerman && en.language == kLangEnglish,
 			      "choix de la vue : les trois boutons de langue");
-			UiFrameOutput none = pressAt(320, 470);
+			const UiFrameOutput s1 = pressAt(470, 471), s0 = pressAt(570, 471), t0 = pressAt(570, 435);
+			check(s1.action == kUiActionChooseSubtitles && s1.subtitlesOn && s0.action == kUiActionChooseSubtitles && !s0.subtitlesOn && t0.action == kUiActionChooseTips && !t0.tipsOn,
+			      "choix de la vue : les sous-titres, oui ou non, et les notes d'aide");
+			UiFrameOutput none = pressAt(320, 505);
 			check(none.action == kUiActionNone && !none.buttonsToGame, "choix de la vue : à côté des boutons, rien");
 			in.chooserOpen = false;
 			in.triggerDown = in.triggerPressed = false;
@@ -3193,6 +3238,19 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 			if (getenv("LOLVR_COLONNE")) { // (comme dans le casque)
 				in.partyMark[2] = 0;
 				in.holdToMove = true;
+			}
+			if (const char *n = getenv("LOLVR_SORTS")) // (1.33 : combien de sorts dans le livre)
+				in.spellCount = atoi(n);
+			static std::vector<uint8_t> sheetPx;
+			if (const char *sp = getenv("LOLVR_SHOT_FICHE")) { // (1.33 : une fiche relevée sur le banc, « fiche NOM »)
+				if (FILE *f = fopen(sp, "rb")) {
+					sheetPx.assign(208 * 120 * 3, 0);
+					fseek(f, -(long)sheetPx.size(), SEEK_END);
+					if (fread(sheetPx.data(), 1, sheetPx.size(), f) == sheetPx.size())
+						in.sheetRgb = sheetPx.data();
+					fclose(f);
+				}
+				in.sheetSerial = 1;
 			}
 			ui.setDungeonOption(1);
 			ui.setHudMode(getenv("LOLVR_COLONNE") ? 4 : sh.mode == 8 || sh.mode == 14 ? 2 : 0); // (8 : fenêtres séparées ; 9, 10 : le grand bloc, fermé puis ouvert)

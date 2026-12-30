@@ -52,7 +52,6 @@ struct DungeonGfx {
 	bool floorWholeBlock = false; // (1.4) la Tour blanche : le sol d'une case entière, redressé (ses dalles)
 	bool floorAsCeiling = false;  // (1.22) les grottes : le sol est la roche de leur plafond
 	bool floorNearPale = false;   // (1.5) le manoir de Roland : le sol proche, redressé, en miroir, d'un ton pâle uni
-	bool stairsBlackHole = false; // (1.0) les mines : l'escalier qui descend finit sur l'ouverture noire d'avant la 0.99
 };
 
 // Le plafond d'une région du jeu : 1 à caissons (manoir, tour), 2 à poutres de bois (mines), 3 de

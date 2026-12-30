@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.32.0, 30 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.33.0, 30 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -45,6 +45,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.30.2 (publiée) | Billets 2, 3, 4, 7, 16, 18, 23, 24 et 28 : menus de l'app nets, auberge de côté, éclairs du menu, boussole, objet en main, encadré du sort, plafond des mines, boîte des boutiques |
 | 1.31.0 (publiée) | Billets 17 et 29 : interface effacée dans les menus, manettes coupées du jeu pendant les réglages VR, page des contrôles devant le groupe, étiquettes, liste déroulante, B tenu ; liste de contrôle retirée |
 | 1.32.0 (publiée) | Billets 11, 12 et 27 : fiche à la hauteur de la colonne et qui n'arrête plus le jeu, livre de sorts au-dessus, boîte de texte des scènes à déplacer et redimensionner |
+| 1.33.0 (publiée) | Billets 2, 11, 12, 23, 27, 30 et 31 : le jeu continue sous la fiche, la pierre entoure le livre, boîte de texte des scènes, sous-titres au premier choix, escaliers de la Tour blanche |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -80,8 +81,11 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 ## Décisions
 
-- **Fiche de personnage ouverte (1.32)** : en immersif, les monstres continuent et on peut être frappé (accord du mainteneur) ; un pas ou
-  un virage la referme. Ailleurs, elle arrête le jeu comme dans l'original (`g_lolvrSheetLive`).
+- **Fiche de personnage ouverte (1.33)** : dans la Colonne, le moteur la dessine à part (`lolvrSheetService`) et le jeu continue sans
+  limite (attaquer, sorts, objets, virages) ; seul un pas la ferme. Dans les autres interfaces, comme en 1.32 : les monstres
+  continuent, un pas ou un virage la referme.
+- **Escaliers qui descendent (1.33)** : partout ceux des mines (6 marches, plafond de l'option B). Accord du mainteneur.
+- **Boîte de texte des scènes (1.33)** : par défaut à la proportion du jeu (l'écran de 320 pixels sur la largeur de l'image).
 - **Tenir B pour la magie : remis en 1.31**, à la demande du mainteneur (retiré en 1.28.2 quand le joystick l'a remplacé) : les deux marchent.
 - **Réglages VR ouverts (1.31)** : rien des manettes ne va au jeu, joysticks compris. (De la 1.8.3 à la 1.30, ils marchaient encore ; le
   jeu gardait les gestes et les jouait à la fermeture.) L'interface s'efface dans tous les menus, en immersif.

@@ -213,9 +213,10 @@ void Ui::Impl::compose(int which, const UiFrameInput &in) {
 		c.w = 32;
 		c.h = 122;
 	} else if (columnView()) { // (1.29) le bloc de pierre du jeu, le parchemin dedans
-		c.pieces.push_back({0, 0, kStoneBlockW * 2, kStoneBlockH * 2, kStoneBlockX, 0, kStoneBlockW, kStoneBlockH});
+		const int high = stoneBlockH(in.spellCount);
+		c.pieces.push_back({0, 0, kStoneBlockW * 2, high * 2, kStoneBlockX, 0, kStoneBlockW, high});
 		c.w = kStoneBlockW * 2;
-		c.h = kStoneBlockH * 2;
+		c.h = high * 2;
 	} else {
 		// Le parchemin (pixels doublés) ; à sa droite, la colonne de la boussole (l'atlas, la lampe,
 		// la bourse), à la même échelle. Les messages sont au-dessus des personnages (ou, interface

@@ -8,7 +8,7 @@ The original game runs on [ScummVM](https://www.scummvm.org); the app adds two w
 - **Immersive mode**: you walk inside the dungeon, rebuilt in 3D around you from your own game files. The game screen comes up only when needed (shops, conversations, the map, menus).
 - **Classic view**: the original game on a big screen, in a medieval library, in your own room (mixed reality) or on an old 486 PC, with a movable interface.
 
-At first launch, the introduction plays on the big screen. At the title menu, a note points to the gear on your left wrist: it opens a window with the mode, your language and the short help notes; "Confirm" applies your choices; you can switch at any time from "VR controls" in the game menu (the gear on your left wrist).
+At first launch, the introduction plays on the big screen. At the title menu, a note points to the gear on your left wrist: it opens a window with the mode, your language, the help notes and the subtitles; "Confirm" applies your choices; you can switch at any time from "VR controls" in the game menu (the gear on your left wrist).
 
 **The game files are not included**: you need your own copy of the game (CD or GOG version).
 

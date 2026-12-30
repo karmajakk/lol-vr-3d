@@ -180,9 +180,10 @@ void Ui::Impl::readStone(const UiFrameInput &in) {
 }
 
 // hot : ce qui est visé (0 le sac, 1 le livre, -1 rien). scrollH : la place du livre ouvert, 0 fermé.
-void Ui::Impl::makePlate(int partyH, int scrollH, bool bag, bool book, int hot) {
-	const int H0 = kPlateRim + partyH + kPlateGap + kPlateRow + kPlateGap, H = H0 + (scrollH > 0 ? scrollH + kPlateGap : 0), W = kPlateW;
-	const int key = ((((H * 512 + scrollH) * 2 + (bag ? 1 : 0)) * 2 + (book ? 1 : 0)) * 3 + hot + 1) * 2 + (compassOn ? 1 : 0);
+void Ui::Impl::makePlate(int partyH, int headH, int scrollH, bool bag, bool book, int hot) {
+	// (1.33 : headH, la place du livre collé au-dessus ; dessous, scrollH : la pierre et son bord en font le tour)
+	const int H0 = kPlateRim + (headH > 0 ? headH + kPlateGap : 0) + partyH + kPlateGap + kPlateRow + kPlateGap, H = H0 + (scrollH > 0 ? scrollH + kPlateGap : 0), W = kPlateW;
+	const uint32_t key = ((((((uint32_t)H * 128 + (uint32_t)headH) * 128 + (uint32_t)scrollH) * 2 + (bag ? 1 : 0)) * 2 + (book ? 1 : 0)) * 3 + (uint32_t)(hot + 1)) * 2 + (compassOn ? 1 : 0);
 	if (plateTex && key == plateKey && plateStamp == stripStamp && plateStone == !stonePx.empty())
 		return;
 	plateKey = key;
@@ -491,19 +492,22 @@ void Ui::Impl::renderChooser() {
 		cv.gcenter(latin1(names[b]), x0 + (on ? 1 : 0), x1 + (on ? 1 : 0), kLangY0 + 9 + (on ? 1 : 0), 2, on ? kBlue : kGold);
 		drawFlag(cv, b, (x0 + x1) / 2 - 48 + (on ? 1 : 0), kLangY0 + 33 + (on ? 1 : 0), 96, 64);
 	}
-	// (1.13) Les notes d'aide pendant la partie
-	{
-		const std::string q = latin1(tr(language, "Show short help notes while playing?", "Afficher de courtes notes d'aide en jeu ?", "Kurze Hilfenotizen im Spiel zeigen?"));
-		cv.gtext(q, 24, kNotesY0 + (kNotesY1 - kNotesY0 - Canvas::textH(Canvas::fit(q, kNotesX[0][0] - 36, 2))) / 2, Canvas::fit(q, kNotesX[0][0] - 36, 2), kWhite);
+	// (1.13) Les notes d'aide pendant la partie ; (1.33) les sous-titres des voix
+	auto ask = [&](const char *text, int y0, int y1, bool value) {
+		const std::string q = latin1(text);
+		const int sc = Canvas::fit(q, kNotesX[0][0] - 36, 2);
+		cv.gtext(q, 24, y0 + (y1 - y0 - Canvas::textH(sc)) / 2, sc, kWhite);
 		static const char *const yes[3][2] = {{"Yes", "No"}, {"Oui", "Non"}, {"Ja", "Nein"}};
 		for (int b = 0; b < 2; b++) {
-			const bool on = comfort.tips == (b == 0);
+			const bool on = value == (b == 0);
 			const int x0 = kNotesX[b][0], x1 = kNotesX[b][1], o = on ? 1 : 0;
-			cv.bevel(x0, kNotesY0, x1, kNotesY1, 3, !on);
-			cv.gcenter(latin1(yes[lang][b]), x0 + o, x1 + o, kNotesY0 + (kNotesY1 - kNotesY0 - Canvas::textH(2)) / 2 + o, 2, on ? kBlue : kGold);
+			cv.bevel(x0, y0, x1, y1, 3, !on);
+			cv.gcenter(latin1(yes[lang][b]), x0 + o, x1 + o, y0 + (y1 - y0 - Canvas::textH(2)) / 2 + o, 2, on ? kBlue : kGold);
 		}
-	}
-	int y = 470;
+	};
+	ask(tr(language, "Show help notes while playing?", "Afficher des notes d'aide en jeu ?", "Hilfenotizen im Spiel zeigen?"), kNotesY0, kNotesY1, comfort.tips);
+	ask(tr(language, "Show subtitles with the voices?", "Afficher les sous-titres des voix ?", "Untertitel zu den Stimmen zeigen?"), kSubsY0, kSubsY1, subtitles);
+	int y = 502;
 	for (const std::string &l : Canvas::wrap(latin1(tr(language, "You can change this later: the gear on your left wrist opens the game menu, then \"VR controls\".",
 	                                                   "Tu pourras changer plus tard : l'engrenage sur ton poignet gauche ouvre le menu du jeu, puis \"Réglages VR\".",
 	                                                   "Du kannst das später ändern: Das Zahnrad an deinem linken Handgelenk öffnet das Spielmenü, dann \"VR-Optionen\".")),

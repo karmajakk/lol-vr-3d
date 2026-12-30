@@ -298,6 +298,7 @@ struct App {
 	bool cinemaLive = false, cinemaTexFresh = false;
 	float aroundLight = 1.0f;  // (1.16) la clarté du donjon à peine éclairé autour d'une scène (voir render.cpp)
 	int placeFaceLevel = -1, placeFaceBlock = -1, placeFaceDir = -1; // (1.27.1) d'où l'on a vu l'image du dernier lieu, sur sa case
+	bool placeWasShown = false; // (1.33) le jeu montrait déjà l'image de ce lieu à l'image d'avant
 	bool placeBack = false;    // (1.27.1) on vient de se retourner vers elle : son image tout de suite
 	bool holdAway = false;     // (1.16.1) sur la case d'un lieu, sans lui faire face
 	int holdDir = 0;           // la direction du groupe en y arrivant
@@ -467,6 +468,11 @@ struct App {
 	lolvr::UiPlacement sceneTextPl;      // (1.32) pendant une scène, si le joueur l'a déplacée : vue des yeux, par rapport au milieu de l'image
 	bool sceneTextMoved = false;
 	int sheetLiveSent = -1;              // (1.32) dit au jeu : la fiche ouverte n'arrête pas les monstres
+	struct BandQuad { // (1.33) où elle est, pour le doigt
+		bool on = false;
+		lolvr::Vec3 c{0, 0, 0}, r{1, 0, 0}, u{0, 1, 0}, n{0, 0, 1};
+		float hw = 0.0f, hh = 0.0f, bend = 0.0f;
+	} bandQuad;
 	int bandHold = 0;            // 0 rien, 1 la gâchette vient d'être enfoncée dessus, 2 tenue, 3 un coin tenu
 	double bandHoldAt = 0.0;
 	bool bandAim = false, bandCorner = false; // ce que vise le doigt sur elle
@@ -916,6 +922,7 @@ float cinemaRadius(const App &app);
 inline float cinemaPresetR(int size) { return size == 1 ? 3.2f : size == 2 ? 1.3f : 2.0f; }
 inline float cinemaAngle(int size) { return (size == 1 ? 64.0f : size == 2 ? 37.0f : 48.0f) * 3.14159265f / 180.0f; }
 void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &out);
+float bandCover(const App &app, lolvr::Vec3 tip, lolvr::Vec3 dir); // (1.33) ce que la boîte de texte cache au doigt
 void updateLayout(App &app, double now);
 void frameLuma(App &app);
 void updateScreenShown(App &app, double now);

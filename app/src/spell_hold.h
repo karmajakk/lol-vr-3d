@@ -15,8 +15,8 @@ struct SpellHoldOutput {
 
 class SpellHold {
 public:
-	static constexpr double kStart = 0.25; // tenu depuis ce temps : ce n'est plus un appui court ; niveau 1
-	static constexpr double kStep = 0.28;  // un niveau de plus : le 4e est là après 1,1 s
+	static constexpr double kStart = 0.30; // tenu depuis ce temps : ce n'est plus un appui court ; niveau 1
+	static constexpr double kStep = 0.40;  // un niveau de plus : le 4e est là après 1,5 s (1.33 ; avant 0,28 : un peu trop vite)
 
 	// opened : cet appui vient d'ouvrir les niveaux. menu : à qui ils sont (-1 : fermés). levels : ceux qu'il peut lancer.
 	SpellHoldOutput update(double now, bool down, bool opened, int menu, int levels) {
