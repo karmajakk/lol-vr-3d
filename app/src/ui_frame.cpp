@@ -1003,6 +1003,7 @@ void Ui::Frame::place() {
 	out.zzzShown = placed && d->zzzTex && zzzLive;
 	out.atlasIconShown = placed && (wristIcons || visible[kPanelColumn]);
 	out.windowsShown = placed && in.split && !d->classicBar() && !in.cinemaOn;
+	out.quickSlots = d->columnView() ? 6 : 8;
 	out.invRow = visible[kPanelInventory] && in.invRgb && !d->invExpanded && !d->columnView() ? d->invRow : -1; // (1.24 : la note du sac parle de ses onglets)
 	const float kMenuScale = 0.00078f; // (1.6 : 0,0009 quand il faisait 360 pixels : la même taille devant soi)
 	// Ouvert depuis le menu du jeu : devant le joueur, un peu sous le regard, tourné vers lui.
@@ -1796,7 +1797,9 @@ void Ui::Frame::click() {
 		if (in.triggerPressed && hitIndex != kBtnPlate && hitIndex != kBtnCompass) {
 			out.clicked = true;
 			out.invTabUsed = true;
-			if (hitIndex == kBtnBag) { // (1.24) le sac ; (1.25.1) ouvert ou fermé, il se rouvre comme il était, sur la barre rapide
+			if (hitIndex == kBtnBag && in.itemInHand) { // (1.30) déposé sur la bourse : rangé
+				out.invStore = true;
+			} else if (hitIndex == kBtnBag) { // (1.24) le sac ; (1.25.1) ouvert ou fermé, il se rouvre comme il était, sur la barre rapide
 				d->colBag = d->colBag > 0 ? 0 : d->colLast;
 				d->invRow = 0;
 				d->comp[kCompInv].key = -1;

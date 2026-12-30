@@ -11,7 +11,9 @@
 | **Poignées** | Dans le donjon : **poignée gauche** le personnage d'au-dessus (précédent), **poignée droite** celui d'en dessous (suivant) |
 | A | Dans le donjon : **attaquer** avec le personnage choisi. Ailleurs : Entrée |
 | B | Dans le donjon : ouvrir les **niveaux du sort** du personnage choisi, puis B à nouveau **lance** le niveau en surbrillance. Ailleurs : Échap (passer une cinématique) |
-| **Y** | **Clic droit** là où tu vises : boire une potion, utiliser un objet. Niveaux du sort ouverts : les refermer sans rien lancer |
+| **Joystick droit vers le haut** | Dans le donjon, un objet utilisable en main : le personnage visé l'utilise, sinon celui qui est choisi. Une poussée franche, partie du centre |
+| **Gâchette tenue sur un personnage** | Un objet utilisable en main : il l'utilise (boire, manger, lire, lancer), pendant qu'un cercle se remplit autour de l'objet. Relâchée avant la fin : rien. Un clic bref ouvre sa fiche |
+| **Y** | **Ranger** : l'objet en main va dans la première case libre du sac, après la barre rapide ; le sac plein, dans la barre rapide. Les mains vides, l'objet visé au sol va droit dans le sac. Niveaux du sort ouverts : les refermer sans rien lancer |
 | **X** | Le **sort suivant** du livre de sorts ; niveaux du sort ouverts : le niveau suivant |
 | Carte | **Clic du joystick gauche (L3)** en mode immersif ; ou l'atlas de ton poignet, ou l'interface du jeu |
 | Bouton menu (manette gauche) | Le menu du jeu, comme l'engrenage. Pendant une scène ou dans une boutique, une note dit qu'il revient ensuite. Tenu 2 secondes : le menu de ScummVM, une sortie de secours si une scène reste bloquée |
@@ -45,7 +47,7 @@ En bas de ce menu, à gauche de « Resume game », **Réglages VR** ouvre devant
   - **Son 3D** (mode immersif) : les bruits du donjon viennent de l'endroit où ils se produisent.
 - **Manettes et boutons** : un panneau en deux pages qui résume les commandes par intention (se déplacer, agir et combattre ; puis la carte et les fenêtres, et les icônes du poignet) pour le profil utilisé. Tant qu'il est ouvert, appuie sur un bouton : sa ligne s'allume (la page tourne s'il le faut), et le bouton ne fait rien dans le jeu (sauf Recentrer ; les joysticks, eux, marchent et tournent toujours). **Astuces** donne la liste des petites notes qui apparaissent en jouant, à lire quand tu veux. Tes propres manettes flottent de chaque côté de la page et pivotent doucement, avec ce que fait chaque bouton (à l'essai) : le casque donne leur modèle 3D à l'application. **Modifier** ouvre la fenêtre des boutons :
   - **Profil** `<` `>` : choisis un profil (il sert aussitôt). **Classique**, celui par défaut, est toujours là et ne peut être ni changé ni supprimé.
-  - A, B, X, Y, les poignées (« Classique » : changer de personnage) et les deux clics des joysticks : clique sur une action pour passer à la suivante (la flèche de gauche revient en arrière) : attaquer, magie, utiliser (clic droit), carte, recentrer, carte ou vue avec la taille de l'écran, Entrée, Échap, fenêtre de l'atlas, personnage suivant, clavier ou rien. Les boutons marchent ainsi tout de suite.
+  - A, B, X, Y, les poignées (« Classique » : changer de personnage) et les deux clics des joysticks : clique sur une action pour passer à la suivante (la flèche de gauche revient en arrière) : attaquer, magie, utiliser (clic droit), carte, recentrer, carte ou vue avec la taille de l'écran, Entrée, Échap, fenêtre de l'atlas, personnage suivant, clavier, sort suivant, ranger ou rien. Les boutons marchent ainsi tout de suite.
   - **Enregistrer** (tes profils), **Nouveau profil** (tape un nom au clavier, Entrée enregistre), **Supprimer**, **Retour**. Ce qui n'est pas enregistré est oublié quand le panneau se ferme.
   - La gâchette, les joysticks (marcher, tourner), le bouton menu, l'engrenage et la disquette ne changent jamais.
 - **Crédits et prérequis** : un petit mot sur ce qui fait tourner le mod et sur qui l'a rendu possible (aussi dans la fenêtre du premier lancement).
@@ -61,7 +63,7 @@ Le clavier s'ouvre tout seul quand le jeu demande le nom d'une sauvegarde, et se
 
 Dans le donjon, un personnage est « choisi » : il porte le cadre bleu pâle du jeu dans la colonne du groupe. **A** le fait attaquer, **B**, c'est la magie : il ouvre les niveaux du sort choisi dans le livre de sorts, le dernier niveau lancé par ce personnage encadré (ou le plus haut encore possible) ; le **joystick droit**, vers le haut ou le bas, en choisit un autre (il ne tourne pas tant que les niveaux sont ouverts) ; **X** encadre le niveau suivant que le personnage peut lancer (1, 2, 3, 4, puis 1), **B** à nouveau le lance, et **Y** referme les niveaux sans rien lancer. Cliquer un niveau avec la gâchette marche aussi. Les poignées choisissent le personnage précédent (gauche) ou suivant (droite). Dans les menus, les cinématiques, la carte et une fiche de personnage, A et B redeviennent Entrée et Échap ; la touche Échap est aussi sur le clavier.
 
-Pour **boire une potion** ou utiliser un objet : vise-le dans l'inventaire et appuie sur **Y** (un clic droit, comme dans le jeu original).
+Pour **boire une potion** ou utiliser un objet : prends-le en main, puis garde la gâchette sur un personnage, ou pousse le joystick droit vers le haut. (Le clic droit du jeu original sur un portrait peut encore être donné à un bouton.) Le jeu refuse de lui-même un remède à un personnage en pleine santé.
 
 ## Déplacer l'écran et les fenêtres
 

@@ -552,7 +552,7 @@ void Ui::update(const UiFrameInput &in0, UiFrameOutput &out, SceneState &scene) 
 			synth = in0.aimValid;
 			in.triggerPressed = synth;
 			in.triggerDown = synth;
-		} else if (in0.time - d->pendSince >= kHoldToMove) {
+		} else if (in0.time - d->pendSince >= kHoldToMove && !in0.itemHold) {
 			d->pendPress = false;
 			startDrag = d->lastHoldTarget != -1;
 			in.triggerPressed = false;

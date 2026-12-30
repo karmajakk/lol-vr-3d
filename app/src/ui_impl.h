@@ -390,7 +390,7 @@ const int kNotesX[2][2] = {{428, 516}, {528, 616}};
 const int kConfirmY0 = 676, kConfirmY1 = 722, kConfirmX0 = 170, kConfirmX1 = 470;
 
 // (0.81 : X, le sort suivant ou le niveau suivant ; Y, le clic droit — boire, utiliser ; la carte n'a plus de bouton)
-const uint8_t kClassicMap[kSlotCount] = {kFnAttack, kFnMagic, kFnNextSpell, kFnRightClick, kFnNextChar, kFnView, kFnRecenter};
+const uint8_t kClassicMap[kSlotCount] = {kFnAttack, kFnMagic, kFnNextSpell, kFnStore, kFnNextChar, kFnView, kFnRecenter}; // (1.30 : Y range l'objet en main ; avant, le clic droit)
 
 // Le rappel de la vue classique : L3 passe du grand écran aux fenêtres et au PC 486.
 const int kNoticeW = 480, kNoticeH = 200, kCreditsH = 350; // (crédits et prérequis : plus haut)

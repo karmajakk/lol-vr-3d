@@ -11,7 +11,9 @@
 | **Griffe** | Im Dungeon: **linker Griff** die Figur darüber (vorige), **rechter Griff** die darunter (nächste) |
 | A | Im Dungeon: **angreifen** mit der gewählten Figur. Sonst: Eingabe |
 | B | Im Dungeon: die **Zauberstufen** der gewählten Figur öffnen, dann wirkt B noch einmal die hervorgehobene Stufe. Sonst: Esc (Zwischensequenz überspringen) |
-| **Y** | **Rechtsklick**, wohin du zielst: Trank trinken, Gegenstand benutzen. Bei offenen Zauberstufen: schließen, ohne zu zaubern |
+| **Rechter Stick nach oben** | Im Dungeon, mit einem benutzbaren Gegenstand in der Hand: Die anvisierte Figur benutzt ihn, sonst die gewählte. Ein kräftiger Stoß aus der Mitte |
+| **Abzug auf einer Figur gehalten** | Mit einem benutzbaren Gegenstand in der Hand: Sie benutzt ihn (trinken, essen, lesen, zaubern), während sich ein Kreis um ihn füllt. Vorher losgelassen: nichts. Ein kurzer Klick öffnet ihren Bogen |
+| **Y** | **Einpacken**: Der Gegenstand in der Hand kommt in das erste freie Fach der Tasche nach der Schnellleiste; ist die Tasche voll, in die Schnellleiste. Mit leeren Händen kommt der anvisierte Gegenstand am Boden direkt in die Tasche. Bei offenen Zauberstufen: schließen, ohne zu zaubern |
 | **X** | Der **nächste Zauber** im Zauberbuch; bei offenen Zauberstufen die nächste Stufe |
 | Karte | **Linken Stick klicken (L3)** im immersiven Modus; oder der Atlas an deinem Handgelenk, oder die Oberfläche des Spiels |
 | Menütaste (linker Controller) | Das Spielmenü, wie das Zahnrad. Während einer Szene oder in einem Laden sagt ein Hinweis, dass es danach wiederkommt. 2 Sekunden gehalten: das ScummVM-Menü, ein Notausgang, falls eine Szene hängen bleibt |
@@ -45,7 +47,7 @@ Unten in diesem Menü, links von „Resume game“, öffnet **VR-Optionen** die 
   - **3D-Klang** (immersiver Modus): Die Geräusche des Dungeons kommen von dort, wo sie entstehen.
 - **Steuerung und Tasten**: ein Feld mit allen Tasten des aktiven Profils, auf zwei Seiten (bewegen, handeln und kämpfen; dann Karte und Fenster, und die Symbole am Handgelenk). Solange es offen ist, drücke eine Taste: ihre Zeile leuchtet auf (die Seite blättert, wenn nötig), und die Taste tut im Spiel nichts (außer Zentrieren; mit den Sticks gehst und drehst du weiterhin). **Tipps** zeigt die Liste der kurzen Hinweise, die beim Spielen erscheinen, zum Nachlesen. Deine eigenen Controller schweben zu beiden Seiten der Tafel und drehen sich langsam, mit der Aktion jeder Taste (zum Ausprobieren): Die Brille gibt der App ihr 3D-Modell. **Anpassen** öffnet den Tasten-Editor:
   - **Profil** `<` `>`: wähle ein Profil (es gilt sofort). **Klassisch**, die Vorgabe, ist immer da und lässt sich weder ändern noch löschen.
-  - A, B, X, Y, die Griffe („Klassisch“: Figur wechseln) und die beiden Stick-Klicks: klicke auf eine Aktion, um zur nächsten zu wechseln (der linke Pfeil geht zurück): Angreifen, Magie, Benutzen (Rechtsklick), Karte, Zentrieren, Karte oder Ansicht mit Bildgröße, Eingabe, Esc, Atlas-Fenster, nächste Figur, Tastatur oder nichts. Die Tasten gehen sofort so.
+  - A, B, X, Y, die Griffe („Klassisch“: Figur wechseln) und die beiden Stick-Klicks: klicke auf eine Aktion, um zur nächsten zu wechseln (der linke Pfeil geht zurück): Angreifen, Magie, Benutzen (Rechtsklick), Karte, Zentrieren, Karte oder Ansicht mit Bildgröße, Eingabe, Esc, Atlas-Fenster, nächste Figur, Tastatur, nächster Zauber, einpacken oder nichts. Die Tasten gehen sofort so.
   - **Speichern** (eigene Profile), **Neues Profil** (Namen tippen, Eingabe speichert), **Löschen**, **Zurück**. Nicht Gespeichertes wird beim Schließen verworfen.
   - Abzug, Sticks (gehen, drehen), Menütaste, Zahnrad und Diskette bleiben immer gleich.
 - **Credits & Voraussetzungen**: ein kurzer Hinweis, worauf die Mod läuft und wer sie möglich gemacht hat (auch im Fenster beim ersten Start).
@@ -61,7 +63,7 @@ Die Tastatur öffnet sich von selbst, wenn das Spiel nach dem Namen eines Spiels
 
 Im Dungeon ist eine Figur „gewählt“: Sie trägt in der Gruppenspalte den hellblauen Rahmen des Spiels. **A** lässt sie angreifen, **B** ist die Magie: Es öffnet die Stufen des im Zauberbuch gewählten Zaubers, die zuletzt gewirkte Stufe dieser Figur umrahmt (oder die höchste noch mögliche); der **rechte Stick**, hoch oder runter, wählt eine andere (er dreht nicht, solange die Stufen offen sind); **X** umrahmt die nächste Stufe, die die Figur wirken kann (1, 2, 3, 4, dann 1), **B** noch einmal wirkt sie, und **Y** schließt die Stufen, ohne zu zaubern. Eine Stufe mit dem Abzug anklicken geht auch. Die Griffe wählen die vorige (links) oder nächste (rechts) Figur. In Menüs, Zwischensequenzen, auf der Karte und in einem Figurenbogen werden A und B wieder zu Eingabe und Esc; die Esc-Taste ist auch auf der Tastatur.
 
-Um einen **Trank zu trinken** oder einen Gegenstand zu benutzen: ziele im Inventar darauf und drücke **Y** (ein Rechtsklick, wie im Originalspiel).
+Um einen **Trank zu trinken** oder einen Gegenstand zu benutzen: nimm ihn in die Hand und halte den Abzug auf einer Figur gedrückt, oder schiebe den rechten Stick nach oben. (Der Rechtsklick des Originalspiels auf ein Porträt lässt sich weiter auf eine Taste legen.) Eine Arznei für eine gesunde Figur lehnt das Spiel selbst ab.
 
 ## Bildschirm und Fenster verschieben
 

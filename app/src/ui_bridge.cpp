@@ -250,7 +250,6 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	t.attackButton = has(lolvr::kFnAttack);
 	t.charButton = has(lolvr::kFnNextChar);
 	t.magicButton = has(lolvr::kFnMagic);
-	t.useButton = has(lolvr::kFnRightClick);
 	t.zzzShown = out.zzzShown;
 	t.floppyShown = app.gameStarted && app.inDungeon && !app.gameMenuOpen && (app.dungeonMode || classicViewOf(app) == 1); // (1.17 : pas au grand écran)
 	t.atlasIconShown = out.atlasIconShown || !app.split; // (grand écran, PC 486 : l'icône du jeu)
@@ -483,6 +482,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		in.gameH = app.frame.height;
 	}
 	in.gameSerial = app.frameSerial;
+	in.itemInHand = app.level.itemInHand != 0;
+	in.itemHold = app.itemHold.active();
 	// (1.5 : aussi sous un menu du jeu — la défaite — : sans personnages, la découpe de leurs cases tombait
 	// et la pierre revenait autour)
 	in.characters = app.inDungeon || app.cutscene || app.gameMenuOpen ? app.characters : 0;
@@ -648,6 +649,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	}
 	if (out.invSlot >= 0)
 		CoreHost::get().inventoryClick(out.invSlot);
+	app.quickSlots = out.quickSlots;
+	if (out.invStore)
+		storeItem(app, app.activeHand);
 	if (out.invSort)
 		CoreHost::get().inventorySort();
 	switch (out.action) {

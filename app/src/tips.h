@@ -56,7 +56,7 @@ struct TipInputs {
 	int characters = 0, selected = 0;
 	bool sleeping = false;
 	// Ce qui est à l'écran ou au poignet dans le mode en cours, et les boutons du profil actif
-	bool attackButton = false, charButton = false, magicButton = false, useButton = false;
+	bool attackButton = false, charButton = false, magicButton = false;
 	bool zzzShown = false, floppyShown = false, atlasIconShown = false, windowsShown = false;
 	bool lanternIconShown = false;
 	int invRow = -1;          // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)

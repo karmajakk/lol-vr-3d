@@ -23,7 +23,7 @@ Une fenêtre que tu déplaces se tourne vers tes yeux. Pour déplacer ou redimen
 
 En mode immersif, « Réglages VR » → « Interface » choisit entre **Colonne**, d'origine, et **Regroupée**, le grand bloc décrit plus haut. La **Colonne**, d'après Lands of Lore 2 : seuls les personnages restent en vue, l'un sous l'autre, à droite. (Le bloc décrit plus haut est celui de la vue « Fenêtres », en Classique et en Réalité mixte.) Sous les personnages, deux boutons :
 
-- la bourse : ouvre ou ferme le sac, à côté des personnages, exactement de la hauteur de la colonne. Il s'ouvre sur la barre rapide, six cases. Le bouton au-dessus ouvre tout le sac, huit colonnes de six ; les deux flèches dessous, côte à côte, montrent les autres colonnes. Au-dessus du sac entier, un bouton revient à la barre rapide, l'autre trie (jamais la barre rapide) ;
+- la bourse : ouvre ou ferme le sac, à côté des personnages, exactement de la hauteur de la colonne. Il s'ouvre sur la barre rapide, six cases. Le bouton au-dessus ouvre tout le sac, huit colonnes de six ; les deux flèches dessous, côte à côte, montrent les autres colonnes. Au-dessus du sac entier, un bouton revient à la barre rapide, l'autre trie (jamais la barre rapide). Cliquée avec un objet en main, la bourse le range ;
 - le parchemin noué : ouvre ou ferme le livre de sorts, le bloc de pierre sculpté du jeu et son parchemin, sous la colonne. Fermé au départ, il s'ouvre seul quand vous le recevez. Les deux peuvent rester ouverts.
 
 La boussole est entre les deux, toujours en vue ; dans cette vue, elle quitte le bras. Les personnages, les boutons et le parchemin des sorts ouvert sont posés sur une plaque de la pierre du jeu, toujours haute de trois personnages.

@@ -73,7 +73,8 @@ saves there.
 
 ## Controls
 
-Aim and pull the trigger to click, Y for a right click (drink a potion, use an item), X for the
+Aim and pull the trigger to click, hold the trigger on a character to use the item in hand
+(drink a potion, read), Y to store it in the bag, X for the
 next spell of the spellbook (with the spell levels open: the next level), left stick to walk, right
 stick to turn, A to attack, B for magic, the grips to change character. In immersive mode, clicking the left
 stick opens the map. Look at your left hand and click the gear for the game menu; in it, "VR controls" holds the

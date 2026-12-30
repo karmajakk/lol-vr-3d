@@ -557,6 +557,7 @@ static const char *fnShort(int lang, int f, bool immersive, int hand) {
 	case kFnMagic: return tr(lang, "Magic", "Magie", "Magie");
 	case kFnRightClick: return tr(lang, "Use", "Utiliser", "Benutzen");
 	case kFnMap: return tr(lang, "Map", "Carte", "Karte");
+	case kFnStore: return tr(lang, "Store", "Ranger", "Einpacken");
 	case kFnRecenter: return tr(lang, "Recenter", "Recentrer", "Zentrieren");
 	case kFnView:
 		if (hand < 0) // (à ne pas confondre avec « Carte », dans la liste)
@@ -583,6 +584,7 @@ static const char *fnSentence(int L, int f, bool immersive) {
 	case kFnView:
 		return immersive ? tr(L, "Open the map. Held: change the screen size", "Ouvrir la carte. Maintenu : changer la taille de l'écran", "Karte öffnen. Gehalten: Bildgröße ändern")
 		                 : tr(L, "Change the view. Held: change the screen size", "Changer de vue. Maintenu : changer la taille de l'écran", "Ansicht wechseln. Gehalten: Bildgröße ändern");
+	case kFnStore: return tr(L, "Put the item in hand, or the one you aim at on the ground, in the bag", "Ranger dans le sac l'objet en main, ou celui que tu vises au sol", "Den Gegenstand in der Hand oder den anvisierten einpacken");
 	case kFnMap: return tr(L, "Open the map", "Ouvrir la carte", "Karte öffnen");
 	case kFnRecenter: return tr(L, "Recenter the view", "Recentrer la vue", "Ansicht zentrieren");
 	case kFnAtlas: return tr(L, "Open the atlas window", "Ouvrir la fenêtre de l'atlas", "Atlas-Fenster öffnen");
@@ -632,12 +634,12 @@ void Ui::Impl::renderHelp() {
 	if (helpPage == 0) {
 		groups = {tr(L, "Move", "Se déplacer", "Bewegen"), tr(L, "Act and fight", "Agir et combattre", "Handeln und kämpfen")};
 		add(0, kNoIcon, tr(L, "Left stick", "Joystick gauche", "Linker Stick"), tr(L, "Walk where you look", "Marcher là où tu regardes", "Dorthin gehen, wohin du schaust"), kHeldLeftStick);
-		add(0, kNoIcon, tr(L, "Right stick", "Joystick droit", "Rechter Stick"), tr(L, "Turn. Pulled down: about-face", "Tourner. Vers le bas : demi-tour", "Drehen. Nach unten: umdrehen"), kHeldRightStick);
+		add(0, kNoIcon, tr(L, "Right stick", "Joystick droit", "Rechter Stick"), tr(L, "Turn. Down: about-face. Up: use the item in hand", "Tourner. Bas : demi-tour. Haut : utiliser l'objet en main", "Drehen. Unten: umdrehen. Oben: Gegenstand benutzen"), kHeldRightStick);
 	}
 	slots(first, {kFnRecenter});
 	if (helpPage == 0)
-		add(1, kNoIcon, tr(L, "Trigger", "Gâchette", "Abzug"), tr(L, "Take, open, press what you aim at", "Prendre, ouvrir, appuyer sur ce que tu vises", "Nehmen, öffnen, drücken, worauf du zielst"), kHeldTrigger);
-	slots(first + 1, {kFnAttack, kFnMagic, kFnNextSpell, kFnNextChar, kFnRightClick});
+		add(1, kNoIcon, tr(L, "Trigger", "Gâchette", "Abzug"), tr(L, "Take, open. Held on a character: use the item in hand", "Prendre, ouvrir. Tenue sur un personnage : utiliser l'objet en main", "Nehmen, öffnen. Auf einer Figur gehalten: Gegenstand benutzen"), kHeldTrigger);
+	slots(first + 1, {kFnAttack, kFnMagic, kFnNextSpell, kFnNextChar, kFnStore, kFnRightClick});
 	slots(second, {kFnView, kFnMap, kFnAtlas, kFnKeyboard, kFnEnter, kFnEscape, kFnNone});
 	if (helpPage == 0) {
 		helpOther |= kHeldMenu;
@@ -1374,10 +1376,9 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 			t += std::string(" ") + tr(L, "Levels closed, ", "Niveaux fermés, ", "Stufen geschlossen: ") + name(s) + tr(L, " goes to the next spell.", " passe au sort suivant.", " wählt den nächsten Zauber.");
 		return t;
 	}
-	case kTipPotion: {
-		const std::string b = name(slotOf(kFnRightClick));
-		return tr(L, "This can be used: aim at a character and press ", "Cela s'utilise : vise un personnage et appuie sur ", "Das lässt sich benutzen: Ziele auf eine Figur und drücke ") + b + ".";
-	}
+	case kTipPotion: // (1.30 : sans bouton)
+		return tr(L, "This can be used: hold the trigger on a character, or push the right stick up.", "Cela s'utilise : garde la gâchette enfoncée sur un personnage, ou pousse le joystick droit vers le haut.",
+		          "Das lässt sich benutzen: Halte den Abzug auf einer Figur gedrückt oder schiebe den rechten Stick nach oben.");
 	case kTipRest:
 		return (screen ? std::string(tr(L, "You are wounded. The ZZZ at the bottom of the screen", "Tu es blessé. Le ZZZ en bas de l'écran", "Du bist verletzt. Das ZZZ unten im Bild"))
 		               : tr(L, "You are wounded. The ZZZ on your ", "Tu es blessé. Le ZZZ de ton ", "Du bist verletzt. Das ZZZ an deinem ") + wrist) +
@@ -1428,13 +1429,10 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 		          "La flèche qui clignote, c'est toi. L'atlas dessine ce que tu explores à partir de maintenant, avec sa légende ; ses flèches tournent les pages des autres lieux.",
 		          "Der blinkende Pfeil bist du. Der Atlas zeichnet, was du ab jetzt erkundest, mit Legende; seine Pfeile blättern zu anderen Orten.");
 	case kTipFallen: {
-		const int s = slotOf(kFnRightClick);
 		std::string t = tr(L, "One of yours has fallen! Sleep will not be enough: it takes aloe, a salve, ginseng or a healing spell.",
 		                   "Un des tiens est à terre ! Dormir ne suffira pas : il faut de l'aloès, un baume, du ginseng ou un sort de soin.",
 		                   "Einer von euch liegt am Boden! Schlaf reicht nicht: Es braucht Aloe, eine Salbe, Ginseng oder einen Heilzauber.");
-		if (s >= 0)
-			t += std::string(" ") + tr(L, "Remedy in hand, aim at the portrait and press ", "Le remède en main, vise son portrait et appuie sur ", "Mit dem Mittel in der Hand auf das Porträt zielen und ") + name(s) +
-			     tr(L, ".", ".", " drücken.");
+		t += tr(L, " Remedy in hand, hold the trigger on the portrait.", " Le remède en main, garde la gâchette enfoncée sur son portrait.", " Mit dem Mittel in der Hand den Abzug auf dem Porträt gedrückt halten.");
 		return t;
 	}
 	case kTipBehind:
@@ -1492,8 +1490,8 @@ void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 		slotIcon(kFnNextChar);
 	else if (tip == kTipSpell)
 		slotIcon(kFnMagic);
-	else if (tip == kTipPotion || (tip == kTipFallen && [&] { for (int s = 0; s < kSlotCount; s++) if (draft[s] == kFnRightClick) return true; return false; }()))
-		slotIcon(kFnRightClick);
+	else if (tip == kTipPotion)
+		slotIcon(kFnRecenter); // (le joystick droit)
 	else if (tip == kTipFlee)
 		slotIcon(kFnRecenter); // (le joystick droit)
 	else if (tip == kTipFloppy)

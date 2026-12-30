@@ -65,6 +65,14 @@ void releaseTypedKeys(App &app, double now, bool all) {
 	}
 }
 
+void storeItem(App &app, int hand) {
+	bool full = true;
+	for (uint8_t u : app.level.invUsed)
+		full = full && u != 0;
+	CoreHost::get().storeHandItem(app.quickSlots); // (plein : le jeu le dit, et l'objet reste en main)
+	pulse(app, hand, full ? 0.80f : 0.35f, full ? 0.12f : 0.025f);
+}
+
 void updateInput(App &app, XrTime time, float dt, double now) {
 	XrActiveActionSet active{app.actionSet, XR_NULL_PATH};
 	XrActionsSyncInfo sync{XR_TYPE_ACTIONS_SYNC_INFO};
@@ -212,6 +220,42 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.clickPulse = 1.0f;
 		pulse(app, hand, 0.30f, 0.02f); // (1.8.1 : la main qui clique ; avant, toujours la droite)
 	}
+	// (1.30) Un objet utilisable en main : la gâchette gardée sur un personnage le lui fait utiliser (boire, manger, lire,
+	// lancer) ; un clic bref ouvre sa fiche, comme avant. Pas dans une fiche, une scène ou un menu, où le jeu ne le fait pas.
+	const bool canUse = app.inDungeon && app.characters > 0 && app.level.itemInHand && app.level.handUsable && app.level.magicMenu < 0 && !app.level.sceneBusy &&
+	                    !app.cutscene && !app.gameMenuOpen && !app.automapOpen && !app.sleeping && !app.charSheet && !app.helpOpen && !app.ui.settingsOpen();
+	int aimedChar = -1;
+	if (ui.pointerValid && ui.buttonsToGame && ui.gv * 200.0f >= 143.0f && ui.gv * 200.0f < 177.0f)
+		for (int i = 0; i < app.characters && i < 4; i++) {
+			const float x = ui.gu * 320.0f - (float)portraitX(app.characters, i); // (son portrait et ses barres, pas ses deux boutons)
+			if (x >= 0.0f && x < 44.0f)
+				aimedChar = i;
+		}
+	auto useItem = [&](int c) {
+		CoreHost::get().useHandItem(c);
+		app.tipGestures |= 1u << lolvr::kTipPotion;
+		app.clickPulse = 1.0f;
+	};
+	if (app.itemHold.active()) {
+		const lolvr::ItemHold::Result res = app.itemHold.update(now, app.triggerDown[hand], aimedChar, canUse);
+		if (res == lolvr::ItemHold::kUse) {
+			useItem(app.itemHold.target());
+			pulse(app, hand, 0.55f, 0.05f);
+		} else if (res == lolvr::ItemHold::kClick) {
+			app.synthU = ui.gu;
+			app.synthV = ui.gv;
+			app.synthClickUntil = now + 0.16;
+			app.clickPulse = 1.0f;
+			pulse(app, hand, 0.28f, 0.018f);
+		}
+		ui.gameClick = false;
+		clicked[hand] = false;
+		toGame = false;
+	} else if (clicked[hand] && app.triggerDown[hand] && !ui.dragging && canUse && aimedChar >= 0) {
+		app.itemHold.start(aimedChar, now);
+		clicked[hand] = false;
+		toGame = false;
+	}
 	if (ui.gameClick && ui.pointerValid) {
 		// Un appui bref sur une fenêtre (la gâchette maintenue la déplace) : le clic, au relâcher.
 		app.synthU = ui.gu;
@@ -228,7 +272,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		// image ; l'app ne montre que l'objet tenu.
 		CoreHost::get().setOwnCursor(true);
 		if (own && ui.pointerValid && ui.hitPixel > 0.0f && CoreHost::get().cursorShown() && app.level.itemInHand)
-			drawGameCursor(app, ui.hit, ui.hitRight, ui.hitUp, ui.hitPixel);
+			drawGameCursor(app, ui.hit, ui.hitRight, ui.hitUp, ui.hitPixel, app.itemHold.progress(now));
 	}
 	// Un objet posé visé (sur la case du groupe ou celle devant), la main vide : le jeu le met dans la
 	// main directement (sans chercher ses pixels dans la vue, de près comme de loin).
@@ -555,6 +599,12 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.spellStick.reset(rl >= 0.25f);
 		}
 	}
+	// (1.30) Un objet utilisable en main : ce joystick poussé franchement vers le haut le fait utiliser tout de suite, par le
+	// personnage visé, sinon par celui qui est choisi.
+	if (app.useStick.update(now, right.x, right.y, canUse && !stickBusy && !zoomMode && !app.kTurnL.down && !app.kTurnR.down && !app.itemHold.active())) {
+		useItem(aimedChar >= 0 ? aimedChar : std::max(0, std::min(app.characters - 1, app.selectedChar)));
+		pulse(app, kRight, 0.55f, 0.05f);
+	}
 	const bool down = app.inDungeon && !app.kTurnL.down && !app.kTurnR.down && -right.y > fabsf(right.x);
 	const bool noTurn = stickBusy || app.turnBackLock || down;
 	setKey(app.kTurnL, !noTurn && threshold(app.kTurnL.down, -right.x), RETROK_HOME);
@@ -700,7 +750,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		}
 		// (1.10) Le bouton du clic droit, menu des niveaux ouvert : le refermer sans rien lancer (avant, le
 		// niveau suivant, comme X). N'importe quelle touche le referme ; Espace ne fait rien d'autre.
-		const bool lv = fnDown[lolvr::kFnRightClick];
+		const bool lv = fnDown[lolvr::kFnRightClick] || fnDown[lolvr::kFnStore];
 		if (lv && !app.r3Down && menu >= 0) {
 			typeKey(app, RETROK_SPACE, 0, now);
 			pulse(app, kRight, 0.20f, 0.02f);
@@ -751,6 +801,23 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			CoreHost::get().nextSpell();
 		}
 		pulse(app, kLeft, 0.25f, 0.02f);
+	}
+	// (1.30) Ranger : l'objet en main, dans le sac ; les mains vides, celui qu'on vise au sol y va d'un coup.
+	if (fnPressed[lolvr::kFnStore] && !(app.inDungeon && app.characters > 0 && app.level.magicMenu >= 0) && !app.gameMenuOpen && !app.automapOpen) {
+		const int h = app.ui.buttonMap()[lolvr::kSlotY] == lolvr::kFnStore || app.ui.buttonMap()[lolvr::kSlotX] == lolvr::kFnStore ? kLeft : kRight;
+		if (app.level.itemInHand) {
+			storeItem(app, h);
+		} else if (app.inDungeon && !app.level.sceneBusy && ui.pointerValid && ui.buttonsToGame && !ui.dragging) {
+			const bool flat = !app.dungeonVisible && ui.gu * 320.0f >= 112.0f && ui.gu * 320.0f < 288.0f && ui.gv * 200.0f < 120.0f;
+			if (app.dungeonVisible && !app.aimOnUi && app.pickItem > 0) {
+				CoreHost::get().pickupItem(app.pickItem);
+				storeItem(app, h);
+			} else if (flat) {
+				CoreHost::get().pickAtPointer();
+				CoreHost::get().storeHandItem(app.quickSlots);
+				pulse(app, h, 0.25f, 0.02f);
+			}
+		}
 	}
 	if (fnPressed[lolvr::kFnKeyboard]) {
 		app.keyboardOpen = !app.keyboardOpen;

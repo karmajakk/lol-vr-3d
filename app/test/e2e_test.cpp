@@ -562,6 +562,19 @@ int main(int argc, char **argv) {
 			pump(0.03);
 			host.setMouseButtons(false, false);
 			pump(after);
+		} else if (op == "utilise" || op == "range" || op == "ramasse") { // (1.30) l'objet en main : utilise PERSO, range CASES ; ramasse : sous le pointeur, en U V
+			float n = 0.0f, v = 0.0f;
+			cs >> n >> v;
+			if (op == "utilise")
+				host.useHandItem((int)n);
+			else if (op == "range")
+				host.storeHandItem((int)n);
+			else {
+				host.setPointer(n, v);
+				pump(0.2);
+				host.pickAtPointer();
+			}
+			pump(1.5);
 		} else if (op == "goto") {
 			// goto NIVEAU CASE DIR : le groupe va directement là (banc d'essai)
 			int lv = 1, b = 0, d = 0;

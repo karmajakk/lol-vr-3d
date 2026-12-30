@@ -25,7 +25,7 @@ A window you move turns toward your eyes. To move or resize a window, see [Contr
 
 In immersive mode, "VR controls" → "Interface" switches between **Column**, the default, and **Grouped**, the big block described above. The **Column**, after Lands of Lore 2: only the characters stay in view, one above the other, on the right. (The block described above belongs to the "Windows" view of Classic and Mixed reality.) Under the characters, two buttons:
 
-- the pouch: opens or closes the bag, next to the characters and exactly as tall as the column. It opens on the quick bar, six slots. The button above it opens the whole bag, eight columns of six; the two arrows under it, side by side, show the other columns. Above the whole bag, one button goes back to the quick bar, the other sorts (never the quick bar);
+- the pouch: opens or closes the bag, next to the characters and exactly as tall as the column. It opens on the quick bar, six slots. The button above it opens the whole bag, eight columns of six; the two arrows under it, side by side, show the other columns. Above the whole bag, one button goes back to the quick bar, the other sorts (never the quick bar). Clicked with an item in hand, the pouch stores it;
 - the tied scroll: opens or closes the spellbook, the game's carved stone block with its scroll, under the column. It is closed at first, and opens by itself when you receive it. Both can stay open.
 
 The compass sits between the two, so it is always in view; in this view it leaves the arm. The characters, the buttons and the open spell scroll stand on a slab of the game's own stone, always as tall as three characters.

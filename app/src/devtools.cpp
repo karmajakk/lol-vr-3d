@@ -8,7 +8,12 @@ namespace lolvr {
 
 // Les points qui restent à vérifier (mis à jour à chaque version). Une ligne par point :
 // identifiant | région | point | ce que tu devrais voir.
-static const char *const kChecklist = R"(colonne1290|Interface|1.29 : ouvrir le sac, puis tout le sac, puis le livre|Même hauteur que les personnages, collé sans décalage ; les boutons dehors ; le livre dans la pierre, dessous
+static const char *const kChecklist = R"(utiliser1300|Combat|1.30 : un remède en main, garder la gâchette sur un personnage blessé|Un cercle se remplit, puis il l'utilise ; relâcher avant la fin ne fait rien ; un clic bref ouvre la fiche
+joystick1300|Combat|1.30 : un remède en main, joystick droit vers le haut|Le personnage visé l'utilise, sinon celui au cadre bleu ; jamais en tournant
+ranger1300|Interface|1.30 : Y, un objet en main, puis Y en visant un objet au sol|Il va dans le sac, après la barre rapide ; celui du sol y va d'un coup
+bourse1300|Interface|1.30 : cliquer la bourse, un objet en main|L'objet est rangé, le sac reste ouvert ou fermé
+plein1300|Interface|1.30 : ranger, le sac et la barre rapide pleins|L'objet reste en main, la manette vibre fort, le jeu dit que le sac est plein
+colonne1290|Interface|1.29 : ouvrir le sac, puis tout le sac, puis le livre|Même hauteur que les personnages, collé sans décalage ; les boutons dehors ; le livre dans la pierre, dessous
 fiche1290|Interface|1.29 : cliquer un personnage, puis le même|Sa fiche contre la Colonne, à l'opposé du sac ; elle se ferme ; prendre et équiper un objet y marche
 coins1290|Interface|1.29 : le sac et le livre ouverts, viser un coin de l'ensemble|L'équerre est au coin de l'ensemble ; tout grandit ensemble
 livre1290|Scènes|1.29 : recevoir le livre de sorts|Le bloc s'ouvre seul sous les personnages, le parchemin s'y forme

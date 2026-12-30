@@ -78,8 +78,8 @@ tes sauvegardes de lol-vr.
 
 ## Commandes
 
-Vise et appuie sur la gâchette pour cliquer, Y pour un clic droit (boire une potion, utiliser un
-objet), X pour le sort suivant du livre de sorts (niveaux du sort ouverts : le niveau suivant), les
+Vise et appuie sur la gâchette pour cliquer, garde-la sur un personnage pour utiliser l'objet
+en main (boire une potion, lire), Y pour le ranger dans le sac, X pour le sort suivant du livre de sorts (niveaux du sort ouverts : le niveau suivant), les
 poignées pour changer de personnage, joystick gauche pour marcher, joystick droit pour
 tourner, A pour attaquer, B pour la magie. En mode immersif, le clic du joystick
 gauche ouvre la carte. Regarde ta main gauche et clique sur

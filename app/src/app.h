@@ -72,6 +72,7 @@
 #include "dungeon.h"
 #include "dungeon_data.h"
 #include "gestures.h"
+#include "item_use.h"
 #include "spell_stick.h"
 #include "scene.h"
 #include "model3d.h"
@@ -517,6 +518,10 @@ struct App {
 	bool attackDown = false, magicDown = false, charFlick = false;
 	// Le menu des niveaux de sort : le niveau en surbrillance (0 = niveau 1), R3 le change, B le lance.
 	double columnHideUntil = -1.0; // (1.28) la colonne cachée jusque-là
+	lolvr::ItemHold itemHold; // (1.30) la gâchette gardée sur un personnage, un objet en main
+	lolvr::StickUp useStick;  // (1.30) … ou le joystick droit vers le haut
+	int quickSlots = 8;       // (1.30) les cases de la barre rapide de la vue en cours
+	int cursorRing = -1;      // (1.30) le cercle autour de l'objet tenu, tel que dessiné (-1 : aucun)
 	lolvr::SpellStick spellStick; // (1.28.2) le niveau du sort au joystick droit
 	int spellLevel = 0, spellMenuChar = -1;
 	int spellLast[4] = {0, 0, 0, 0}; // (1.10) le dernier niveau lancé par chacun : le menu s'ouvre dessus
@@ -888,7 +893,8 @@ void delayedPulse(App &app, double at, int hand, float amplitude, float seconds)
 void updateGameEvents(App &app, double now);
 
 // screen_layout.cpp
-void drawGameCursor(App &app, Vec3 pos, Vec3 right, Vec3 up, float pixel);
+void drawGameCursor(App &app, Vec3 pos, Vec3 right, Vec3 up, float pixel, float ring = 0.0f);
+void storeItem(App &app, int hand); // (1.30) l'objet en main, dans le sac
 void showHeldItem(App &app, Vec3 hit);
 Vec3 viewCenter(const App &app);
 float cinemaRadius(const App &app);

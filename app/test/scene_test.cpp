@@ -19,6 +19,7 @@
 #include "../src/core_host.h"
 #include "../src/tips.h"
 #include "../src/gestures.h"
+#include "../src/item_use.h"
 #include "../src/spell_stick.h"
 #include "../src/dungeon_data.h"
 #include "../src/frame_checks.h"
@@ -1192,6 +1193,44 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 						k.reset(true);
 						check(push(0, -0.9f, 1.0) == 0 && push(0, 0, 0.1) == 0 && push(0, -0.9f, 0.1) == 1, "niveau du sort : déjà poussé à l'ouverture, il doit repasser par le centre");
 					}
+					{ // (1.30) L'objet en main : la gâchette gardée, le joystick vers le haut, la bourse
+						ItemHold h;
+						auto hold = [&](double sec, int then) { // la gâchette sur le personnage 1 ; then : ce qu'on vise ensuite
+							h.reset();
+							h.start(1, 10.0);
+							int got = 0;
+							for (double t = 10.0; t < 10.0 + sec; t += 1.0 / 72.0)
+								if (const int r = h.update(t, true, t > 10.15 ? then : 1, true))
+									got = got * 10 + r;
+							return got * 10 + h.update(10.0 + sec, false, then, true);
+						};
+						check(hold(0.10, 1) == ItemHold::kClick, "objet en main : un clic bref ouvre la fiche");
+						check(hold(0.28, 1) == ItemHold::kCancel, "objet en main : relâché avant la fin, rien");
+						check(hold(1.0, 1) == ItemHold::kUse * 10 + ItemHold::kCancel, "objet en main : gardé, utilisé une fois");
+						check(hold(1.0, 2) == ItemHold::kCancel * 10 + ItemHold::kCancel, "objet en main : parti sur un autre, rien");
+						StickUp up;
+						double t = 20.0;
+						auto push = [&](float x, float y, double sec, bool ok) {
+							int sum = 0;
+							for (double e = t + sec; t < e; t += 1.0 / 72.0)
+								sum += up.update(t, x, y, ok);
+							return sum;
+						};
+						push(0, 0, 0.1, true);
+						check(push(0.1f, 0.95f, 1.0, true) == 1 && push(0, 0, 0.1, true) == 0 && push(0, 1.0f, 0.2, true) == 1, "objet en main : le joystick vers le haut, une fois par poussée");
+						push(0, 0, 0.1, true);
+						check(push(0.9f, 0.1f, 0.2, true) == 0 && push(0.2f, 0.95f, 0.5, true) == 0, "objet en main : un virage qui finit vers le haut, rien");
+						push(0, 0, 0.1, true);
+						check(push(0, 0.5f, 0.6, true) == 0 && push(0, 1.0f, 0.5, true) == 0, "objet en main : une poussée molle, rien");
+						push(0, 0, 0.1, true);
+						check(push(0, 1.0f, 0.3, false) == 0 && push(0, 1.0f, 0.3, true) == 0, "objet en main : poussé avant de tenir l'objet, rien");
+						const int bagWas = o.colBag;
+						in.itemInHand = true;
+						btn(0);
+						const bool kept = press(0) && o.colBag == bagWas;
+						in.itemInHand = false;
+						check(kept, "objet en main : la bourse cliquée range l'objet, le sac reste comme il est");
+					}
 					ui.setColumn(0, true);
 					ui.update(in, o, tmp);
 					ui.update(in, o, tmp);
@@ -1828,7 +1867,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 			check(tmp.panels[4].texture != help.texture, "aide : Modifier ouvre la fenêtre des boutons");
 			{ // (1.5.4) le profil « Classique », tel que le disent les README et le wiki (Commandes)
 				const uint8_t *m = ui.buttonMap();
-				check(m[kSlotA] == kFnAttack && m[kSlotB] == kFnMagic && m[kSlotX] == kFnNextSpell && m[kSlotY] == kFnRightClick &&
+				check(m[kSlotA] == kFnAttack && m[kSlotB] == kFnMagic && m[kSlotX] == kFnNextSpell && m[kSlotY] == kFnStore &&
 				          m[kSlotGrip] == kFnNextChar && m[kSlotL3] == kFnView && m[kSlotR3] == kFnRecenter,
 				      "boutons : Classique = A attaque, B magie, X sort suivant, Y clic droit, poignées personnage, L3 vue, R3 recentrer (comme la doc)");
 			}
@@ -1928,7 +1967,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 					lv.charMp[i] = lv.charMpMax[i] = 20;
 				}
 				TipInputs ti;
-				ti.calm = ti.attackButton = ti.charButton = ti.magicButton = ti.useButton = ti.zzzShown = ti.floppyShown = true;
+				ti.calm = ti.attackButton = ti.charButton = ti.magicButton = ti.zzzShown = ti.floppyShown = true;
 				ti.characters = 1;
 				Tips tips;
 				tips.setSeenMask(1u << kTipComfort); // (elle a son essai, plus bas)
@@ -2103,7 +2142,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 					lv.charMp[i] = lv.charMpMax[i] = 20;
 				}
 				TipInputs ti;
-				ti.calm = ti.attackButton = ti.charButton = ti.magicButton = ti.useButton = ti.zzzShown = ti.floppyShown = true;
+				ti.calm = ti.attackButton = ti.charButton = ti.magicButton = ti.zzzShown = ti.floppyShown = true;
 				ti.characters = 1;
 				Tips t3;
 				auto run3 = [&](double sec) {

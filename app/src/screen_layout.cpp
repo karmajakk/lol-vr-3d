@@ -1,6 +1,8 @@
 // lol-vr-3d — screen_layout.cpp (voir app.h)
 #include "app.h"
 
+#include <string.h>
+
 namespace lolvrapp {
 
 // Centre de ce que l'écran affiche (la vue du donjon seule est remontée).
@@ -9,22 +11,51 @@ namespace lolvrapp {
 // taille apparente quelle que soit la distance ; son point chaud tombe sur le point visé.
 // Le curseur du jeu (flèche, ou l'objet tenu), posé à plat au point visé : son point chaud sur le
 // point, « pixel » mètres par pixel du jeu. Dessiné par-dessus tout, dans le dernier panneau.
-void drawGameCursor(App &app, Vec3 pos, Vec3 right, Vec3 up, float pixel) {
+void drawGameCursor(App &app, Vec3 pos, Vec3 right, Vec3 up, float pixel, float ring) {
 	const lolvr::LevelSnapshot &l = app.level;
 	if (l.cursorW <= 0 || l.cursorH <= 0 || l.cursorRgba.size() < (size_t)l.cursorW * l.cursorH * 4)
 		return;
-	if (app.cursorTexSerial != l.cursorSerial || !app.cursorTex) {
+	// (1.30) L'objet sert bientôt : un cercle doré se remplit autour de lui, dans le sens des aiguilles d'une montre.
+	const int N = 40, steps = 48, fill = ring > 0.0f ? 1 + (int)(clampf(ring, 0.0f, 1.0f) * (float)(steps - 1)) : -1;
+	const int texW = fill > 0 ? N : l.cursorW, texH = fill > 0 ? N : l.cursorH;
+	const int ox = fill > 0 ? (N - l.cursorW) / 2 : 0, oy = fill > 0 ? (N - l.cursorH) / 2 : 0;
+	std::vector<uint8_t> around;
+	if (fill > 0 && (fill != app.cursorRing || app.cursorTexSerial != l.cursorSerial || !app.cursorTex)) {
+		around.assign((size_t)N * N * 4, 0);
+		for (int y = 0; y < N; y++)
+			for (int x = 0; x < N; x++) {
+				uint8_t *q = &around[((size_t)y * N + x) * 4];
+				const float dx = (float)x + 0.5f - N * 0.5f, dy = ((float)y + 0.5f - N * 0.5f), d = sqrtf(dx * dx + dy * dy);
+				if (d > 15.5f && d < 19.8f) {
+					float a = atan2f(dx, -dy) / 6.2831853f;
+					a = a < 0.0f ? a + 1.0f : a;
+					const bool on = a * (float)steps < (float)fill, edge = d < 16.5f || d > 18.8f;
+					q[0] = edge ? 40 : on ? 250 : 92;
+					q[1] = edge ? 24 : on ? 214 : 66;
+					q[2] = edge ? 12 : on ? 120 : 40;
+					q[3] = 255;
+				}
+				const int cx = x - ox, cy = y - oy;
+				if (cx >= 0 && cy >= 0 && cx < l.cursorW && cy < l.cursorH) {
+					const uint8_t *c = &l.cursorRgba[((size_t)cy * l.cursorW + cx) * 4];
+					if (c[3])
+						memcpy(q, c, 4);
+				}
+			}
+	}
+	if (app.cursorTexSerial != l.cursorSerial || !app.cursorTex || fill != app.cursorRing) {
 		if (!app.cursorTex)
 			glGenTextures(1, &app.cursorTex);
 		glBindTexture(GL_TEXTURE_2D, app.cursorTex);
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-		glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, l.cursorW, l.cursorH, 0, GL_RGBA, GL_UNSIGNED_BYTE, l.cursorRgba.data());
+		glTexImage2D(GL_TEXTURE_2D, 0, app.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, texW, texH, 0, GL_RGBA, GL_UNSIGNED_BYTE, fill > 0 ? around.data() : l.cursorRgba.data());
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		glBindTexture(GL_TEXTURE_2D, 0);
 		app.cursorTexSerial = l.cursorSerial;
+		app.cursorRing = fill;
 	}
 	lolvr::SceneState::Panel &p = app.ss.panels[lolvr::SceneState::kMaxPanels - 1];
 	p = lolvr::SceneState::Panel();
@@ -32,12 +63,12 @@ void drawGameCursor(App &app, Vec3 pos, Vec3 right, Vec3 up, float pixel) {
 	p.cutout = true;
 	p.onTop = true;
 	p.texture = app.cursorTex;
-	p.texW = l.cursorW;
-	p.texH = l.cursorH;
+	p.texW = texW;
+	p.texH = texH;
 	p.right = right;
 	p.up = up;
-	p.halfW = l.cursorW * pixel * 0.5f;
-	p.halfH = l.cursorH * pixel * 0.5f;
+	p.halfW = texW * pixel * 0.5f;
+	p.halfH = texH * pixel * 0.5f;
 	p.center = pos + cross(right, up) * 0.002f + right * ((l.cursorW * 0.5f - l.cursorHotX) * pixel) - up * ((l.cursorH * 0.5f - l.cursorHotY) * pixel);
 }
 

@@ -58,7 +58,7 @@ void Tips::update(const TipInputs &in, const LevelSnapshot &l) {
 	ready[kTipAttack] = stays(kTipAttack) && in.characters > 0 && in.attackButton;
 	ready[kTipGrips] = in.characters > 1 && in.charButton; // (1.11 : dès que Timothy arrive, la scène finie)
 	ready[kTipSpell] = in.magicButton && l.spellCount > 0 && (current == kTipSpell || (fight && l.charMp[c] > 0));
-	ready[kTipPotion] = in.useButton && l.itemInHand && l.handUsable;
+	ready[kTipPotion] = l.itemInHand && l.handUsable;
 	ready[kTipRest] = in.zzzShown && tired && in.now - foughtAt > 2.0 && !in.sleeping;
 	ready[kTipFlee] = stays(kTipFlee) && dire && !in.sleeping;
 	ready[kTipFloppy] = !fight && in.floppyShown;

@@ -164,6 +164,7 @@ enum UiButtonFn {
 	kFnNextChar,   // personnage suivant
 	kFnKeyboard,   // ouvrir ou fermer le clavier
 	kFnNextSpell,  // le sort suivant ; menu des niveaux ouvert : le niveau suivant
+	kFnStore,      // (1.30) ranger l'objet en main ; menu des niveaux ouvert : le refermer
 	kFnCount
 };
 
@@ -191,6 +192,8 @@ struct UiMap {
 enum { kHeldLeftStick = 1 << 16, kHeldRightStick = 1 << 17, kHeldTrigger = 1 << 18, kHeldMenu = 1 << 19 }; // (1.8.3)
 struct UiFrameInput {
 	float dt = 0.016f;
+	bool itemInHand = false; // (1.30) un objet en main : un clic sur la bourse le range
+	bool itemHold = false;   // (1.30) la gâchette gardée sert l'objet en main : elle ne déplace pas la fenêtre
 	// Ancrage
 	Vec3 anchorPos = {0, 0, 0};
 	float anchorYaw = 0.0f;
@@ -377,6 +380,8 @@ struct UiFrameOutput {
 	Vec3 sheetCenter{0, 0, 0}, sheetRight{1, 0, 0}, sheetUp{0, 1, 0};
 	float sheetHalfW = 0.0f, sheetHalfH = 0.0f;
 	int invRow = -1;             // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)
+	bool invStore = false;       // (1.30) la bourse cliquée, un objet en main : le ranger
+	int quickSlots = 8;          // (1.30) les cases de la barre rapide (« Colonne » : six)
 	bool invSort = false;        // (1.25.1) trier le sac, sans la barre rapide
 	bool invTabUsed = false;     // un onglet de l'inventaire cliqué
 	bool gearMenuOpened = false; // le joueur a ouvert le menu du poignet (l'invitation peut disparaître)

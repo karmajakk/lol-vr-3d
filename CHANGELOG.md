@@ -3,6 +3,18 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.30.0] — Using and storing the item in hand
+
+- Hold the trigger on a character, with an item in hand that can be used: they use it (drink, eat, read, cast). A golden
+  circle fills around the item for a third of a second; let go early and nothing happens. A short click still opens the sheet.
+- Or push the right stick up, firmly and from the centre: the character you aim at uses it, or else the selected one.
+- Y now stores: the item in hand goes to the first free slot of the bag, after the quick bar; if the bag is full, to the quick
+  bar. If everything is full, it stays in hand and the game says so. With empty hands, the item you aim at on the ground goes
+  straight to the bag. Y still closes the spell levels.
+- Clicking the pouch with an item in hand stores it too.
+- The right click is no longer on a button in the "Classic" profile. It can still be chosen in "Customize", and your own
+  profiles do not change.
+
 ## [1.29.0] — The new Column
 
 - Bag: six slots high, exactly as tall as the column, with no stone frame. The quick bar is one column of six; the whole bag

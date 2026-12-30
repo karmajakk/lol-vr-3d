@@ -77,8 +77,8 @@ Spielstände aus lol-vr dorthin kopieren.
 
 ## Steuerung
 
-Zielen und den Abzug drücken, um zu klicken, Y für einen Rechtsklick (Trank trinken, Gegenstand
-benutzen), X für den nächsten Zauber im Zauberbuch (bei offenen Zauberstufen: die nächste Stufe), die
+Zielen und den Abzug drücken, um zu klicken, ihn auf einer Figur halten, um den Gegenstand in
+der Hand zu benutzen (Trank trinken, lesen), Y zum Einpacken in die Tasche, X für den nächsten Zauber im Zauberbuch (bei offenen Zauberstufen: die nächste Stufe), die
 Griffe zum Wechseln der Figur, linker Stick zum Gehen, rechter Stick zum Drehen, A zum Angreifen, B
 für Magie. Im immersiven Modus öffnet der Klick auf den linken Stick die Karte. Schau auf deine linke Hand und klicke auf das
 Zahnrad für das Spielmenü; dort findest du „VR-Optionen“, die Einstellungen des Headsets (VR-Modus,
