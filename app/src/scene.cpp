@@ -317,6 +317,10 @@ void main() {
 		oColor = vec4(brass * uAlpha, uAlpha);
 		return;
 	}
+	if (uGlow > 4.5) { // (1.30.2) une ouverture : la couche du casque se voit dessous
+		oColor = vec4(0.0);
+		return;
+	}
 	if (uGlow > 2.5) {
 		// Découpe (le curseur du jeu) : pixels nets, le fond transparent n'est pas dessiné.
 		// (1.4 : jamais hors de l'image : au bord du quad, l'échantillon débordait d'un pixel sur le reste de
@@ -756,6 +760,7 @@ struct Scene::Impl {
 		GLuint texture = 0;
 		float texSize[2] = {320, 200};
 		float fine = 2.0f;
+		int sharp = -1;
 		Vec3 center = {0, 0, 0};
 	};
 	std::vector<PanelDraw> panelDraws;
@@ -801,6 +806,7 @@ struct Scene::Impl {
 	void startJob(int theme, bool all);
 	void finishJob();
 	void rebuildRoom();
+	void panelUniforms(const PanelDraw &pd, float gamma);
 	void buildFx(const SceneState &s);
 };
 
@@ -1434,6 +1440,7 @@ void Scene::prepare(const SceneState &s) {
 		pd.texture = tex;
 		pd.game = pn.texture == 0 || pn.likeGame;
 		pd.fine = pn.fine;
+		pd.sharp = pn.sharp;
 		pd.texSize[0] = (float)(pn.texture ? pn.texW : s.gameWidth);
 		pd.texSize[1] = (float)(pn.texture ? pn.texH : s.gameHeight);
 		pd.center = pn.center;
@@ -1524,6 +1531,59 @@ void Scene::prepare(const SceneState &s) {
 	             d->fxBuilder.verts.empty() ? nullptr : d->fxBuilder.verts.data(), GL_DYNAMIC_DRAW);
 	d->fxMesh.count = (GLsizei)d->fxBuilder.verts.size();
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+void Scene::Impl::panelUniforms(const PanelDraw &pd, float gamma) {
+	glBindTexture(GL_TEXTURE_2D, pd.texture);
+	glUniform2f(panel.gameSize, pd.texSize[0], pd.texSize[1]);
+	glUniform4f(panel.rect, pd.rect[0], pd.rect[1], pd.rect[2], pd.rect[3]);
+	glUniform2f(panel.border, pd.border[0], pd.border[1]);
+	glUniform1f(panel.alpha, pd.alpha);
+	glUniform4f(panel.hot, pd.hot[0], pd.hot[1], pd.hot[2], pd.hot[3]);
+	glUniform1f(panel.mode, pd.mode);
+	glUniform1f(panel.glow, pd.glow);
+	glUniform1f(panel.edgeBrown, pd.edgeBrown);
+	glUniform1f(panel.fine, pd.fine);
+	glUniform1f(panel.gamma, pd.game ? gamma : 1.0f);
+	glUniform1f(panel.dim, manualSrgb ? powf(clampf(pd.light, 0.0f, 1.0f), 1.0f / 2.2f) : clampf(pd.light, 0.0f, 1.0f));
+}
+
+const SceneState::Panel *Scene::renderSharp(const SceneState &s, int slot, int w, int h) {
+	const SceneState::Panel *pn = nullptr;
+	for (const SceneState::Panel &p : s.panels)
+		if (p.visible && p.sharp == slot)
+			pn = &p;
+	const Impl::PanelDraw *pd = nullptr;
+	for (const Impl::PanelDraw &q : d->panelDraws)
+		if (q.sharp == slot)
+			pd = &q;
+	if (!pn || !pd || d->panelMesh.count <= 0)
+		return nullptr;
+	// Le panneau vu exactement de face : son plan remplit l'image.
+	const Vec3 x = pn->right * (1.0f / (pn->halfW + pn->border)), y = pn->up * (1.0f / (pn->halfH + pn->border));
+	Mat4 m;
+	memset(m.m, 0, sizeof(m.m));
+	m.m[0] = x.x; m.m[4] = x.y; m.m[8] = x.z; m.m[12] = -dot(x, pn->center);
+	m.m[1] = y.x; m.m[5] = y.y; m.m[9] = y.z; m.m[13] = -dot(y, pn->center);
+	m.m[15] = 1.0f;
+	glViewport(0, 0, w, h);
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_CULL_FACE);
+	glDisable(GL_BLEND);
+	glUseProgram(d->panelProgram);
+	glUniformMatrix4fv(d->panel.viewProj, 1, GL_FALSE, m.m);
+	glUniform1i(d->panel.game, 0);
+	glUniform1f(d->panel.prevMix, 0.0f);
+	glUniform4f(d->panel.edgeBlack, 0.0f, 0.0f, 0.0f, 0.0f);
+	glActiveTexture(GL_TEXTURE0);
+	glBindVertexArray(d->panelMesh.vao);
+	d->panelUniforms(*pd, s.gamma);
+	glDrawArrays(GL_TRIANGLES, pd->first, pd->count);
+	glBindTexture(GL_TEXTURE_2D, 0);
+	glBindVertexArray(0);
+	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_CULL_FACE);
+	return pn;
 }
 
 void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
@@ -1843,18 +1903,14 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glBindVertexArray(d->panelMesh.vao);
 		for (int idx : order) {
 			const Impl::PanelDraw &pd = d->panelDraws[idx];
-			glBindTexture(GL_TEXTURE_2D, pd.texture);
-			glUniform2f(d->panel.gameSize, pd.texSize[0], pd.texSize[1]);
-			glUniform4f(d->panel.rect, pd.rect[0], pd.rect[1], pd.rect[2], pd.rect[3]);
-			glUniform2f(d->panel.border, pd.border[0], pd.border[1]);
-			glUniform1f(d->panel.alpha, pd.alpha);
-			glUniform4f(d->panel.hot, pd.hot[0], pd.hot[1], pd.hot[2], pd.hot[3]);
-			glUniform1f(d->panel.mode, pd.mode);
-			glUniform1f(d->panel.glow, pd.glow);
-			glUniform1f(d->panel.edgeBrown, pd.edgeBrown);
-			glUniform1f(d->panel.fine, pd.fine);
-			glUniform1f(d->panel.gamma, pd.game ? s.gamma : 1.0f);
-			glUniform1f(d->panel.dim, d->manualSrgb ? powf(clampf(pd.light, 0.0f, 1.0f), 1.0f / 2.2f) : clampf(pd.light, 0.0f, 1.0f));
+			d->panelUniforms(pd, s.gamma);
+			if (pd.sharp >= 0 && s.sharpReady[pd.sharp]) {
+				glUniform1f(d->panel.glow, 5.0f);
+				glDisable(GL_BLEND);
+				glDrawArrays(GL_TRIANGLES, pd.first, pd.count);
+				glEnable(GL_BLEND);
+				continue;
+			}
 			if (pd.onTop)
 				glDisable(GL_DEPTH_TEST);
 			glDrawArrays(GL_TRIANGLES, pd.first, pd.count);

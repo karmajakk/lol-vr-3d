@@ -360,7 +360,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		}
 	}
 	if (app.inDungeon && app.characters > 0) {
-		if (app.level.magicMenu >= 0 && app.level.magicMenu < app.characters) {
+		if (app.level.magicMenu >= 0 && app.level.magicMenu < app.characters && now - app.magicCastAt > 1.5) { // (1.30.2 : plus dès qu'il est lancé)
 			// Le niveau en surbrillance, dans la colonne des niveaux à droite du portrait
 			in.magicMark[0] = (float)portraitX(app.characters, app.level.magicMenu) + 44.0f;
 			in.magicMark[1] = 144.0f + 8.0f * (float)app.spellLevel;
@@ -508,6 +508,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.screenOnWrist = app.menuOnWrist;
 	in.screenFrameless = screenFrameless(app);
 	in.cinemaOn = (app.cinemaWanted || app.cinema > 0.0f) && app.gameStarted;
+	// (1.30.2) La Colonne n'est à côté de l'image que tant qu'il y en a une. À la sortie de l'auberge, elle paraissait là, avec la
+	// boussole, puis se décalait à sa place une fois le noir levé.
+	in.columnBeside = in.cinemaOn && app.level.scenePicture && app.level.giftRect == 0;
 	if (in.cinemaOn) {
 		float dy = app.cinemaYaw - app.screenYaw;
 		while (dy > 3.14159265f) dy -= 6.2831853f;

@@ -523,6 +523,10 @@ void updateDungeon(App &app, float dt) {
 		for (int k = 0; k < 4; k++)
 			if (moved == (step[k] & 1023) && k != (l.direction & 3))
 				app.holdAway = true;
+		// (1.30.2) Arrivé tout droit, mais sans faire face au lieu (le long de l'auberge) : sa scène paraissait trois secondes.
+		const int faces = app.placeFaceLevel == l.level && app.placeFaceBlock == (int)l.block ? app.placeFaceDir : placeFacing(l.level, l.block);
+		if (faces >= 0 && l.viewPlace < 0 && !l.sceneBusy)
+			app.holdAway = faces != (l.direction & 3);
 		app.holdDir = l.direction & 3;
 	} else if (app.holdAway && l.viewPlace < 0 && !l.sceneBusy &&
 	           (app.placeFaceLevel == l.level && app.placeFaceBlock == (int)l.block ? app.placeFaceDir : placeFacing(l.level, l.block)) == (l.direction & 3)) {

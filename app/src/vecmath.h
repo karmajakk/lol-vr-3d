@@ -50,6 +50,27 @@ inline Quat quatAxisAngle(Vec3 axis, float angle) {
 	float s = sinf(angle * 0.5f);
 	return {a.x * s, a.y * s, a.z * s, cosf(angle * 0.5f)};
 }
+// (1.30.2) L'orientation dont l'axe X est right et l'axe Y up (unitaires, perpendiculaires).
+inline Quat quatBasis(Vec3 r, Vec3 u) {
+	const Vec3 n = cross(r, u);
+	const float t = r.x + u.y + n.z;
+	Quat q;
+	if (t > 0.0f) {
+		const float s = sqrtf(t + 1.0f) * 2.0f;
+		q = {(u.z - n.y) / s, (n.x - r.z) / s, (r.y - u.x) / s, 0.25f * s};
+	} else if (r.x > u.y && r.x > n.z) {
+		const float s = sqrtf(1.0f + r.x - u.y - n.z) * 2.0f;
+		q = {0.25f * s, (u.x + r.y) / s, (n.x + r.z) / s, (u.z - n.y) / s};
+	} else if (u.y > n.z) {
+		const float s = sqrtf(1.0f + u.y - r.x - n.z) * 2.0f;
+		q = {(u.x + r.y) / s, 0.25f * s, (n.y + u.z) / s, (n.x - r.z) / s};
+	} else {
+		const float s = sqrtf(1.0f + n.z - r.x - u.y) * 2.0f;
+		q = {(n.x + r.z) / s, (n.y + u.z) / s, 0.25f * s, (r.y - u.x) / s};
+	}
+	const float l = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+	return {q.x / l, q.y / l, q.z / l, q.w / l};
+}
 inline Quat quatYaw(float yaw) { return {0, sinf(yaw * 0.5f), 0, cosf(yaw * 0.5f)}; }
 
 struct Mat4 {

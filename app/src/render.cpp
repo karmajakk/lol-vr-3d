@@ -268,6 +268,40 @@ bool renderQuad(App &app) {
 	return true;
 }
 
+// (1.30.2) Un menu de l'app sur sa propre couche, comme l'écran du jeu : le casque l'échantillonne à pleine résolution au lieu
+// de la prendre dans l'image 3D des yeux.
+static bool renderSharpLayer(App &app, int slot, XrCompositionLayerQuad &layer) {
+	const SceneState::Panel *pn = nullptr;
+	for (const SceneState::Panel &p : app.ss.panels)
+		if (p.visible && p.sharp == slot)
+			pn = &p;
+	Swapchain &sc = app.sharpSwapchains[slot];
+	if (!pn || sc.images.empty() || pn->texW < 1 || pn->texH < 1)
+		return false;
+	const int k = std::min(kSharpSize / pn->texW, kSharpSize / pn->texH); // (un nombre entier de points par pixel)
+	uint32_t index = 0;
+	if (k < 1 || !acquireImage(sc, index))
+		return false;
+	const int w = pn->texW * k, h = pn->texH * k;
+	glBindFramebuffer(GL_FRAMEBUFFER, app.fbo);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, sc.images[index].image, 0);
+	const bool ok = app.scene.renderSharp(app.ss, slot, w, h) != nullptr;
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	releaseImage(sc);
+	if (!ok)
+		return false;
+	layer = XrCompositionLayerQuad{XR_TYPE_COMPOSITION_LAYER_QUAD};
+	layer.space = app.localSpace;
+	layer.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+	layer.subImage.swapchain = sc.handle;
+	layer.subImage.imageRect.offset = {0, 0};
+	layer.subImage.imageRect.extent = {w, h};
+	layer.pose.orientation = toXr(lolvr::quatBasis(pn->right, pn->up));
+	layer.pose.position = toXr(pn->center);
+	layer.size = {2.0f * (pn->halfW + pn->border), 2.0f * (pn->halfH + pn->border)};
+	return true;
+}
+
 // (1.22) Le livre des sorts et la boussole, quand le groupe les reçoit : le jeu les fait apparaître sur ses panneaux de
 // pierre, que le casque ne montre pas ; on ne voyait rien pendant une douzaine de secondes. L'image s'anime devant le
 // joueur, dans l'air, sans la pierre : seuls les pixels qui ont changé depuis juste avant sont montrés.
@@ -686,6 +720,7 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 		return;
 
 	XrCompositionLayerQuad quadLayer{XR_TYPE_COMPOSITION_LAYER_QUAD};
+	XrCompositionLayerQuad sharpLayers[2];
 	XrCompositionLayerCylinderKHR cylinderLayer{XR_TYPE_COMPOSITION_LAYER_CYLINDER_KHR};
 	XrCompositionLayerProjection projLayer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
 	XrCompositionLayerProjectionView projViews[2] = {{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
@@ -796,6 +831,12 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 			} else {
 				layers.push_back((const XrCompositionLayerBaseHeader *)&quadLayer);
 			}
+		}
+
+		for (int k = 0; k < 2; k++) {
+			app.ss.sharpReady[k] = app.screenPlaced && renderSharpLayer(app, k, sharpLayers[k]);
+			if (app.ss.sharpReady[k])
+				layers.push_back((const XrCompositionLayerBaseHeader *)&sharpLayers[k]);
 		}
 
 		XrViewLocateInfo locateInfo{XR_TYPE_VIEW_LOCATE_INFO};

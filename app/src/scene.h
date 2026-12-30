@@ -78,10 +78,12 @@ struct SceneState {
 		const float (*bands)[3] = nullptr;
 		int bandCount = 0;
 		float bend = 0.0f;                    // (1.25.3) courbé autour de celui qui regarde, comme l'écran du cinéma : le rayon (0 : plat)
+		int sharp = -1;                       // (1.30.2) 0 ou 1 : montré par sa propre couche du casque, à pleine résolution, comme l'écran du jeu (Scene::renderSharp)
 		int layer = 0;                        // ordre de dessin : rapproché de 4 cm par cran (-1 le cadre d'un groupe, 1 l'inventaire ouvert, 2 les onglets)
 	};
 	static const int kMaxPanels = 24;         // 21 pour l'interface (fenêtres, boutons, poignets : 0.96, les icônes), un mur vivant, la bande de texte, le curseur du jeu
 	Panel panels[kMaxPanels];
+	bool sharpReady[2] = {false, false};      // (1.30.2) cette couche est prête : le panneau n'est plus qu'une ouverture dans le décor
 
 	// Poignées en laiton : on les attrape pour déplacer un panneau ou l'écran.
 	struct Handle {
@@ -188,6 +190,8 @@ public:
 	// Dessine une vue. Le tampon de destination (couleur + profondeur) doit être lié et le
 	// viewport réglé ; la fonction l'efface elle-même. Le résultat est en alpha prémultiplié :
 	// alpha 0 = transparent (image du jeu en dessous, ou passthrough).
+	// (1.30.2) Dessine à plat, dans le tampon lié (w x h), le panneau « sharp == slot » préparé par prepare(). Rend ce panneau, ou nullptr.
+	const SceneState::Panel *renderSharp(const SceneState &s, int slot, int w, int h);
 	void render(const Mat4 &view, const Mat4 &proj, const SceneState &state);
 
 	// Vrai quand l'image du jeu doit être affichée par un calque « quad » sous le décor.

@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.30.1, 30 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.30.2, 30 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -42,6 +42,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.29.0 (publiée) | Nouvelle « Colonne » : sac de six cases de haut à la hauteur de la colonne, onglets dehors, livre de sorts en bloc de pierre sous les personnages, fiche collée à l'opposé du sac, coins autour de l'ensemble |
 | 1.30.0 (publiée) | Objet en main : gâchette tenue sur un personnage ou joystick droit vers le haut pour l'utiliser, Y ou la bourse pour le ranger |
 | 1.30.1 (publiée) | Engrenage argent partout, filet d'or autour de la barre rapide, auberge en se retournant, plus de boîte de texte vide |
+| 1.30.2 (publiée) | Billets 2, 3, 4, 7, 16, 18, 23, 24 et 28 : menus de l'app nets, auberge de côté, éclairs du menu, boussole, objet en main, encadré du sort, plafond des mines, boîte des boutiques |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -78,6 +79,9 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 ## Décisions
 
+- **Menus de l'app sur leur propre couche (1.30.2)** : le menu VR, sa fenêtre et la page des contrôles passent par une couche du casque
+  (`renderSharpLayer`), comme l'écran du jeu. C'était la seule cause du flou : les redessiner sur les mêmes pixels (1.28.2) n'y changeait rien.
+- **Escalier des mines (1.30.2)** : plafond en pente douce (option B sur image), le noir plus haut.
 - **Deux canaux de publication (préversions d'essai, puis version stable) : juste avant l'annonce publique**, pas avant (30 décembre 2026).
   D'ici là, le rythme actuel : troisième chiffre par défaut, deuxième pour une nouveauté, premier jamais sans demander.
 - **Lieux codés en dur (1.30.1)** : `placeFacing` dans `dungeon_view.cpp` donne la direction où le jeu montre l'image d'un lieu
@@ -169,8 +173,8 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 ## Bogues ouverts
 
-- **Auberge, engrenage cliqué devant sa fenêtre avant d'entrer (30 décembre 2026)** : pas reproduit au banc. La 1.30.1 empêche le pas
-  automatique vers le lieu de partir en même temps que le menu (hypothèse) ; à confirmer avec le rapport du mainteneur.
+- Les bogues vivent maintenant dans la feuille des billets du mainteneur (« À vérifier dans le casque », claude.ai), numérotés.
+
 | Bogue | État | Ce qu'il manque |
 |---|---|---|
 | Mauvaise sauvegarde jointe à un rapport | Ne peut plus arriver depuis la 1.6.0, cause jamais trouvée | Rien |

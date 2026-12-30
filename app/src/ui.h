@@ -313,6 +313,7 @@ struct UiFrameInput {
 	// Mode cinéma en partie. (1.15 : les fenêtres du jeu ne bougent pas pendant une scène.)
 	// L'atlas est caché. Elles ne se déplacent pas à la main pendant ce temps.
 	bool cinemaOn = false;
+	bool columnBeside = false; // (1.30.2) une image de scène est là : la Colonne se range à côté
 	float cinemaYaw = 0.0f;
 	// L'atlas : sa fenêtre est montrée (réglage) et la carte (nulle : pas de fenêtre).
 	bool atlasOn = false;

@@ -319,6 +319,10 @@ bool initXr(App &app) {
 	// transparent au bord de l'écran quand la tête bouge vite.
 	if (!createSwapchain(app, kQuadImageW + 2 * kQuadMarginX, kQuadImageH + 2 * kQuadMarginY, app.quadSwapchain))
 		return false;
+	// (1.30.2) Les menus de l'app, à pleine résolution. Sans elles, ils restent dessinés dans l'image 3D.
+	for (Swapchain &sc : app.sharpSwapchains)
+		if (!createSwapchain(app, kSharpSize, kSharpSize, sc))
+			sc = Swapchain();
 
 	return initActions(app);
 }

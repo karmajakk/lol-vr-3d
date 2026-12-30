@@ -140,6 +140,7 @@ struct Button {
 };
 
 // Image du jeu dans son calque : 1600x1200 au centre, plus une marge noire.
+const int kSharpSize = 1440; // (1.30.2) les couches des menus de l'app
 const int kQuadImageW = 1600, kQuadImageH = 1200, kQuadMarginX = 16, kQuadMarginY = 12;
 
 // Extension GL_EXT_multisampled_render_to_texture (anticrénelage sans copie, standard sur Quest).
@@ -186,6 +187,7 @@ struct App {
 	std::vector<XrViewConfigurationView> viewConfigs;
 	Swapchain eyeSwapchains[2];
 	Swapchain quadSwapchain;
+	Swapchain sharpSwapchains[2];        // (1.30.2) le menu VR et une fenêtre de l'app, chacun sa couche (SceneState::Panel::sharp)
 
 	// Réalité mixte (XR_FB_passthrough, xr_meta.cpp)
 	bool metaPassthroughExt = false; // le casque la propose
@@ -667,6 +669,9 @@ struct App {
 	double menuBridgeUntil = 0.0;
 	bool menuBridging = false;
 	double menuUndrawnSince = -1.0; // (1.9.3) sa fenêtre annoncée mais pas encore dessinée, depuis
+	double menuAloneAt = -1e9;      // (1.30.2) la dernière image où un menu du jeu se montrait seul
+	bool menuGap = false;           // (1.30.2) entre deux fenêtres du menu du jeu : rien à montrer, ni écran ni cadre
+	double magicCastAt = -1e9;      // (1.30.2) un niveau de sort vient d'être choisi : plus d'encadré
 	double menuOpenSince = -1.0;    // (1.5) le menu du jeu ouvert depuis (sa fenêtre arrive un peu après)
 	bool placeAutoEnter = false;    // (1.4) un pas sur la case d'un lieu : on y entre dès que le jeu le montre
 	double placeAutoEnterUntil = 0.0;

@@ -223,7 +223,7 @@ static float columnBox(App &app, double now, float bx, float by, float bw, float
 	}
 	// (1.28.1) Des réponses au bas de la boîte (AIDER, TUER, PARTIR) : jusque sous elles. Leur trait sombre passait pour la fin.
 	const float answers = (float)app.level.answersBottom - by;
-	return answers > 8.0f ? fminf(bh, fmaxf(app.boxH, answers)) : app.boxH;
+	return answers > 8.0f && now - app.boxLitAt <= kBoxGap ? fminf(bh, fmaxf(app.boxH, answers)) : app.boxH;
 }
 
 static void readMessageLine(App &app, double now) {
@@ -810,7 +810,7 @@ void updateScreenShown(App &app, double now) {
 	// (l'image d'un lieu, dès le pas qui y mène : celle déjà connue, puis celle du jeu, sans écran
 	// éteint entre les deux)
 	const bool holdPicture = app.dungeonMode && app.atHold && app.previewEntered && app.level.scenePicture && app.level.sceneCinema;
-	const bool cinemaScene = !leavingPlace && ((scene && ((app.level.sceneCinema && app.level.scenePicture) || app.forceCinema || holdScene || noteScene || mapScene)) ||
+	const bool cinemaScene = !leavingPlace && !app.menuGap && ((scene && ((app.level.sceneCinema && app.level.scenePicture) || app.forceCinema || holdScene || noteScene || mapScene)) ||
 	                         (app.dungeonMode && (app.previewOn || holdPicture)));
 	if (cinemaOk && cinemaScene && app.gameStarted && !app.charSheet && !app.menuAlone && (!app.automapOpen || mapScene)) {
 		// (0.92) Une scène qui commence en plein donjon (Lyle, l'esprit en haut de l'escalier de la Tour
@@ -1087,6 +1087,8 @@ void updateScreenShown(App &app, double now) {
 			placeScreen(app, false);
 		}
 	}
+	if (app.menuGap)
+		show = false;
 	app.screenShown = show;
 }
 

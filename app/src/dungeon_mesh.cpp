@@ -658,7 +658,8 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						// l'ouverture, toute noire.
 						// (1.7.1 : comme la Tour blanche, un plafond en pente depuis l'entrée ; sous son bout, l'ouverture
 						// noire, de 1,8 m — avant, 80 cm sous un linteau)
-						const float yRoofT = -0.02f;
+						// (1.30.2, l'option B choisie par le mainteneur sur image : une pente plus douce, le noir plus haut)
+						const float yRoofT = std::min(0.3f * H, yOpen);
 						float q0[5], q1[5], q2[5], q3[5];
 						at(W0, yOpen, d0s, 0.5f - cw * 0.5f, vBottom * 0.62f, q0);
 						at(W1, yOpen, d0s, 0.5f + cw * 0.5f, vBottom * 0.62f, q1);

@@ -3,6 +3,17 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.30.2] — Sharp VR menu, inn from the side, menu flashes
+
+- VR controls, their windows and the controls page are now as sharp as the game's own menu: they get their own layer in the headset.
+- Inn, marina and other places: walking onto their tile without facing them no longer shows their picture.
+- Load and Cancel in the game menu: no more golden frame or window for an instant.
+- Leaving the inn: the column no longer shifts after the compass appears.
+- An item in hand stays in hand in front of the pouch, the compass and the scroll.
+- Magic: the frame around the spell level goes away as soon as the spell is cast.
+- Mines, stairs going down: a gentler ceiling and a taller opening.
+- Shops: the text box goes away once you have answered.
+
 ## [1.30.1] — Silver gear, quick bar edge, inn and text box
 
 - The gear is silver again everywhere: at the wrist, on the controls page and on the game's own panel.

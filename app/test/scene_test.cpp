@@ -489,7 +489,7 @@ int main(int argc, char **argv) {
 			      "mode cinéma : un point de l'écran courbe donne le bon pixel");
 			// (1.10.1) L'équerre au vrai coin de l'écran courbe : visé, elle y est (elle tombait sur l'image).
 			in.screenLocked = false;
-			in.cinemaOn = true;
+			in.cinemaOn = in.columnBeside = true;
 			const float mg = 0.006f;
 			const Vec3 cornerAt = in.screenPos + rotate(in.screenRot, cinemaPoint(R, A + mg / R, -(in.dispH * 0.5f + mg)));
 			aimAt(cornerAt);
@@ -501,7 +501,7 @@ int main(int argc, char **argv) {
 					atCorner = atCorner || length(end - cornerAt) < 0.012f;
 				}
 			check(atCorner, "mode cinéma : l'équerre au vrai coin de l'écran courbe");
-			in.cinemaOn = false;
+			in.cinemaOn = in.columnBeside = false;
 			in.curveRadius = 0.0f;
 			in.screenLocked = false;
 			aimAt(in.screenPos);
@@ -1035,7 +1035,7 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 							ui.placement[kPanelParty].a = side ? 0.2f : -0.2f; // (en plein dans l'image)
 							ui.setColumnOff(true, true, 2);
 							const UiPlacement mine = ui.placement[kPanelParty], bagPl = ui.placement[kPanelInventory];
-							in.cinemaOn = true;
+							in.cinemaOn = in.columnBeside = true;
 							in.curveRadius = 2.5f;
 							in.dispW = 2.0f * 2.5f * tanf(0.40f);
 							in.screenPos = in.anchorPos + Vec3{-sinf(in.anchorYaw), 0.0f, -cosf(in.anchorYaw)} * 2.5f;
@@ -1054,13 +1054,23 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 								}
 							}
 							check(clear && there, side ? "scène : la colonne, le sac et le livre à gauche de l'image" : "scène : la colonne, le sac et le livre à droite de l'image");
-							in.cinemaOn = false;
+							in.cinemaOn = in.columnBeside = false;
 							in.screenPos = sp;
 							in.dispW = w0;
 							in.curveRadius = r0;
 							bool a1, b1;
 							int l1;
 							ui.columnOff(a1, b1, l1);
+							if (!side) { // (1.30.2) le noir d'une scène, sans image (la sortie de l'auberge) : la Colonne est déjà chez elle
+								ui.placement[kPanelParty] = mine;
+								ui.update(in, o, tmp);
+								const Vec3 home = panel(0).center;
+								in.cinemaOn = true;
+								ui.update(in, o, tmp);
+								ui.update(in, o, tmp);
+								check(length(panel(0).center - home) < 1e-4f, "scène au noir, sans image : la colonne ne se décale pas");
+								in.cinemaOn = false;
+							}
 							const bool kept = fabsf(ui.placement[kPanelParty].a - mine.a) < 1e-5f && fabsf(ui.placement[kPanelInventory].a - bagPl.a) < 1e-5f && a1 && b1;
 							ui.update(in, o, tmp);
 							check(kept, "scène finie : chaque pièce à sa place d'avant");
@@ -1114,7 +1124,7 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 							const Vec3 sp = in.screenPos;
 							const float w0 = in.dispW, r0 = in.curveRadius;
 							ui.placement[kPanelParty].a = side ? 0.2f : -0.2f;
-							in.cinemaOn = true;
+							in.cinemaOn = in.columnBeside = true;
 							in.curveRadius = 2.5f;
 							in.dispW = 2.0f * 2.5f * tanf(0.40f);
 							in.screenPos = in.anchorPos + Vec3{-sinf(in.anchorYaw), 0.0f, -cosf(in.anchorYaw)} * 2.5f;
@@ -1129,7 +1139,7 @@ above = fabsf(dot(p.center - st1.center, p.up) + st1.halfH + p.halfH) < 0.0005f 
 							}
 							const SceneState::Panel ps = tmp.panels[plate()];
 							check(clear && dot(bag->center - ps.center, ps.right) > 0.0f, side ? "scène à gauche : le sac reste à droite de la colonne, sans couvrir l'image" : "scène à droite : le sac reste à droite de la colonne");
-							in.cinemaOn = false;
+							in.cinemaOn = in.columnBeside = false;
 							in.screenPos = sp;
 							in.dispW = w0;
 							in.curveRadius = r0;
@@ -1322,13 +1332,13 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 			// scène, puis revenaient : l'interface bougeait à chaque scène).
 			{
 				const SceneState::Panel outside = panel(1);
-				in.cinemaOn = true;
+				in.cinemaOn = in.columnBeside = true;
 				in.cinemaYaw = 0.3f;
 				in.time += 1.0;
 				ui.update(in, o, tmp);
 				ui.update(in, o, tmp);
 				check(length(panel(1).center - outside.center) < 0.01f && !ui.cineCustom, "mode cinéma : les fenêtres restent à leur place");
-				in.cinemaOn = false;
+				in.cinemaOn = in.columnBeside = false;
 				in.time += 1.0;
 				ui.update(in, o, tmp);
 				check(length(panel(1).center - outside.center) < 0.01f, "après la scène, les fenêtres n'ont pas bougé");
@@ -1407,7 +1417,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 				for (int cine = 0; cine < 2; cine++) { // (1.10.2) ouvert, l'onglet reste en bas ; il referme, aussi pendant une scène
 					const UiFrameInput was = in;
 					if (cine) {
-						in.cinemaOn = true;
+						in.cinemaOn = in.columnBeside = true;
 						in.curveRadius = length(Vec3{in.screenPos.x - in.anchorPos.x, 0.0f, in.screenPos.z - in.anchorPos.z});
 					}
 					ui.setInventoryExpanded(true);
@@ -2967,7 +2977,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 			in.dispW = w;
 			in.screenPos = seat + Vec3{0, -0.12f * in.dispH, -cineR};
 			in.curveRadius = cineR;
-			in.cinemaOn = split;
+			in.cinemaOn = in.columnBeside = split;
 			in.cinemaYaw = 0.0f;
 		}
 		in.aimValid = sh.hands;
@@ -3344,6 +3354,39 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 		Mat4 view = viewFromPose(sh.eye, rot);
 		float th = sh.tanHalf, tv = th * (float)H / (float)W;
 		Mat4 proj = projectionFromTangents(-th, th, -tv, tv, 0.05f, 100.0f);
+		// (1.30.2) Les menus de l'app sur leur propre couche (LOLVR_FLOU=1 : dans l'image 3D, comme avant)
+		static GLuint sharpTex[2] = {0, 0}, sharpFb = 0;
+		const SceneState::Panel *sharp[2] = {nullptr, nullptr};
+		for (int k = 0; k < 2; k++) {
+			st.sharpReady[k] = false;
+			if (getenv("LOLVR_FLOU"))
+				continue;
+			const SceneState::Panel *pn = nullptr;
+			for (const SceneState::Panel &q : st.panels)
+				if (q.visible && q.sharp == k)
+					pn = &q;
+			if (!pn)
+				continue;
+			const int n = std::min(1440 / pn->texW, 1440 / pn->texH);
+			if (!sharpFb)
+				glGenFramebuffers(1, &sharpFb);
+			if (sharpTex[k])
+				glDeleteTextures(1, &sharpTex[k]);
+			glGenTextures(1, &sharpTex[k]);
+			glBindTexture(GL_TEXTURE_2D, sharpTex[k]);
+			glTexStorage2D(GL_TEXTURE_2D, 1, GL_SRGB8_ALPHA8, pn->texW * n, pn->texH * n);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glBindFramebuffer(GL_FRAMEBUFFER, sharpFb);
+			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, sharpTex[k], 0);
+			sharp[k] = scene.renderSharp(st, k, pn->texW * n, pn->texH * n);
+			st.sharpReady[k] = sharp[k] != nullptr;
+			// (l'orientation donnée au casque : la même que celle du panneau)
+			const Quat q = quatBasis(pn->right, pn->up);
+			if (length(rotate(q, {1, 0, 0}) - pn->right) > 0.01f || length(rotate(q, {0, 1, 0}) - pn->up) > 0.01f) {
+				fprintf(stderr, "couche nette : orientation fausse, ÉCHEC\n");
+				return 1;
+			}
+		}
 		glBindFramebuffer(GL_FRAMEBUFFER, fbo);
 		glViewport(0, 0, W, H);
 		scene.render(view, proj, st);
@@ -3352,6 +3395,19 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 8.0f 
 		glBlendFunc(GL_ONE_MINUS_DST_ALPHA, GL_ONE);
 		glUseProgram(under);
 		glBindVertexArray(qvao);
+		for (int k = 0; k < 2; k++)
+			if (st.sharpReady[k]) {
+				Mat4 fit = identity();
+				fit.m[0] = 2.0f * (sharp[k]->halfW + sharp[k]->border);
+				fit.m[5] = 2.0f * (sharp[k]->halfH + sharp[k]->border) / 0.75f;
+				Mat4 mvp = multiply(multiply(multiply(proj, view), poseMatrix(sharp[k]->center, quatBasis(sharp[k]->right, sharp[k]->up), 1.0f)), fit);
+				glUniformMatrix4fv(glGetUniformLocation(under, "uMvp"), 1, GL_FALSE, mvp.m);
+				glUniform4f(glGetUniformLocation(under, "uRect"), 0, 1, 1, -1);
+				glUniform1f(glGetUniformLocation(under, "uMode"), 0.0f);
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, sharpTex[k]);
+				glDrawArrays(GL_TRIANGLES, 0, 6);
+			}
 		if (Scene::usesQuadLayer(sh.env) && st.cinema <= 0.0f) {
 			// Le quad de test mesure 1 x 0,75 : on l'étire à la taille réelle de la vue affichée.
 			Mat4 stretch = identity();

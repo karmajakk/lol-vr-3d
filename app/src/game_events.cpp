@@ -271,6 +271,11 @@ void updateGameEvents(App &app, double now) {
 			app.frameDirty = true; // (la dernière image du jeu, enfin montrée)
 		app.menuBridging = false;
 	}
+	// (1.30.2) … et si l'attente dure plus longtemps, ou devant un lieu : rien du tout. L'écran entier du jeu, dans son cadre
+	// doré, ou la fenêtre du lieu, paraissait un instant à « Charger » et à « Annuler ».
+	if (app.menuAlone)
+		app.menuAloneAt = now;
+	app.menuGap = alone && app.gameStarted && gs.menuOpen && !app.menuAlone && !gs.automapOpen && !gs.deathMenu && !app.afterDeath && now - app.menuAloneAt < 1.0;
 	// (0.96) … au-dessus du poignet de l'engrenage, sauf la défaite (devant, comme dans le jeu). (0.98 :
 	// seulement quand l'écran montre le menu découpé, pas pendant une scène où l'écran entier — l'image
 	// de l'auberge — serait venu au poignet ; et pas sans boutons sur les bras.)
@@ -291,7 +296,7 @@ void updateGameEvents(App &app, double now) {
 			placeScreen(app, false);
 	}
 	app.menuOnWrist = app.menuAlone && app.split && app.splitWanted && !gs.deathMenu && !app.afterDeath && app.aimValid[app.leftHanded ? kRight : kLeft];
-	wanted = wanted || app.menuAlone || app.atlasLive;
+	wanted = wanted || app.menuAlone || app.menuGap || app.atlasLive;
 	// Une scène qui prend la main (rencontre, cinématique) : en mode immersif, elle reste dans le
 	// cadre de la vue, avec sa zone de texte dessous et la fenêtre des personnages à côté (leurs
 	// portraits d'avant la scène : le jeu les cache sous sa grande zone de texte).

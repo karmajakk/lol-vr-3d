@@ -2365,6 +2365,8 @@ void Ui::Frame::draw() {
 			}
 			if (i == kPanelInventory && d->invExpanded)
 				p.layer = 1; // (ouvert, il passe par-dessus les fenêtres voisines)
+			if (i == kPanelHelp)
+				p.sharp = 0; // (1.30.2 : voir le menu VR, plus bas)
 			if (i == kPanelHelp && in.chooserOpen) {
 				p.texture = d->chooserTex;
 				p.texW = kHelpW;
@@ -2607,6 +2609,9 @@ void Ui::Frame::draw() {
 		p.texW = Impl::kStripW;
 		p.texH = Impl::kStripCell;
 	}
+	// (1.30.2) Le menu VR, sa fenêtre et la page des contrôles : leur propre couche dans le casque, à pleine résolution, comme
+	// le menu du jeu. Dessinés dans l'image 3D, plus grossière, ils restaient flous à côté de lui.
+	int sharp = visible[kPanelHelp] ? 1 : 0;
 	for (int w = 0; w < 5; w++) {
 		// (1.27.3) Un menu ouvert par ce clic-ci n'a pas encore sa place : il attend l'image suivante. Avant, il paraissait une
 		// image à l'origine du monde, contre les yeux.
@@ -2626,6 +2631,8 @@ void Ui::Frame::draw() {
 		p.texW = w == 0 || w >= 3 ? kGearSize : w == 1 ? kMenuW : kNoticeW;
 		p.texH = w == 0 || w >= 3 ? kGearSize : w == 1 ? d->menuH() : d->noticeH();
 		p.likeGame = true;
+		if ((w == 1 || w == 2) && sharp < 2)
+			p.sharp = sharp++;
 		if (w == 1) { // (1.28.2 : aussi net que le menu du jeu ; le pied, plus fin)
 			p.fine = (float)(d->menuH() - kMenuFootH) / (float)d->menuH();
 			p.texW /= 2;

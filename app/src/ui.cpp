@@ -582,7 +582,7 @@ void Ui::update(const UiFrameInput &in0, UiFrameOutput &out, SceneState &scene) 
 	if (cineSwap)
 		swapCine();
 	// (1.27.1) La colonne à côté de la scène : une autre place, le temps qu'elle dure.
-	const bool sceneCol = in.cinemaOn && placed && d->columnView() && !d->partyReplace && in.dispW > 0.05f;
+	const bool sceneCol = in.columnBeside && placed && d->columnView() && !d->partyReplace && in.dispW > 0.05f;
 	if (sceneCol != d->sceneCol) {
 		if ((d->drag >= 0 && d->drag < kUiPanelCount && Impl::isBlock(d->drag)) || (d->resize >= 0 && d->resize < kUiPanelCount && Impl::isBlock(d->resize)))
 			d->drag = d->resize = -1;

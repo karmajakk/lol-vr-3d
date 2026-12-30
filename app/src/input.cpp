@@ -273,6 +273,8 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		CoreHost::get().setOwnCursor(true);
 		if (own && ui.pointerValid && ui.hitPixel > 0.0f && CoreHost::get().cursorShown() && app.level.itemInHand)
 			drawGameCursor(app, ui.hit, ui.hitRight, ui.hitUp, ui.hitPixel, app.itemHold.progress(now));
+		else if (own && app.aimOnUi && !ui.dragging && ui.hitValid && (!ui.pointerValid || ui.hitPixel <= 0.0f) && app.level.itemInHand && CoreHost::get().cursorShown() && app.inDungeon) // (1.30.2 : devant la bourse, le compas, le livre, l'objet reste dans la main)
+			drawGameCursor(app, ui.hit, ui.hitRight, ui.hitUp, ui.partyBlockPixel > 0.0f ? ui.partyBlockPixel : 0.0026f);
 	}
 	// Un objet posé visé (sur la case du groupe ou celle devant), la main vide : le jeu le met dans la
 	// main directement (sans chercher ses pixels dans la vue, de près comme de loin).
@@ -742,6 +744,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 				// 2e appui : lancer le niveau en surbrillance
 				app.tipGestures |= 1u << lolvr::kTipSpell;
 				app.spellLast[menu & 3] = app.spellLevel;
+				app.magicCastAt = now;
 				app.synthU = ((float)portraitX(app.characters, menu) + 44.0f + 11.0f) / 320.0f;
 				app.synthV = (144.0f + 8.0f * (float)app.spellLevel + 4.0f) / 200.0f;
 			} else {

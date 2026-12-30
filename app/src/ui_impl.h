@@ -319,6 +319,8 @@ struct Canvas {
 	// Un bouton ou un cadre du jeu : face terre cuite, bord clair en haut et à gauche, sombre en bas et
 	// à droite (l'inverse s'il est enfoncé).
 	void bevel(int x0, int y0, int x1, int y1, int t, bool raised, Rgb face = kFace) {
+		if (grid && t < 4)
+			t = 4; // (1.30.2 : le relief du menu du jeu, deux de ses pixels)
 		rect(x0, y0, x1, y1, face);
 		const Rgb hi = raised ? kLight : kDark, lo = raised ? kDark : kLight;
 		rect(x0, y1 - t, x1, y1, lo);
