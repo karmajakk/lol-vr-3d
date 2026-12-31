@@ -529,6 +529,8 @@ void Ui::setSheetOff(bool off, const UiPlacement &at) {
 	if (off)
 		d->sheetPl = at;
 }
+void Ui::setSheetSide(int side) { d->sheetSide = side < 0 ? -1 : side > 0 ? 1 : 0; }
+int Ui::sheetSide() const { return d->sheetSide; }
 bool Ui::sheetOff(UiPlacement &at) const {
 	at = d->sheetPl;
 	return d->sheetOff;

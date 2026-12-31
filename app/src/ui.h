@@ -437,6 +437,8 @@ public:
 	void replaceParty(); // les personnages à leur place par défaut, à la prochaine image
 	void setSheetOff(bool off, const UiPlacement &at); // (1.35)
 	bool sheetOff(UiPlacement &at) const;
+	void setSheetSide(int side); // (1.37.1)
+	int sheetSide() const;
 	void setColumnOff(bool bag, bool book, int last); // (1.26) … ce qui est décollé, et comment le sac se rouvre (réglages)
 	void columnOff(bool &bag, bool &book, int &last) const;
 	void setBagRight(bool right); // (1.28) le sac se colle, et s'ouvre, à droite de la colonne (à gauche d'origine)

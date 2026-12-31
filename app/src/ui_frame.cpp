@@ -76,7 +76,6 @@ struct Ui::Frame {
 	Vec3 helpShift{0, 0, 0};  // (1.34) les boutons de la page, sous son milieu
 	Vec3 ctlC[2];          // les manettes, à prendre pour les tourner
 	float ctlR = 0.0f;
-	bool gripPressed = false; // (1.35) le grip de la main qui vise, à l'instant
 	Quad sheetQ;           // (1.33) la fiche d'un personnage, à part
 	bool sheetVis = false;
 	Quad noticeQ;
@@ -942,12 +941,31 @@ void Ui::Frame::place() {
 		}
 		// (1.29) La fiche d'un personnage : contre la colonne, du côté opposé au sac ; à gauche si le sac est décollé.
 		{
-			const bool right = !d->bagOff && !d->bagRight;
+			bool right = d->sheetSide < 0 ? !d->bagOff && !d->bagRight : d->sheetSide > 0;
 			out.sheetValid = true;
 			// (1.32 : de la hauteur de la colonne entière, la boussole comprise ; avant, des personnages seuls)
 			out.sheetHalfH = 0.5f * (top + 2.0f * pq.hh + foot);
 			out.sheetHalfW = out.sheetHalfH * 104.0f / (60.0f * 1.2f);
-			out.sheetCenter = pq.c + pq.r * ((right ? 1.0f : -1.0f) * (pq.hw + rim + out.sheetHalfW)) + pq.u * (pq.hh + top - out.sheetHalfH) + back;
+			// (1.37.1 : d'un côté comme de l'autre, au choix du joueur ; le sac de ce côté-là, elle se colle contre lui)
+			auto dockAt = [&](bool r) {
+				const float bag = bagVis && (!d->bagOff || d->sceneCol) && d->bagRight == r ? 2.0f * bagQ.hw : 0.0f;
+				return pq.c + pq.r * ((r ? 1.0f : -1.0f) * (pq.hw + rim + bag + out.sheetHalfW)) + pq.u * (pq.hh + top - out.sheetHalfH) + back;
+			};
+			if (d->drag == Impl::kSheetTarget && !d->sceneCol && d->sheetOff) {
+				const UiPlacement &sp = d->sheetPl;
+				const Vec3 at = in.anchorPos + directionFor(in.anchorYaw + sp.a, sp.b) * sp.c - in.headPos;
+				auto away = [&](bool r) {
+					const Vec3 v = dockAt(r) - in.headPos;
+					return length(at) < 0.05f ? 1e9f : length(at * (length(v) / length(at)) - v);
+				};
+				const bool near = away(true) < away(false);
+				if (near != right && fminf(away(true), away(false)) < pq.hw) {
+					right = near;
+					d->sheetSide = right ? 1 : 0;
+					out.layoutChanged = true;
+				}
+			}
+			out.sheetCenter = dockAt(right);
 			sheetVis = in.sheetRgb != nullptr;
 			sheetQ.r = pq.r;
 			sheetQ.u = pq.u;
@@ -1548,12 +1566,9 @@ void Ui::Frame::aim() {
 	d->lastHotKey = d->hotKey;
 	d->hotKey = -1;
 	bestT = fminf(bestT, in.coverT);
-	const bool gripHeld = in.squeeze[in.aimHand & 1] > (d->ctlGripWas ? 0.35f : 0.55f);
-	gripPressed = gripHeld && !d->ctlGripWas;
-	d->ctlGripWas = gripHeld;
 	if (d->ctlGrab >= 0) { // (1.34) une manette tenue
-		if (gripHeld && in.aimValid && d->helpBar) {
-			// (1.36 : au joystick droit seulement ; la main qui la tient ne la fait plus bouger)
+		if (in.triggerDown && in.aimValid && d->helpBar) {
+			// (1.37.1 : tenue à la gâchette, de nouveau ; le joystick droit seul la tourne, la main qui la tient ne la fait pas bouger)
 			const float a = in.stickX * 2.6f * in.dt, b = -in.stickY * 2.6f * in.dt;
 			Quat q = multiply(multiply(quatAxisAngle({0, 1, 0}, a), quatAxisAngle({1, 0, 0}, b)), d->ctlTurn[d->ctlGrab]);
 			const float len = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
@@ -2033,7 +2048,7 @@ void Ui::Frame::click() {
 		out.hitRight = content[kPanelHelp].r;
 		out.hitUp = content[kPanelHelp].u;
 		out.hitRadius = 0.010f * bestT;
-		if (gripPressed) {
+		if (in.triggerPressed) {
 			d->ctlGrab = hitIndex;
 			out.grabbed = true;
 			out.dragging = true;

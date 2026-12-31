@@ -776,7 +776,6 @@ struct Ui::Impl {
 	bool helpBar = false;
 	bool helpIcons = false; // (1.34.1) … et son autre page, les icônes du poignet, sans numéro
 	int ctlGrab = -1;                    // la manette tenue
-	bool ctlGripWas = false;             // (1.35) … par le grip
 	Quat ctlTurn[2] = {{0, 0, 0, 1}, {0, 0, 0, 1}};
 	GLuint letterTex = 0;                // A, B, X, Y et les trois traits du menu
 	void makeLetters();
@@ -847,6 +846,7 @@ struct Ui::Impl {
 	UiPlacement scenePl;
 	void sceneColumn(const UiFrameInput &in, const UiPlacement &own);
 	bool scrollGift = false;              // (1.26) le livre de sorts est en train d'apparaître dans le jeu
+	int sheetSide = -1;    // (1.37.1) de quel côté elle se colle : 1 droite, 0 gauche, -1 à l'opposé du sac
 	bool sheetOff = false; // (1.35) la fiche aussi, avec sa place et sa taille
 	UiPlacement sheetPl;
 	bool pieceOff(int id) const { return columnView() && ((id == 1 && bagOff) || (id == 2 && bookOff)); }

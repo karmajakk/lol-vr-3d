@@ -1194,6 +1194,20 @@ int main(int argc, char **argv) {
 									drop();
 									ui.update(in, o, tmp);
 									check(!ui.sheetOff(at) && length(o.sheetCenter - dock) < 0.01f && fabsf(o.sheetHalfW - hw0) < 1e-4f, "fiche : rapportée, elle se recolle à sa taille");
+									{ // (1.37.1) … et de l'autre côté de la Colonne, le sac fermé, puis ouvert de ce côté-là
+										const Vec3 plateC = tmp.panels[plate()].center, other = dock - side * (2.0f * fabsf(dot(dock - plateC, side)));
+										hold(o.sheetCenter);
+										pull(o.sheetCenter + side * 0.4f);
+										for (int k = 1; k <= 20; k++)
+											pull(dock + side * 0.4f + (other - dock - side * 0.4f) * ((float)k / 20.0f));
+										drop();
+										const float d1 = dot(o.sheetCenter - plateC, side);
+										const int was = ui.sheetSide();
+										check(!ui.sheetOff(at) && d1 < 0.0f, "fiche : elle se colle aussi de l'autre côté de la Colonne");
+										ui.setSheetSide(-1);
+										ui.update(in, o, tmp);
+										check(was >= 0 && dot(o.sheetCenter - plateC, side) > 0.0f, "fiche : le côté choisi est gardé");
+									}
 								}
 								in.sheetRgb = nullptr;
 								ui.update(in, o, tmp);
@@ -2000,36 +2014,37 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 						const Mat4 was = o.controls[0].at;
 						const Vec3 c = transformPoint(was, {0, 0, 0}), a0 = normalize(transformDir(was, {1, 0, 0}));
 						in.time += 1.0;
-						{ // (1.36) la main ne la tourne plus, ni à la gâchette, ni au grip
-							in.aimHand = 1;
-							in.squeeze[1] = 1.0f;
+						{ // (1.37.1) la main ne la tourne pas
+							in.triggerDown = in.triggerPressed = true;
 							aimAt(c);
 							ui.update(in, o, tmp);
 							const bool took = o.grabbed;
+							in.triggerPressed = false;
 							for (int k = 1; k <= 10; k++) {
 								aimAt(c + r * (0.03f * (float)k));
 								ui.update(in, o, tmp);
 							}
-							in.squeeze[1] = 0.0f;
+							in.triggerDown = false;
 							ui.update(in, o, tmp);
 							ui.update(in, o, tmp);
 							check(took && dot(normalize(transformDir(o.controls[0].at, {1, 0, 0})), a0) > 0.9999f, "manettes : tenue, elle ne suit pas la main");
 						}
-						{ // (1.35) au grip : le joystick droit la bascule de haut en bas ; relâché, elle reste
+						{ // (1.37.1) à la gâchette : le joystick droit la bascule de haut en bas ; relâché, elle reste
 							const Vec3 y0 = normalize(transformDir(o.controls[0].at, {0, 1, 0}));
-							in.aimHand = 1;
-							in.squeeze[1] = 1.0f;
+							in.triggerDown = in.triggerPressed = true;
 							aimAt(c);
 							ui.update(in, o, tmp);
 							const bool took = o.grabbed && o.dragging;
+							in.triggerPressed = false;
 							in.stickY = 1.0f;
 							for (int k = 0; k < 20; k++)
 								ui.update(in, o, tmp);
-							in.stickY = in.squeeze[1] = 0.0f;
+							in.stickY = 0.0f;
+							in.triggerDown = false;
 							ui.update(in, o, tmp);
 							const Vec3 y1 = normalize(transformDir(o.controls[0].at, {0, 1, 0}));
 							ui.update(in, o, tmp);
-							check(took && dot(y0, y1) < 0.95f && !o.dragging, "manettes : tenue au grip, le joystick droit la bascule");
+							check(took && dot(y0, y1) < 0.95f && !o.dragging, "manettes : tenue à la gâchette, le joystick droit la bascule");
 						}
 						in.helpOpen = false;
 						ui.update(in, o, tmp);

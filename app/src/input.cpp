@@ -285,7 +285,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		else if (own && app.aimOnUi && !ui.dragging && ui.hitValid && (!ui.pointerValid || ui.hitPixel <= 0.0f) && app.level.itemInHand && CoreHost::get().cursorShown() && app.inDungeon) // (1.30.2 : devant la bourse, le compas, le livre, l'objet reste dans la main)
 			drawGameCursor(app, ui.hit, ui.hitRight, ui.hitUp, ui.partyBlockPixel > 0.0f ? ui.partyBlockPixel : 0.0026f);
 		else if (own && !app.dungeonMode && app.aimValid[hand] && !app.aimOnUi && !ui.dragging && app.level.itemInHand && app.inDungeon) // (1.36 : en classique et en réalité mixte, hors de l'écran et des fenêtres : au bout du doigt)
-			showHeldItem(app, app.rayTip + app.rayDir * 0.9f);
+			showHeldItem(app, app.rayTip + app.rayDir * 3.5f); // (1.37.1 : au bout du faisceau, voir scene.cpp)
 	}
 	// Un objet posé visé (sur la case du groupe ou celle devant), la main vide : le jeu le met dans la
 	// main directement (sans chercher ses pixels dans la vue, de près comme de loin).

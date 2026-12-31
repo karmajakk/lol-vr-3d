@@ -159,6 +159,9 @@ void loadSettings(App &app, int &environment) {
 				for (int i = 0; i < lolvr::kUiPanelCount; i++)
 					if (!strcmp(key, lolvr::Ui::panelKey(i)))
 						app.ui.setStick(i, side, off, scale);
+		} else if (!strcmp(name, "fiche_cote")) { // (1.37.1)
+			if (sscanf(rest, "%d", &iv) == 1)
+				app.ui.setSheetSide(iv);
 		} else if (!strcmp(name, "fiche_decollee")) { // (1.35)
 			lolvr::UiPlacement p;
 			if (sscanf(rest, "%d %f %f %f %f", &iv, &p.a, &p.b, &p.c, &p.scale) == 5 && p.scale >= 0.0004f && p.scale <= 0.02f && fabsf(p.a) <= 3.2f && fabsf(p.b) <= 1.4f && p.c >= 0.2f && p.c <= 6.0f)
@@ -312,6 +315,7 @@ static std::string settingsText(App &app) {
 	}
 	fprintf(f, "colonne_taille 2\n");
 	fprintf(f, "colles 1\n");
+	fprintf(f, "fiche_cote %d\n", app.ui.sheetSide());
 	for (int i = 0; i < lolvr::kUiPanelCount; i++) {
 		float off, scale;
 		if (const int side = app.ui.stickSide(i, off, scale))

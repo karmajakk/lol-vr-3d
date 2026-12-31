@@ -4255,7 +4255,7 @@ index a2dd10a..e3158b7 100644
  }
  
 diff --git a/engines/kyra/gui/gui_lol.cpp b/engines/kyra/gui/gui_lol.cpp
-index b2732d2..af7902b 100644
+index b2732d2..d6087af 100644
 --- a/engines/kyra/gui/gui_lol.cpp
 +++ b/engines/kyra/gui/gui_lol.cpp
 @@ -36,10 +36,92 @@
@@ -4688,7 +4688,15 @@ index b2732d2..af7902b 100644
  	} else if (button->arg == _deathMenu.item[1].itemId) {
  		_newMenu = &_loadMenu;
  	}
-@@ -2879,17 +3072,20 @@ int GUI_LoL::clickedChoiceMenu(Button *button) {
+@@ -2863,6 +3056,7 @@ int GUI_LoL::clickedSavenameMenu(Button *button) {
+ 		Graphics::Surface thumb;
+ 		createScreenThumbnail(thumb);
+ 		_vm->updatePlayTimer();
++		g_lolvrState.reserved[2] &= ~8; // lol-vr-3d (1.37.1): the name is written: the headset puts its keyboard away
+ 		_vm->saveGameStateIntern(slot, _saveDescription, &thumb);
+ 		thumb.free();
+ 
+@@ -2879,17 +3073,20 @@ int GUI_LoL::clickedChoiceMenu(Button *button) {
  	updateMenuButton(button);
  	if (button->arg == _choiceMenu.item[0].itemId) {
  		if (_lastMenu == &_mainMenu) {
@@ -4717,7 +4725,7 @@ index b2732d2..af7902b 100644
  				_vm->_saveFileMan->renameSavefile(oldName, newName);
  			}
  			_newMenu = &_mainMenu;
-@@ -2934,6 +3130,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
+@@ -2934,6 +3131,9 @@ Common::String GUI_LoL::getMenuTitle(const Menu &menu) {
  }
  
  Common::String GUI_LoL::getMenuItemTitle(const MenuItem &menuItem) {

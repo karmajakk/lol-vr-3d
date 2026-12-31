@@ -3,6 +3,15 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.37.1] — Even taller stairs
+
+- White Tower: sixty steps, up or down, between plain stone walls. At the bottom of the two facing stairs, the crossing shows as it is: its door, the ways left and right, and the other stairs straight ahead. A door used to be drawn as a wall there.
+- Everywhere: the floor at the end of a staircase shows its doors, open.
+- Character sheet: it attaches to the left or to the right of the Column, wherever the bag is.
+- Classic and Mixed reality: outside the screen, the item in hand is at the end of the beam, no longer halfway.
+- Controls page: hold the trigger, not the grip, and move the right stick to turn a controller.
+- The keyboard goes away once the name of a saved game is written.
+
 ## [1.37.0] — Windows that snap onto the screen
 
 - Classic and Mixed reality: a window brought close to an edge of the game screen (left, right, top, bottom) snaps onto it, then follows the screen when you move or resize it. Pull it farther away to free it. The Column starts attached to the right of the screen, the windows below it.

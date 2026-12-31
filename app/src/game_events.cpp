@@ -208,12 +208,13 @@ void updateGameEvents(App &app, double now) {
 	}
 	// Écrire le nom d'une sauvegarde : le clavier vient tout seul, et repart quand c'est fini (s'il
 	// n'était pas déjà ouvert, et si le joueur ne l'a pas fermé entre-temps).
-	if (gs.nameEntry != app.nameEntry) {
-		app.nameEntry = gs.nameEntry;
-		if (gs.nameEntry && !app.keyboardOpen) {
+	const bool naming = gs.nameEntry && gs.menuOpen; // (1.37.1 : le menu fermé, il n'y a plus de nom à écrire)
+	if (naming != app.nameEntry) {
+		app.nameEntry = naming;
+		if (naming && !app.keyboardOpen) {
 			app.keyboardOpen = true;
 			app.keyboardAuto = true;
-		} else if (!gs.nameEntry) {
+		} else if (!naming) {
 			if (app.keyboardAuto && app.keyboardOpen)
 				app.keyboardOpen = false;
 			app.keyboardAuto = false;
