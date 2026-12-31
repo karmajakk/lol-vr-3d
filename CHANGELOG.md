@@ -3,6 +3,12 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.34.3] — The classic views, as the game made them
+
+- Classic: the party no longer walks on by itself. It happened after switching from the immersive mode while facing the inn or another place: the automatic step that leads there started again at every square.
+- Big screen and 486 PC: conversations have the game's own text box again, over the whole width. The narrow one was made for the immersive windows.
+- Big screen and 486 PC: the game's own fades between scenes. In every classic view, no more pause before a scene, and the party leaves a place as in the original game.
+
 ## [1.34.2] — A long way down in the White Tower
 
 - White Tower: the stairs down are very long, and the lower floor shows, lit, at the bottom. No more black hole. The mines and the caves are unchanged.

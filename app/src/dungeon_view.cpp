@@ -143,6 +143,25 @@ void updateSpatialSources(App &app, const lolvr::LevelSnapshot &l, const lolvr::
 	}
 }
 
+// (1.34.3) Hors du mode immersif, rien ne reste de ce qui guidait le groupe devant un lieu, une porte ou un mur. Passé en
+// classique devant l'auberge, « face à un lieu » restait vrai pour toujours : à chaque case, le pas automatique qui y mène
+// repartait, et le groupe marchait jusqu'au premier mur.
+static void leaveDungeon(App &app) {
+	app.facePlace = app.previewOn = app.previewEntered = app.atHold = app.holdAway = app.holdPlaceShown = app.holdScene = false;
+	app.placeAutoEnter = app.placeHail = app.placeClickPending = app.placeStickWait = app.menuOverPlace = false;
+	app.placeStepKey = -1;
+	app.placeFacedAt = -1.0;
+	app.placeExitAt = -10.0;
+	app.holdFromBlock = -1;
+	app.alignTurn = 0;
+	app.pendingFace = -1;
+	app.returnAt = 0.0;
+	app.moveAbs = -1;
+	app.exitStep = app.exitStepPortal = app.exitStepDark = false;
+	app.turnFade = app.turnTarget = 0.0f;
+	app.liveWall = app.doorHold = false;
+}
+
 void updateDungeon(App &app, float dt) {
 	app.clock += dt;
 	app.dungeonVisible = false;
@@ -177,8 +196,10 @@ void updateDungeon(App &app, float dt) {
 			app.cineFreezeUntil = app.clock + 0.6;
 		app.levelSeen = l.level;
 	}
-	if (!app.dungeonOk || !app.dungeonMode)
+	if (!app.dungeonOk || !app.dungeonMode) {
+		leaveDungeon(app);
 		return;
+	}
 	if (!gotLevel || l.level <= 0 || l.vmp.empty())
 		return;
 	// Une porte qui vient de s'ouvrir (la herse du château de Richard) : le jeu montre encore un instant

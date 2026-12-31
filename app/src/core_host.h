@@ -218,6 +218,7 @@ public:
 	void inventoryClick(int slot);
 	void inventorySort();
 	void useHandItem(int character);  // (1.30) l'objet en main, par ce personnage (comme le clic droit du jeu)
+	void setView(int how);            // (1.34.3) 0 : le donjon en 3D ; 1 : classique en fenêtres ; 2 : l'écran entier du jeu
 	void sheetLive(int how);          // (1.32) 1 : une fiche ouverte n'arrête pas les monstres ; (1.33) 2 : elle est à part, le jeu continue
 	void setSubtitles(bool on);       // (1.33) écrire les paroles sous les voix, ou les voix seules
 	void sheetClick(int x, int y);    // (1.33) un clic sur la fiche à part (208 x 120)

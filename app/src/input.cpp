@@ -480,6 +480,11 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	// (1.33) La Colonne : la fiche est une fenêtre à part, le jeu continue dessous (attaquer, lancer un sort, prendre, tourner) ;
 	// un pas la ferme, et c'est le moteur qui le fait.
 	const int live = !app.dungeonMode ? 0 : app.hudMode == 4 ? 2 : 1;
+	const int view = app.dungeonMode ? 0 : windowsView(app) ? 1 : 2;
+	if (view != app.viewSent) {
+		CoreHost::get().setView(view);
+		app.viewSent = view;
+	}
 	if (app.gameStarted && live != app.sheetLiveSent) {
 		CoreHost::get().sheetLive(live);
 		app.sheetLiveSent = live;

@@ -604,6 +604,10 @@ int main(int argc, char **argv) {
 			LevelSnapshot ls;
 			host.levelSnapshot(ls);
 			printf("  sous-titres : %d ; partie neuve %d\n", (int)ls.textOn, (int)ls.newGame);
+		} else if (op == "vuejeu") { // (1.34.3) vuejeu N : 0 le donjon en 3D, 1 les fenêtres, 2 l'écran entier du jeu
+			int n = 0;
+			cs >> n;
+			host.setView(n);
 		} else if (op == "ficheviva" || op == "fichefermee") { // (1.32) la fiche n'arrête pas les monstres N ; la refermer
 			int n = 1;
 			cs >> n;

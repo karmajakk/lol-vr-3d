@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.34.2, 30 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.34.3, 30 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -49,6 +49,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.34.0 (publiée) | Billet 17 : la page des contrôles, ce sont les manettes ; étiquettes complètes, lettres sur les boutons, fils au bon endroit, rotation à la gâchette |
 | 1.34.1 (publiée) | Billets 2, 11, 17 et 33 à 36 : manettes qui bougent, sauvegarde rapide grisée pendant les scènes, sortie de Richard dos à la porte, Colonne qui ne clignote plus à la marina, équerres fines |
 | 1.34.2 (publiée) | Billets 11, 17, 23 et 36 : long escalier de la Tour blanche, « Icônes au poignet », deux autres sorties dos à la porte |
+| 1.34.3 (publiée) | Classique : la boîte de texte d'origine, plus de marche toute seule après l'immersif |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -84,6 +85,11 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 ## Décisions
 
+- **Les vues classiques restent celles du jeu (1.34.3)** : le moteur sait quelle vue le casque montre (`g_lolvrView` : 0 donjon en 3D, 1 fenêtres,
+  2 écran entier). Grand écran et PC 486 : la boîte de texte et les fondus d'origine. Toutes les vues classiques : ni pause avant une scène, ni
+  demi-tour en sortant d'un lieu. L'application oublie les états du donjon (`leaveDungeon`) dès qu'on le quitte : passé en classique face à
+  l'auberge, le pas automatique repartait à chaque case. Tout nouveau changement du moteur fait pour l'immersif passe par `g_lolvrView`.
+- **À trancher : la Colonne en classique** (demande du 31 décembre 2026).
 - **Escalier de la Tour blanche (1.34.2)** : l'option C (voir l'étage du bas), très long, dans la Tour seulement (`stairsLong`). Les mines et
   les grottes gardent le trou noir ; si le mainteneur aime celui de la Tour dans le casque, la même chose pour les mines. Au niveau 20,
   deux escaliers se font face (cases 330 et 334) : entier seulement devant le groupe, sinon leurs descentes se croisent.

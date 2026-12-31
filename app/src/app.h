@@ -469,6 +469,7 @@ struct App {
 	lolvr::UiPlacement sceneTextPl;      // (1.32) pendant une scène, si le joueur l'a déplacée : vue des yeux, par rapport au milieu de l'image
 	bool sceneTextMoved = false;
 	bool sheetStep = false;              // (1.34.1) un pas a déjà demandé de la fermer
+	int viewSent = -1;                   // (1.34.3) dit au jeu : la vue choisie (CoreHost::setView)
 	int sheetLiveSent = -1;              // (1.32) dit au jeu : la fiche ouverte n'arrête pas les monstres
 	struct BandQuad { // (1.33) où elle est, pour le doigt
 		bool on = false;
