@@ -632,7 +632,7 @@ void updateLayout(App &app, double now) {
 		// boîte vide paraissait dans le noir. Et rien par-dessus un parchemin qu'on lit.
 		if (app.dungeonMode && app.hudMode == 4 && app.noteShown)
 			band = false;
-		else if (app.dungeonMode && app.hudMode == 4 && app.level.textRect == 0) {
+		else if (columnShown(app) && app.level.textRect == 0) { // (1.35 : la Colonne classique aussi ; sa ligne est sous l'écran)
 			readMessageLine(app, now);
 			const bool under = !(app.level.scenePicture && sr && (int)((sr >> 9) & 127) + (int)((sr >> 25) & 127) * 2 > 124); // (pas sous l'image)
 			band = (app.lineText || app.bandHold > 0) && under && app.gameStarted && !app.gameMenuOpen && !app.automapOpen && !app.menuAlone && (app.level.sceneBusy || app.cutscene || app.bandHold > 0 || now - app.lineTextAt < 4.0) && (app.bandHold > 0 || app.lineHash != app.lineClosed); // (1.27.1 : tenue, elle reste)
@@ -668,6 +668,8 @@ void updateLayout(App &app, double now) {
 		app.viewLift = w * lolvr::kSplitViewLift - (app.dispH - viewOnlyH) * 0.5f;
 		// le centre de ce qui est montré, par rapport au centre de la vue
 		app.viewShift = ((cx + cw * 0.5f) - (kViewX + kViewW * 0.5f)) * viewOnlyH / (kViewH * 1.2f);
+		if (!app.dungeonMode && columnShown(app) && app.charSheet)
+			app.viewShift = -app.viewShift; // (1.35) la fiche, plus large que la vue, déborde à gauche : à droite, il y a la Colonne
 		if (app.dungeonMode && !app.menuAlone && !app.charSheet)
 			app.viewLift = app.viewShift = 0.0f; // (1.21 : une scène seule devant soi : centrée ; ces décalages la logeaient dans l'image du jeu)
 	} else {

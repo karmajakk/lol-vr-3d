@@ -874,7 +874,7 @@ void Ui::Impl::renderTipList() {
 		texts.clear();
 		used = 0;
 		for (int i = tipPage * perPage; i < std::min(count, (tipPage + 1) * perPage); i++) {
-			texts.push_back(Canvas::wrap(latin1(tipText(L, list[i].tip, draft, leftHanded, dungeonMode, true, dungeonMode || classicView == 1, !dungeonMode && classicView != 1, columnView()).c_str()), kHelpW - 48, sc));
+			texts.push_back(Canvas::wrap(latin1(tipText(L, list[i].tip, draft, leftHanded, dungeonMode, true, dungeonMode || windowsOn(), !dungeonMode && !windowsOn(), columnView()).c_str()), kHelpW - 48, sc));
 			used += Canvas::textH(2) + 3 + (int)texts.back().size() * lineH;
 		}
 		if (used + 4 * 4 <= bottom - top)
@@ -1121,8 +1121,8 @@ void Ui::Impl::renderMenu() {
 	cv.grid = true;
 	cv.window();
 	static const char *const modes[3][3] = {{"Immersive", "Classic", "Mixed reality"}, {"Immersif", "Classique", "Réalité mixte"}, {"Immersiv", "Klassisch", "Mixed Reality"}};
-	static const char *const views[3][3] = {{"Big screen", "Windows", "486 PC"}, {"Grand écran", "Fenêtres", "PC 486"}, {"Großbild", "Fenster", "486er-PC"}};
-	const int L = language, lg = L == kLangFrench ? 1 : L == kLangGerman ? 2 : 0, mode = dungeonMode ? 0 : vrMode, view = classicView < 0 || classicView > 2 ? 0 : classicView;
+	static const char *const views[3][4] = {{"Big screen", "Windows", "486 PC", "Column"}, {"Grand écran", "Fenêtres", "PC 486", "Colonne"}, {"Großbild", "Fenster", "486er-PC", "Spalte"}};
+	const int L = language, lg = L == kLangFrench ? 1 : L == kLangGerman ? 2 : 0, mode = dungeonMode ? 0 : vrMode, view = classicView < 0 || classicView > 3 ? 0 : classicView;
 	// (1.28) En immersif, à la place de la vue, l'interface : la colonne ou le grand bloc.
 	const char *hud = hudMode == 4 ? tr(L, "Column", "Colonne", "Spalte") : tr(L, "Grouped", "Regroupée", "Gruppiert");
 	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), dungeonMode ? tr(L, "Interface", "Interface", "Oberfläche") : tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
@@ -1361,9 +1361,9 @@ void Ui::Impl::renderNotice() {
 	cv.rect(12, 34, kNoticeW - 12, 35, kDark);
 	cv.rect(12, 35, kNoticeW - 12, 36, kLight);
 	int y = 48;
-	for (const std::string &l : Canvas::wrap(latin1(tr(language, "Click the left stick (L3) to go from the big screen to the windows, then to the 486 PC.",
-	                                                   "Clique sur le joystick gauche (L3) pour passer du grand écran aux fenêtres, puis au PC 486.",
-	                                                   "Klicke auf den linken Stick (L3), um vom Großbild zu den Fenstern und dann zum 486er-PC zu wechseln.")),
+	for (const std::string &l : Canvas::wrap(latin1(tr(language, "Click the left stick (L3) to go from the big screen to the windows, the column, then the 486 PC.",
+	                                                   "Clique sur le joystick gauche (L3) pour passer du grand écran aux fenêtres, à la colonne, puis au PC 486.",
+	                                                   "Klicke auf den linken Stick (L3), um vom Großbild zu den Fenstern, zur Spalte und dann zum 486er-PC zu wechseln.")),
 	                                         kNoticeW - 40, 2)) {
 		cv.gcenter(l, 0, kNoticeW, y, 2, kGold);
 		y += 20;
@@ -1495,7 +1495,7 @@ static std::string tipText(int L, int tip, const uint8_t *map, bool left, bool i
 
 void Ui::Impl::renderTip(int tip, bool many, bool onArm) {
 	const int L = language;
-	const std::string text = tipText(L, tip, draft, leftHanded, dungeonMode, many, onArm, !dungeonMode && classicView != 1, columnView());
+	const std::string text = tipText(L, tip, draft, leftHanded, dungeonMode, many, onArm, !dungeonMode && !windowsOn(), columnView());
 	const std::string key = std::to_string(tip) + (leftHanded ? "g" : "d") + (zzzPx.empty() ? "" : "z") + (btnBg.empty() ? "" : "b") + ((tip == kTipAtlas || tip == kTipAtlasUse || tip == kTipLantern) ? std::to_string(stripStamp) : std::string()) + text;
 	if (tipTex && key == tipKey)
 		return;
@@ -1576,7 +1576,7 @@ void Ui::Impl::renderHint() {
 	cv.window();
 	// Le bouton du poignet, à gauche
 	cv.icon(wristButton(0).px, kGearSize, kGearSize, 10, (kHintH - 56) / 2, 56);
-	hintOnArm = dungeonMode || classicView == 1 || hintPending;
+	hintOnArm = dungeonMode || windowsOn() || hintPending;
 	const std::string l1 = latin1(!hintOnArm ? tr(language, "Menu button, left controller:", "Bouton menu, manette gauche :", "Menütaste, linker Controller:")
 	                              : leftHanded ? tr(language, "Look at your right wrist:", "Regarde ton poignet droit :", "Schau auf dein rechtes Handgelenk:")
 	                                           : tr(language, "Look at your left wrist:", "Regarde ton poignet gauche :", "Schau auf dein linkes Handgelenk:"));

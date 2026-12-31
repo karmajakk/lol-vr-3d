@@ -792,16 +792,23 @@ struct Ui::Impl {
 	bool partyReplace = false;
 	// (0.89) la disposition des fenêtres de chaque mode (0 classique, 1 immersif), gardée en passant de
 	// l'un à l'autre : en revenant à l'immersif, ses fenêtres reviennent où elles étaient, à leur taille
-	UiPlacement modePlacement[2][kUiPanelCount];
-	bool modeSaved[2] = {false, false};
+	// (1.35 : 2, la Colonne classique, avec le côté du sac et ce qui y est décollé)
+	UiPlacement modePlacement[3][kUiPanelCount];
+	bool modeSaved[3] = {false, false, false};
+	struct ColumnParts {
+		bool bagOff, bookOff, bookTop, bagRight;
+	} modeParts[3] = {{false, false, false, false}, {false, false, false, false}, {false, false, false, true}}; // (à droite de l'écran : le sac s'ouvre vers l'extérieur)
+	bool classicCol = false;
+	int modeSlot() const { return dungeonMode ? 1 : classicCol ? 2 : 0; }
+	bool windowsOn() const { return classicView == 1 || classicView == 3; } // (des fenêtres autour de la vue)
 	bool classicBar() const { return hudMode == 1 && dungeonMode; } // la barre du bas, comme dans le jeu
 	// Le grand bloc (tout regroupé dans un cadre) : en mode immersif s'il est choisi, et toujours dans
 	// la vue « Fenêtres » des modes classique et réalité mixte. Sinon (2), des fenêtres séparées.
-	bool grouped() const { return !dungeonMode || hudMode == 0 || hudMode == 3; }
+	bool grouped() const { return dungeonMode ? hudMode == 0 || hudMode == 3 : !classicCol; }
 	bool splitWins() const { return dungeonMode && hudMode == 2; }
 	// (1.24) « Colonne », d'après Lands of Lore 2 : les personnages l'un sous l'autre, sur le côté ; dessous, deux boutons :
 	// le sac (0 fermé, 1 une rangée debout, 2 toutes les cases) et le livre de sorts. L'un ferme l'autre.
-	bool columnView() const { return dungeonMode && hudMode == 4; }
+	bool columnView() const { return dungeonMode ? hudMode == 4 : classicCol; }
 	int colBag = 0;
 	int colLast = 1; // (1.25.1) comment le sac se rouvre : la barre rapide seule, ou tout
 	bool colBook = false;

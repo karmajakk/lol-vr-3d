@@ -22,19 +22,19 @@
 | **Flèche, à la place de la disquette** | Pendant 8 secondes après un chargement : l'annule |
 | **ZZZ, à côté de l'engrenage** | Se reposer |
 | Clic du joystick droit | Recentrer l'écran, la pièce et les fenêtres devant toi. Tenu une seconde, il recentre même si ton profil lui donne une autre action |
-| Clic court du joystick gauche (L3) | Mode immersif : la carte, dès que le groupe la possède. Classique et réalité mixte : vue suivante (grand écran → fenêtres → PC 486) |
+| Clic court du joystick gauche (L3) | Mode immersif : la carte, dès que le groupe la possède. Classique et réalité mixte : vue suivante (grand écran → fenêtres → colonne → PC 486) |
 | Clic du joystick gauche tenu + joystick droit | Haut/bas : taille de l'écran ; gauche/droite : distance |
 
 ## L'engrenage et la disquette du poignet, les réglages VR
 
 Deux boutons sont sur le côté de ton poignet gauche, comme sur une montre : un engrenage, comme dans l'image du jeu, et, à côté vers le coude, une disquette. Au premier lancement, une note sous ton regard et une légère vibration de la manette gauche te montrent l'engrenage, jusqu'à ce que tu cliques dessus une fois. Clique dessus avec la gâchette de la main droite : le menu du jeu s'ouvre (charger, sauvegarder, effacer une partie, options de jeu et du son, quitter). Clique de nouveau sur l'engrenage pour le fermer. La disquette (montrée pendant une partie) fait une sauvegarde rapide : une nouvelle à chaque fois, nommée avec la date et l'heure, une petite disquette devant son nom dans la liste du jeu ; tenue 2 secondes, elle charge la plus récente. Pendant 8 secondes après un chargement, une flèche prend sa place et l'annule. En mode gaucher, tout cela est au poignet droit.
 
-Les boutons du poignet sont là en mode immersif et dans la vue Fenêtres (Classique ou Réalité mixte). Au Grand écran et au PC 486, où tout l'écran du jeu est devant toi, il n'y a rien sur les bras : le bouton menu de la manette gauche ouvre le menu du jeu, avec les réglages VR dedans.
+Les boutons du poignet sont là en mode immersif et dans les vues Fenêtres et Colonne (Classique ou Réalité mixte). Au Grand écran et au PC 486, où tout l'écran du jeu est devant toi, il n'y a rien sur les bras : le bouton menu de la manette gauche ouvre le menu du jeu, avec les réglages VR dedans.
 
 En bas de ce menu, à gauche de « Resume game », **Réglages VR** ouvre devant toi les réglages du casque, disposés comme les options du jeu (le réglage à gauche, sa valeur sur un bouton) :
 
 - **Mode VR** : **Immersif** (tu marches dans le donjon reconstruit en 3D, voir [Mode immersif](Immersive-mode.md)), **Classique** (le jeu dans une bibliothèque médiévale) ou **Réalité mixte** (le jeu dans ta vraie pièce). La première fois que tu choisis Classique ou Réalité mixte, une note te rappelle que L3 change la vue.
-- En Classique et en Réalité mixte, **Vue (L3)** : **Grand écran** (l'image entière du jeu, comme le jeu original), **Fenêtres** (les fenêtres de l'interface flottent chacune de leur côté) ou **PC 486** (le jeu sur un moniteur bombé des années 90 posé sur un PC 486). Un clic court sur le joystick gauche fait la même chose.
+- En Classique et en Réalité mixte, **Vue (L3)** : **Grand écran** (l'image entière du jeu, comme le jeu original), **Fenêtres** (les fenêtres de l'interface flottent chacune de leur côté), **Colonne** (la colonne du mode immersif, à droite de l'écran ; elle se déplace) ou **PC 486** (le jeu sur un moniteur bombé des années 90 posé sur un PC 486). Un clic court sur le joystick gauche fait la même chose.
 - **Confort** : une page à part (Retour ramène aux Réglages VR) :
   - **Vignette** : aucune, légère ou forte ; les bords de la vue s'assombrissent pendant un pas ou une rotation.
   - **Pas** : glisser, fondu (un court noir à chaque pas) ou instantané (aucun mouvement).

@@ -489,6 +489,7 @@ struct App {
 	// Interface détachée : l'écran ne garde que la vue du donjon, le reste part sur des panneaux.
 	lolvr::Ui ui;
 	bool detached = false;       // choix du joueur
+	bool classicColumn = false;  // (1.35) … et la Colonne à la place des fenêtres (seulement si « detached »)
 	int hudMode = 4;             // mode immersif : 4 depuis la 1.27.1, la colonne seule (les autres dorment) ; 0 tout regroupé, 1 la barre du bas du jeu, 2 des fenêtres séparées, 3 regroupé qui s'efface (1.23), 4 colonne (1.24)
 	bool split = false;          // en vigueur en ce moment
 	bool splitWanted = false;
@@ -907,7 +908,9 @@ float screenCurveRadius(const App &app);
 void setEnvironment(App &app, int env, XrTime time);
 void setViewMode(App &app, int mode, XrTime time);
 int vrModeOf(const App &app);
-int classicViewOf(const App &app);
+int classicViewOf(const App &app); // 0 grand écran, 1 fenêtres, 2 PC 486, 3 Colonne (1.35)
+int nextClassicView(const App &app);
+bool columnShown(const App &app); // la Colonne, en immersif ou en classique
 void setClassic(App &app, int mode, int view, XrTime time);
 float brightnessGamma(int step);
 

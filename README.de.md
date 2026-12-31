@@ -41,7 +41,7 @@ Spielbar und noch im Test im Headset (ein vollständiger Durchlauf dort steht no
   hinein, und der Spielbildschirm zeigt den Laden, oder die neue Gegend erscheint.
 - Dunkle Orte bleiben dunkel, bis du die Laterne anzündest.
 - „VR-Modus“ in den „VR-Optionen“ (Spielmenü): Immersiv, Klassisch (Bibliothek) oder Mixed Reality;
-  in den letzten beiden wechselt L3 die Ansicht: Großbild, Fenster, 486er-PC.
+  in den letzten beiden wechselt L3 die Ansicht: Großbild, Fenster, Spalte, 486er-PC.
 - Gespräche und Bemerkungen: das Textfeld des Spiels, mit dem Porträt des Sprechenden, erscheint
   in einem eigenen Fenster direkt unter dem Rahmen des Spielbildschirms, der die ganze Sicht behält.
 - Monster und Gegenstände nahe der Gruppe, vom Spiel selbst gezeichnet und immer dir zugewandt.

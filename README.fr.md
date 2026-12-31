@@ -40,7 +40,7 @@ Jouable, et encore à l'essai dans le casque (une partie complète y reste à fa
   apparaît.
 - Les endroits sombres restent sombres tant que tu n'as pas allumé la lanterne.
 - « Mode VR » dans « Réglages VR » (menu du jeu) : Immersif, Classique (bibliothèque) ou Réalité
-  mixte ; dans les deux derniers, L3 change la vue : grand écran, fenêtres, PC 486.
+  mixte ; dans les deux derniers, L3 change la vue : grand écran, fenêtres, colonne, PC 486.
 - Les conversations et les remarques : la boîte de texte du jeu, avec le portrait de celui qui
   parle, apparaît dans sa propre fenêtre juste sous le cadre de l'écran, qui garde toute la vue.
 - Les monstres et les objets près du groupe, dessinés par le jeu lui-même et toujours tournés vers

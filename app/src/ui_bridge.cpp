@@ -161,7 +161,7 @@ static void columnState(App &app, lolvr::UiFrameInput &in, double now) {
 	const lolvr::LevelSnapshot &l = app.level;
 	// (1.31) Un menu ouvert, du jeu ou de l'app : l'interface s'efface partout, en immersif.
 	in.menuHide = app.dungeonMode && app.gameStarted && (app.gameMenuOpen || app.ui.settingsOpen() || app.helpOpen);
-	if (app.hudMode != 4 || !app.dungeonMode || !app.gameStarted)
+	if (!columnShown(app) || !app.gameStarted)
 		return;
 	// (1.28.1) Le jeu dit s'il attend le joueur : sa boucle tourne. Arrêtée pendant une image de scène ou une réplique (Lyle, ses
 	// réponses comprises), la colonne se cache ; elle revient quand la boucle repart (un objet à donner, une boutique).
@@ -172,7 +172,7 @@ static void columnState(App &app, lolvr::UiFrameInput &in, double now) {
 	const bool waits = now - app.turnsAt < 0.25;
 	// (1.34.1) Devant un lieu (la marina, l'auberge), sans personne qui parle : elle reste. Le jeu s'arrête un instant en y arrivant :
 	// elle s'effaçait, puis revenait.
-	const bool atPlace = l.textRect == 0 && (app.previewOn || app.facePlace || (app.atHold && app.holdPlaceShown));
+	const bool atPlace = l.textRect == 0 && (app.previewOn || app.facePlace || (app.atHold && app.holdPlaceShown) || (!app.dungeonMode && l.viewPlace >= 0)); // (1.35 : en classique, c'est le jeu qui le dit)
 	const bool talk = (app.cutscene && !atPlace) || (!waits && ((l.scenePicture && !atPlace) || l.textRect != 0)) || (l.sceneBusy && l.textRect != 0 && !l.scenePicture && !l.itemInHand);
 	if (talk && l.giftRect == 0 && !app.gameMenuOpen && !app.charSheet)
 		app.columnHideUntil = now + 0.3; // (d'une réplique à l'autre, elle ne revient pas)
@@ -257,7 +257,7 @@ static void updateTips(App &app, const lolvr::UiFrameOutput &out, double now) {
 	t.charButton = has(lolvr::kFnNextChar);
 	t.magicButton = has(lolvr::kFnMagic);
 	t.zzzShown = out.zzzShown;
-	t.floppyShown = app.gameStarted && app.inDungeon && !app.gameMenuOpen && (app.dungeonMode || classicViewOf(app) == 1); // (1.17 : pas au grand écran)
+	t.floppyShown = app.gameStarted && app.inDungeon && !app.gameMenuOpen && (app.dungeonMode || windowsView(app)); // (1.17 : pas au grand écran)
 	t.atlasIconShown = out.atlasIconShown || !app.split; // (grand écran, PC 486 : l'icône du jeu)
 	t.lanternIconShown = t.atlasIconShown;
 	t.windowsShown = out.windowsShown;
@@ -533,6 +533,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	// (1.30.2) La Colonne n'est à côté de l'image que tant qu'il y en a une. À la sortie de l'auberge, elle paraissait là, avec la
 	// boussole, puis se décalait à sa place une fois le noir levé.
 	in.columnBeside = in.cinemaOn && app.level.scenePicture && app.level.giftRect == 0;
+	// (1.35) La Colonne classique ne se range que si l'image est plus large que la vue : sinon elle y est déjà, à côté.
+	if (!app.dungeonMode && columnShown(app))
+		in.columnBeside = app.level.scenePicture && !app.charSheet && app.cropW > 180.0f;
 	if (in.cinemaOn) {
 		float dy = app.cinemaYaw - app.screenYaw;
 		while (dy > 3.14159265f) dy -= 6.2831853f;
@@ -836,7 +839,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		app.settingsDirty = true;
 		break;
 	case lolvr::kUiActionCycleView:
-		setClassic(app, vrModeOf(app), (classicViewOf(app) + 1) % 3, time);
+		setClassic(app, vrModeOf(app), nextClassicView(app), time);
 		break;
 	case lolvr::kUiActionCloseKeyboard:
 		app.keyboardOpen = false;

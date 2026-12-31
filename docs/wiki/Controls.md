@@ -22,21 +22,21 @@
 | **Arrow, in place of the floppy** | For 8 seconds after a load: undoes it |
 | **ZZZ, next to the gear** | Rest |
 | Right stick click | Recenter the screen, the room and the windows in front of you; in immersive mode it also puts your eyes at the party's height, seated or standing. Held one second, it recenters even if your profile gives it another action |
-| Short left stick click (L3) | Immersive mode: the map, once the party has it. Classic and mixed reality: next view (big screen → windows → 486 PC) |
+| Short left stick click (L3) | Immersive mode: the map, once the party has it. Classic and mixed reality: next view (big screen → windows → column → 486 PC) |
 | Left stick click held + right stick | Up/down: screen size; left/right: distance |
 
 ## Gear and floppy on the wrist, VR controls
 
 Two buttons sit on the side of your left wrist, as on a watch: a gear, as in the game's picture, and, next to it toward the elbow, a floppy. At first launch, a note under your gaze and a light buzz in the left controller point you to the gear, until you click it once. Click it with the right hand's trigger: the game's own menu opens (load, save, delete a game, game and audio controls, exit). Click the gear again to close it. The floppy (shown while a game is going on) makes a quick save: a new one each time, named with the date and time ("Quick 12/31 21:05"), with a small floppy before their name in the game's Load menu; held 2 seconds, it loads the newest one. For 8 seconds after a load, an arrow takes its place and undoes the load. Left-handed mode puts all of these on the right wrist.
 
-The wrist buttons are there in immersive mode and in the Windows view (Classic or Mixed reality). On the Big screen and the PC 486, where the whole game screen is in front of you, the arms are bare: the menu button of the left controller opens the game menu, with the VR controls in it.
+The wrist buttons are there in immersive mode and in the Windows and Column views (Classic or Mixed reality). On the Big screen and the PC 486, where the whole game screen is in front of you, the arms are bare: the menu button of the left controller opens the game menu, with the VR controls in it.
 
 Taking the headset off opens the game menu, so the game waits for you (in a shop, a scene or the intro, where that menu does not open, the game freezes until you put the headset back on). This can be switched off in Comfort.
 
 At the bottom of that menu, left of "Resume game", **VR controls** opens the headset's settings in front of you, laid out like the game's options (setting on the left, its value on a button):
 
 - **VR mode**: **Immersive** (you walk in the dungeon rebuilt in 3D, see [Immersive mode](Immersive-mode.md)), **Classic** (the game in a medieval library) or **Mixed reality** (the game in your real room). The first time you pick Classic or Mixed reality, a note reminds you that L3 changes the view.
-- In Classic and Mixed reality, **View (L3)**: **Big screen** (the whole game image, like the original game), **Windows** (the interface windows float on their own) or **486 PC** (the game on a curved 90s monitor standing on a 486 PC). A short click of the left stick does the same.
+- In Classic and Mixed reality, **View (L3)**: **Big screen** (the whole game image, like the original game), **Windows** (the interface windows float on their own), **Column** (the immersive mode's column, to the right of the screen; it can be moved) or **486 PC** (the game on a curved 90s monitor standing on a 486 PC). A short click of the left stick does the same.
 - **Comfort**: a page of its own (Back returns to VR controls):
   - **Vignette**: None, Light or Strong: the edges of the view darken while the party steps or turns.
   - **Steps**: Glide (the party slides to the next square), Fade (a short fade to black at each step and turn) or Instant (no movement at all, the room jumps). Turns fade, except in Instant.

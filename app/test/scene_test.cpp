@@ -3050,6 +3050,59 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				check(b.casts == 2 && b.orb == -1, "gestes : pas assez de magie : ni lumière ni sort");
 			}
 		}
+		{ // (1.35) La Colonne classique : à droite de l'écran ; chaque vue garde sa disposition
+			Ui u;
+			UiFrameInput in;
+			UiFrameOutput o;
+			SceneState t;
+			std::vector<uint8_t> game((size_t)320 * 200 * 4, 120), bag((size_t)176 * 132 * 3, 90);
+			in.dt = 0.05f;
+			in.anchorPos = in.headPos = {0, 1.30f, 0.0f};
+			in.headDir = {0, 0, -1};
+			in.basePos = {0, 1.30f, -2.2f};
+			in.fullW = 2.0f;
+			in.screenPos = in.basePos + Vec3{0, 2.0f * kSplitViewLift, 0};
+			in.dispH = 2.0f * kSplitViewHeight;
+			in.dispW = in.dispH * 176.0f / 144.0f;
+			in.cropX = 112; in.cropW = 176; in.cropH = 120;
+			in.split = true;
+			in.characters = 3;
+			in.gameRgba = game.data();
+			in.gameW = 320; in.gameH = 200; in.gameSerial = 1;
+			in.invRgb = bag.data();
+			in.invSerial = 1;
+			u.setDungeonOption(1);
+			u.setHudMode(4);
+			u.resetLayout(in);
+			auto run = [&]() { for (int k = 0; k < 6; k++) u.update(in, o, t); };
+			run();
+			u.placement[kPanelParty].a -= 0.2f; // (le joueur l'a déplacée)
+			run();
+			const UiPlacement mine = u.placement[kPanelParty];
+			u.setDungeonOption(0);
+			u.setVrState(1, 1);
+			run();
+			const UiPlacement win = u.placement[kPanelParty];
+			check(o.quickSlots == 8 && fabsf(win.a) < 0.3f, "vues classiques : les fenêtres, sous l'écran");
+			u.setVrState(1, 3);
+			run();
+			const UiPlacement col = u.placement[kPanelParty];
+			const Vec3 at = in.anchorPos + Vec3{-sinf(in.anchorYaw + col.a) * cosf(col.b), sinf(col.b), -cosf(in.anchorYaw + col.a) * cosf(col.b)} * col.c;
+			check(o.quickSlots == 6 && at.x - 37.0f * col.scale > in.screenPos.x + in.dispW * (0.5f + kFrameRim), "Colonne classique : à droite de l'écran, hors de son cadre");
+			check(u.bagRight(), "Colonne classique : le sac s'ouvre vers l'extérieur");
+			u.setColumn(1, false);
+			u.placement[kPanelParty].b += 0.1f;
+			run();
+			u.setVrState(1, 1);
+			run();
+			check(o.quickSlots == 8 && fabsf(u.placement[kPanelParty].a - win.a) < 0.001f && fabsf(u.placement[kPanelParty].b - win.b) < 0.001f, "retour aux fenêtres : à leur place");
+			u.setVrState(1, 3);
+			run();
+			check(fabsf(u.placement[kPanelParty].b - col.b - 0.1f) < 0.001f, "retour à la Colonne classique : là où le joueur l'a mise");
+			u.setDungeonOption(1);
+			run();
+			check(o.quickSlots == 6 && !u.bagRight() && fabsf(u.placement[kPanelParty].a - mine.a) < 0.001f, "retour à l'immersif : sa Colonne n'a pas bougé");
+		}
 		printf("%s\n", failures ? "ÉCHEC" : "TOUT EST BON");
 		// Avec LOLVR_UI_DUMP : les fenêtres redessinées en français (les images remplacent les anglaises).
 		if (getenv("LOLVR_UI_DUMP")) {
@@ -3325,8 +3378,13 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 			ui.setDungeonOption(1);
 			ui.setHudMode(getenv("LOLVR_COLONNE") ? 4 : sh.mode == 8 || sh.mode == 14 ? 2 : 0); // (8 : fenêtres séparées ; 9, 10 : le grand bloc, fermé puis ouvert)
 			if (const char *col = getenv("LOLVR_COLONNE")) { // (1.24 : 0 fermé, 1 une rangée, 2 tout le sac, 3 le livre, 4 les deux)
+				if (getenv("LOLVR_CLASSIQUE")) { // (1.35) la Colonne à droite de l'écran
+					ui.setDungeonOption(0);
+					ui.setVrState(isLibraryEnv(sh.env) ? 1 : 2, 3);
+					ui.resetLayout(in);
+				}
 				ui.setColumn(atoi(col) == 4 ? 2 : atoi(col) % 3, atoi(col) >= 3);
-				in.screenHidden = true;
+				in.screenHidden = !getenv("LOLVR_CLASSIQUE");
 			}
 			ui.setInventoryExpanded(sh.mode == 10);
 			// (1.3) Avec LOLVR_SHOT_GAME (une image du jeu 320 x 200 relevée sur le banc) : les vraies cases
@@ -3500,7 +3558,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 		if (getenv("LOLVR_COLONNE")) // (dans le donjon, rien du décor ne passe devant les fenêtres)
 			for (SceneState::Panel &p : st.panels)
 				p.onTop = true;
-		if (getenv("LOLVR_COLONNE") || getenv("LOLVR_SANS_ECRAN")) // (comme en immersif : pas de grand écran)
+		if ((getenv("LOLVR_COLONNE") && !getenv("LOLVR_CLASSIQUE")) || getenv("LOLVR_SANS_ECRAN")) // (comme en immersif : pas de grand écran)
 			st.screenVisible = false;
 		st.screenCurved = getenv("LOLVR_COURBE") != nullptr; // (1.18) le grand écran courbé
 		if (const char *ge = getenv("LOLVR_GESTE")) { // (essai) les gestes : la lame (1) ou la flèche (2) à droite, la lumière du sort à gauche

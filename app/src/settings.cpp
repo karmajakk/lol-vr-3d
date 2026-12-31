@@ -200,6 +200,9 @@ void loadSettings(App &app, int &environment) {
 		} else if (!strcmp(name, "panneaux")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.detached = iv != 0;
+		} else if (!strcmp(name, "panneaux_colonne")) { // (1.35)
+			if (sscanf(rest, "%d", &iv) == 1)
+				app.classicColumn = iv != 0;
 		} else if (!strcmp(name, "visee")) {
 			float yaw = 0, pitch = 0;
 			if (aimIndex < kEnvCount && sscanf(rest, "%d %f %f", &iv, &yaw, &pitch) == 3 && iv != 0 && fabsf(yaw) <= 3.2f && fabsf(pitch) <= 1.4f) {
@@ -247,6 +250,10 @@ void loadSettings(App &app, int &environment) {
 		if (app.dungeonMode && !hudGone) {
 			app.ui.setDungeonOption(app.dungeonMode);
 			app.ui.setHudMode(app.hudMode);
+		} else if (!app.dungeonMode) { // (1.35 : et celles des vues classiques, sans les prendre pour celles de l'immersif)
+			app.ui.setDungeonOption(0);
+			app.ui.setHudMode(app.hudMode);
+			app.ui.setClassicColumn(app.detached && app.classicColumn);
 		}
 		// (1.27.3) Une fois : la colonne un peu plus petite, sa taille choisie comprise ; le sac, lui, est plus grand.
 		if (app.dungeonMode && !hudGone && !colSized && app.hudMode == 4)
@@ -275,6 +282,7 @@ static std::string settingsText(App &app) {
 			fprintf(f, "taille_menu %d %.3f\n", i, app.menuWidths[i]);
 	fprintf(f, "feu %d\n", app.fireOn ? 1 : 0);
 	fprintf(f, "panneaux %d\n", app.detached ? 1 : 0);
+	fprintf(f, "panneaux_colonne %d\n", app.classicColumn ? 1 : 0);
 	fprintf(f, "interface %d\n", app.hudMode);
 	fprintf(f, "boite_texte %.4f %.4f %.4f %.5f\n", app.textPl.a, app.textPl.b, app.textPl.c, app.textPl.scale);
 	if (app.sceneTextMoved)

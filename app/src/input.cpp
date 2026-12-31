@@ -679,7 +679,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			placeScreen(app, false);
 	} else if (app.zoomDown) {
 		if (!app.zoomUsed && now - app.zoomSince < 0.6 && !app.dungeonMode) { // le mode immersif n'a qu'une vue
-			setClassic(app, vrModeOf(app), (classicViewOf(app) + 1) % 3, time); // la vue suivante
+			setClassic(app, vrModeOf(app), nextClassicView(app), time); // la vue suivante
 			pulse(app, kLeft, 0.3f, 0.03f);
 		} else if (!app.zoomUsed && now - app.zoomSince < 0.6 && app.dungeonMode && app.inDungeon) {
 			viewMap = true; // (1.10) en immersif, L3 : la carte (avant, le sort suivant, comme X)

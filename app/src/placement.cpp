@@ -225,7 +225,10 @@ void setViewMode(App &app, int mode, XrTime time) {
 bool screenFrameless(const App &app) { return (app.menuAlone && app.split) || (app.dungeonMode && app.charSheet); }
 
 // (1.14) La vue Fenêtres (classique ou réalité mixte) : l'inventaire et les textes du mode immersif.
-bool windowsView(const App &app) { return !app.dungeonMode && classicViewOf(app) == 1; }
+// (1.35) La Colonne classique aussi : seule son interface change.
+bool windowsView(const App &app) { return !app.dungeonMode && (classicViewOf(app) == 1 || classicViewOf(app) == 3); }
+
+bool columnShown(const App &app) { return app.dungeonMode ? app.hudMode == 4 : classicViewOf(app) == 3; }
 
 // (1.18) Le grand écran (classique ou réalité mixte), légèrement courbé vers le joueur : le rayon, 0 s'il est plat. La
 // vue Fenêtres et le PC 486 restent comme ils sont.
@@ -236,13 +239,21 @@ float screenCurveRadius(const App &app) {
 
 int vrModeOf(const App &app) { return app.dungeonMode ? kVrImmersive : usesPassthrough(app.classicEnv) ? kVrMixed : kVrClassic; }
 
-int classicViewOf(const App &app) { return lolvr::isCrtEnv(app.classicEnv) ? 2 : app.detached ? 1 : 0; }
+int classicViewOf(const App &app) { return lolvr::isCrtEnv(app.classicEnv) ? 2 : !app.detached ? 0 : app.classicColumn ? 3 : 1; }
+
+// Grand écran, fenêtres, Colonne, PC 486.
+int nextClassicView(const App &app) {
+	static const int next[4] = {1, 3, 0, 2};
+	return next[classicViewOf(app) & 3];
+}
 
 void setClassic(App &app, int mode, int view, XrTime time) {
 	if (mode == kVrMixed && !app.passthroughSupported)
 		mode = kVrClassic;
-	if (view != 2)
-		app.detached = view == 1;
+	if (view != 2) {
+		app.detached = view == 1 || view == 3;
+		app.classicColumn = view == 3;
+	}
 	app.classicEnv = mode == kVrMixed ? (view == 2 ? lolvr::kEnvPassthroughCrt : lolvr::kEnvPassthroughFrame)
 	                                  : (view == 2 ? lolvr::kEnvLibraryCrt : lolvr::kEnvLibrary);
 	if (app.dungeonMode)

@@ -89,6 +89,7 @@ void Ui::setVrState(int mode, int view) {
 		d->classicView = view;
 		d->menuDirty = true;
 	}
+	setClassicColumn(view == 3); // (1.35)
 }
 
 void Ui::openDevPanel(int kind) {
@@ -213,25 +214,56 @@ void Ui::setAtlasOption(bool on) {
 	}
 }
 
+// La disposition de chaque mode (classique en fenêtres, immersif, Colonne classique) : gardée en le quittant, reprise en y revenant.
+void Ui::switchMode(int mode, bool column) {
+	const int from = d->modeSlot();
+	const bool wasCol = d->columnView();
+	const bool settled = placed && !d->partyReplace; // (une disposition pas encore posée ne se garde pas)
+	d->dungeonMode = mode;
+	d->classicCol = column;
+	const int to = d->modeSlot();
+	if (from == to)
+		return;
+	if (placed && (settled || (from != 2 && to != 2))) {
+		for (int i = 0; i < kUiPanelCount; i++)
+			d->modePlacement[from][i] = placement[i];
+		d->modeSaved[from] = true;
+	}
+	d->modeParts[from] = {d->bagOff, d->bookOff, d->bookTop, d->bagRight};
+	const Impl::ColumnParts &p = d->modeParts[to];
+	d->bagOff = p.bagOff;
+	d->bookOff = p.bookOff;
+	d->bookTop = p.bookTop;
+	d->bagRight = p.bagRight;
+	if (placed) {
+		if (d->modeSaved[to]) {
+			for (int i = 0; i < kUiPanelCount; i++)
+				placement[i] = d->modePlacement[to][i];
+			d->partyReplace = false;
+		} else if (from == 2 || to == 2 || !(d->hudMode == 0 || d->hudMode == 3)) {
+			d->partyReplace = true; // (la barre du bas et les fenêtres séparées n'existent qu'en mode immersif)
+		}
+	}
+	if (wasCol != d->columnView() || to == 2 || from == 2) {
+		d->colBag = 0;
+		d->colBook = false;
+		d->drag = d->resize = -1;
+		d->comp[kCompParty].key = d->comp[kCompSpells].key = d->comp[kCompInv].key = -1;
+	}
+}
+
 void Ui::setDungeonOption(int mode) {
 	if (mode != d->dungeonMode) {
 		d->helpDirty = d->editDirty = true; // (1.8.1 : le bouton « Vue » n'y fait pas la même chose)
-		const int oldK = d->dungeonMode ? 1 : 0, newK = mode ? 1 : 0;
-		bool restored = false;
-		if (placed && oldK != newK) {
-			for (int i = 0; i < kUiPanelCount; i++)
-				d->modePlacement[oldK][i] = placement[i];
-			d->modeSaved[oldK] = true;
-			if (d->modeSaved[newK]) {
-				for (int i = 0; i < kUiPanelCount; i++)
-					placement[i] = d->modePlacement[newK][i];
-				restored = true;
-			}
-		}
-		d->dungeonMode = mode;
+		switchMode(mode, d->classicCol);
 		d->menuDirty = true;
-		if (!(d->hudMode == 0 || d->hudMode == 3) && placed && !restored)
-			d->partyReplace = true; // (la barre du bas et les fenêtres séparées n'existent qu'en mode immersif)
+	}
+}
+
+void Ui::setClassicColumn(bool on) {
+	if (on != d->classicCol) {
+		d->helpDirty = true;
+		switchMode(d->dungeonMode, on);
 	}
 }
 
@@ -342,6 +374,12 @@ void Ui::placeParty(const UiFrameInput &in) {
 		// La barre du bas du jeu, centrée sous la vue.
 		const float s = 0.0024f, hh = 79.0f * 1.2f * s * 0.5f;
 		set(kPanelParty, 0.0f, bottom - 0.03f - hh, s);
+	} else if (d->columnView() && !d->dungeonMode) {
+		// (1.35) En classique : à droite de l'écran, contre son cadre, la plaque de la hauteur de la vue.
+		d->bagOff = d->bookOff = d->bookTop = false;
+		const float s = viewH / ((float)(Impl::kPartyH + 2 * Impl::kPlateRim + 2 * Impl::kPlateGap + Impl::kPlateRow) * 1.2f);
+		const float drop = (float)(2 * Impl::kPlateGap + Impl::kPlateRow - Impl::kPlateRim) * 0.5f * 1.2f * s; // (les boutons sont sous les personnages)
+		set(kPanelParty, viewW * 0.5f + kFrameRim * viewW + 0.03f + (33.0f + (float)Impl::kPlateRim) * s, viewY + drop, s);
 	} else if (d->columnView()) {
 		d->bagOff = d->bookOff = d->bookTop = false; // (1.26 : tout recollé)
 		// (1.24) La colonne des personnages à droite, un peu sous le regard : le milieu et le bas restent au donjon.

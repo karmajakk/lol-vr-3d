@@ -230,7 +230,7 @@ void updateGameEvents(App &app, double now) {
 	// nom de la sauvegarde, le jeu redessine son écran entre les deux) : on attend, au lieu de découper un
 	// morceau du donjon dans le cadre du menu.
 	// (1.13) En immersif et dans la vue Fenêtres (classique ou réalité mixte), le menu du jeu se montre seul, au bras.
-	const bool alone = app.dungeonMode || classicViewOf(app) == 1;
+	const bool alone = app.dungeonMode || windowsView(app);
 	// (1.16.3 : la défaite aussi ; à « Charger une partie », la vue noire passait dans le cadre de la liste)
 	if (alone && gs.menuOpen && app.level.menuRect != 0 && !lolvr::menuDrawn(app.frame.rgba, app.frame.width, app.frame.height, app.level.menuRect)) {
 		if (app.menuUndrawnSince < 0.0)

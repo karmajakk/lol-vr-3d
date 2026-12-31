@@ -503,6 +503,7 @@ public:
 	std::string profilesText() const; // lignes « profil … » et « profilactif … » des réglages
 	bool hasLayout() const { return placed; }
 	void setHasLayout(bool v) { placed = v; }
+	void setClassicColumn(bool on); // (1.35) la Colonne dans les vues classiques
 
 	// Une fois par image : calcule le pointeur, gère les poignées et le clavier, et remplit
 	// les panneaux et poignées de la scène.
@@ -525,6 +526,7 @@ public:
 
 private:
 	struct Impl;
+	void switchMode(int mode, bool column);
 	Impl *d;
 	bool placed = false;
 };

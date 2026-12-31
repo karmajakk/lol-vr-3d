@@ -304,7 +304,7 @@ void Ui::Frame::prepare() {
 		d->renderMenu();
 	if (d->noticeOpen && (d->noticeDirty || !d->noticeTex))
 		d->renderNotice();
-	if (in.gearHint && (d->hintDirty || !d->hintTex || d->hintPending != in.modePending || d->hintOnArm != (d->dungeonMode || d->classicView == 1 || in.modePending))) {
+	if (in.gearHint && (d->hintDirty || !d->hintTex || d->hintPending != in.modePending || d->hintOnArm != (d->dungeonMode || d->windowsOn() || in.modePending))) {
 		d->hintPending = in.modePending;
 		d->renderHint();
 	}
@@ -328,7 +328,7 @@ void Ui::Frame::prepare() {
 	// (0.98) Sur les bras : en mode immersif, et en réalité mixte vue Fenêtres (l'engrenage, la disquette et
 	// le ZZZ seulement) ; rien en mode classique ni en réalité mixte PC 486 ou grand écran (tout est à l'écran).
 	// (1.13 : la vue Fenêtres aussi en classique, comme en réalité mixte)
-	const bool armsOn = d->dungeonMode || d->classicView == 1;
+	const bool armsOn = d->dungeonMode || d->windowsOn();
 	// (1.5) Aussi en mode classique, l'interface séparée du jeu : la colonne (boussole, atlas, lanterne, bourse)
 	// sur le bras, comme en immersif.
 	// (1.6) Aussi avec la carte classique : l'atlas du bras ouvre alors la carte du jeu (son clic, comme
@@ -1056,7 +1056,7 @@ void Ui::Frame::place() {
 		const Vec3 aW = rotate(rot, wristSlotAlong()), nW = normalize(rotate(rot, wristButtonNormal()));
 		q.r = normalize(q.r + nW * (kWristRise / 0.054f * (dot(q.r, aW) > 0.0f ? 1.0f : -1.0f)));
 	};
-	const bool gearHandOk = d->dungeonMode || d->classicView == 1;
+	const bool gearHandOk = d->dungeonMode || d->windowsOn();
 	if (placed && gearButtonsValid) {
 		gearVisible = true;
 		// Tant que le joueur ne l'a jamais ouverte, la montre bat doucement pour se faire remarquer.
