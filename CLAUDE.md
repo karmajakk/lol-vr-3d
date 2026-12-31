@@ -40,7 +40,7 @@
 **Don't**
 
 15. **Ne pas enchaîner les refontes d'UI sans stabilisation.** Valider le geste et l'emplacement dans le casque avant de polir; distinguer prototype jetable et fonction destinée à rester. L'interface a changé presque chaque jour fin novembre, avec du travail jetable à chaque fois.
-16. **Ne pas ajouter de fonctions avant validation prolongée de l'existant.** Gel des fonctions avant une 1.0 : partie complète dans le casque, testeurs externes, guide d'installation, puis seulement le numéro 1.0.
+16. **Ne pas ajouter de fonction sans la passer au filtre, surtout près de la sortie.** Trois questions, posées par Claude à chaque nouvelle idée, avec une recommandation : pourquoi est-ce nécessaire ? pourquoi maintenant plutôt qu'après la sortie ? qu'est-ce que ça coûte et risque de casser ? Si elle ne passe pas, elle va dans la liste d'après-sortie ; le mainteneur tranche. Pas de gel rigide : il aurait coûté la Colonne, l'interface que le mainteneur avait en tête depuis le début. Le numéro 1.0 attend toujours une partie complète dans le casque, des testeurs externes et un guide d'installation.
 17. **Ne pas viser « la perfection » sans ligne d'arrivée vérifiable.** Distinguer bloquant / confort / polissage, sinon la cible recule à chaque session et la traversée complète — le vrai test — n'arrive jamais.
 
 ### 1.3 Retours de test : le protocole qui rend le débogage viable
@@ -48,7 +48,7 @@
 **Do**
 
 18. **Exiger le format de rapport reproductible : points numérotés + capture ou vidéo + sauvegarde placée juste avant le problème + action exacte à faire + attendu vs observé + version testée.** « Saccadé », « pas beau », « zoomé » désignent chacun plusieurs phénomènes; une sauvegarde et une action les tranchent en minutes.
-19. **Construire dès le début les outils de signalement dans le casque** : liste de contrôle de validation intégrée (points cochables, exportables, identifiants uniques jamais réutilisés), bouton « Signaler un bug » produisant un seul ZIP (note nommée, sauvegarde, capture VR, image du jeu, journal des dernières secondes, état de la checklist), journal de plantage avec symboles. Parce que ces outils, ajoutés en semaine 4, auraient économisé des dizaines d'allers-retours dès la semaine 1.
+19. **Construire dès le début les outils de signalement dans le casque** : bouton « Signaler un bug » produisant un seul ZIP (note nommée, sauvegarde, capture VR, image du jeu, journal des dernières secondes), journal de plantage avec symboles. Parce que ces outils, ajoutés en semaine 4, auraient économisé des dizaines d'allers-retours dès la semaine 1. La validation se suit hors du casque, dans la feuille des billets (principe 72) : la liste de contrôle intégrée au jeu a été retirée en 1.31.
 20. **Instrumenter quand on ne peut pas reproduire**, au lieu de corriger à l'aveugle : journal, écran de diagnostic, rapport de crash, outil de surveillance mémoire. « Sans reproduire le plantage, je ne peux pas trouver le coupable. » Le rapport montre la victime; l'outil mémoire trouve le coupable.
 21. **Reformuler la demande retenue avant tout lot de plus de trois changements**, et signaler doublons et références ambiguës. Les messages tronqués (« 2) »), envoyés deux fois ou avec la mauvaise sauvegarde coûtent un aller-retour chacun.
 22. **Définir un vocabulaire spatial partagé dès le départ** : axes, sens, point de référence, bras concerné, posture de test. « Reculer », « vers le pouce », « anti-horaire » ont produit plusieurs versions de micro-ajustements; une capture annotée vaut mieux qu'un adverbe. (« Le livre au-dessus » voulait dire en dessous : une version pour rien.)
@@ -154,6 +154,13 @@
 70. **Noter pourquoi une idée est retirée, pas seulement qu'elle l'est.** La Colonne de la 1.24 avait un ancêtre, retiré en 0.45 avec pour toute raison « ne va pas avec le jeu » : rien pour savoir ce qui avait gêné, ni s'il fallait y revenir.
 71. **Chaque repère visible a son test.** Le cadre du niveau de sort choisi a disparu en 1.3 et n'est revenu qu'en 1.25.1 : rien ne vérifiait qu'il était là.
 
+### 2.8 Méthode de travail, à installer dès le premier jour (30 décembre 2026)
+
+72. **Des billets numérotés dans une feuille partagée, dès le premier jour.** Un numéro qui ne change jamais, un statut en liste déroulante (À corriger, À valider, OK, Pas pu essayer), quoi faire, ce qu'on devrait voir, la note du mainteneur, la version qui corrige ; les OK passent dans un second onglet. Rapports, versions et réponses citent le numéro. Parce que la liste de contrôle dans le casque, puis les listes dans la conversation, ont précédé cette feuille pendant des semaines.
+73. **Une conversation par chantier, pas par petite fonction.** Une très longue conversation est relue à chaque message, coûte de plus en plus cher, puis se fait résumer et perd des détails. Un chantier (la Colonne, les manettes, la Tour blanche) ouvre une conversation neuve, qui repart de ce fichier, du suivi et des billets ; découper plus fin ferait réexpliquer le contexte. Claude propose le changement quand un chantier se termine.
+74. **La précision économise l'utilisation.** Une demande floue se paie en allers-retours à deviner ; une capture, une sauvegarde ou un rapport ZIP permet souvent de trouver la cause du premier coup. Précis ne veut pas dire long. Quand une demande est floue, Claude dit quelle preuve lui manque avant de chercher.
+75. **Claude propose la méthode avant de coder, sans attendre qu'on bute dessus.** Au premier jour : billets, format de rapport, découpage en versions et en conversations, audit externe. Ensuite, dès qu'un même détour se répète, il s'arrête et propose un changement de méthode. Parce qu'ici, Claude répondait à la demande du moment, et le mainteneur a dû bâtir lui-même une façon de travailler qui aurait pu lui être proposée la première semaine.
+
 ---
 
 ## 3. Checklist jour 1
@@ -168,7 +175,8 @@
 - [ ] **Licence et provenance** : licence du projet, `THIRD_PARTY_NOTICES.md`, `LICENSES/`, règle « aucun fichier du jeu » écrite dans le README.
 - [ ] **Première tranche verticale jouable** : dépôt → compilation distante → APK → installation SideQuest → dossier de données → fichiers du joueur → lancement → contrôles de base. Rien d'autre avant que cette chaîne soit prouvée dans le casque.
 - [ ] **Banc d'essai PC** branché sur les vraies données de test privées, avec au moins un test automatique qui bloque la publication.
-- [ ] **Outils de retour** : checklist de validation dans le casque, bouton « Signaler un bug » en un ZIP, journal de plantage avec symboles conservés en CI.
+- [ ] **Méthode de travail** proposée par Claude et acceptée : feuille des billets numérotés, format de rapport, une conversation par chantier (principes 72 à 75).
+- [ ] **Outils de retour** : bouton « Signaler un bug » en un ZIP, journal de plantage avec symboles conservés en CI.
 - [ ] **Matrices écrites** : modes et chemins de sortie, contrôles et actions protégées, états du jeu et transitions à tester.
 - [ ] **Versionnage et changelog** dès la première release, README avec installation testée depuis zéro et avertissement « ne pas désinstaller pour mettre à jour ».
 - [ ] **Rendez-vous d'audit externe** fixé à la première grande étape (avant diffusion publique), grille sécurité/robustesse/documentation/publication.

@@ -61,7 +61,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | À l'essai | Les vraies manettes en 3D de chaque côté de la page des contrôles (1.27), données par le casque (`XR_FB_render_model`) |
 | À l'essai | L'habillage des manettes 3D, une étiquette par bouton, le bouton enfoncé s'allume (1.27.1). Si leurs pièces ne sont pas reconnues, elles gardent l'aspect du casque ; un rapport (`manettes.txt`) dit alors pourquoi |
 | Après l'annonce : aide et bestiaire | Bouton « ? » au poignet ; page du bestiaire proposée après un combat |
-| Fin du projet | Consolider les principes de `CLAUDE.md` (environ 45, un noyau en tête), avec un tableau avant / après à approuver, avant Eye of the Beholder |
+| Fin du projet | Consolider les principes de `CLAUDE.md` (75 principes, à ramener à environ 45, un noyau en tête), avec un tableau avant / après à approuver, avant Eye of the Beholder |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
 
 ## Audit des règles (27 décembre 2026, 1.22.0)
