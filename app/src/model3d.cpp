@@ -353,6 +353,7 @@ struct Loader {
 				part.color[k] = clampf((float)bc.at((size_t)k).number(1.0), 0.0f, 1.0f);
 			part.image = imageOf(mt);
 			part.blend = mt["alphaMode"].str == "BLEND";
+			part.mask = mt["alphaMode"].str == "MASK";
 			const uint32_t base = (uint32_t)out.verts.size();
 			// (1.34.1) L'os du corps : celui, hors des pièces, qui porte le plus de sommets. Dans sa pose, tout est comme sur la
 			// manette au repos ; au « repos » de ses os, le casque la donne gâchette, grip et boutons enfoncés dans le corps.
@@ -738,6 +739,39 @@ static bool piecesByBones(Model3D &m, int hand) {
 			v.kind = 0.0f;
 	}
 	return true;
+}
+
+// (1.35) Ce que l'image dit de chaque pièce, pour les rapports : sa transparence et sa clarté, à ses sommets.
+std::string controllerPaintNotes(const Model3D &m) {
+	float alpha[kPieceCount] = {0}, light[kPieceCount] = {0};
+	int count[kPieceCount] = {0};
+	std::string notes;
+	for (const Model3D::Part &p : m.parts) {
+		notes += p.blend ? "  matière : transparente\n" : p.mask ? "  matière : découpée\n" : "  matière : opaque\n";
+		if (p.image < 0 || (size_t)p.image >= m.images.size() || (size_t)p.first + p.count > m.index.size())
+			continue;
+		const Model3D::Image &img = m.images[(size_t)p.image];
+		if (img.w < 1 || img.h < 1 || img.rgba.size() < (size_t)img.w * img.h * 4)
+			continue;
+		for (uint32_t i = p.first; i < p.first + p.count; i++) {
+			const Model3D::Vert &v = m.verts[m.index[i]];
+			const int k = (int)v.kind;
+			if (k < 0 || k >= kPieceCount || !(fabsf(v.uv[0]) < 100.0f) || !(fabsf(v.uv[1]) < 100.0f))
+				continue;
+			const int x = std::min(img.w - 1, (int)((v.uv[0] - floorf(v.uv[0])) * (float)img.w)), y = std::min(img.h - 1, (int)((v.uv[1] - floorf(v.uv[1])) * (float)img.h));
+			const uint8_t *q = &img.rgba[((size_t)y * img.w + x) * 4];
+			alpha[k] += q[3];
+			light[k] += (float)(q[0] + q[1] + q[2]) / 3.0f;
+			count[k]++;
+		}
+	}
+	for (int k = 0; k < kPieceCount; k++)
+		if (count[k]) {
+			char line[160];
+			snprintf(line, sizeof(line), "  image de « %s » : opaque à %.0f sur 255, claire à %.0f\n", kBoxes[k].name, alpha[k] / (float)count[k], light[k] / (float)count[k]);
+			notes += line;
+		}
+	return notes;
 }
 
 // (1.34.1) Le haut d'une pièce ronde au-dessus du plateau autour d'elle.

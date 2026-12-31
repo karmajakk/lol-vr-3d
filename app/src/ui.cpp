@@ -381,7 +381,7 @@ void Ui::placeParty(const UiFrameInput &in) {
 		const float drop = (float)(2 * Impl::kPlateGap + Impl::kPlateRow - Impl::kPlateRim) * 0.5f * 1.2f * s; // (les boutons sont sous les personnages)
 		set(kPanelParty, viewW * 0.5f + kFrameRim * viewW + 0.03f + (33.0f + (float)Impl::kPlateRim) * s, viewY + drop, s);
 	} else if (d->columnView()) {
-		d->bagOff = d->bookOff = d->bookTop = false; // (1.26 : tout recollé)
+		d->bagOff = d->bookOff = d->bookTop = d->sheetOff = false; // (1.26 : tout recollé)
 		// (1.24) La colonne des personnages à droite, un peu sous le regard : le milieu et le bas restent au donjon.
 		// (1.25.1 : plus haut, 7 degrés sous le regard au lieu de 14 : le livre s'ouvre dessous)
 		set(kPanelParty, 0.0f, 0.0f, 0.0026f); // (1.27.3 : 0,0030 ; un peu plus petite, le sac plus grand)
@@ -507,6 +507,16 @@ bool Ui::bagRight() const { return d->bagRight; }
 void Ui::setBookTop(bool top) { d->bookTop = top; }
 bool Ui::bookTop() const { return d->bookTop; }
 
+void Ui::setSheetOff(bool off, const UiPlacement &at) {
+	d->sheetOff = off;
+	if (off)
+		d->sheetPl = at;
+}
+bool Ui::sheetOff(UiPlacement &at) const {
+	at = d->sheetPl;
+	return d->sheetOff;
+}
+
 void Ui::columnOff(bool &bag, bool &book, int &last) const {
 	bag = d->bagOff;
 	book = d->bookOff;
@@ -537,7 +547,7 @@ UiPlacement Ui::defaultHelpPlacement(float yaw) {
 
 void Ui::resetLayout(const UiFrameInput &in) {
 	cineCustom = false; // (la disposition des scènes repart de l'automatique)
-	d->bagOff = d->bookOff = d->bookTop = false;
+	d->bagOff = d->bookOff = d->bookTop = d->sheetOff = false;
 	// Au départ, tout est dans le plan de l'écran, autour de la vue du donjon. Chaque fenêtre est
 	// ensuite indépendante : sa position est notée par rapport au joueur (lacet, tangage, distance),
 	// et plus rien ne la lie à l'écran. Unités de travail : fractions de la largeur de l'image entière.
@@ -623,6 +633,8 @@ void Ui::update(const UiFrameInput &in0, UiFrameOutput &out, SceneState &scene) 
 		swapCine();
 	// (1.27.1) La colonne à côté de la scène : une autre place, le temps qu'elle dure.
 	const bool sceneCol = in.columnBeside && placed && d->columnView() && !d->partyReplace && in.dispW > 0.05f;
+	if ((sceneCol != d->sceneCol || (in.columnHide && d->columnView())) && (d->drag == Impl::kSheetTarget || d->resize == Impl::kSheetTarget))
+		d->drag = d->resize = -1;
 	if (sceneCol != d->sceneCol) {
 		if ((d->drag >= 0 && d->drag < kUiPanelCount && Impl::isBlock(d->drag)) || (d->resize >= 0 && d->resize < kUiPanelCount && Impl::isBlock(d->resize)))
 			d->drag = d->resize = -1;

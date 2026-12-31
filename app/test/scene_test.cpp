@@ -1146,9 +1146,11 @@ int main(int argc, char **argv) {
 								in.sheetRgb = sheet.data();
 								in.sheetSerial = 1;
 								aimAt(o.sheetCenter + o.sheetRight * (o.sheetHalfW * (180.0f / 104.0f - 1.0f)) - o.sheetUp * (o.sheetHalfH * (106.0f / 60.0f - 1.0f)));
+								ui.update(in, o, tmp);
 								in.triggerDown = in.triggerPressed = true;
 								ui.update(in, o, tmp);
 								in.triggerDown = in.triggerPressed = false;
+								ui.update(in, o, tmp);
 								check(abs(o.sheetX - 180) <= 1 && abs(o.sheetY - 106) <= 1 && o.hitValid && !o.pointerValid, "fiche à part : le clic y arrive, au bon pixel, et pas dans le jeu");
 								in.coverT = 0.01f;
 								in.triggerDown = in.triggerPressed = true;
@@ -1156,6 +1158,43 @@ int main(int argc, char **argv) {
 								in.triggerDown = in.triggerPressed = false;
 								check(o.sheetX < 0 && !o.hitValid, "boîte de texte devant : rien derrière elle ne se vise");
 								in.coverT = 1e9f;
+								{ // (1.35) la fiche se décolle, s'agrandit par un coin, garde sa place, et se recolle
+									ui.update(in, o, tmp);
+									const Vec3 dock = o.sheetCenter, side = o.sheetRight * (dot(o.sheetCenter - pn.center, o.sheetRight) > 0.0f ? 1.0f : -1.0f);
+									const float hw0 = o.sheetHalfW;
+									UiPlacement at;
+									hold(dock);
+									pull(dock + side * 0.5f);
+									drop();
+									const Vec3 c1 = o.sheetCenter;
+									check(ui.sheetOff(at) && length(c1 - dock) > 0.3f && fabsf(o.sheetHalfW - hw0) < 0.03f * hw0 + 0.01f, "fiche : tirée au loin, elle se décolle");
+									const Vec3 out1 = o.sheetRight * (dot(side, o.sheetRight) > 0.0f ? 1.0f : -1.0f);
+									aimAt(o.sheetCenter + out1 * (o.sheetHalfW + 0.006f) + o.sheetUp * (o.sheetHalfH + 0.006f));
+									in.time += 1.0;
+									ui.update(in, o, tmp);
+									in.triggerDown = in.triggerPressed = true;
+									ui.update(in, o, tmp);
+									in.triggerPressed = false;
+									const Vec3 cr = o.sheetCenter + out1 * (o.sheetHalfW * 1.5f) + o.sheetUp * (o.sheetHalfH * 1.5f);
+									for (int k = 0; k < 20; k++) {
+										aimAt(cr);
+										ui.update(in, o, tmp);
+									}
+									in.triggerDown = false;
+									ui.update(in, o, tmp);
+									check(o.sheetHalfW > 1.3f * hw0 && length(o.sheetCenter - c1) < 0.01f, "fiche décollée : son coin l'agrandit, sur place");
+									const float big = o.sheetHalfW;
+									in.sheetRgb = nullptr;
+									ui.update(in, o, tmp);
+									in.sheetRgb = sheet.data();
+									ui.update(in, o, tmp);
+									check(fabsf(o.sheetHalfW - big) < 1e-4f && length(o.sheetCenter - c1) < 0.01f, "fiche décollée : rouverte, elle est où on l'a laissée");
+									hold(o.sheetCenter);
+									pull(dock);
+									drop();
+									ui.update(in, o, tmp);
+									check(!ui.sheetOff(at) && length(o.sheetCenter - dock) < 0.01f && fabsf(o.sheetHalfW - hw0) < 1e-4f, "fiche : rapportée, elle se recolle à sa taille");
+								}
 								in.sheetRgb = nullptr;
 								ui.update(in, o, tmp);
 							}
@@ -1977,6 +2016,22 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 						const Vec3 a0 = normalize(transformDir(was, {1, 0, 0})), a1 = normalize(transformDir(o.controls[0].at, {1, 0, 0}));
 						check(got && dot(a0, a1) < 0.9f && !o.dragging && fabsf(length(transformDir(o.controls[0].at, {1, 0, 0})) - length(transformDir(was, {1, 0, 0}))) < 1e-4f && length(transformPoint(o.controls[0].at, {0, 0, 0}) - c) < 1e-4f,
 						      "manettes : prise à la gâchette, elle tourne sur place et y reste");
+						{ // (1.35) au grip : le joystick droit la bascule de haut en bas ; relâché, elle reste
+							const Vec3 y0 = normalize(transformDir(o.controls[0].at, {0, 1, 0}));
+							in.aimHand = 1;
+							in.squeeze[1] = 1.0f;
+							aimAt(c);
+							ui.update(in, o, tmp);
+							const bool took = o.grabbed && o.dragging;
+							in.stickY = 1.0f;
+							for (int k = 0; k < 20; k++)
+								ui.update(in, o, tmp);
+							in.stickY = in.squeeze[1] = 0.0f;
+							ui.update(in, o, tmp);
+							const Vec3 y1 = normalize(transformDir(o.controls[0].at, {0, 1, 0}));
+							ui.update(in, o, tmp);
+							check(took && dot(y0, y1) < 0.95f && !o.dragging, "manettes : tenue au grip, le joystick droit la bascule");
+						}
 						in.helpOpen = false;
 						ui.update(in, o, tmp);
 						in.helpOpen = true;
@@ -3512,6 +3567,27 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				printf("manette %d : %zu sommets, de %.3f %.3f %.3f à %.3f %.3f %.3f\n", h, md.verts.size(), md.lo.x, md.lo.y, md.lo.z, md.hi.x, md.hi.y, md.hi.z);
 				in.controllerKnown[h] = findControllerPieces(md, h);
 				printf("%s", md.notes.c_str() + (md.notes.size() > 1200 ? md.notes.size() - 1200 : 0));
+				if (const char *hole = getenv("LOLVR_TROUS")) { // (1.35) une image transparente sous les boutons, la gâchette et le grip ; 2 : comptée, comme avant
+					for (Model3D::Part &p : md.parts) {
+						if (p.image < 0 || md.images[(size_t)p.image].rgba.empty())
+							continue;
+						Model3D::Image &im = md.images[(size_t)p.image];
+						for (uint32_t i = p.first; i + 2 < p.first + p.count; i += 3) {
+							const Model3D::Vert &a = md.verts[md.index[i]], &b = md.verts[md.index[i + 1]], &c = md.verts[md.index[i + 2]];
+							const int k = (int)a.kind;
+							if (k != kPieceTrigger && k != kPieceGrip && k != kPieceLower && k != kPieceUpper)
+								continue;
+							for (int u = 0; u <= 60; u++)
+								for (int v = 0; u + v <= 60; v++) {
+									const float fu = (float)u / 60.0f, fv = (float)v / 60.0f, x = a.uv[0] + (b.uv[0] - a.uv[0]) * fu + (c.uv[0] - a.uv[0]) * fv, y = a.uv[1] + (b.uv[1] - a.uv[1]) * fu + (c.uv[1] - a.uv[1]) * fv;
+									const int px = (int)((x - floorf(x)) * (float)im.w) % im.w, py = (int)((y - floorf(y)) * (float)im.h) % im.h;
+									im.rgba[((size_t)py * im.w + px) * 4 + 3] = 0;
+								}
+						}
+						p.blend = atoi(hole) == 2;
+					}
+					printf("%s", controllerPaintNotes(md).c_str());
+				}
 				in.heldButtons = getenv("LOLVR_TENU") ? (uint32_t)strtoul(getenv("LOLVR_TENU"), nullptr, 0) : 0;
 				scene.setController(h, md);
 				if (const char *t = getenv("LOLVR_PENCHE")) { // (1.34.1 : joystick x y, gâchette, grip, les mêmes pour les deux mains)

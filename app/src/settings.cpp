@@ -149,6 +149,10 @@ void loadSettings(App &app, int &environment) {
 				app.ui.setColumnOff(iv != 0, bk != 0, last);
 				app.ui.setBagRight(right != 0);
 			}
+		} else if (!strcmp(name, "fiche_decollee")) { // (1.35)
+			lolvr::UiPlacement p;
+			if (sscanf(rest, "%d %f %f %f %f", &iv, &p.a, &p.b, &p.c, &p.scale) == 5 && p.scale >= 0.0004f && p.scale <= 0.02f && fabsf(p.a) <= 3.2f && fabsf(p.b) <= 1.4f && p.c >= 0.2f && p.c <= 6.0f)
+				app.ui.setSheetOff(iv != 0, p);
 		} else if (!strcmp(name, "carte_classique")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.mapClassic = iv != 0;
@@ -295,6 +299,11 @@ static std::string settingsText(App &app) {
 		fprintf(f, "colonne_decollee %d %d %d %d\n", bag ? 1 : 0, book ? 1 : 0, last, app.ui.bagRight() ? 1 : 0);
 	}
 	fprintf(f, "colonne_taille 2\n");
+	{
+		lolvr::UiPlacement p;
+		if (app.ui.sheetOff(p))
+			fprintf(f, "fiche_decollee 1 %.4f %.4f %.4f %.5f\n", p.a, p.b, p.c, p.scale);
+	}
 	fprintf(f, "carte_classique %d\n", app.mapClassic ? 1 : 0);
 	fprintf(f, "carte_poignet %d\n", app.mapWrist);
 	fprintf(f, "carte_poignet_largeur %.3f\n", app.ui.wristMapWidth());

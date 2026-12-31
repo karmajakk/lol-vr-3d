@@ -832,7 +832,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	setKey(app.kEsc, (bDown && !combat) || fnDown[lolvr::kFnEscape], RETROK_ESCAPE);
 	// La carte (bouton « Carte » ou « Fenêtre de l'atlas ») : la fenêtre de l'atlas, pas la page plein écran.
 	// (1.8.1 : carte classique, c'est la carte du jeu qui s'ouvre ou se ferme ; avant, le bouton ne faisait rien)
-	const bool mapAsked = viewMap || fnPressed[lolvr::kFnMap] || fnPressed[lolvr::kFnAtlas];
+	const bool mapAsked = !app.atlasBarred && (viewMap || fnPressed[lolvr::kFnMap] || fnPressed[lolvr::kFnAtlas]);
 	if (mapAsked && app.mapClassic) {
 		if (app.automapOpen)
 			typeKey(app, RETROK_ESCAPE, 0, now);

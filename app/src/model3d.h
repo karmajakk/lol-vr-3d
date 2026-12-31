@@ -20,6 +20,7 @@ struct Model3D {
 		float color[4] = {1, 1, 1, 1};
 		int image = -1;
 		bool blend = false;
+		bool mask = false;
 	};
 	struct Image {
 		std::vector<uint8_t> file; // l'image telle qu'elle est dans le modèle (KTX2, PNG ou JPEG)
@@ -51,6 +52,7 @@ Vec3 controllerAnchor(int hand, int piece);
 Vec3 controllerWay(int hand, int piece);
 // (1.34.1) De combien une pièce ronde dépasse du plateau, en mètres (repère du modèle).
 float controllerRise(const Model3D &m, int hand, int piece);
+std::string controllerPaintNotes(const Model3D &m);
 // Le plateau : l'axe qui en sort, et le haut des lettres.
 const Vec3 kControllerUp = {0.0f, 0.7915f, -0.6112f}, kControllerTop = {0.0f, -0.6112f, -0.7915f};
 

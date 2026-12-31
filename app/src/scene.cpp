@@ -525,6 +525,7 @@ uniform sampler2DArray uMat;
 uniform vec2 uLayers;
 uniform vec4 uColor;
 uniform float uDress;
+uniform float uCut; // (1.35) 1 : sa transparence compte
 uniform float uLit[7];
 uniform sampler2D uLetters;
 uniform float uSideF;
@@ -555,7 +556,7 @@ vec3 matter(float l, float k, vec3 n) {
 }
 void main() {
 	vec4 t = texture(uTex, vUv) * uColor;
-	if (t.a < 0.35)
+	if (uCut > 0.5 && t.a < 0.35)
 		discard;
 	vec3 n = length(vN) > 0.0001 ? normalize(vN) : vec3(0.0, 1.0, 0.0), wn = length(vWn) > 0.0001 ? normalize(vWn) : vec3(0.0, 1.0, 0.0);
 	vec3 v = normalize(vW);
@@ -1769,6 +1770,9 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 			const GLuint t = p.image >= 0 && (size_t)p.image < m.tex.size() ? m.tex[(size_t)p.image] : 0;
 			glBindTexture(GL_TEXTURE_2D, t ? t : d->whiteTex);
 			glUniform4fv(glGetUniformLocation(d->modelProgram, "uColor"), 1, p.color);
+			// (1.35) Une matière opaque l'est entièrement : la transparence de son image y dit autre chose, et trouait les boutons,
+			// la gâchette et le grip.
+			glUniform1f(glGetUniformLocation(d->modelProgram, "uCut"), p.blend || p.mask ? 1.0f : 0.0f);
 			glDrawElements(GL_TRIANGLES, (GLsizei)p.count, GL_UNSIGNED_INT, (const void *)((size_t)p.first * 4));
 		}
 		glBindVertexArray(0);

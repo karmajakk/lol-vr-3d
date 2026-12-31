@@ -166,6 +166,7 @@ static void loadControllers(XrInstance instance, XrSession session, App::Control
 			img.file.clear();
 			img.file.shrink_to_fit();
 		}
+		job.notes += lolvr::controllerPaintNotes(job.model[h]);
 	}
 }
 

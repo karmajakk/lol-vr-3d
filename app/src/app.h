@@ -624,6 +624,7 @@ struct App {
 	bool charSheet = false; // la fiche d'un personnage est ouverte
 	// (1.29) En immersif, vue Colonne : la fiche se colle à elle (sa place, d'après l'interface à l'image précédente)
 	bool sheetValid = false;
+	bool atlasBarred = false; // (1.35) une scène joue : ni ouvrir ni fermer l'atlas
 	lolvr::Vec3 sheetC{0, 0, 0};
 	lolvr::Quat sheetRot{0, 0, 0, 1};
 	float sheetW = 1.0f;

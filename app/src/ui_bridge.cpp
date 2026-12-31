@@ -333,6 +333,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		in.scrollGift = app.gameStarted && app.split && app.level.giftRect != 0 && (app.level.giftRect & 511) < 112;
 		in.compassGift = app.level.giftRect != 0 && (app.level.giftRect & 511) >= 288;
 	}
+	in.aimHand = hand;
 	in.stickX = rightStick.x;
 	in.stickY = rightStick.y;
 	in.screenPos = viewCenter(app);
@@ -445,6 +446,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	const bool sceneRuns = app.cutscene || ((app.level.sceneBusy || app.level.scenePicture) && now - app.saveTurnsAt > 0.4);
 	in.quickSaveOk = app.gameStarted && !app.gameMenuOpen && !sceneRuns && (app.inDungeon || app.charSheet || app.level.sceneBusy);
 	app.quickSaveNow = in.quickSaveOk;
+	in.atlasBarred = app.atlasBarred = app.gameStarted && sceneRuns; // (1.35)
 	in.quickSaveShown = in.quickSaveOk || (app.gameStarted && (app.gameMenuOpen || sceneRuns)); // (1.1 : grisée pendant le menu)
 	// (1.6.2) Annuler le dernier chargement : 15 s au poignet après le chargement (le jeu ne s'arrête pas),
 	// et dans le menu VR tant qu'il n'y a pas eu de nouvelle sauvegarde
@@ -780,6 +782,8 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 		}
 		break;
 	case lolvr::kUiActionToggleAtlas:
+		if (app.atlasBarred)
+			break;
 		app.atlasOn = !app.atlasOn;
 		if (!app.atlasOn && app.atlasLive)
 			typeKey(app, RETROK_ESCAPE, 0, now); // (l'atlas du jeu ouvert dans la fenêtre : il se ferme aussi)

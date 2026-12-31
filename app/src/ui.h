@@ -247,6 +247,8 @@ struct UiFrameInput {
 	std::string devStatus; // une ligne sous la note : « Rapport enregistré : ... »
 	// Poignet gauche : l'engrenage (le menu du jeu) et la disquette (une sauvegarde rapide).
 	bool wristValid = false;
+	bool atlasBarred = false; // (1.35) pendant une scène, l'atlas ne s'ouvre ni ne se ferme : son icône est barrée
+	int aimHand = 0;          // (1.35) la main qui vise (0 gauche)
 	bool quickSaveOk = false; // la disquette sert (une partie en cours, pas de menu du jeu ouvert)
 	bool quickSaveShown = false; // (1.1) la disquette se montre, grisée si !quickSaveOk (le menu du jeu ouvert)
 	bool undoButton = false;     // (1.6.2) le bouton « annuler le chargement », à côté de la disquette (15 s après un chargement)
@@ -430,6 +432,8 @@ public:
 	int helpPage() const;          // (1.27.2) la page des contrôles montrée : 0 ou 1
 	void setHelpPage(int page);
 	bool helpFullSize() const;     // … son texte a sa taille normale (sinon : trop de lignes)
+	void setSheetOff(bool off, const UiPlacement &at); // (1.35)
+	bool sheetOff(UiPlacement &at) const;
 	void setColumnOff(bool bag, bool book, int last); // (1.26) … ce qui est décollé, et comment le sac se rouvre (réglages)
 	void columnOff(bool &bag, bool &book, int &last) const;
 	void setBagRight(bool right); // (1.28) le sac se colle, et s'ouvre, à droite de la colonne (à gauche d'origine)

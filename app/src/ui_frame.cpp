@@ -76,6 +76,7 @@ struct Ui::Frame {
 	Vec3 helpShift{0, 0, 0};  // (1.34) les boutons de la page, sous son milieu
 	Vec3 ctlC[2];          // les manettes, à prendre pour les tourner
 	float ctlR = 0.0f;
+	bool gripPressed = false; // (1.35) le grip de la main qui vise, à l'instant
 	Quad sheetQ;           // (1.33) la fiche d'un personnage, à part
 	bool sheetVis = false;
 	Quad noticeQ;
@@ -169,13 +170,13 @@ bool Ui::Frame::handleShown(int i) {
 }
 
 const Quad &Ui::Frame::targetQuad(int target) {
-	return target == Impl::kScreenTarget ? screenQuad : target == Impl::kWristMenuTarget ? menuQ : target == Impl::kWristNoticeTarget ? noticeQ : target == kPanelParty && frameVis ? frameQ : target == kPanelInventory && bagVis ? bagQ : target == kPanelInventory && btnVis[kBtnExpand] ? invTabsQ : content[target];
+	return target == Impl::kScreenTarget ? screenQuad : target == Impl::kSheetTarget ? sheetQ : target == Impl::kWristMenuTarget ? menuQ : target == Impl::kWristNoticeTarget ? noticeQ : target == kPanelParty && frameVis ? frameQ : target == kPanelInventory && bagVis ? bagQ : target == kPanelInventory && btnVis[kBtnExpand] ? invTabsQ : content[target];
 }
 
 float Ui::Frame::targetMargin(int target) {
 	if (target == Impl::kScreenTarget)
 		return cornerMargin[kUiPanelCount];
-	if (target == Impl::kWristMenuTarget || target == Impl::kWristNoticeTarget)
+	if (target == Impl::kWristMenuTarget || target == Impl::kWristNoticeTarget || target == Impl::kSheetTarget)
 		return 0.006f;
 	const Quad &q = targetQuad(target);
 	return fminf(cornerMargin[target], fmaxf(0.12f * fminf(q.hw, q.hh), 0.002f)); // (petite fenêtre, petit coin)
@@ -441,7 +442,7 @@ void Ui::Frame::prepare() {
 void Ui::Frame::dragHeld() {
 	// --- 1. Poignée tenue : l'objet suit le rayon du doigt ---
 	if (d->drag != -1) {
-		bool gone = isPanel(d->drag) && !visible[d->drag];
+		bool gone = (isPanel(d->drag) && !visible[d->drag]) || (d->drag == Impl::kSheetTarget && !in.sheetRgb);
 		if (!in.triggerDown || !in.aimValid || gone) {
 			d->drag = -1;
 			out.released = true;
@@ -455,7 +456,7 @@ void Ui::Frame::dragHeld() {
 				out.screenCenter = c;
 				out.screenZoom = expf(in.stickX * 0.9f * in.dt);
 			} else {
-				UiPlacement &pl = placement[d->drag];
+				UiPlacement &pl = d->drag == Impl::kSheetTarget ? d->sheetPl : placement[d->drag];
 				const UiPlacement before = pl;
 				Vec3 v = c - in.anchorPos;
 				pl.c = clampf(length(v), 0.20f, 6.0f);
@@ -482,7 +483,7 @@ void Ui::Frame::dragHeld() {
 	}
 	// Coin tenu : relâché ?
 	if (d->resize != -1) {
-		bool gone = (isPanel(d->resize) && !visible[d->resize]) || (d->resize == Impl::kWristMenuTarget && !menuWrist) || (d->resize == Impl::kWristNoticeTarget && !noticeWrist);
+		bool gone = (isPanel(d->resize) && !visible[d->resize]) || (d->resize == Impl::kWristMenuTarget && !menuWrist) || (d->resize == Impl::kWristNoticeTarget && !noticeWrist) || (d->resize == Impl::kSheetTarget && !in.sheetRgb);
 		if (!in.triggerDown || !in.aimValid || gone) {
 			d->resize = -1;
 			out.released = true;
@@ -510,7 +511,7 @@ bool Ui::Frame::pieceFree(int id, bool &off, Vec3 dock, float reach) {
 		const bool was = off;
 		// (vu des yeux : plus près ou plus loin, il compte comme posé là où on le voit)
 		// (là où la main le tient : une pièce trop basse est retenue par le sol, sa place ne l'est pas)
-		const UiPlacement &pl = placement[id];
+		const UiPlacement &pl = id == Impl::kSheetTarget ? d->sheetPl : placement[id];
 		const Vec3 v = in.anchorPos + directionFor(in.anchorYaw + pl.a, pl.b) * pl.c - in.headPos;
 		off = length(v) < 0.05f || length(v * (length(dock - in.headPos) / length(v)) - (dock - in.headPos)) > reach * (was ? 0.9f : 1.0f);
 		if (off != was) {
@@ -855,14 +856,36 @@ void Ui::Frame::place() {
 			out.sheetHalfH = 0.5f * (top + 2.0f * pq.hh + foot);
 			out.sheetHalfW = out.sheetHalfH * 104.0f / (60.0f * 1.2f);
 			out.sheetCenter = pq.c + pq.r * ((right ? 1.0f : -1.0f) * (pq.hw + rim + out.sheetHalfW)) + pq.u * (pq.hh + top - out.sheetHalfH) + back;
-			out.sheetRight = pq.r;
-			out.sheetUp = pq.u;
 			sheetVis = in.sheetRgb != nullptr;
 			sheetQ.r = pq.r;
 			sheetQ.u = pq.u;
 			sheetQ.hw = out.sheetHalfW;
 			sheetQ.hh = out.sheetHalfH;
 			sheetQ.c = out.sheetCenter;
+			// (1.35) Elle se décolle comme le sac et le livre, garde alors sa place et sa taille, et se recolle en l'approchant.
+			UiPlacement &pl = d->sheetPl;
+			if (pieceFree(Impl::kSheetTarget, d->sheetOff, sheetQ.c, pq.hw)) {
+				sheetQ.hh = 60.0f * 1.2f * pl.scale;
+				sheetQ.hw = 104.0f * pl.scale;
+				sheetQ.c = in.anchorPos + directionFor(in.anchorYaw + pl.a, pl.b) * pl.c;
+				if (in.roomClamp)
+					sheetQ.c = clampToRoom(in, sheetQ.c, sheetQ.hw, sheetQ.hh);
+				const Vec3 toEye = in.anchorPos + pl.eye - sheetQ.c, n = length(toEye) > 0.15f ? normalize(toEye) : cross(pq.r, pq.u), r = cross(Vec3{0, 1, 0}, n);
+				sheetQ.r = length(r) > 1e-3f ? normalize(r) : pq.r;
+				sheetQ.u = cross(n, sheetQ.r);
+			} else if (d->drag != Impl::kSheetTarget) {
+				const Vec3 v = sheetQ.c - in.anchorPos;
+				pl.c = clampf(length(v), 0.20f, 6.0f);
+				pl.b = clampf(asinf(clampf(v.y / pl.c, -1.0f, 1.0f)), -1.35f, 1.35f);
+				pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw);
+				pl.scale = clampf(sheetQ.hw / 104.0f, 0.0004f, 0.02f);
+				pl.eye = in.headPos - in.anchorPos;
+			}
+			out.sheetHalfW = sheetQ.hw;
+			out.sheetHalfH = sheetQ.hh;
+			out.sheetCenter = sheetQ.c;
+			out.sheetRight = sheetQ.r;
+			out.sheetUp = sheetQ.u;
 		}
 		frameVis = true;
 		frameQ = btnQ[kBtnPlate];
@@ -877,7 +900,7 @@ void Ui::Frame::place() {
 				with(content[kPanelSpells]);
 			if (bagVis && !(d->bagOff && !d->sceneCol))
 				with(bagQ);
-			if (sheetVis)
+			if (sheetVis && !(d->sheetOff && !d->sceneCol))
 				with(sheetQ);
 			frameQ.c = frameQ.c + pq.r * ((x0 + x1) * 0.5f) + pq.u * ((y0 + y1) * 0.5f);
 			frameQ.hw = (x1 - x0) * 0.5f;
@@ -1259,7 +1282,7 @@ void Ui::Frame::place() {
 					// (0.95) La carte au poignet : seule sa taille change, elle reste collée au poignet.
 					d->wristMapHalfW = clampf(d->wristMapHalfW * ratio, kWristMapMinHalfW, kWristMapMaxHalfW);
 				} else {
-					UiPlacement &pl = placement[d->resize];
+					UiPlacement &pl = d->resize == Impl::kSheetTarget ? d->sheetPl : placement[d->resize];
 					pl.scale = clampf(pl.scale * ratio, 0.0004f, 0.02f);
 					// (l'inventaire collé : tout le bloc grandit)
 					if (d->resize != kPanelParty && Impl::isBlock(d->resize) && (d->grouped() || d->columnView()) && !d->pieceOff(d->resize))
@@ -1427,11 +1450,15 @@ void Ui::Frame::aim() {
 	d->lastHotKey = d->hotKey;
 	d->hotKey = -1;
 	bestT = fminf(bestT, in.coverT);
+	const bool gripHeld = in.squeeze[in.aimHand & 1] > (d->ctlGripWas ? 0.35f : 0.55f);
+	gripPressed = gripHeld && !d->ctlGripWas;
+	d->ctlGripWas = gripHeld;
 	if (d->ctlGrab >= 0) { // (1.34) une manette tenue : elle suit le doigt, comme une boule qu'on roule
-		if (in.triggerDown && in.aimValid && d->helpBar) {
+		if ((d->ctlByGrip ? gripHeld : in.triggerDown) && in.aimValid && d->helpBar) {
 			const Vec3 e = in.dir - d->ctlDir, c = ctlC[d->ctlGrab], to = normalize(in.anchorPos - c);
 			const Vec3 r0 = normalize(cross(Vec3{0, 1, 0}, to));
-			const float a = clampf(dot(e, r0) * 6.0f, -0.5f, 0.5f), b = clampf(-e.y * 6.0f, -0.5f, 0.5f);
+			// (1.35 : et le joystick droit la tourne aussi, de haut en bas comme de côté)
+			const float a = clampf(dot(e, r0) * 6.0f, -0.5f, 0.5f) + in.stickX * 2.6f * in.dt, b = clampf(-e.y * 6.0f, -0.5f, 0.5f) - in.stickY * 2.6f * in.dt;
 			Quat q = multiply(multiply(quatAxisAngle({0, 1, 0}, a), quatAxisAngle({1, 0, 0}, b)), d->ctlTurn[d->ctlGrab]);
 			const float len = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
 			d->ctlTurn[d->ctlGrab] = {q.x / len, q.y / len, q.z / len, q.w / len};
@@ -1634,11 +1661,11 @@ void Ui::Frame::aim() {
 				}
 			}
 			// (0.96) Les coins des menus au poignet.
-			for (int k = 0; k < 2; k++) {
-				if (k == 0 ? !menuWrist : !noticeWrist)
+			for (int k = 0; k < 3; k++) { // (1.35 : et ceux de la fiche décollée)
+				if (k == 0 ? !menuWrist : k == 1 ? !noticeWrist : !(sheetVis && d->sheetOff && !d->sceneCol && !gone(kPanelInventory)))
 					continue;
-				const int target = k == 0 ? Impl::kWristMenuTarget : Impl::kWristNoticeTarget;
-				const Quad &q = k == 0 ? menuQ : noticeQ;
+				const int target = k == 0 ? Impl::kWristMenuTarget : k == 1 ? Impl::kWristNoticeTarget : Impl::kSheetTarget;
+				const Quad &q = k == 0 ? menuQ : k == 1 ? noticeQ : sheetQ;
 				float t, x, y;
 				if (!rayQuad(in.tip, in.dir, q, t, x, y) || (fabsf(x) <= 1.0f && fabsf(y) <= 1.0f))
 					continue;
@@ -1673,7 +1700,7 @@ void Ui::Frame::aim() {
 void Ui::Frame::click() {
 	for (int i = 0; i < kHandleCount; i++)
 		handleGlow[i] = 0.0f;
-	if (d->drag != -1)
+	if (d->drag != -1 && d->drag != Impl::kSheetTarget)
 		handleGlow[d->drag == Impl::kScreenTarget ? kHandleScreen : d->drag] = 1.0f;
 	out.pointerLong = hitKind != kHitScreen && hitKind != kHitPanel && hitKind != kHitWrist && hitKind != kHitButton;
 	// Une touche du clavier enfoncée (au doigt pointé ou du bout du doigt)
@@ -1780,6 +1807,13 @@ void Ui::Frame::click() {
 		d->lastHoldTarget = hitKind == kHitScreen ? Impl::kScreenTarget : hitIndex;
 		d->lastHoldT = bestT;
 		d->lastHoldOffset = (hitKind == kHitScreen ? in.screenPos : hitIndex == kPanelHelp ? content[hitIndex].c + helpShift : content[hitIndex].c) - p;
+	}
+
+	if (in.aimValid && d->drag == -1 && d->resize == -1 && hitKind == kHitSheet && !d->sceneCol) { // (1.35)
+		d->lastHoldable = true;
+		d->lastHoldTarget = Impl::kSheetTarget;
+		d->lastHoldT = bestT;
+		d->lastHoldOffset = sheetQ.c - (in.tip + in.dir * bestT);
 	}
 
 	// (1.4) La gâchette appuyée sur une fenêtre du poignet : peut-être pour la monter ou la descendre.
@@ -1904,7 +1938,8 @@ void Ui::Frame::click() {
 		out.hitRight = content[kPanelHelp].r;
 		out.hitUp = content[kPanelHelp].u;
 		out.hitRadius = 0.010f * bestT;
-		if (in.triggerPressed) {
+		if (in.triggerPressed || gripPressed) {
+			d->ctlByGrip = !in.triggerPressed;
 			d->ctlGrab = hitIndex;
 			d->ctlDir = in.dir;
 			out.grabbed = true;
@@ -1997,7 +2032,9 @@ void Ui::Frame::click() {
 		out.hitRight = q.r;
 		out.hitUp = q.u;
 		out.hitRadius = 0.010f * bestT;
-		if (in.compassBlank) {
+		if (in.atlasBarred && hitIndex == Impl::kIconAtlas) {
+			// (1.35 : pendant une scène, comme la disquette)
+		} else if (in.compassBlank) {
 			// (1.17 : la fiche ouverte : le jeu a caché ces icônes, un clic tomberait sur elle)
 		} else if (hitIndex == Impl::kIconAtlas && !d->mapClassic && in.map && in.map->available) {
 			if (in.triggerPressed) {
@@ -2788,7 +2825,7 @@ void Ui::Frame::draw() {
 		p.halfW = q.hw;
 		p.halfH = q.hh;
 		p.border = 0.0f;
-		p.texture = d->stripTex;
+		p.texture = in.atlasBarred ? d->barredStrip() : d->stripTex;
 		p.u0 = (float)stripFirst / (float)Impl::kIconCount;
 		p.texW = Impl::kStripW;
 		p.texH = Impl::kStripCell;
@@ -2867,7 +2904,7 @@ void Ui::Frame::draw() {
 		// (1.34.1 : fines partout, comme autour de la boîte de texte des scènes : 7 cm sur 1, à deux mètres et demi ; à la mesure
 		// de la fenêtre quand elle est petite)
 		const float small = fminf(q.hw, q.hh);
-		const float len = shown < kUiPanelCount && shown >= 0 && d->pieceOff(shown) ? 0.028f : fminf(clampf(0.028f * dist, 0.015f, 0.09f), fmaxf(0.35f * small, 0.008f));
+		const float len = shown == Impl::kSheetTarget || (shown < kUiPanelCount && shown >= 0 && d->pieceOff(shown)) ? 0.028f : fminf(clampf(0.028f * dist, 0.015f, 0.09f), fmaxf(0.35f * small, 0.008f));
 		const float th = fmaxf(len * 0.0714f, 0.0008f);
 		// Devant le cadre en relief de l'écran ; à fleur des autres fenêtres.
 		float lift = shown == Impl::kScreenTarget && !(in.screenOnWrist || in.cinemaOn || in.screenFrameless) ? (in.crt ? 0.07f : kFrameRim) * in.dispW : 0.003f;

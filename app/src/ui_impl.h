@@ -448,7 +448,21 @@ struct Ui::Impl {
 		h = hh[k];
 		return y0[k];
 	}
-	GLuint stripTex = 0;
+	GLuint stripTex = 0, stripOffTex = 0;
+	int stripOffSeen = -1;
+	// (1.35) La bande, l'atlas tramé de noir comme la disquette qui ne sert pas.
+	GLuint barredStrip() {
+		if (stripOffSeen != stripStamp && !stripPx.empty()) {
+			stripOffSeen = stripStamp;
+			std::vector<uint8_t> off = stripPx;
+			for (int y = 0; y < kStripCell; y++)
+				for (int x = 0; x < kStripCell; x++)
+					if (((x / 2) + (y / 2)) & 1)
+						memset(&off[((size_t)y * kStripW + kIconAtlas * kStripCell + x) * 4], 0, 3);
+			upload(stripOffTex, off, kStripW, kStripCell, "bande barrée");
+		}
+		return stripOffTex ? stripOffTex : stripTex;
+	}
 	std::vector<uint8_t> stripPx;
 	int stripStamp = 0; // (1.9.2) change avec elle
 	std::vector<uint8_t> columnPx; // (1.6) la colonne du jeu, la dernière fois vue (32 x 122, RGB)
@@ -762,6 +776,7 @@ struct Ui::Impl {
 	bool helpBar = false;
 	bool helpIcons = false; // (1.34.1) … et son autre page, les icônes du poignet, sans numéro
 	int ctlGrab = -1;                    // la manette tenue
+	bool ctlByGrip = false, ctlGripWas = false; // (1.35) … par le grip, ou la gâchette
 	Vec3 ctlDir{0, 0, -1};               // … où le doigt visait à l'image d'avant
 	Quat ctlTurn[2] = {{0, 0, 0, 1}, {0, 0, 0, 1}};
 	GLuint letterTex = 0;                // A, B, X, Y et les trois traits du menu
@@ -825,6 +840,8 @@ struct Ui::Impl {
 	UiPlacement scenePl;
 	void sceneColumn(const UiFrameInput &in, const UiPlacement &own);
 	bool scrollGift = false;              // (1.26) le livre de sorts est en train d'apparaître dans le jeu
+	bool sheetOff = false; // (1.35) la fiche aussi, avec sa place et sa taille
+	UiPlacement sheetPl;
 	bool pieceOff(int id) const { return columnView() && ((id == 1 && bagOff) || (id == 2 && bookOff)); }
 	GLuint colBtnTex = 0;
 	// (1.25) La plaque de pierre du jeu derrière les personnages : dessus, le livre de sorts ouvert ; dessous, le sac, la
@@ -914,7 +931,7 @@ struct Ui::Impl {
 	int liftCand = 0; // (1.4) la gâchette appuyée sur une fenêtre du poignet : la monter ou la descendre si on lève la main
 	Vec3 stemP = {0, 0, 0}, stemN = {0, 0, 1};
 	// (0.96) Les coins des menus au poignet : des cibles comme l'écran
-	static const int kWristMenuTarget = 101, kWristNoticeTarget = 102;
+	static const int kWristMenuTarget = 101, kWristNoticeTarget = 102, kSheetTarget = 103;
 	int cinemaSize = 0;     // 0 moyen, 1 grand, 2 petit, 3 sans
 	Vec3 shownC[kUiPanelCount]; // (où chaque fenêtre est montrée, la dernière image)
 	bool cinemaIntro = false; // l'intro et les menus d'avant la partie dans le noir aussi

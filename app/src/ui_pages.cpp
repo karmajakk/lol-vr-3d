@@ -755,7 +755,7 @@ void Ui::Impl::renderBar() {
 	cv.gtext(title, 14, 12, 2, kWhite);
 	const int sc = Canvas::fit(prof, kHelpW - 60 - Canvas::textW(title, 2), 2);
 	cv.gtext(prof, kHelpW - 14 - Canvas::textW(prof, sc), 12, sc, kPale);
-	cv.gcenter(latin1(tr(L, "Hold the trigger on a controller to turn it.", "Tiens la gâchette sur une manette pour la tourner.", "Abzug auf einem Controller halten, um ihn zu drehen.")), 0, kHelpW, 37, 1, kPale);
+	cv.gcenter(latin1(tr(L, "Hold the grip on a controller and move the right stick to turn it.", "Tiens le grip sur une manette et bouge le joystick droit pour la tourner.", "Griff auf einem Controller halten, rechter Stick dreht ihn.")), 0, kHelpW, 37, 1, kPale);
 	const char *labels[4] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Tips", "Astuces", "Tipps"), tr(L, "Wrist icons", "Icônes au poignet", "Symbole am Handgelenk"), tr(L, "Close", "Fermer", "Schließen")};
 	for (int k = 0; k < 4; k++) {
 		cv.bevel(kBarBtnX[k][0], kBarBtnY0, kBarBtnX[k][1], kBarBtnY1, 2, true);
