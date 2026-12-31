@@ -432,6 +432,9 @@ public:
 	int helpPage() const;          // (1.27.2) la page des contrôles montrée : 0 ou 1
 	void setHelpPage(int page);
 	bool helpFullSize() const;     // … son texte a sa taille normale (sinon : trop de lignes)
+	void setStick(int id, int side, float off, float scale); // (1.37) collée à un bord de l'écran du jeu
+	int stickSide(int id, float &off, float &scale) const;
+	void replaceParty(); // les personnages à leur place par défaut, à la prochaine image
 	void setSheetOff(bool off, const UiPlacement &at); // (1.35)
 	bool sheetOff(UiPlacement &at) const;
 	void setColumnOff(bool bag, bool book, int last); // (1.26) … ce qui est décollé, et comment le sac se rouvre (réglages)

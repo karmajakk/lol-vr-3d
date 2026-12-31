@@ -338,7 +338,7 @@ void placeBand(App &app, const lolvr::UiFrameInput &in, lolvr::UiFrameOutput &ou
 		if (bh < 8.0f)
 			return;
 	}
-	float bend = 0.0f;
+	float bend = !app.dungeonMode && !out.partyBlockValid ? screenCurveRadius(app) : 0.0f; // (1.37 : la courbe de l'écran au-dessus)
 	const float viewPx = app.dispW / (app.cropW > 0.0f ? app.cropW : 176.0f);
 	const float px = fminf(viewPx, app.dispW * 1.25f / bw); // mètres par pixel du jeu
 	const Quat rot = screenRot(app);
@@ -668,7 +668,8 @@ void updateLayout(App &app, double now) {
 		app.viewLift = w * lolvr::kSplitViewLift - (app.dispH - viewOnlyH) * 0.5f;
 		// le centre de ce qui est montré, par rapport au centre de la vue
 		app.viewShift = ((cx + cw * 0.5f) - (kViewX + kViewW * 0.5f)) * viewOnlyH / (kViewH * 1.2f);
-		if (!app.dungeonMode && columnShown(app) && app.charSheet)
+		float so, ss;
+		if (!app.dungeonMode && columnShown(app) && app.charSheet && app.ui.stickSide(lolvr::kPanelParty, so, ss) != 1)
 			app.viewShift = -app.viewShift; // (1.35) la fiche, plus large que la vue, déborde à gauche : à droite, il y a la Colonne
 		if (app.dungeonMode && !app.menuAlone && !app.charSheet)
 			app.viewLift = app.viewShift = 0.0f; // (1.21 : une scène seule devant soi : centrée ; ces décalages la logeaient dans l'image du jeu)

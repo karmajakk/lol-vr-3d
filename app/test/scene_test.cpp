@@ -3145,6 +3145,58 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 			check(o.quickSlots == 6 && at.x - 37.0f * col.scale > in.screenPos.x + in.dispW * (0.5f + kFrameRim), "Colonne classique : à droite de l'écran, hors de son cadre");
 			check(u.bagRight(), "Colonne classique : le sac s'ouvre vers l'extérieur");
 			u.setColumn(1, false);
+			{ // (1.37) collée au bord de l'écran, elle le suit ; tirée, elle change de bord ou se libère
+				float off, sc, off2, sc2;
+				in.holdToMove = true;
+				in.tip = in.headPos + Vec3{0.1f, -0.2f, -0.3f};
+				in.aimValid = true;
+				const Vec3 scr = in.screenPos;
+				auto where = [&]() { const UiPlacement &pl = u.placement[kPanelParty]; return in.anchorPos + Vec3{-sinf(in.anchorYaw + pl.a) * cosf(pl.b), sinf(pl.b), -cosf(in.anchorYaw + pl.a) * cosf(pl.b)} * pl.c; };
+				auto inner = [&]() { return where().x - 33.0f * u.placement[kPanelParty].scale - in.screenPos.x - in.dispW * 0.5f; };
+				check(u.stickSide(kPanelParty, off, sc) == 2 && inner() > kFrameRim * in.dispW && inner() < 0.16f * in.dispW, "Colonne classique : collée au bord droit de l'écran");
+				const float s0 = u.placement[kPanelParty].scale, gap0 = inner();
+				in.screenPos.x += 0.3f;
+				in.dispW *= 1.2f; in.dispH *= 1.2f; in.fullW *= 1.2f;
+				run();
+				check(fabsf(inner() - gap0 * 1.2f) < 0.004f && fabsf(u.placement[kPanelParty].scale - s0 * 1.2f) < 1e-5f, "fenêtre collée : elle suit l'écran déplacé et agrandi");
+				in.curveRadius = in.dispW * 2.6f;
+				run();
+				check(where().z > in.screenPos.z + 0.02f, "fenêtre collée : sur la courbe de l'écran");
+				in.curveRadius = 0.0f;
+				in.screenPos = scr;
+				in.dispW /= 1.2f; in.dispH /= 1.2f; in.fullW /= 1.2f;
+				run();
+				auto take = [&](Vec3 to) {
+					const Vec3 from = where();
+					in.dir = normalize(from - in.tip);
+					in.triggerDown = in.triggerPressed = false;
+					in.time += 1.0;
+					run();
+					in.triggerDown = in.triggerPressed = true;
+					u.update(in, o, t);
+					in.triggerPressed = false;
+					in.time += 0.5;
+					u.update(in, o, t);
+					for (int k = 1; k <= 30; k++) {
+						in.dir = normalize(from + (to - from) * ((float)k / 30.0f) - in.tip);
+						in.time += 0.02;
+						u.update(in, o, t);
+					}
+					in.triggerDown = false;
+					run();
+				};
+				const Vec3 mid = in.screenPos;
+				take(mid + Vec3{-in.dispW * 0.5f - (where().x - mid.x - in.dispW * 0.5f), 0, 0});
+				check(u.stickSide(kPanelParty, off2, sc2) == 1 && !u.bagRight(), "fenêtre collée : tirée au bord gauche, elle s'y colle, le sac vers l'extérieur");
+				take(mid + Vec3{in.dispW * 1.6f, 0.2f, 0});
+				check(u.stickSide(kPanelParty, off2, sc2) == 0, "fenêtre collée : tirée au loin, elle se libère");
+				u.replaceParty();
+				run();
+				check(u.stickSide(kPanelParty, off2, sc2) == 2 && fabsf(off2 - off) < 1e-4f && u.bagRight(), "Colonne classique : remise à sa place, contre l'écran");
+				u.setStick(kPanelParty, 0, 0.0f, 0.0f);
+				in.aimValid = false;
+			}
+			u.placement[kPanelParty] = col;
 			u.placement[kPanelParty].b += 0.1f;
 			run();
 			u.setVrState(1, 1);
@@ -3439,6 +3491,15 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				}
 				ui.setColumn(atoi(col) == 4 ? 2 : atoi(col) % 3, atoi(col) >= 3);
 				in.screenHidden = !getenv("LOLVR_CLASSIQUE");
+			}
+			if (getenv("LOLVR_COURBE")) // (1.37 : l'écran courbé, et ce qui s'y colle)
+				in.curveRadius = in.dispW * kScreenCurve;
+			if (getenv("LOLVR_CLASSIQUE") && !getenv("LOLVR_COLONNE")) { // (1.37 : les fenêtres de la vue classique, sous l'écran)
+				ui.setHudMode(0);
+				ui.setDungeonOption(0);
+				ui.setVrState(1, 1);
+				ui.resetLayout(in);
+				in.screenHidden = false;
 			}
 			ui.setInventoryExpanded(sh.mode == 10);
 			// (1.3) Avec LOLVR_SHOT_GAME (une image du jeu 320 x 200 relevée sur le banc) : les vraies cases

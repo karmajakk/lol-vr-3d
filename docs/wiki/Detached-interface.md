@@ -13,6 +13,8 @@ At first they sit around the screen: the pointer moves from one to the other wit
 
 Each window is **independent**: moving or resizing the screen doesn't move the others, and each one is moved and resized (corners) on its own: **hold the trigger** anywhere on a window (or on the screen) for a moment and it follows your finger; a short press is an ordinary click. In the library, they don't go through the floor or the walls (but they can still go through shelves and other objects).
 
+In Classic and Mixed reality, a window brought close to an edge of the screen (left, right, top, bottom) **snaps onto it**: it then follows the screen when you move or resize it, along its slight curve. Pull it farther away to free it. At first, the characters are attached to the screen.
+
 During cutscenes, menus, the map and full-width scenes, the whole image comes back by itself. The ScummVM menu is shown as a whole image too.
 
 The **inventory** is a quick bar of 8 slots (3D dungeon); the tab on its left unfolds the 40 other slots. Click an item to take it, click a slot to put it down.

@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.36.0, 31 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.37.0, 31 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -52,6 +52,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.34.3 (publiée) | Classique : la boîte de texte d'origine, plus de marche toute seule après l'immersif |
 | 1.35.0 (publiée) | Billets 17, 23, 33 et 40 : vrai étage du bas des escaliers, Colonne classique, fiche décollable, manettes sans trous, atlas barré en scène |
 | 1.36.0 (publiée) | Billets 17, 23, 40 et 41 : grands escaliers dans les deux sens, dessus gravé des manettes, prise des fenêtres dès l'appui, objet au bout du doigt en classique |
+| 1.37.0 (publiée) | Fenêtres qui se collent aux bords de l'écran, et écran légèrement courbé, dans les vues Fenêtres et Colonne |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -95,6 +96,10 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
   (grand écran, fenêtres, colonne, PC 486). À droite de l'écran, déplaçable ; le sac s'ouvre vers l'extérieur. Choix du mainteneur : la fiche
   d'un personnage est dans l'écran du jeu et l'arrête, comme dans l'original. Elle déborde à gauche, pour ne pas couvrir la Colonne. Les textes
   sont sous l'écran. Chaque vue garde sa disposition (`modePlacement`) ; après un redémarrage, seule celle de la vue en cours est reprise.
+- **Fenêtres collées à l'écran, écran courbé (1.37.0)** : classique et réalité mixte, vues Fenêtres et Colonne (`stickTo` dans `ui_frame.cpp`, réglages
+  `colles` et `colle`). Aimant à gauche, à droite, dessus, dessous ; la fenêtre suit l'écran et sa courbe (`kScreenCurve`, celle du grand écran).
+  Peuvent se coller : les personnages et ce qui y tient, le sac et le livre décollés, l'atlas. La fiche s'ouvre dans l'écran. Une fois, à la mise à
+  jour, les personnages se remettent contre l'écran.
 - **Grands escaliers (1.36.0)** : `dungeon_stairs.cpp`, pour la descente comme pour la montée, d'un mur à l'autre. Choix du mainteneur sur image :
   dans la Tour, trente marches et un puits au plafond haut (`stairsGrand`) ; dans les grottes et les mines, quinze marches sous un plafond en
   pente. Les branches d'un carrefour, à l'arrivée, sont éclairées pour se deviner des marches. Le niveau 23, case 1009, garde l'ancienne montée.

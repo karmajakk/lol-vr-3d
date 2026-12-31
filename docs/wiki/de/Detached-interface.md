@@ -13,6 +13,8 @@ Am Anfang stehen sie um den Bildschirm: Der Zeiger wechselt ohne Versatz von ein
 
 Jedes Fenster ist **unabhängig**: Bildschirm verschieben oder vergrößern bewegt die anderen nicht, und jedes wird für sich verschoben und in der Größe geändert (Ecken): **Halte den Abzug** irgendwo darauf einen Moment gedrückt, und es folgt deinem Finger; ein kurzer Druck ist ein gewöhnlicher Klick. In der Bibliothek gehen sie nicht durch Boden oder Wände (aber noch durch Regale und andere Gegenstände).
 
+In Klassisch und Mixed Reality **rastet** ein Fenster, das an einen Rand des Bildschirms gebracht wird (links, rechts, oben, unten), dort **ein**: Es folgt dann dem Bildschirm, wenn du ihn verschiebst oder vergrößerst, entlang seiner leichten Krümmung. Weiter weggezogen, löst es sich. Anfangs haften die Figuren am Bildschirm.
+
 Bei Zwischensequenzen, Menüs, der Karte und Szenen über die ganze Breite kommt das ganze Bild von selbst zurück. Das ScummVM-Menü wird auch als ganzes Bild gezeigt.
 
 Ein **Figurenbogen** wird vollständig auf dem Bildschirm gezeigt, der sich nach rechts verbreitert, solange er offen ist. Die Fenster bleiben, wo sie sind; die Atlas-Spalte wird dunkel, weil der Bogen diesen Teil des Bildes nutzt.

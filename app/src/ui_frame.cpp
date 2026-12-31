@@ -103,6 +103,7 @@ struct Ui::Frame {
 	void dragHeld(); // 1. poignée tenue : l'objet suit le rayon du doigt
 	void place();    // 2. pose des panneaux et de leurs poignées
 	void setPlace(int id, Vec3 c); // la place retenue d'une fenêtre, d'après son milieu
+	bool stickTo(int id, Quad &q); // (1.37) une fenêtre contre un bord de l'écran du jeu
 	bool pieceFree(int id, bool &off, Vec3 dock, float reach); // (1.26) sac ou livre : décollé de la colonne ?
 	void placeTip(); // (la note d'une astuce)
 	void columnFade(); // (1.28) la colonne devant le bouton d'une porte, ou pendant une scène
@@ -522,6 +523,93 @@ bool Ui::Frame::pieceFree(int id, bool &off, Vec3 dock, float reach) {
 	return off;
 }
 
+// (1.37) En classique et en réalité mixte : tenue près d'un bord de l'écran du jeu (vue des yeux), une fenêtre s'y colle, dans son
+// plan, le long de sa courbe ; elle le suit ensuite quand il bouge ou change de taille. Tirée plus loin, elle se décolle.
+bool Ui::Frame::stickTo(int id, Quad &q) {
+	Impl::Stick &st = d->stick[id];
+	const bool can = id == kPanelParty || d->pieceOff(id == kPanelInventory ? 1 : id == kPanelSpells ? 2 : -1) || (id == kPanelAtlas && !atlasWrist);
+	if (!can || d->dungeonMode || !in.split || in.crt || in.cinemaOn || in.screenHidden || in.screenOnWrist || d->sceneCol || d->classicBar() || in.fullW < 0.05f)
+		return false;
+	UiPlacement &pl = placement[id];
+	const float W = in.dispW * 0.5f, T = in.dispH * 0.5f, rim = in.screenFrameless ? 0.004f : kFrameRim * in.dispW, gap = rim + 0.008f * in.dispW;
+	const float under = gap + (id != kPanelParty || d->columnView() ? 0.11f * in.dispW : 0.0f); // (la ligne de messages est sous l'écran ; le bloc des personnages a la sienne)
+	float ex[4] = {q.hw, q.hw, q.hh, q.hh};
+	if (id == kPanelParty)
+		for (int k = 0; k < 4; k++)
+			ex[k] = d->partyEx[k] * q.hw;
+	if (d->drag == id) {
+		const Vec3 v = q.c - in.headPos;
+		const float den = dot(v, screenN), t = fabsf(den) > 1e-3f ? dot(in.screenPos - in.headPos, screenN) / den : 0.0f;
+		int side = 0;
+		if (t > 0.15f && t < 8.0f) {
+			const Vec3 h = in.headPos + v * t - in.screenPos;
+			const float x = dot(h, screenR), y = dot(h, screenU);
+			const bool tall = y - ex[3] * t < T && y + ex[2] * t > -T, wide = x - ex[0] * t < W && x + ex[1] * t > -W;
+			const float far[4] = {tall ? fabsf(x + ex[1] * t + W + gap) : 1e9f, tall ? fabsf(x - ex[0] * t - W - gap) : 1e9f, wide ? fabsf(y - ex[3] * t - T - gap) : 1e9f, wide ? fabsf(y + ex[2] * t + T + under) : 1e9f};
+			float best = 1.0f;
+			for (int k = 0; k < 4; k++) {
+				const float near = far[k] / (in.dispW * (st.side == k + 1 ? 0.13f : 0.09f));
+				if (near < best) {
+					best = near;
+					side = k + 1;
+				}
+			}
+			if (side) {
+				// (le long du bord, elle s'aligne sur un coin ou au milieu quand elle en est tout près)
+				const bool lr = side <= 2;
+				const float lo = (lr ? ex[3] : ex[0]) * t, hi = (lr ? ex[2] : ex[1]) * t, edge = (lr ? T : W) + rim, along = lr ? y : x;
+				float off = along, pull = 0.03f * in.dispW;
+				for (float to : {edge - hi, -edge + lo, (lo - hi) * 0.5f})
+					if (fabsf(along - to) < pull) {
+						pull = fabsf(along - to);
+						off = to;
+					}
+				st.off = off / in.fullW;
+				st.scale = pl.scale * t / in.fullW;
+			}
+		}
+		if (side != st.side) {
+			st.side = side;
+			out.snapped = true;
+			out.layoutChanged = true;
+			if (id == kPanelParty && d->columnView() && (side == 1 || side == 2) && d->bagRight != (side == 2)) { // (le sac s'ouvre vers l'extérieur)
+				d->bagRight = side == 2;
+				d->comp[kCompInv].key = -1;
+			}
+		}
+	} else if (d->resize == id) {
+		st.scale = pl.scale / in.fullW;
+	}
+	if (!st.side || !(st.scale > 0.0f))
+		return false;
+	const float scale = clampf(st.scale * in.fullW, 0.0004f, 0.02f), k = scale / pl.scale, R = in.curveRadius;
+	q.hw *= k;
+	q.hh *= k;
+	for (float &e : ex)
+		e *= k;
+	const float off = st.off * in.fullW;
+	const bool lr = st.side <= 2;
+	const float sgn = st.side == 1 || st.side == 4 ? -1.0f : 1.0f;
+	const float at = lr ? sgn * W : off, ang = R > 0.05f ? atanf(at / R) : 0.0f;
+	Vec3 p = R > 0.05f ? cinemaPoint(R, ang, 0.0f) : Vec3{at, 0, 0};
+	const Vec3 side = {cosf(ang), 0, sinf(ang)};
+	if (lr) {
+		p = p + side * (sgn * (gap + ex[st.side == 2 ? 0 : 1]));
+		p.y = off;
+	} else {
+		p.y = st.side == 3 ? T + gap + ex[3] : -(T + under + ex[2]);
+	}
+	q.c = in.screenPos + rotate(in.screenRot, p);
+	q.r = rotate(in.screenRot, side);
+	q.u = screenU;
+	if (d->drag != id) {
+		setPlace(id, q.c);
+		pl.scale = scale;
+		pl.eye = in.headPos - in.anchorPos;
+	}
+	return true;
+}
+
 void Ui::Frame::place() {
 	// --- 2. Pose des panneaux et de leurs poignées ---
 	// (1.10) Recentré : les fenêtres regardent de nouveau la place du joueur.
@@ -563,6 +651,10 @@ void Ui::Frame::place() {
 		float rl = length(r);
 		q.r = rl > 1e-4f ? r * (1.0f / rl) : Vec3{1, 0, 0};
 		q.u = cross(n, q.r);
+		if (stickTo(i, q)) {
+			dist = length(q.c - in.anchorPos);
+			panelDist[i] = dist;
+		}
 		Quad &hq = handle[i];
 		float border = clampf(0.012f * dist, 0.004f, 0.012f);
 		float thick = clampf(0.017f * dist, 0.008f, 0.06f), longSide = clampf(0.10f * dist, 0.03f, 0.35f);
@@ -907,6 +999,12 @@ void Ui::Frame::place() {
 			frameQ.hh = (y1 - y0) * 0.5f;
 		}
 		handle[kPanelParty].c = handle[kPanelParty].c - pq.u * (foot + under); // (la barrette sous la plaque)
+	}
+	if (frameVis && content[kPanelParty].hw > 1e-4f) { // (1.37 : voir stickTo)
+		const Quad &pq = content[kPanelParty], &wq = d->columnView() && btnVis[kBtnPlate] ? btnQ[kBtnPlate] : frameQ; // (de côté, sans le sac : il s'ouvre vers l'extérieur)
+		const float x = dot(wq.c - pq.c, pq.r), y = dot(frameQ.c - pq.c, pq.u), k = 1.0f / pq.hw;
+		const float now[4] = {(wq.hw - x) * k, (wq.hw + x) * k, (frameQ.hh + y) * k, (frameQ.hh - y) * k};
+		memcpy(d->partyEx, now, sizeof(now));
 	}
 	if (frameVis)
 		frameQ.c = frameQ.c - cross(frameQ.r, frameQ.u) * 0.002f; // (derrière le bloc)

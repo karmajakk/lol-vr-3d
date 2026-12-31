@@ -812,6 +812,14 @@ struct Ui::Impl {
 	struct ColumnParts {
 		bool bagOff, bookOff, bookTop, bagRight;
 	} modeParts[3] = {{false, false, false, false}, {false, false, false, false}, {false, false, false, true}}; // (à droite de l'écran : le sac s'ouvre vers l'extérieur)
+	// (1.37) En classique et en réalité mixte, une fenêtre approchée d'un bord de l'écran du jeu s'y colle, et le suit : de quel
+	// côté, où le long du bord (de son milieu), sa taille ; les longueurs, en fractions de la largeur de l'écran entier.
+	struct Stick {
+		int side = 0; // 0 libre, 1 gauche, 2 droite, 3 dessus, 4 dessous
+		float off = 0.0f, scale = 0.0f;
+	};
+	Stick stick[kUiPanelCount], modeStick[3][kUiPanelCount];
+	float partyEx[4] = {1, 1, 1, 1}; // jusqu'où vont les personnages et ce qui y tient : gauche, droite, haut, bas, en demi-largeurs
 	bool classicCol = false;
 	int modeSlot() const { return dungeonMode ? 1 : classicCol ? 2 : 0; }
 	bool windowsOn() const { return classicView == 1 || classicView == 3; } // (des fenêtres autour de la vue)

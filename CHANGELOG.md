@@ -3,6 +3,12 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.37.0] — Windows that snap onto the screen
+
+- Classic and Mixed reality: a window brought close to an edge of the game screen (left, right, top, bottom) snaps onto it, then follows the screen when you move or resize it. Pull it farther away to free it. The Column starts attached to the right of the screen, the windows below it.
+- Windows and Column views: the game screen is slightly curved, like the Big screen, and the windows attached to it follow its curve.
+- Once, with this update, the characters go back against the screen in these views.
+
 ## [1.36.0] — Grand staircases
 
 - White Tower: the stairs down have thirty steps in a tall stairwell, down to the real lower floor. Its side corridors are lit, so that you can tell where it goes on.

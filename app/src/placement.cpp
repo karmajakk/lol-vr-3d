@@ -233,7 +233,8 @@ bool columnShown(const App &app) { return app.dungeonMode ? app.hudMode == 4 : c
 // (1.18) Le grand écran (classique ou réalité mixte), légèrement courbé vers le joueur : le rayon, 0 s'il est plat. La
 // vue Fenêtres et le PC 486 restent comme ils sont.
 float screenCurveRadius(const App &app) {
-	const bool big = !app.dungeonMode && !app.split && classicViewOf(app) == 0 && !lolvr::isCrtEnv(app.environment);
+	// (1.37 : les fenêtres et la Colonne aussi, sauf un menu montré seul)
+	const bool big = !app.dungeonMode && !app.menuAlone && !app.menuOnWrist && (app.split ? windowsView(app) : classicViewOf(app) == 0) && !lolvr::isCrtEnv(app.environment);
 	return big && app.cylinderSupported ? app.dispW * lolvr::kScreenCurve : 0.0f;
 }
 

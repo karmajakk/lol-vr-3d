@@ -12,7 +12,7 @@ void loadSettings(App &app, int &environment) {
 	char line[256];
 	int screenIndex = 0, aimIndex = 0, loadedPanels = 0, cineLoaded = 0;
 	bool hudGone = false; // (l'interface enregistrée n'existe plus)
-	bool colSized = false;
+	bool colSized = false, sticks = false;
 	std::string activeProfile;
 	// La disposition (écran, fenêtres) n'est reprise que si elle a été enregistrée avec la disposition
 	// d'origine actuelle (« disposition 2 » : écran plus petit et plus proche, pour le donjon en 3D).
@@ -149,6 +149,16 @@ void loadSettings(App &app, int &environment) {
 				app.ui.setColumnOff(iv != 0, bk != 0, last);
 				app.ui.setBagRight(right != 0);
 			}
+		} else if (!strcmp(name, "colles")) { // (1.37) les fenêtres se collent aux bords de l'écran
+			sticks = true;
+		} else if (!strcmp(name, "colle")) {
+			char key[32] = "";
+			int side = 0;
+			float off = 0, scale = 0;
+			if (sscanf(rest, "%31s %d %f %f", key, &side, &off, &scale) == 4 && fabsf(off) < 3.0f && scale > 0.0f && scale < 0.1f)
+				for (int i = 0; i < lolvr::kUiPanelCount; i++)
+					if (!strcmp(key, lolvr::Ui::panelKey(i)))
+						app.ui.setStick(i, side, off, scale);
 		} else if (!strcmp(name, "fiche_decollee")) { // (1.35)
 			lolvr::UiPlacement p;
 			if (sscanf(rest, "%d %f %f %f %f", &iv, &p.a, &p.b, &p.c, &p.scale) == 5 && p.scale >= 0.0004f && p.scale <= 0.02f && fabsf(p.a) <= 3.2f && fabsf(p.b) <= 1.4f && p.c >= 0.2f && p.c <= 6.0f)
@@ -258,6 +268,8 @@ void loadSettings(App &app, int &environment) {
 			app.ui.setDungeonOption(0);
 			app.ui.setHudMode(app.hudMode);
 			app.ui.setClassicColumn(app.detached && app.classicColumn);
+			if (!sticks) // (1.37 : des réglages d'avant : les personnages contre l'écran, une fois)
+				app.ui.replaceParty();
 		}
 		// (1.27.3) Une fois : la colonne un peu plus petite, sa taille choisie comprise ; le sac, lui, est plus grand.
 		if (app.dungeonMode && !hudGone && !colSized && app.hudMode == 4)
@@ -299,6 +311,12 @@ static std::string settingsText(App &app) {
 		fprintf(f, "colonne_decollee %d %d %d %d\n", bag ? 1 : 0, book ? 1 : 0, last, app.ui.bagRight() ? 1 : 0);
 	}
 	fprintf(f, "colonne_taille 2\n");
+	fprintf(f, "colles 1\n");
+	for (int i = 0; i < lolvr::kUiPanelCount; i++) {
+		float off, scale;
+		if (const int side = app.ui.stickSide(i, off, scale))
+			fprintf(f, "colle %s %d %.4f %.6f\n", lolvr::Ui::panelKey(i), side, off, scale);
+	}
 	{
 		lolvr::UiPlacement p;
 		if (app.ui.sheetOff(p))

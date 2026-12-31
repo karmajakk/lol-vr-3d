@@ -13,6 +13,8 @@ Au départ, elles sont autour de l'écran : le pointeur passe de l'une à l'autr
 
 Chaque fenêtre est **indépendante** : déplacer ou redimensionner l'écran ne bouge pas les autres, et chacune se déplace et se redimensionne (coins) à part : **garde la gâchette serrée** un instant n'importe où dessus et elle suit ton doigt ; un appui court est un clic ordinaire. Dans la bibliothèque, elles ne traversent ni le sol ni les murs (mais elles peuvent encore traverser les étagères et d'autres objets).
 
+En Classique et en Réalité mixte, une fenêtre approchée d'un bord de l'écran (gauche, droite, dessus, dessous) **s'y colle** : elle suit alors l'écran quand tu le déplaces ou l'agrandis, le long de sa légère courbe. Tire-la plus loin pour la décoller. Au départ, les personnages sont collés à l'écran.
+
 Pendant les cinématiques, les menus, la carte et les scènes sur toute la largeur, l'image entière revient toute seule. Le menu de ScummVM est aussi montré en image entière.
 
 Une **fiche de personnage** est montrée en entier sur l'écran, qui s'élargit vers la droite tant qu'elle est ouverte. Les fenêtres restent où elles sont ; la colonne de l'atlas s'assombrit, car la fiche utilise cette partie de l'image.

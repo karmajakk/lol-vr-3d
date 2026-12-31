@@ -226,7 +226,7 @@ void Ui::switchMode(int mode, bool column) {
 		return;
 	if (placed && (settled || (from != 2 && to != 2))) {
 		for (int i = 0; i < kUiPanelCount; i++)
-			d->modePlacement[from][i] = placement[i];
+			d->modePlacement[from][i] = placement[i], d->modeStick[from][i] = d->stick[i];
 		d->modeSaved[from] = true;
 	}
 	d->modeParts[from] = {d->bagOff, d->bookOff, d->bookTop, d->bagRight};
@@ -238,7 +238,7 @@ void Ui::switchMode(int mode, bool column) {
 	if (placed) {
 		if (d->modeSaved[to]) {
 			for (int i = 0; i < kUiPanelCount; i++)
-				placement[i] = d->modePlacement[to][i];
+				placement[i] = d->modePlacement[to][i], d->stick[i] = d->modeStick[to][i];
 			d->partyReplace = false;
 		} else if (from == 2 || to == 2 || !(d->hudMode == 0 || d->hudMode == 3)) {
 			d->partyReplace = true; // (la barre du bas et les fenêtres séparées n'existent qu'en mode immersif)
@@ -370,6 +370,8 @@ void Ui::placeParty(const UiFrameInput &in) {
 		pl.a = wrapAngle(atan2f(-v.x, -v.z) - in.anchorYaw);
 		pl.scale = clampf(scale * fullW, 0.0004f, 0.02f);
 	};
+	for (Impl::Stick &st : d->stick)
+		st = Impl::Stick();
 	if (d->classicBar()) {
 		// La barre du bas du jeu, centrée sous la vue.
 		const float s = 0.0024f, hh = 79.0f * 1.2f * s * 0.5f;
@@ -380,6 +382,8 @@ void Ui::placeParty(const UiFrameInput &in) {
 		const float s = viewH / ((float)(Impl::kPartyH + 2 * Impl::kPlateRim + 2 * Impl::kPlateGap + Impl::kPlateRow) * 1.2f);
 		const float drop = (float)(2 * Impl::kPlateGap + Impl::kPlateRow - Impl::kPlateRim) * 0.5f * 1.2f * s; // (les boutons sont sous les personnages)
 		set(kPanelParty, viewW * 0.5f + kFrameRim * viewW + 0.03f + (33.0f + (float)Impl::kPlateRim) * s, viewY + drop, s);
+		d->stick[kPanelParty] = {2, drop, s}; // (1.37 : collée à son bord droit)
+		d->bagRight = true;
 	} else if (d->columnView()) {
 		d->bagOff = d->bookOff = d->bookTop = d->sheetOff = false; // (1.26 : tout recollé)
 		// (1.24) La colonne des personnages à droite, un peu sous le regard : le milieu et le bas restent au donjon.
@@ -411,6 +415,8 @@ void Ui::placeParty(const UiFrameInput &in) {
 		const float stackH = 2.0f * hh + 22.0f * inv, left = 112.0f * stackH / (244.0f * 1.2f), right = 32.0f * stackH / (122.0f * 1.2f);
 		const float frameBelow = kFrameRim * viewW + 0.015f; // (le cadre doré déborde sous l'image)
 		set(kPanelParty, (left - right) * 0.5f, bottom - frameBelow - 22.0f * inv - 2.0f * hh + hh, s);
+		if (!d->dungeonMode)
+			d->stick[kPanelParty] = {4, (left - right) * 0.5f, s}; // (1.37 : collé à son bord du bas)
 	}
 	// À côté des personnages : l'atlas.
 	d->placeAtlas(placement);
@@ -506,6 +512,17 @@ void Ui::setBagRight(bool right) {
 bool Ui::bagRight() const { return d->bagRight; }
 void Ui::setBookTop(bool top) { d->bookTop = top; }
 bool Ui::bookTop() const { return d->bookTop; }
+
+void Ui::setStick(int id, int side, float off, float scale) {
+	if (id >= 0 && id < kUiPanelCount && side >= 0 && side <= 4)
+		d->stick[id] = {side, off, scale};
+}
+int Ui::stickSide(int id, float &off, float &scale) const {
+	off = d->stick[id].off;
+	scale = d->stick[id].scale;
+	return d->stick[id].side;
+}
+void Ui::replaceParty() { d->partyReplace = true; }
 
 void Ui::setSheetOff(bool off, const UiPlacement &at) {
 	d->sheetOff = off;
