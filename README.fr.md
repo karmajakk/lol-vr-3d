@@ -111,6 +111,14 @@ Chaque envoi est compilé par GitHub Actions (`.github/workflows/build.yml`, `sc
 version est publiée quand le fichier `VERSION` contient un numéro sans version publiée. Pour
 tester sur un PC Linux sans le casque, voir [scripts/dev](scripts/dev/README.md) (en anglais).
 
+## Comment ce mod a été fait
+
+Le mainteneur ne programme pas : il décide, dirige et essaie dans le casque. Le code et la documentation
+sont écrits par une IA, Claude (Anthropic). Claude Fable a fait les premières versions, avec un peu d'aide
+de Claude Sonnet ; Claude Opus a ensuite pris le relais et écrit la plus grande partie du mod.
+
+La revue de code a été faite principalement par Muse, avec un audit ponctuel de Gemini Helium.
+
 ## Remerciements
 
 À l'équipe de [ScummVM](https://www.scummvm.org/), dont le moteur fait tourner le jeu. Merci pour leur
@@ -126,9 +134,6 @@ droit.
 
 Pas encore de copie ? Le jeu se vend [sur GOG](https://www.gog.com/en/game/lands_of_lore_1_2), avec
 sa suite.
-
-Le code et la documentation sont écrits avec l'aide d'une IA (Claude, d'Anthropic) ; le mainteneur
-décide, dirige et essaie dans le casque.
 
 ## Licence
 

@@ -111,6 +111,14 @@ Version wird veröffentlicht, wenn die Datei `VERSION` eine Nummer ohne veröffe
 enthält. Zum Testen auf einem Linux-PC ohne Headset siehe [scripts/dev](scripts/dev/README.md)
 (auf Englisch).
 
+## Wie dieser Mod entstanden ist
+
+Der Projektleiter programmiert nicht: Er entscheidet, leitet und testet im Headset. Code und
+Dokumentation schreibt eine KI, Claude (Anthropic). Claude Fable hat die ersten Versionen gemacht, mit
+etwas Hilfe von Claude Sonnet; danach hat Claude Opus übernommen und den größten Teil des Mods geschrieben.
+
+Die Code-Prüfung kam hauptsächlich von Muse, dazu ein einmaliges Audit von Gemini Helium.
+
 ## Dank
 
 An das Team von [ScummVM](https://www.scummvm.org/), dessen Engine das Spiel antreibt. Danke für die
@@ -126,9 +134,6 @@ zugehörigen Marken gehören ihren jeweiligen Inhabern.
 
 Noch keine Kopie? Das Spiel gibt es [bei GOG](https://www.gog.com/en/game/lands_of_lore_1_2),
 zusammen mit dem Nachfolger.
-
-Code und Dokumentation entstehen mit Hilfe einer KI (Claude, von Anthropic); der Projektleiter
-entscheidet, leitet und testet im Headset.
 
 ## Lizenz
 

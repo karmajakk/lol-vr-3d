@@ -127,6 +127,14 @@ commit is `a1d2cb2`, "v0.12.0"), and its releases stay downloadable there:
 - [Lands of Lore VR 0.2.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.2.0) (2026-11-17)
 - [Lands of Lore VR 0.1.0](https://github.com/karmajakk/lol-vr/releases/tag/v0.1.0) (2026-11-17)
 
+## How this mod was made
+
+The maintainer does not program: he decides, directs and tests in the headset. The code and the
+documentation are written by an AI, Claude (Anthropic). Claude Fable made the first versions, with some
+help from Claude Sonnet; Claude Opus then took over and has written most of the mod.
+
+The code review was done mainly by Muse, with a one-off audit by Gemini Helium.
+
 ## Thanks
 
 To the [ScummVM](https://www.scummvm.org/) team, whose engine runs the game. Thanks for their
@@ -142,9 +150,6 @@ Chaos*. Lands of Lore and related trademarks belong to their respective owners.
 
 No copy yet? The game is sold [on GOG](https://www.gog.com/en/game/lands_of_lore_1_2), together with
 its sequel.
-
-The code and the documentation are written with the help of an AI (Claude, by Anthropic); the
-maintainer decides, directs and tests in the headset.
 
 ## License
 
