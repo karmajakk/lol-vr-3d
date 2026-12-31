@@ -1453,16 +1453,13 @@ void Ui::Frame::aim() {
 	const bool gripHeld = in.squeeze[in.aimHand & 1] > (d->ctlGripWas ? 0.35f : 0.55f);
 	gripPressed = gripHeld && !d->ctlGripWas;
 	d->ctlGripWas = gripHeld;
-	if (d->ctlGrab >= 0) { // (1.34) une manette tenue : elle suit le doigt, comme une boule qu'on roule
-		if ((d->ctlByGrip ? gripHeld : in.triggerDown) && in.aimValid && d->helpBar) {
-			const Vec3 e = in.dir - d->ctlDir, c = ctlC[d->ctlGrab], to = normalize(in.anchorPos - c);
-			const Vec3 r0 = normalize(cross(Vec3{0, 1, 0}, to));
-			// (1.35 : et le joystick droit la tourne aussi, de haut en bas comme de côté)
-			const float a = clampf(dot(e, r0) * 6.0f, -0.5f, 0.5f) + in.stickX * 2.6f * in.dt, b = clampf(-e.y * 6.0f, -0.5f, 0.5f) - in.stickY * 2.6f * in.dt;
+	if (d->ctlGrab >= 0) { // (1.34) une manette tenue
+		if (gripHeld && in.aimValid && d->helpBar) {
+			// (1.36 : au joystick droit seulement ; la main qui la tient ne la fait plus bouger)
+			const float a = in.stickX * 2.6f * in.dt, b = -in.stickY * 2.6f * in.dt;
 			Quat q = multiply(multiply(quatAxisAngle({0, 1, 0}, a), quatAxisAngle({1, 0, 0}, b)), d->ctlTurn[d->ctlGrab]);
 			const float len = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
 			d->ctlTurn[d->ctlGrab] = {q.x / len, q.y / len, q.z / len, q.w / len};
-			d->ctlDir = in.dir;
 			out.dragging = true;
 			return;
 		}
@@ -1938,10 +1935,8 @@ void Ui::Frame::click() {
 		out.hitRight = content[kPanelHelp].r;
 		out.hitUp = content[kPanelHelp].u;
 		out.hitRadius = 0.010f * bestT;
-		if (in.triggerPressed || gripPressed) {
-			d->ctlByGrip = !in.triggerPressed;
+		if (gripPressed) {
 			d->ctlGrab = hitIndex;
-			d->ctlDir = in.dir;
 			out.grabbed = true;
 			out.dragging = true;
 		}

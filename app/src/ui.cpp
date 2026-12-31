@@ -602,9 +602,9 @@ void Ui::update(const UiFrameInput &in0, UiFrameOutput &out, SceneState &scene) 
 			synth = in0.aimValid;
 			in.triggerPressed = synth;
 			in.triggerDown = synth;
-		} else if (in0.time - d->pendSince >= kHoldToMove && !in0.itemHold) {
+		} else if ((in0.time - d->pendSince >= kHoldToMove || (in0.time - d->pendSince > 0.08 && length(in0.dir - d->pendDir) > 0.06f)) && !in0.itemHold) { // (1.36 : ou dès que la main tire, de trois degrés et demi)
 			d->pendPress = false;
-			startDrag = d->lastHoldTarget != -1;
+			startDrag = d->pendTarget != -1;
 			in.triggerPressed = false;
 		} else {
 			in.triggerPressed = false;
@@ -613,13 +613,17 @@ void Ui::update(const UiFrameInput &in0, UiFrameOutput &out, SceneState &scene) 
 	} else if (in0.triggerPressed && in0.aimValid && d->drag == -1 && d->resize == -1 && d->lastHoldable) {
 		d->pendPress = true;
 		d->pendSince = in0.time;
+		d->pendTarget = d->lastHoldTarget;
+		d->pendT = d->lastHoldT;
+		d->pendOffset = d->lastHoldOffset;
+		d->pendDir = in0.dir;
 		in.triggerPressed = false;
 		in.triggerDown = false;
 	}
 	if (startDrag) {
-		d->drag = d->lastHoldTarget;
-		d->grabDist = d->lastHoldT;
-		d->grabOffset = d->lastHoldOffset;
+		d->drag = d->pendTarget;
+		d->grabDist = d->pendT;
+		d->grabOffset = d->pendOffset;
 	}
 	// Mode cinéma réglé à la main : la disposition des scènes prend la place de l'autre le temps de
 	// l'image (le déplacement, la taille, le grand bloc s'y appliquent tels quels).

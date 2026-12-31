@@ -1997,25 +1997,24 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 								}
 						}
 						check(clear, "manettes : aucun fil n'en croise un autre");
-						// Prise à la gâchette, elle tourne ; relâchée, elle reste ; la page rouverte, elle revient.
 						const Mat4 was = o.controls[0].at;
-						const Vec3 c = transformPoint(was, {0, 0, 0});
+						const Vec3 c = transformPoint(was, {0, 0, 0}), a0 = normalize(transformDir(was, {1, 0, 0}));
 						in.time += 1.0;
-						aimAt(c);
-						in.triggerDown = in.triggerPressed = true;
-						ui.update(in, o, tmp);
-						in.triggerPressed = false;
-						const bool got = o.grabbed && o.dragging;
-						for (int k = 1; k <= 10; k++) {
-							aimAt(c + r * (0.03f * (float)k));
+						{ // (1.36) la main ne la tourne plus, ni à la gâchette, ni au grip
+							in.aimHand = 1;
+							in.squeeze[1] = 1.0f;
+							aimAt(c);
 							ui.update(in, o, tmp);
+							const bool took = o.grabbed;
+							for (int k = 1; k <= 10; k++) {
+								aimAt(c + r * (0.03f * (float)k));
+								ui.update(in, o, tmp);
+							}
+							in.squeeze[1] = 0.0f;
+							ui.update(in, o, tmp);
+							ui.update(in, o, tmp);
+							check(took && dot(normalize(transformDir(o.controls[0].at, {1, 0, 0})), a0) > 0.9999f, "manettes : tenue, elle ne suit pas la main");
 						}
-						in.triggerDown = false;
-						ui.update(in, o, tmp);
-						ui.update(in, o, tmp);
-						const Vec3 a0 = normalize(transformDir(was, {1, 0, 0})), a1 = normalize(transformDir(o.controls[0].at, {1, 0, 0}));
-						check(got && dot(a0, a1) < 0.9f && !o.dragging && fabsf(length(transformDir(o.controls[0].at, {1, 0, 0})) - length(transformDir(was, {1, 0, 0}))) < 1e-4f && length(transformPoint(o.controls[0].at, {0, 0, 0}) - c) < 1e-4f,
-						      "manettes : prise à la gâchette, elle tourne sur place et y reste");
 						{ // (1.35) au grip : le joystick droit la bascule de haut en bas ; relâché, elle reste
 							const Vec3 y0 = normalize(transformDir(o.controls[0].at, {0, 1, 0}));
 							in.aimHand = 1;
@@ -3599,6 +3598,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 					st.controllers[g] = uo.controls[g];
 					st.controllers[g].visible = uo.controlsShown;
 					st.controllers[g].dressed = in.controllerKnown[g];
+					st.controllers[g].plate = getenv("LOLVR_DESSUS") ? atoi(getenv("LOLVR_DESSUS")) : 0;
 				}
 			}
 		}

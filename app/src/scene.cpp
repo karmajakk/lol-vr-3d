@@ -525,6 +525,7 @@ uniform sampler2DArray uMat;
 uniform vec2 uLayers;
 uniform vec4 uColor;
 uniform float uDress;
+uniform float uPlate;
 uniform float uCut; // (1.35) 1 : sa transparence compte
 uniform float uLit[7];
 uniform sampler2D uLetters;
@@ -540,7 +541,7 @@ float mark(vec3 at, float cell, float size) {
 	vec2 q = vec2(d.x * uSideF, -dot(d, vec3(0.0, -0.6112, -0.7915))) / (2.0 * size) + 0.5;
 	if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0)
 		return 0.0;
-	return textureLod(uLetters, vec2((cell + q.x) / 5.0, q.y), 0.0).a;
+	return textureLod(uLetters, vec2((cell + q.x) / 6.0, q.y), 0.0).a;
 }
 vec3 layer(vec2 uv, float l) {
 	vec3 c = texture(uMat, vec3(uv, l)).rgb;
@@ -591,34 +592,56 @@ void main() {
 		letter = facing > 0.7 ? (kind == 4 ? mark(vec3(0.0020, 0.0085, -0.0180), uSideF > 0.0 ? 2.0 : 0.0, 0.0040) : mark(vec3(0.0130, 0.0005, -0.0280), uSideF > 0.0 ? 3.0 : 1.0, 0.0040)) : 0.0;
 		c = mix(vec3(0.016, 0.016, 0.018), vec3(0.80, 0.78, 0.72), letter); // (1.34.1 : noir et lisse, comme le vrai bouton ; sa lettre, claire, est posée dessus)
 		metal = 0.6;
-	} else if (h > 0.0145 && facing > 0.80) {
-		float well = length(vec2(vP.x + 0.009, e + 0.0265));
-		if (well < 0.0098) {
-			c = well > 0.0086 ? brass : dark * 0.9;
-			metal = well > 0.0086 ? 1.0 : 0.0;
-		} else {
-			if (menu < 0.0052)
-				letter = uSideF > 0.0 ? mark(vec3(-0.0118, 0.0101, -0.0172), 4.0, 0.0030) : 0.0; // (son signe, redessiné, lisible)
-			c = mix(steel, ink, letter);
-			metal = 1.0 - letter;
-			// des rivets de laiton près du bord, comme sur la plaque du gant
-			vec2 f = vec2(vP.x - 0.0040, e + 0.0163);
-			float eighth = 6.2831853 / 8.0, a = (floor(atan(f.y, f.x) / eighth) + 0.5) * eighth, d = length(f - 0.0268 * vec2(cos(a), sin(a)));
-			if (d < 0.0017) {
-				c = brass * (1.15 - 0.45 * smoothstep(0.0, 0.0017, d));
-				metal = 1.0;
-			} else {
-				c *= mix(0.55, 1.0, smoothstep(0.0017, 0.0026, d));
-			}
-			if (menu < 0.0052) {
-				lit = uLit[6];
-				if (menu > 0.0046)
-					c = brass * 0.8;
-			}
-		}
 	} else if (h > 0.0125) {
-		c = brass; // (le bord du plateau)
-		metal = 1.0;
+		// (1.36) Le dessus : une seule matière, sertie de filets de laiton.
+		vec2 f = vec2(vP.x - 0.0040, e + 0.0163), st = vec2(vP.x + 0.0090, e + 0.0265);
+		float r = length(f), well = length(st), px = max(fwidth(vP.x) + fwidth(e), 0.00012);
+		float bL = length(vec2(vP.x - 0.0020, e + 0.0091)), bU = length(vec2(vP.x - 0.0130, e + 0.0219));
+		float th = atan(f.y, f.x), ts = atan(st.y, st.x), keep = min(min(bL - 0.0068, bU - 0.0068), menu - 0.0068);
+		float line = 0.0; // (le laiton, de 0 à 1)
+		#define FILET(x, w) (1.0 - smoothstep((w) - px * 0.5, (w) + px * 0.5, abs(x)))
+		vec3 top;
+		float shine = 0.0;
+		if (uPlate < 0.5) { // l'orfèvre : un acier bleui, poli, gravé de rosaces
+			top = vec3(0.030, 0.040, 0.062) * (0.8 + 0.35 * layer(vP.xz * 16.0, uLayers.y).r);
+			shine = 1.0;
+			float free = smoothstep(0.0, 0.0008, keep);
+			line = max(line, FILET(r - 0.0268, 0.00045));
+			line = max(line, 0.75 * free * FILET(r - (0.0247 + 0.0009 * cos(18.0 * th)), 0.00020) * step(0.0142, well));
+			line = max(line, 0.75 * free * FILET(r - (0.0247 - 0.0009 * cos(18.0 * th)), 0.00020) * step(0.0142, well));
+			line = max(line, 0.75 * free * FILET(well - (0.0121 + 0.0010 * cos(12.0 * ts)), 0.00020));
+			line = max(line, 0.75 * free * FILET(well - (0.0121 - 0.0010 * cos(12.0 * ts)), 0.00020));
+		} else if (uPlate < 1.5) { // le sellier : un cuir sombre tendu, cousu, bordé d'un jonc de laiton
+			top = matter(uLayers.x, 20.0, n) * lin(vec3(0.30, 0.17, 0.11));
+			line = max(line, FILET(r - 0.0275, 0.00055));
+			float seam = FILET(r - 0.0252, 0.00030) * step(0.35, fract(th * 9.0)) * step(0.0115, well) * step(0.0, keep);
+			top *= 1.0 - 0.45 * FILET(r - 0.0252, 0.0009);
+			top = mix(top, lin(vec3(0.80, 0.68, 0.48)), seam);
+		} else { // l'ébéniste : un noyer verni, marqueté d'un double filet
+			float ring = vP.x * 1.0 + 0.0016 * sin(e * 210.0) + 0.0009 * sin(e * 530.0 + vP.x * 300.0);
+			float grain = 0.5 + 0.5 * sin(ring * 2100.0), fine = 0.5 + 0.5 * sin(ring * 11000.0 + e * 90.0);
+			top = mix(lin(vec3(0.27, 0.145, 0.075)), lin(vec3(0.43, 0.245, 0.125)), 0.38 * grain + 0.14 * fine);
+			shine = 0.6;
+			line = max(line, FILET(r - 0.0270, 0.00040));
+			line = max(line, 0.8 * FILET(r - 0.0254, 0.00018) * step(0.0112, well) * step(0.0, keep));
+		}
+		line = max(line, FILET(well - 0.0092, 0.00060));
+		line = max(line, FILET(bL - 0.0057, 0.00038));
+		line = max(line, FILET(bU - 0.0057, 0.00038));
+		c = mix(top, brass, line);
+		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.0009, abs(well - 0.0102))) * (1.0 - line);
+		metal = max(line, shine);
+		if (well < 0.0086) {
+			c = dark * 0.5;
+			metal = 0.0;
+		}
+		if (menu < 0.0058) { // menu à gauche, accueil à droite : de vrais boutons, comme les autres
+			lit = uLit[6];
+			letter = mark(vec3(-0.0118, 0.0101, -0.0172), uSideF > 0.0 ? 4.0 : 5.0, 0.0034);
+			c = mix(vec3(0.016, 0.016, 0.018) * (1.0 + 1.6 * smoothstep(0.0034, 0.0046, menu)), vec3(0.80, 0.78, 0.72), letter);
+			c = mix(c, brass, FILET(menu - 0.0052, 0.00045));
+			metal = 0.6;
+		}
 	} else {
 		// deux sangles, comme aux doigts et au poignet du gant, cousues de clair
 		float d = min(abs(vP.z - 0.034 + vP.y * 0.25), abs(vP.z - 0.056 + vP.y * 0.15));
@@ -1757,6 +1780,7 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glUniform2fv(glGetUniformLocation(d->modelProgram, "uStick"), 1, s.controllers[h].stick);
 		glUniform1f(glGetUniformLocation(d->modelProgram, "uDressV"), s.controllers[h].dressed ? 1.0f : 0.0f);
 		glUniform1i(glGetUniformLocation(d->modelProgram, "uMat"), 2);
+		glUniform1f(glGetUniformLocation(d->modelProgram, "uPlate"), (float)s.controllers[h].plate);
 		glUniform1f(glGetUniformLocation(d->modelProgram, "uSideF"), h ? -1.0f : 1.0f);
 		glUniform1i(glGetUniformLocation(d->modelProgram, "uLetters"), 3);
 		glActiveTexture(GL_TEXTURE3);

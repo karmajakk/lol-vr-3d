@@ -776,8 +776,7 @@ struct Ui::Impl {
 	bool helpBar = false;
 	bool helpIcons = false; // (1.34.1) … et son autre page, les icônes du poignet, sans numéro
 	int ctlGrab = -1;                    // la manette tenue
-	bool ctlByGrip = false, ctlGripWas = false; // (1.35) … par le grip, ou la gâchette
-	Vec3 ctlDir{0, 0, -1};               // … où le doigt visait à l'image d'avant
+	bool ctlGripWas = false;             // (1.35) … par le grip
 	Quat ctlTurn[2] = {{0, 0, 0, 1}, {0, 0, 0, 1}};
 	GLuint letterTex = 0;                // A, B, X, Y et les trois traits du menu
 	void makeLetters();
@@ -990,6 +989,9 @@ struct Ui::Impl {
 	bool pokeArmed[2] = {true, true}; // le doigt s'est écarté du clavier depuis la dernière touche
 	double pendSince = 0.0;
 	bool lastHoldable = false;
+	int pendTarget = -1;             // (1.36) ce qu'on a pris : décidé à l'appui, pas une demi-seconde plus tard, où le doigt est peut-être ailleurs
+	float pendT = 1.0f;
+	Vec3 pendOffset = {0, 0, 0}, pendDir = {0, 0, -1};
 	int lastHoldTarget = -1;
 	float lastHoldT = 1.0f;
 	Vec3 lastHoldOffset = {0, 0, 0};

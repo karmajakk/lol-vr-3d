@@ -680,11 +680,6 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						// (1.30.2, l'option B choisie par le mainteneur sur image : une pente plus douce, le noir plus haut)
 						const float yRoofT = std::min(0.3f * H, yOpen);
 						float q0[5], q1[5], q2[5], q3[5];
-						at(W0, yOpen, d0s, 0.5f - cw * 0.5f, vBottom * 0.62f, q0);
-						at(W1, yOpen, d0s, 0.5f + cw * 0.5f, vBottom * 0.62f, q1);
-						at(W1, yRoofT, Dk, 0.5f + cw * 0.5f, vBottom, q2);
-						at(W0, yRoofT, Dk, 0.5f - cw * 0.5f, vBottom, q3);
-						quad(q0, q1, q2, q3, WLs, sh0 * 0.16f, true);
 						// (1.35) Derrière, l'escalier continue jusqu'au vrai étage du bas : quinze marches en tout, un plafond qui s'ouvre
 						// vers lui, et ses murs tels que le jeu les a (voir le moteur : lolvrFindStairs). Assez court pour qu'on en voie
 						// le bas à plusieurs cases (1.34.2 : trente marches, et le bas seulement tout près, l'étage inventé). Sans
@@ -701,11 +696,21 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						static const int step4[4] = {-32, 1, 32, -1};
 						const int after = b - step4[k];
 						if (!lead || after < 0 || after > 1023 || !isSolidBlock(walls, after, g)) {
+							at(W0, yOpen, d0s, 0.5f - cw * 0.5f, vBottom * 0.62f, q0);
+							at(W1, yOpen, d0s, 0.5f + cw * 0.5f, vBottom * 0.62f, q1);
+							at(W1, yRoofT, Dk, 0.5f + cw * 0.5f, vBottom, q2);
+							at(W0, yRoofT, Dk, 0.5f - cw * 0.5f, vBottom, q3);
+							quad(q0, q1, q2, q3, WLs, sh0 * 0.16f, true);
 							rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yRoofT, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
 						} else {
 							const LolvrLowerLevel &low = g.lower[lead->below];
 							const float pitch = Hd / (Dk - d0s), step = (Dk - d0s) / N;
-							const int more = 9;
+							const int more = getenv("LOLVR_MARCHES") ? atoi(getenv("LOLVR_MARCHES")) : 24;
+							// (le haut du puits : le plafond de la région tant que la roche au-dessus le permet, puis juste sous le sol)
+							int rock = 1;
+							for (int o = after - step4[k]; rock < 4 && o >= 0 && o < 1024 && isSolidBlock(walls, o, g); o -= step4[k])
+								rock++;
+							const float dHigh = S * (float)(1 + rock);
 							const float len = step * more, end = Dk + len, yLow = yBot - Hd - pitch * len, yRoofE = yLow + H;
 							auto flat = [&](float la, float lb, float da, float db, float ya, float yb, float lay, float shade) {
 								at(la, ya, da, 0.0f, 0.0f, q0);
@@ -721,21 +726,35 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 								rect(-0.5f * S, 0.5f * S, yb, ya, da, da, WLs, 0.0f, 1.0f, v, v + 0.10f, 2.0f + lit * 0.5f);
 								flat(-0.5f * S, 0.5f * S, da, db, yb, yb, FLs, 2.0f + lit * 1.2f);
 								flat(-0.5f * S, 0.5f * S, da - 0.10f, da, ya + 0.004f, ya + 0.004f, FLs, 2.0f + lit * 2.0f); // (le nez clair, comme les premières marches)
-								const float ca = yRoofT + (yRoofE - yRoofT) * (float)i / more, cb = yRoofT + (yRoofE - yRoofT) * (float)(i + 1) / more;
-								const float cv0 = vBottom * (0.62f + 0.38f * (float)(i % N) / N), cv1 = cv0 + vBottom * 0.38f / N;
-								at(-0.5f * S, ca, da, 0.5f - cw * 0.5f, cv0, q0);
-								at(0.5f * S, ca, da, 0.5f + cw * 0.5f, cv0, q1);
-								at(0.5f * S, cb, db, 0.5f + cw * 0.5f, cv1, q2);
-								at(-0.5f * S, cb, db, 0.5f - cw * 0.5f, cv1, q3);
-								quad(q0, q1, q2, q3, WLs, 2.0f + lit * 0.5f, true);
 								for (int sgn = -1; sgn <= 1; sgn += 2) {
-									const float la = 0.5f * S * sgn, u0 = fmodf(step * i / S, 1.0f), u1 = std::min(1.0f, u0 + step / S);
-									at(la, yb, da, u0, vBottom, q0);
-									at(la, yb, db, u1, vBottom, q1);
-									at(la, cb, db, u1, 0.10f * vBottom, q2);
-									at(la, ca, da, u0, 0.10f * vBottom, q3);
-									quad(q0, q1, q2, q3, WLs, 2.0f + lit * 0.8f, true);
+									// (la paroi, de la marche au haut du puits, par rangées de la hauteur d'un étage : ses pierres à leur taille)
+									const float la = 0.5f * S * sgn, top = da < dHigh ? yOpen + 0.03f : -0.12f;
+									const float u0 = fmodf(step * i / S, 1.0f), u1 = std::min(1.0f, u0 + step / S);
+									for (float y0 = yBot - H * 4.0f; y0 < top; y0 += H) {
+										const float a0 = std::max(y0, yb), a1 = std::min(y0 + H, top);
+										if (a1 <= a0)
+											continue;
+										const float high = clampf((a0 - yb) / 6.0f, 0.0f, 1.0f), sh = 2.0f + (lit * (1.0f - high) + 0.20f * high) * 0.85f;
+										at(la, a0, da, u0, vBottom * (1.0f - (a0 - y0) / H), q0);
+										at(la, a0, db, u1, vBottom * (1.0f - (a0 - y0) / H), q1);
+										at(la, a1, db, u1, vBottom * (1.0f - (a1 - y0) / H), q2);
+										at(la, a1, da, u0, vBottom * (1.0f - (a1 - y0) / H), q3);
+										quad(q0, q1, q2, q3, WLs, sh, true);
+									}
 								}
+							}
+							// le haut du puits, sa retombée, et le mur du fond au-dessus de l'ouverture du bas
+							const float CL = tex.ceilingLayer >= 0 ? (float)tex.ceilingLayer : WLs, dTop = std::min(dHigh, end);
+							for (float d = Dk; d < dTop - 0.01f; d += S)
+								flat(-0.5f * S, 0.5f * S, d, std::min(d + S, dTop), yOpen + 0.03f, yOpen + 0.03f, CL, 2.0f + 0.22f);
+							if (dTop < end) {
+								rect(-0.5f * S, 0.5f * S, -0.12f, yOpen + 0.03f, dTop, dTop, WLs, 0.0f, 1.0f, 0.1f * vBottom, vBottom, 2.0f + 0.26f);
+								for (float d = dTop; d < end - 0.01f; d += S)
+									flat(-0.5f * S, 0.5f * S, d, std::min(d + S, end), -0.12f, -0.12f, CL, 2.0f + 0.16f);
+							}
+							for (float y0 = yRoofE; y0 < (dTop < end ? -0.12f : yOpen); y0 += H) {
+								const float a1 = std::min(y0 + H, dTop < end ? -0.12f : yOpen + 0.03f);
+								rect(-0.5f * S, 0.5f * S, y0, a1, end, end, WLs, 0.0f, 1.0f, vBottom * (1.0f - (a1 - y0) / H), vBottom, 2.0f + 0.30f);
 							}
 							// L'étage du bas, autour de l'arrivée, tourné pour que l'on y arrive droit devant : f devant, q à droite.
 							auto closes = [&](uint8_t t) { return t && low.vmpMap[t] && (!(low.wallFlags[t] & 8) || low.vmpMap[t] == 3); }; // (3 : une porte, montrée comme un mur)
@@ -775,7 +794,8 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 							for (int c : todo) {
 								const int f = c / 100, q = c % 100 - R, far = away[f][q + R];
 								const float d0 = end + S * f, l0 = S * ((float)q - 0.5f), l1 = l0 + S;
-								const float lit = std::max(0.06f, 0.48f - 0.07f * (float)far);
+								// (les branches d'un carrefour sont éclairées : d'en haut, on devine par où l'étage continue)
+								const float lit = q != 0 ? std::max(0.10f, 0.95f - 0.12f * (float)far) : std::max(0.06f, 0.52f - 0.05f * (float)far);
 								flat(l0, l1, d0, d0 + S, yLow, yLow, FLs, 2.0f + lit * 1.05f);
 								flat(l0, l1, d0, d0 + S, yLow + H, yLow + H, tex.ceilingLayer >= 0 ? (float)tex.ceilingLayer : WLs, 2.0f + std::min(1.0f, lit * 1.3f));
 								for (int w = 0; w < 4; w++) {
