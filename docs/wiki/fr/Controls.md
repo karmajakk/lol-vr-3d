@@ -18,7 +18,7 @@
 | Carte | **Clic du joystick gauche (L3)** en mode immersif ; ou l'atlas de ton poignet, ou l'interface du jeu |
 | Bouton menu (manette gauche) | Le menu du jeu, comme l'engrenage. Pendant une scène ou dans une boutique, une note dit qu'il revient ensuite. Tenu 2 secondes : le menu de ScummVM, une sortie de secours si une scène reste bloquée |
 | **Engrenage, côté du poignet gauche** | Le menu du jeu (charger, sauvegarder, langue…), et dedans « Réglages VR » : mode VR, vue, confort, manettes et boutons |
-| **Disquette, à côté de l'engrenage** | Un clic : sauvegarde rapide (une nouvelle à chaque fois, nommée avec la date et l'heure ; trois petites vibrations à la fin). Tenue 1 s : charge la plus récente. Grisée pendant une cinématique ou une réplique |
+| **Disquette, à côté de l'engrenage** | Un clic : sauvegarde rapide (une nouvelle à chaque fois, nommée avec la date et l'heure ; trois petites vibrations à la fin). Tenue 1 s : charge la plus récente. Grisée pendant une cinématique ou une réplique, comme l'icône de l'atlas |
 | **Flèche, à la place de la disquette** | Pendant 8 secondes après un chargement : l'annule |
 | **ZZZ, à côté de l'engrenage** | Se reposer |
 | Clic du joystick droit | Recentrer l'écran, la pièce et les fenêtres devant toi. Tenu une seconde, il recentre même si ton profil lui donne une autre action |

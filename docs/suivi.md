@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.34.3, 31 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.35.0, 31 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -50,18 +50,19 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.34.1 (publiée) | Billets 2, 11, 17 et 33 à 36 : manettes qui bougent, sauvegarde rapide grisée pendant les scènes, sortie de Richard dos à la porte, Colonne qui ne clignote plus à la marina, équerres fines |
 | 1.34.2 (publiée) | Billets 11, 17, 23 et 36 : long escalier de la Tour blanche, « Icônes au poignet », deux autres sorties dos à la porte |
 | 1.34.3 (publiée) | Classique : la boîte de texte d'origine, plus de marche toute seule après l'immersif |
+| 1.35.0 (publiée) | Billets 17, 23, 33 et 40 : vrai étage du bas des escaliers, Colonne classique, fiche décollable, manettes sans trous, atlas barré en scène |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
 | 1.12.0 (publiée) | Les textes du jeu dans la vue ; la voix du titre |
 | Après la première version annoncée : les gestes | Attaque et sorts par gestes : l'option est retirée en 1.22 ; le code reste (`gestures.h`, réglage forcé à 0) |
 | À l'essai | « Colonne » (1.24 à 1.25.3), d'après Lands of Lore 2 : (refaite en 1.29 sur la maquette du mainteneur) personnages empilés à droite sur une plaque de pierre, sac en trois états, boussole au milieu (plus sur le bras), livre de sorts dessous, barre rapide encadrée et jamais triée, texte de passage. Le tri n'est revenu que dans cette vue. Une « LOL2 UI » où tout restait affiché avait été retirée en 0.45 |
-| Après l'annonce : monde | Marches qui descendent hors des mines : option B (5 marches, bords clairs, même pente) ; dans les mines, fait en 1.28.2 |
 | Après l'annonce : les mains, sans manettes | D'abord au grand écran : pincer pour cliquer, les flèches du jeu pour marcher ; l'immersif ensuite, si on nous le demande |
 | Après l'annonce : livres, version à part | Les livres du joueur (PDF de GOG déposés dans un dossier) : à feuilleter, et des encarts selon les lieux et les monstres |
 | À l'essai | Les vraies manettes en 3D de chaque côté de la page des contrôles (1.27), données par le casque (`XR_FB_render_model`) |
 | À l'essai | L'habillage des manettes 3D, une étiquette par bouton, le bouton enfoncé s'allume (1.27.1). Si leurs pièces ne sont pas reconnues, elles gardent l'aspect du casque ; un rapport (`manettes.txt`) dit alors pourquoi |
 | Après l'annonce : aide et bestiaire | Bouton « ? » au poignet ; page du bestiaire proposée après un combat |
+| Après l'annonce : la liste | L'onglet « Après la sortie » de la feuille des billets |
 | Fin du projet | Consolider les principes de `CLAUDE.md` (75 principes, à ramener à environ 45, un noyau en tête), avec un tableau avant / après à approuver, avant Eye of the Beholder |
 | Avant une grande diffusion | Une partie complète dans le casque, du début à la fin |
 
@@ -89,10 +90,19 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
   2 écran entier). Grand écran et PC 486 : la boîte de texte et les fondus d'origine. Toutes les vues classiques : ni pause avant une scène, ni
   demi-tour en sortant d'un lieu. L'application oublie les états du donjon (`leaveDungeon`) dès qu'on le quitte : passé en classique face à
   l'auberge, le pas automatique repartait à chaque case. Tout nouveau changement du moteur fait pour l'immersif passe par `g_lolvrView`.
-- **La Colonne en classique et en réalité mixte (faite le 31 décembre 2026, à publier avec les prochains correctifs, 1.35.0)** : quatrième vue de L3
+- **La Colonne en classique et en réalité mixte (1.35.0)** : quatrième vue de L3
   (grand écran, fenêtres, colonne, PC 486). À droite de l'écran, déplaçable ; le sac s'ouvre vers l'extérieur. Choix du mainteneur : la fiche
   d'un personnage est dans l'écran du jeu et l'arrête, comme dans l'original. Elle déborde à gauche, pour ne pas couvrir la Colonne. Les textes
   sont sous l'écran. Chaque vue garde sa disposition (`modePlacement`) ; après un redémarrage, seule celle de la vue en cours est reprise.
+- **Le vrai étage du bas (1.35.0)** : au chargement d'un niveau, le moteur suit à blanc le script de chaque escalier qui descend
+  (`lolvrFindStairs`) : où il mène, et les murs de ce niveau, tels que le groupe les a laissés. L'application dessine quinze marches et les cases
+  autour de l'arrivée (quatre de large et de profond), dans toutes les régions. Limites : les portes de l'étage du bas sont des murs ; ni
+  monstres ni objets ; du niveau 12 au 13, le bas a l'aspect du niveau 12. Deux escaliers restent dans le noir, faute d'étage du bas : niveau 8,
+  case 254 (le jeu le ferme) et niveau 12, case 248 (il ne change pas de niveau). Au niveau 20, les deux escaliers s'enfoncent l'un vers l'autre :
+  seul le plus proche s'ouvre.
+- **Manettes trouées (1.35.0)** : cause probable, la transparence de l'image du casque, qu'une matière opaque doit ignorer. Reproduit au banc
+  (`LOLVR_TROUS`), pas confirmé sur le vrai modèle : `manettes.txt` dit maintenant la transparence de chaque pièce.
+- **Fiche décollable (1.35.0)** : comme le sac et le livre ; réglage `fiche_decollee`. L'atlas est barré quand la disquette l'est.
 - **Escalier de la Tour blanche (1.34.2)** : l'option C (voir l'étage du bas), très long, dans la Tour seulement (`stairsLong`). Les mines et
   les grottes gardent le trou noir ; si le mainteneur aime celui de la Tour dans le casque, la même chose pour les mines. Au niveau 20,
   deux escaliers se font face (cases 330 et 334) : entier seulement devant le groupe, sinon leurs descentes se croisent.

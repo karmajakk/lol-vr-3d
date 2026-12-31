@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <vector>
 
+#include "../../core/lolvr_abi.h"
 #include "vecmath.h"
 
 namespace lolvr {
@@ -43,7 +44,12 @@ struct DungeonGfx {
 	// (doorPixels) la montre fermée.
 	const uint8_t *doorRaise = nullptr; // 256
 	// Dehors (forêt, marais...) : pas de plafond, le ciel.
-	bool stairsLong = false; // (1.34.2) la Tour blanche : l'escalier qui descend va jusqu'à l'étage du bas ; ailleurs, il finit dans le noir
+	// (1.35) Les escaliers qui descendent, les étages où ils mènent, et celui dont l'étage se montre si deux se croisent.
+	const LolvrStairs *stairs = nullptr;
+	int stairsCount = 0;
+	const LolvrLowerLevel *lower = nullptr;
+	int lowerCount = 0;
+	int stairsMain = -1;
 	bool outdoor = false;
 	// Le plafond dessiné pour la région (voir ceilingStyleOf) : 0 celui tiré de l'image de fond.
 	int ceilingStyle = 0;
@@ -141,6 +147,8 @@ struct DungeonVertex {
 void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &gfx, const DungeonTextures &tex, std::vector<DungeonVertex> &out, int viewDir = 0, int viewBlock = -1);
 // (0.99) La case du groupe si un escalier qui descend la borde (pour buildDungeonMesh), sinon -1.
 int stairsSideBlock(const uint8_t *walls, const DungeonTextures &tex, int block);
+// (1.35) L'escalier qui descend le plus proche du groupe (-1 : aucun).
+int stairsMainBlock(const LolvrStairs *stairs, int count, int party);
 
 // Monstres et objets dessinés par le moteur (image de 176 x 120, l'objet centré en x = 88) :
 // conversion en image RGBA de 176 x 128, et taille dans le donjon. Un pixel du jeu dessiné en

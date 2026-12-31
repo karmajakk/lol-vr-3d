@@ -642,6 +642,8 @@ struct App {
 	std::vector<uint8_t> landRgb[256];
 	int landLevel = -1;
 	uint32_t landSerial = 0, builtLand = 0;
+	int builtStairsMain = -1;      // (1.35) … celui dont l'étage du bas se montre, et ce que le moteur en a dit
+	uint32_t builtStairs = 0;
 	int builtStairsSide = -1; // (0.99) la case du groupe, quand un escalier qui descend la borde (il s'ouvre de son côté)
 	bool aimOnUi = false;     // le doigt vise une fenêtre ou l'écran
 	int visBlock = -1;        // case où se tient la vue 3D (elle ne suit pas le groupe dans une porte de boutique)

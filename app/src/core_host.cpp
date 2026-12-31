@@ -415,6 +415,11 @@ void copyLevel() {
 	l.textOn = s->textOn != 0;
 	l.newGame = s->newGame != 0;
 	l.sheetChar = s->sheetChar;
+	if (l.stairsSerial != s->stairsSerial) { // (1.35)
+		l.stairsSerial = s->stairsSerial;
+		l.stairs.assign(s->stairs, s->stairs + std::max(0, std::min(8, (int)s->stairsCount)));
+		l.lower.assign(s->lower, s->lower + std::max(0, std::min(4, (int)s->lowerCount)));
+	}
 	if (s->sheetRgb && l.sheetSerial != s->sheetSerial) {
 		l.sheetSerial = s->sheetSerial;
 		l.sheetRgb.assign(s->sheetRgb, s->sheetRgb + 208 * 120 * 3);
@@ -895,6 +900,11 @@ bool CoreHost::levelSnapshot(LevelSnapshot &out) const {
 	out.textOn = l.textOn;
 	out.newGame = l.newGame;
 	out.sheetChar = l.sheetChar;
+	if (out.stairsSerial != l.stairsSerial) {
+		out.stairsSerial = l.stairsSerial;
+		out.stairs = l.stairs;
+		out.lower = l.lower;
+	}
 	if (out.sheetSerial != l.sheetSerial) {
 		out.sheetSerial = l.sheetSerial;
 		out.sheetRgb = l.sheetRgb;

@@ -733,6 +733,9 @@ int main(int argc, char **argv) {
 			// textures du dernier « dungeon »)
 			LevelSnapshot m;
 			if (host.levelSnapshot(m))
+				for (const LolvrStairs &d : m.stairs)
+					printf("  niveau %d : l'escalier de la case %d mène au niveau %d, case %d, direction %d (%s)\n", m.level, d.block, m.lower[(size_t)d.below].level, d.toBlock, d.toDir, m.lower[(size_t)d.below].sameSet ? "mêmes dessins" : "autres dessins");
+			if (host.levelSnapshot(m))
 				for (int b = 0; b < 1024; b++)
 					for (int k = 0; k < 4; k++) {
 						const uint8_t t = m.walls[b * 4 + k];
@@ -1500,7 +1503,11 @@ int main(int argc, char **argv) {
 					g.outdoor = !strcmp(gs.tileset, "FOREST1") || !strcmp(gs.tileset, "SWAMP") || !strcmp(gs.tileset, "YVEL1");
 				if (host.gameState(gs)) {
 					g.ceilingStyle = ceilingStyleOf(gs.tileset);
-					g.stairsLong = !strncmp(gs.tileset, "TOWER", 5);
+					g.stairs = lvl.stairs.data();
+					g.stairsCount = (int)lvl.stairs.size();
+					g.lower = lvl.lower.data();
+					g.lowerCount = (int)lvl.lower.size();
+					g.stairsMain = stairsMainBlock(g.stairs, g.stairsCount, (int)lvl.block);
 					g.stoneCeiling = !strncmp(gs.tileset, "MINE", 4);
 					g.floorAsCeiling = !strncmp(gs.tileset, "CAVE", 4);
 					g.floorWholeBlock = !strncmp(gs.tileset, "TOWER", 5);
@@ -1623,8 +1630,10 @@ int main(int argc, char **argv) {
 			const int openBlock = isHoldBlock(lvl.walls, viewBlock & 1023, g) || isSolidBlock(lvl.walls, viewBlock & 1023, g) ? (viewBlock & 1023) : -1;
 			const int overrideKey = (ovBlock < 0 ? -1 : (ovBlock * 4 + ovFace) * 256 + ovType) * 2048 + openBlock;
 			const int stairsSide = stairsSideBlock(lvl.walls, tex, viewBlock & 1023); // (comme l'app, 0.99)
-			static int builtStairsSide = -2;
-			if (lvl.wallsSerial != builtWalls || meshDir != builtDir || overrideKey != builtOverride || stairsSide != builtStairsSide) {
+			static int builtStairsSide = -2, builtStairsMain = -2;
+			g.stairsMain = stairsMainBlock(g.stairs, g.stairsCount, viewBlock & 1023);
+			if (lvl.wallsSerial != builtWalls || meshDir != builtDir || overrideKey != builtOverride || stairsSide != builtStairsSide || g.stairsMain != builtStairsMain) {
+				builtStairsMain = g.stairsMain;
 				builtDir = meshDir;
 				builtStairsSide = stairsSide;
 				builtOverride = overrideKey;

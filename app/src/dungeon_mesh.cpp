@@ -53,6 +53,20 @@ bool isHoldBlock(const uint8_t *walls, int block, const DungeonGfx &gfx) {
 	return false;
 }
 
+int stairsMainBlock(const LolvrStairs *stairs, int count, int party) {
+	static const int dx[4] = {0, 1, 0, -1}, dz[4] = {-1, 0, 1, 0};
+	int best = -1, bestD = 1 << 30;
+	for (int i = 0; i < count; i++) {
+		// (de la case devant ses marches ; sur les marches mêmes, tout près aussi)
+		const int x = (stairs[i].block & 31) - dx[stairs[i].toDir & 3] - (party & 31), y = (stairs[i].block >> 5) - dz[stairs[i].toDir & 3] - (party >> 5);
+		if (x * x + y * y < bestD) {
+			bestD = x * x + y * y;
+			best = stairs[i].block;
+		}
+	}
+	return best;
+}
+
 int stairsSideBlock(const uint8_t *walls, const DungeonTextures &tex, int block) {
 	static const int off[4] = {-32, 1, 32, -1};
 	if (block < 0 || tex.baseWallLayer < 0 || tex.floorLayer < 0)
@@ -533,6 +547,10 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					else if (toParty >= 0)
 						openFace = toParty;
 				}
+				// (1.35 : au niveau 20, deux escaliers s'enfoncent l'un vers l'autre ; celui qu'on ne peut pas voir reste un mur, sinon
+				// ses marches dépassent sous le plafond de l'étage du bas de l'autre)
+				if (g.stairsMain >= 0 && b != g.stairsMain && ((b >> 5) == (g.stairsMain >> 5) ? abs(b - g.stairsMain) <= 8 : (b & 31) == (g.stairsMain & 31) && abs(b - g.stairsMain) <= 8 * 32))
+					openFace = -1;
 				if (tex.baseWallLayer >= 0 && tex.floorLayer >= 0 && tex.stairsHole[t][2] >= 1.0f && k != openFace) {
 					// (une case d'escalier se dessine de plusieurs côtés : seul celui tourné vers le groupe
 					// s'ouvre sur ses marches ; les autres, un mur du niveau — deux cages s'y croisaient)
@@ -667,67 +685,122 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						at(W1, yRoofT, Dk, 0.5f + cw * 0.5f, vBottom, q2);
 						at(W0, yRoofT, Dk, 0.5f - cw * 0.5f, vBottom, q3);
 						quad(q0, q1, q2, q3, WLs, sh0 * 0.16f, true);
-						// (1.34.2, choisi par le mainteneur sur image) Dans la Tour blanche, l'escalier continue, très long, jusqu'à
-						// l'étage du bas, éclairé tout au fond ; avant, un trou noir. Le début du plafond, au-delà de la case, est
-						// encore au-dessus du sol : seulement si la case d'après est pleine, sinon le trou noir.
+						// (1.35) Derrière, l'escalier continue jusqu'au vrai étage du bas : quinze marches en tout, un plafond qui s'ouvre
+						// vers lui, et ses murs tels que le jeu les a (voir le moteur : lolvrFindStairs). Assez court pour qu'on en voie
+						// le bas à plusieurs cases (1.34.2 : trente marches, et le bas seulement tout près, l'étage inventé). Sans
+						// l'étage du bas, ou pour un escalier dont l'étage croiserait celui d'un plus proche : le noir, comme avant.
+						const LolvrStairs *lead = nullptr;
+						for (int i = 0; i < g.stairsCount; i++)
+							if (g.stairs[i].block == b && g.stairs[i].below >= 0 && g.stairs[i].below < g.lowerCount)
+								lead = &g.stairs[i];
+						for (int i = 0; lead && g.stairsMain >= 0 && b != g.stairsMain && i < g.stairsCount; i++) {
+							const int o = g.stairs[i].block;
+							if (o == g.stairsMain && abs((o & 31) - (b & 31)) <= 14 && abs((o >> 5) - (b >> 5)) <= 14)
+								lead = nullptr;
+						}
 						static const int step4[4] = {-32, 1, 32, -1};
 						const int after = b - step4[k];
-						// (au niveau 20, deux escaliers se font face et leurs descentes se croiseraient : entier seulement devant
-						// le groupe ; l'autre, ou vu de plus loin, s'arrête avant, dans le noir)
-						bool crossed = false;
-						for (int n = 1, o = after; n <= 9 && o >= 0 && o < 1024; n++, o -= step4[k])
-							for (int w = 0; w < 4; w++) {
-								const uint8_t ot = walls[o * 4 + w];
-								crossed = crossed || (ot && tex.stairsHole[ot][2] > 0.0f && !(tex.stairsUp[ot][1] > tex.stairsUp[ot][0]));
-							}
-						const bool facing = !crossed || viewBlock == b + step4[k];
-						if (!g.stairsLong || (after >= 0 && after < 1024 && !isSolidBlock(walls, after, g))) {
+						if (!lead || after < 0 || after > 1023 || !isSolidBlock(walls, after, g)) {
 							rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yRoofT, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
 						} else {
+							const LolvrLowerLevel &low = g.lower[lead->below];
 							const float pitch = Hd / (Dk - d0s), step = (Dk - d0s) / N;
-							const int full = 24, more = facing ? full : 6; // (les marches de plus : quatre cases de long)
-							auto flat = [&](float da, float db, float ya, float yb, float lay, float shade) {
-								at(-0.5f * S, ya, da, 0.0f, 0.0f, q0);
-								at(0.5f * S, ya, da, 1.0f, 0.0f, q1);
-								at(0.5f * S, yb, db, 1.0f, std::min(1.0f, (db - da) / S), q2);
-								at(-0.5f * S, yb, db, 0.0f, std::min(1.0f, (db - da) / S), q3);
+							const int more = 9;
+							const float len = step * more, end = Dk + len, yLow = yBot - Hd - pitch * len, yRoofE = yLow + H;
+							auto flat = [&](float la, float lb, float da, float db, float ya, float yb, float lay, float shade) {
+								at(la, ya, da, 0.0f, 0.0f, q0);
+								at(lb, ya, da, 1.0f, 0.0f, q1);
+								at(lb, yb, db, 1.0f, std::min(1.0f, (db - da) / S), q2);
+								at(la, yb, db, 0.0f, std::min(1.0f, (db - da) / S), q3);
 								quad(q0, q1, q2, q3, lay, shade, true);
 							};
-							// (de plus en plus sombre jusqu'au milieu, puis la lumière de l'étage du bas : la sienne, que la distance
-							// n'éteint pas — au-delà de 2, la teinte ne connaît pas la pénombre)
-							auto tint = [&](float f, float mul) { return f < 0.55f ? sh0 * (0.50f - 0.45f * f) * mul : 2.0f + (0.03f + 0.75f * (f - 0.55f)) * mul; };
-							const float len = step * more, land = 0.75f * S, end = Dk + len + land, yEnd = yBot - Hd - pitch * len;
+							// (au-delà de 2, la teinte ne connaît pas la pénombre de la distance : l'étage du bas a sa propre lumière)
 							for (int i = 0; i < more; i++) {
 								const float da = Dk + step * i, db = da + step, ya = yBot - Hd - pitch * step * i, yb = ya - pitch * step;
-								const float f = step * (i + 0.5f) / (step * full + land), v = 0.12f * (float)(i % 5);
-								rect(-0.5f * S, 0.5f * S, yb, ya, da, da, WLs, 0.0f, 1.0f, v, v + 0.10f, tint(f, 0.5f));
-								flat(da, db, yb, yb, FLs, tint(f, 1.25f));
-								flat(da - 0.10f, da, ya + 0.004f, ya + 0.004f, FLs, tint(f, 2.0f)); // (le nez clair, comme les premières marches)
-								const float ca = yRoofT - pitch * step * i, cb = ca - pitch * step;
+								const float f = ((float)i + 0.5f) / more, v = 0.12f * (float)(i % 5), lit = 0.17f + 0.26f * f;
+								rect(-0.5f * S, 0.5f * S, yb, ya, da, da, WLs, 0.0f, 1.0f, v, v + 0.10f, 2.0f + lit * 0.5f);
+								flat(-0.5f * S, 0.5f * S, da, db, yb, yb, FLs, 2.0f + lit * 1.2f);
+								flat(-0.5f * S, 0.5f * S, da - 0.10f, da, ya + 0.004f, ya + 0.004f, FLs, 2.0f + lit * 2.0f); // (le nez clair, comme les premières marches)
+								const float ca = yRoofT + (yRoofE - yRoofT) * (float)i / more, cb = yRoofT + (yRoofE - yRoofT) * (float)(i + 1) / more;
 								const float cv0 = vBottom * (0.62f + 0.38f * (float)(i % N) / N), cv1 = cv0 + vBottom * 0.38f / N;
 								at(-0.5f * S, ca, da, 0.5f - cw * 0.5f, cv0, q0);
 								at(0.5f * S, ca, da, 0.5f + cw * 0.5f, cv0, q1);
 								at(0.5f * S, cb, db, 0.5f + cw * 0.5f, cv1, q2);
 								at(-0.5f * S, cb, db, 0.5f - cw * 0.5f, cv1, q3);
-								quad(q0, q1, q2, q3, WLs, tint(f, 0.38f), true);
+								quad(q0, q1, q2, q3, WLs, 2.0f + lit * 0.5f, true);
 								for (int sgn = -1; sgn <= 1; sgn += 2) {
 									const float la = 0.5f * S * sgn, u0 = fmodf(step * i / S, 1.0f), u1 = std::min(1.0f, u0 + step / S);
 									at(la, yb, da, u0, vBottom, q0);
 									at(la, yb, db, u1, vBottom, q1);
-									at(la, cb, db, u1, 0.15f * vBottom, q2);
-									at(la, ca, da, u0, 0.15f * vBottom, q3);
-									quad(q0, q1, q2, q3, WLs, tint(f, 0.8f), true);
+									at(la, cb, db, u1, 0.10f * vBottom, q2);
+									at(la, ca, da, u0, 0.10f * vBottom, q3);
+									quad(q0, q1, q2, q3, WLs, 2.0f + lit * 0.8f, true);
 								}
 							}
-							const float yc = yRoofT - pitch * len, a0 = Dk + len;
-							if (!facing) {
-								rect(-0.5f * S, 0.5f * S, yEnd, yc, a0, a0, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
-							} else {
-								flat(a0, end, yEnd, yEnd, FLs, tint(1.0f, 1.2f));
-								flat(a0, end, yc, yc, WLs, tint(1.0f, 0.35f));
-								for (int sgn = -1; sgn <= 1; sgn += 2)
-									rect(0.5f * S * sgn, 0.5f * S * sgn, yEnd, yc, a0, end, WLs, 0.0f, 0.75f, 0.15f * vBottom, vBottom, tint(1.0f, 0.8f));
-								rect(-0.5f * S, 0.5f * S, yEnd, yc, end, end, WLs, 0.0f, 1.0f, 0.15f * vBottom, vBottom, tint(1.0f, 1.0f));
+							// L'étage du bas, autour de l'arrivée, tourné pour que l'on y arrive droit devant : f devant, q à droite.
+							auto closes = [&](uint8_t t) { return t && low.vmpMap[t] && (!(low.wallFlags[t] & 8) || low.vmpMap[t] == 3); }; // (3 : une porte, montrée comme un mur)
+							auto blockAt = [&](int f, int q) {
+								const int F = lead->toDir & 3, R = (F + 1) & 3;
+								const int x = (lead->toBlock & 31) + dx[F] * f + dx[R] * q, y = (lead->toBlock >> 5) + dz[F] * f + dz[R] * q;
+								return x < 0 || x > 31 || y < 0 || y > 31 ? -1 : y * 32 + x;
+							};
+							auto shut = [&](int f, int q) {
+								const int c = blockAt(f, q);
+								if (c < 0)
+									return true;
+								int n = 0;
+								for (int w = 0; w < 4; w++)
+									n += closes(low.walls[c * 4 + w]) ? 1 : 0;
+								return n == 4 || (n >= 2 && [&]() { for (int w = 0; w < 4; w++) if (low.vmpMap[low.walls[c * 4 + w]] == 3) return true; return false; }());
+							};
+							float qt[5];
+							const int R = 4;
+							int away[R + 1][2 * R + 1]; // (à combien de cases de l'arrivée ; -1 : hors de portée)
+							for (auto &row : away)
+								for (int &v : row)
+									v = -1;
+							std::vector<int> todo = {0 * 100 + R};
+							away[0][R] = 0;
+							static const int gf[4] = {1, 0, -1, 0}, gq[4] = {0, 1, 0, -1};
+							for (size_t i = 0; i < todo.size(); i++) {
+								const int f = todo[i] / 100, q = todo[i] % 100 - R;
+								for (int w = 0; w < 4; w++) {
+									const int f2 = f + gf[w], q2 = q + gq[w];
+									if (f2 < 0 || f2 > R || q2 < -R || q2 > R || away[f2][q2 + R] >= 0 || shut(f2, q2))
+										continue;
+									away[f2][q2 + R] = away[f][q + R] + 1;
+									todo.push_back(f2 * 100 + q2 + R);
+								}
+							}
+							for (int c : todo) {
+								const int f = c / 100, q = c % 100 - R, far = away[f][q + R];
+								const float d0 = end + S * f, l0 = S * ((float)q - 0.5f), l1 = l0 + S;
+								const float lit = std::max(0.06f, 0.48f - 0.07f * (float)far);
+								flat(l0, l1, d0, d0 + S, yLow, yLow, FLs, 2.0f + lit * 1.05f);
+								flat(l0, l1, d0, d0 + S, yLow + H, yLow + H, tex.ceilingLayer >= 0 ? (float)tex.ceilingLayer : WLs, 2.0f + std::min(1.0f, lit * 1.3f));
+								for (int w = 0; w < 4; w++) {
+									const int f2 = f + gf[w], q2 = q + gq[w];
+									if (f == 0 && q == 0 && w == 2)
+										continue; // (par où l'on arrive)
+									const bool in = f2 >= 0 && f2 <= R && q2 >= -R && q2 <= R;
+									if (in && away[f2][q2 + R] >= 0)
+										continue;
+									const int o = blockAt(f2, q2);
+									const uint8_t ot = o >= 0 ? low.walls[o * 4 + ((lead->toDir + w + 2) & 3)] : 0;
+									const bool wall = shut(f2, q2);
+									float lay = WLs;
+									if (ot && low.same[ot] && tex.typeLayer[ot] >= 0 && tex.kind[ot] == kWallFace && tex.doorLayer[ot] < 0 && !tex.place[ot] && !tex.hidden[ot] && tex.stairsHole[ot][2] <= tex.stairsHole[ot][0] && tex.stairsUp[ot][1] <= tex.stairsUp[ot][0] && low.vmpMap[ot] != 3)
+										lay = (float)tex.typeLayer[ot];
+									// (vu de dedans, de gauche à droite)
+									const float da = w == 0 ? d0 + S : w == 1 ? d0 + S : w == 2 ? d0 : d0, db = w == 0 ? d0 + S : w == 1 ? d0 : w == 2 ? d0 : d0 + S;
+									const float la = w == 0 ? l0 : w == 1 ? l1 : w == 2 ? l1 : l0, lb = w == 0 ? l1 : w == 1 ? l1 : w == 2 ? l0 : l0;
+									const float shade = wall ? 2.0f + lit * (w & 1 ? 0.82f : 1.0f) : 2.0f; // (plus loin que ce qu'on montre : le noir)
+									at(la, yLow, da, 0.0f, vBottom, q0);
+									at(lb, yLow, db, 1.0f, vBottom, q1);
+									at(lb, yLow + H, db, 1.0f, 0.0f, qt);
+									at(la, yLow + H, da, 0.0f, 0.0f, q3);
+									quad(q0, q1, qt, q3, lay, shade, true);
+								}
 							}
 						}
 					}

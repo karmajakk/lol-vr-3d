@@ -241,7 +241,11 @@ void updateDungeon(App &app, float dt) {
 		}
 	}
 	g.outdoor = isOutdoorTileset(app.tileset);
-	g.stairsLong = !strncmp(app.tileset, "TOWER", 5);
+	g.stairs = l.stairs.data();
+	g.stairsCount = (int)l.stairs.size();
+	g.lower = l.lower.data();
+	g.lowerCount = (int)l.lower.size();
+	g.stairsMain = lolvr::stairsMainBlock(g.stairs, g.stairsCount, (int)l.block);
 	g.ceilingStyle = lolvr::ceilingStyleOf(app.tileset);
 	g.stoneCeiling = !strncmp(app.tileset, "MINE", 4);
 	g.floorWholeBlock = !strncmp(app.tileset, "TOWER", 5);
@@ -323,7 +327,9 @@ void updateDungeon(App &app, float dt) {
 		memcpy(app.builtTileset, app.tileset, sizeof(app.builtTileset));
 	}
 	const int stairsSide = lolvr::stairsSideBlock(l.walls, app.dunTex, (int)l.block); // (0.99)
-	if (texChanged || l.wallsSerial != app.builtWalls || (l.direction & 3) != app.builtDir || app.openBlock != app.builtOpen || stairsSide != app.builtStairsSide) {
+	if (texChanged || l.wallsSerial != app.builtWalls || (l.direction & 3) != app.builtDir || app.openBlock != app.builtOpen || stairsSide != app.builtStairsSide || g.stairsMain != app.builtStairsMain || l.stairsSerial != app.builtStairs) {
+		app.builtStairsMain = g.stairsMain;
+		app.builtStairs = l.stairsSerial;
 		app.builtDir = l.direction & 3;
 		app.builtStairsSide = stairsSide;
 		app.builtOpen = app.openBlock;

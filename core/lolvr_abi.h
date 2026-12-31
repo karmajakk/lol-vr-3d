@@ -48,6 +48,23 @@ struct LolvrFlight {
 	uint8_t dir;         // 0 north .. 3 west
 };
 
+// lol-vr-3d (1.35): stairs that go down, where they lead, and the walls of the level below (as the party left it, or as
+// the game's files give it), so that the 3D dungeon can show what is at their foot.
+struct LolvrStairs {
+	int16_t block;       // the block of the stairs, in this level
+	int16_t below;       // which of the levels below (index in lower[])
+	int16_t toBlock;     // where the party arrives, and which way it faces
+	int16_t toDir;
+};
+struct LolvrLowerLevel {
+	int32_t level;
+	int32_t sameSet;     // the same set of wall drawings as this level
+	uint8_t walls[1024 * 4];
+	uint8_t vmpMap[256];    // as wllVmpMap, wllWallFlags
+	uint8_t wallFlags[256];
+	uint8_t same[256];      // this wall type is drawn as in the current level
+};
+
 // lol-vr-3d: the current level, for the 3D dungeon. The frontend reads it through
 // retro_lolvr_level(). The pointers stay valid until gfxSerial changes.
 struct LolvrLevelData {
@@ -213,6 +230,12 @@ struct LolvrLevelData {
 	const uint8_t *sheetRgb = nullptr;
 	int32_t newGame = 0; // (1.34.1) this game was started anew, not loaded: its opening scene is coming
 	int32_t textOn = 1; // (1.33) the game writes what the voices say (its menu: Voice & Text)
+	// (1.35) the stairs of this level that go down, and the levels they lead to; stairsSerial changes with them
+	uint32_t stairsSerial = 0;
+	int32_t stairsCount = 0;
+	LolvrStairs stairs[8];
+	int32_t lowerCount = 0;
+	LolvrLowerLevel lower[4];
 };
 
 #endif // LOLVR_ABI_H

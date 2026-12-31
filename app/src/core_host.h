@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "../../core/lolvr_abi.h"
+
 namespace lolvr {
 
 struct HostConfig {
@@ -190,6 +192,9 @@ struct LevelSnapshot {
 	std::vector<uint8_t> compassRgb;
 	bool newGame = false;           // (1.34.1) une partie neuve (et non chargée) : sa scène d'ouverture arrive
 	bool textOn = true;             // (1.33) le jeu écrit les paroles sous les voix
+	uint32_t stairsSerial = 0;      // (1.35) les escaliers qui descendent, et les étages où ils mènent
+	std::vector<LolvrStairs> stairs;
+	std::vector<LolvrLowerLevel> lower;
 	int sheetChar = -1;             // (1.33) la fiche ouverte à part, par-dessus le donjon : de qui (-1 : fermée)
 	uint32_t sheetSerial = 0;       // … son image (208 x 120, RVB)
 	std::vector<uint8_t> sheetRgb;

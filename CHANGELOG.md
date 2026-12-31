@@ -3,6 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.35.0] — Down the stairs, for real
+
+- Stairs down, everywhere (White Tower, caves, mines): the real lower floor shows at the bottom, with its own corridors, and it can be seen from several squares away. The black hole no longer comes back as the party goes down.
+- Classic and Mixed reality: a new view, Column (click the left stick). The characters stand to the right of the screen, with the bag, the compass and the spell scroll.
+- Column: the character sheet comes off, like the bag and the scroll. Hold the trigger on it and pull; its corners resize it, and it keeps its place.
+- Controls page: the trigger, the grip and the buttons of the controllers should show at last (their picture was read as see-through). Hold the grip on a controller and move the right stick to turn it.
+- During a cutscene, the atlas is crossed out like the floppy disk, and does nothing.
+
 ## [1.34.3] — The classic views, as the game made them
 
 - Classic: the party no longer walks on by itself. It happened after switching from the immersive mode while facing the inn or another place: the automatic step that leads there started again at every square.
