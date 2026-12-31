@@ -48,13 +48,15 @@ struct LolvrFlight {
 	uint8_t dir;         // 0 north .. 3 west
 };
 
-// lol-vr-3d (1.35): stairs that go down, where they lead, and the walls of the level below (as the party left it, or as
+// lol-vr-3d (1.35): stairs, where they lead, and the walls of the level there (as the party left it, or as
 // the game's files give it), so that the 3D dungeon can show what is at their foot.
 struct LolvrStairs {
 	int16_t block;       // the block of the stairs, in this level
 	int16_t below;       // which of the levels below (index in lower[])
 	int16_t toBlock;     // where the party arrives, and which way it faces
 	int16_t toDir;
+	int16_t up;          // (1.36) 1: stairs that go up
+	int16_t pad;
 };
 struct LolvrLowerLevel {
 	int32_t level;

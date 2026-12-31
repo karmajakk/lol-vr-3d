@@ -2877,7 +2877,7 @@ index a9028a2..5bb8fde 100644
  	const void *generateMonsterTempData(uint8 &monsterDifficulty) const override;
  	void restoreBlockTempData(int levelIndex) override;
 diff --git a/engines/kyra/engine/scene_lol.cpp b/engines/kyra/engine/scene_lol.cpp
-index 1825184..f8b4d2e 100644
+index 1825184..b0dcc47 100644
 --- a/engines/kyra/engine/scene_lol.cpp
 +++ b/engines/kyra/engine/scene_lol.cpp
 @@ -58,6 +58,11 @@ void LoLEngine::loadLevel(int index) {
@@ -3117,7 +3117,7 @@ index 1825184..f8b4d2e 100644
  
  	if (_dialogueField)
  		restoreAfterDialogueSequence(_currentControlMode);
-@@ -1582,6 +1672,437 @@ void LoLEngine::drawSpecialGuiShape(int pageNum) {
+@@ -1582,6 +1672,439 @@ void LoLEngine::drawSpecialGuiShape(int pageNum) {
  		_screen->drawShape(pageNum, _specialGuiShape, _specialGuiShapeX + _specialGuiShape[3], _specialGuiShapeY, 2, 1);
  }
  
@@ -3498,7 +3498,7 @@ index 1825184..f8b4d2e 100644
 +	const uint16 facing = _scriptDirection, looking = _currentDirection;
 +	for (int b = 0; b < 1024 && g_lolvrLevel.stairsCount < ARRAYSIZE(g_lolvrLevel.stairs); b++) {
 +		const uint8 t = _levelBlockProperties[b].walls[0];
-+		if (!t || _wllVmpMap[t] != 5 || _wllWallFlags[t] != 4)
++		if (!t || (_wllVmpMap[t] != 5 && _wllVmpMap[t] != 4) || _wllWallFlags[t] != 4) // (4: they go up)
 +			continue;
 +		bool leads = false;
 +		for (int dir = 0; dir < 4 && !leads; dir++) {
@@ -3547,6 +3547,8 @@ index 1825184..f8b4d2e 100644
 +		}
 +		LolvrStairs &s = g_lolvrLevel.stairs[g_lolvrLevel.stairsCount++];
 +		s.block = b;
++		s.up = _wllVmpMap[t] == 4;
++		s.pad = 0;
 +		s.below = n;
 +		s.toBlock = _lolvrLeaveTo[1];
 +		s.toDir = _lolvrLeaveTo[2] & 3;

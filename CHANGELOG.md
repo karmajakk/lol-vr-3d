@@ -3,6 +3,14 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.36.0] — Grand staircases
+
+- White Tower: the stairs down have thirty steps in a tall stairwell, down to the real lower floor. Its side corridors are lit, so that you can tell where it goes on.
+- Stairs up, everywhere: the steps now reach the walls on both sides and lead to the real upper floor, like the stairs down. In the White Tower, as tall as the way down.
+- Controls page: the top of the controllers is now blued steel, finely engraved. The menu and home buttons look like the others. The controllers turn with the right stick only (grip held); your hand no longer moves them.
+- Moving a window: what you grab is what you were pointing at when you pressed the trigger, and pulling is enough, without waiting. It could take the window next to it.
+- Classic and Mixed reality: the item in hand stays at the tip of your finger outside the game screen.
+
 ## [1.35.0] — Down the stairs, for real
 
 - Stairs down, everywhere (White Tower, caves, mines): the real lower floor shows at the bottom, with its own corridors, and it can be seen from several squares away. The black hole no longer comes back as the party goes down.

@@ -785,8 +785,8 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 					img = (Rgba *)&out.rgba[imgIndex * layerBytes];
 					memcpy(art, img, layerBytes);
 					out.stairsArtLayer[t] = out.layers - 1;
-					out.stairsUp[t][0] = (float)kStairsUpX0 / kDunTexSize;
-					out.stairsUp[t][1] = (float)kStairsUpX1 / kDunTexSize;
+					out.stairsUp[t][0] = 0.0f;
+					out.stairsUp[t][1] = 1.0f;
 					// (la cage est découpée plus bas, une fois le mur bouché)
 				}
 			}
@@ -974,9 +974,8 @@ void decodeDungeonTextures(const DungeonGfx &g, DungeonTextures &out) {
 				}
 			}
 			if (out.stairsUp[t][1] > out.stairsUp[t][0])
-				for (int y = 0; y < kDunWallRows; y++)
-					for (int x = kStairsUpX0; x < kStairsUpX1; x++)
-						img[y * kDunTexSize + x].a = 0;
+				for (int i = 0; i < kDunTexSize * kDunTexSize; i++)
+					img[i].a = 0; // (1.36 : la face entière, comme l'escalier qui descend : les marches vont d'un mur à l'autre)
 			if (out.stairsHole[t][2] > out.stairsHole[t][0] && out.stairsHole[t][1] <= 0.0f && out.stairsHole[t][2] >= 1.0f)
 				for (int i = 0; i < kDunTexSize * kDunTexSize; i++)
 					img[i].a = 0; // (l'escalier qui descend : la face ouverte en entier)

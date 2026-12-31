@@ -53,20 +53,6 @@ bool isHoldBlock(const uint8_t *walls, int block, const DungeonGfx &gfx) {
 	return false;
 }
 
-int stairsMainBlock(const LolvrStairs *stairs, int count, int party) {
-	static const int dx[4] = {0, 1, 0, -1}, dz[4] = {-1, 0, 1, 0};
-	int best = -1, bestD = 1 << 30;
-	for (int i = 0; i < count; i++) {
-		// (de la case devant ses marches ; sur les marches mêmes, tout près aussi)
-		const int x = (stairs[i].block & 31) - dx[stairs[i].toDir & 3] - (party & 31), y = (stairs[i].block >> 5) - dz[stairs[i].toDir & 3] - (party >> 5);
-		if (x * x + y * y < bestD) {
-			bestD = x * x + y * y;
-			best = stairs[i].block;
-		}
-	}
-	return best;
-}
-
 int stairsSideBlock(const uint8_t *walls, const DungeonTextures &tex, int block) {
 	static const int off[4] = {-32, 1, 32, -1};
 	if (block < 0 || tex.baseWallLayer < 0 || tex.floorLayer < 0)
@@ -440,6 +426,16 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 				continue;
 			}
 			upright(fx - nx * (fr - 1.0f) * S * 0.5f, fz - nz * (fr - 1.0f) * S * 0.5f, nx, nz, layer, faceShade[k], fr, false);
+			// (1.36) Les escaliers dont le jeu dit où ils mènent : les marches d'un mur à l'autre, et le vrai étage au bout.
+			if (fr == 1.0f && (tex.stairsUp[t][1] > tex.stairsUp[t][0] || tex.stairsHole[t][2] >= 1.0f)) {
+				const int done = drawStairway(walls, g, tex, out, b, k, fx, fz, faceShade[k]);
+				if (done == kStairsWall)
+					upright(fx, fz, nx, nz, (float)tex.baseWallLayer, faceShade[k], 1.0f, false);
+				if (done == kStairsDrawn)
+					stairsCut = true;
+				if (done != kStairsNone)
+					continue;
+			}
 			if (tex.stairsUp[t][1] > tex.stairsUp[t][0] && tex.stairsArtLayer[t] >= 0 && fr == 1.0f) {
 				// L'escalier qui monte : de vraies marches derrière la cage découpée, qui montent d'une case
 				// jusqu'en haut du mur. Chaque point prend la couleur du dessin du jeu là où le jeu le dessine,
@@ -547,10 +543,6 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 					else if (toParty >= 0)
 						openFace = toParty;
 				}
-				// (1.35 : au niveau 20, deux escaliers s'enfoncent l'un vers l'autre ; celui qu'on ne peut pas voir reste un mur, sinon
-				// ses marches dépassent sous le plafond de l'étage du bas de l'autre)
-				if (g.stairsMain >= 0 && b != g.stairsMain && ((b >> 5) == (g.stairsMain >> 5) ? abs(b - g.stairsMain) <= 8 : (b & 31) == (g.stairsMain & 31) && abs(b - g.stairsMain) <= 8 * 32))
-					openFace = -1;
 				if (tex.baseWallLayer >= 0 && tex.floorLayer >= 0 && tex.stairsHole[t][2] >= 1.0f && k != openFace) {
 					// (une case d'escalier se dessine de plusieurs côtés : seul celui tourné vers le groupe
 					// s'ouvre sur ses marches ; les autres, un mur du niveau — deux cages s'y croisaient)
@@ -680,149 +672,13 @@ void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &g, const DungeonTe
 						// (1.30.2, l'option B choisie par le mainteneur sur image : une pente plus douce, le noir plus haut)
 						const float yRoofT = std::min(0.3f * H, yOpen);
 						float q0[5], q1[5], q2[5], q3[5];
-						// (1.35) Derrière, l'escalier continue jusqu'au vrai étage du bas : quinze marches en tout, un plafond qui s'ouvre
-						// vers lui, et ses murs tels que le jeu les a (voir le moteur : lolvrFindStairs). Assez court pour qu'on en voie
-						// le bas à plusieurs cases (1.34.2 : trente marches, et le bas seulement tout près, l'étage inventé). Sans
-						// l'étage du bas, ou pour un escalier dont l'étage croiserait celui d'un plus proche : le noir, comme avant.
-						const LolvrStairs *lead = nullptr;
-						for (int i = 0; i < g.stairsCount; i++)
-							if (g.stairs[i].block == b && g.stairs[i].below >= 0 && g.stairs[i].below < g.lowerCount)
-								lead = &g.stairs[i];
-						for (int i = 0; lead && g.stairsMain >= 0 && b != g.stairsMain && i < g.stairsCount; i++) {
-							const int o = g.stairs[i].block;
-							if (o == g.stairsMain && abs((o & 31) - (b & 31)) <= 14 && abs((o >> 5) - (b >> 5)) <= 14)
-								lead = nullptr;
-						}
-						static const int step4[4] = {-32, 1, 32, -1};
-						const int after = b - step4[k];
-						if (!lead || after < 0 || after > 1023 || !isSolidBlock(walls, after, g)) {
-							at(W0, yOpen, d0s, 0.5f - cw * 0.5f, vBottom * 0.62f, q0);
-							at(W1, yOpen, d0s, 0.5f + cw * 0.5f, vBottom * 0.62f, q1);
-							at(W1, yRoofT, Dk, 0.5f + cw * 0.5f, vBottom, q2);
-							at(W0, yRoofT, Dk, 0.5f - cw * 0.5f, vBottom, q3);
-							quad(q0, q1, q2, q3, WLs, sh0 * 0.16f, true);
-							rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yRoofT, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
-						} else {
-							const LolvrLowerLevel &low = g.lower[lead->below];
-							const float pitch = Hd / (Dk - d0s), step = (Dk - d0s) / N;
-							const int more = getenv("LOLVR_MARCHES") ? atoi(getenv("LOLVR_MARCHES")) : 24;
-							// (le haut du puits : le plafond de la région tant que la roche au-dessus le permet, puis juste sous le sol)
-							int rock = 1;
-							for (int o = after - step4[k]; rock < 4 && o >= 0 && o < 1024 && isSolidBlock(walls, o, g); o -= step4[k])
-								rock++;
-							const float dHigh = S * (float)(1 + rock);
-							const float len = step * more, end = Dk + len, yLow = yBot - Hd - pitch * len, yRoofE = yLow + H;
-							auto flat = [&](float la, float lb, float da, float db, float ya, float yb, float lay, float shade) {
-								at(la, ya, da, 0.0f, 0.0f, q0);
-								at(lb, ya, da, 1.0f, 0.0f, q1);
-								at(lb, yb, db, 1.0f, std::min(1.0f, (db - da) / S), q2);
-								at(la, yb, db, 0.0f, std::min(1.0f, (db - da) / S), q3);
-								quad(q0, q1, q2, q3, lay, shade, true);
-							};
-							// (au-delà de 2, la teinte ne connaît pas la pénombre de la distance : l'étage du bas a sa propre lumière)
-							for (int i = 0; i < more; i++) {
-								const float da = Dk + step * i, db = da + step, ya = yBot - Hd - pitch * step * i, yb = ya - pitch * step;
-								const float f = ((float)i + 0.5f) / more, v = 0.12f * (float)(i % 5), lit = 0.17f + 0.26f * f;
-								rect(-0.5f * S, 0.5f * S, yb, ya, da, da, WLs, 0.0f, 1.0f, v, v + 0.10f, 2.0f + lit * 0.5f);
-								flat(-0.5f * S, 0.5f * S, da, db, yb, yb, FLs, 2.0f + lit * 1.2f);
-								flat(-0.5f * S, 0.5f * S, da - 0.10f, da, ya + 0.004f, ya + 0.004f, FLs, 2.0f + lit * 2.0f); // (le nez clair, comme les premières marches)
-								for (int sgn = -1; sgn <= 1; sgn += 2) {
-									// (la paroi, de la marche au haut du puits, par rangées de la hauteur d'un étage : ses pierres à leur taille)
-									const float la = 0.5f * S * sgn, top = da < dHigh ? yOpen + 0.03f : -0.12f;
-									const float u0 = fmodf(step * i / S, 1.0f), u1 = std::min(1.0f, u0 + step / S);
-									for (float y0 = yBot - H * 4.0f; y0 < top; y0 += H) {
-										const float a0 = std::max(y0, yb), a1 = std::min(y0 + H, top);
-										if (a1 <= a0)
-											continue;
-										const float high = clampf((a0 - yb) / 6.0f, 0.0f, 1.0f), sh = 2.0f + (lit * (1.0f - high) + 0.20f * high) * 0.85f;
-										at(la, a0, da, u0, vBottom * (1.0f - (a0 - y0) / H), q0);
-										at(la, a0, db, u1, vBottom * (1.0f - (a0 - y0) / H), q1);
-										at(la, a1, db, u1, vBottom * (1.0f - (a1 - y0) / H), q2);
-										at(la, a1, da, u0, vBottom * (1.0f - (a1 - y0) / H), q3);
-										quad(q0, q1, q2, q3, WLs, sh, true);
-									}
-								}
-							}
-							// le haut du puits, sa retombée, et le mur du fond au-dessus de l'ouverture du bas
-							const float CL = tex.ceilingLayer >= 0 ? (float)tex.ceilingLayer : WLs, dTop = std::min(dHigh, end);
-							for (float d = Dk; d < dTop - 0.01f; d += S)
-								flat(-0.5f * S, 0.5f * S, d, std::min(d + S, dTop), yOpen + 0.03f, yOpen + 0.03f, CL, 2.0f + 0.22f);
-							if (dTop < end) {
-								rect(-0.5f * S, 0.5f * S, -0.12f, yOpen + 0.03f, dTop, dTop, WLs, 0.0f, 1.0f, 0.1f * vBottom, vBottom, 2.0f + 0.26f);
-								for (float d = dTop; d < end - 0.01f; d += S)
-									flat(-0.5f * S, 0.5f * S, d, std::min(d + S, end), -0.12f, -0.12f, CL, 2.0f + 0.16f);
-							}
-							for (float y0 = yRoofE; y0 < (dTop < end ? -0.12f : yOpen); y0 += H) {
-								const float a1 = std::min(y0 + H, dTop < end ? -0.12f : yOpen + 0.03f);
-								rect(-0.5f * S, 0.5f * S, y0, a1, end, end, WLs, 0.0f, 1.0f, vBottom * (1.0f - (a1 - y0) / H), vBottom, 2.0f + 0.30f);
-							}
-							// L'étage du bas, autour de l'arrivée, tourné pour que l'on y arrive droit devant : f devant, q à droite.
-							auto closes = [&](uint8_t t) { return t && low.vmpMap[t] && (!(low.wallFlags[t] & 8) || low.vmpMap[t] == 3); }; // (3 : une porte, montrée comme un mur)
-							auto blockAt = [&](int f, int q) {
-								const int F = lead->toDir & 3, R = (F + 1) & 3;
-								const int x = (lead->toBlock & 31) + dx[F] * f + dx[R] * q, y = (lead->toBlock >> 5) + dz[F] * f + dz[R] * q;
-								return x < 0 || x > 31 || y < 0 || y > 31 ? -1 : y * 32 + x;
-							};
-							auto shut = [&](int f, int q) {
-								const int c = blockAt(f, q);
-								if (c < 0)
-									return true;
-								int n = 0;
-								for (int w = 0; w < 4; w++)
-									n += closes(low.walls[c * 4 + w]) ? 1 : 0;
-								return n == 4 || (n >= 2 && [&]() { for (int w = 0; w < 4; w++) if (low.vmpMap[low.walls[c * 4 + w]] == 3) return true; return false; }());
-							};
-							float qt[5];
-							const int R = 4;
-							int away[R + 1][2 * R + 1]; // (à combien de cases de l'arrivée ; -1 : hors de portée)
-							for (auto &row : away)
-								for (int &v : row)
-									v = -1;
-							std::vector<int> todo = {0 * 100 + R};
-							away[0][R] = 0;
-							static const int gf[4] = {1, 0, -1, 0}, gq[4] = {0, 1, 0, -1};
-							for (size_t i = 0; i < todo.size(); i++) {
-								const int f = todo[i] / 100, q = todo[i] % 100 - R;
-								for (int w = 0; w < 4; w++) {
-									const int f2 = f + gf[w], q2 = q + gq[w];
-									if (f2 < 0 || f2 > R || q2 < -R || q2 > R || away[f2][q2 + R] >= 0 || shut(f2, q2))
-										continue;
-									away[f2][q2 + R] = away[f][q + R] + 1;
-									todo.push_back(f2 * 100 + q2 + R);
-								}
-							}
-							for (int c : todo) {
-								const int f = c / 100, q = c % 100 - R, far = away[f][q + R];
-								const float d0 = end + S * f, l0 = S * ((float)q - 0.5f), l1 = l0 + S;
-								// (les branches d'un carrefour sont éclairées : d'en haut, on devine par où l'étage continue)
-								const float lit = q != 0 ? std::max(0.10f, 0.95f - 0.12f * (float)far) : std::max(0.06f, 0.52f - 0.05f * (float)far);
-								flat(l0, l1, d0, d0 + S, yLow, yLow, FLs, 2.0f + lit * 1.05f);
-								flat(l0, l1, d0, d0 + S, yLow + H, yLow + H, tex.ceilingLayer >= 0 ? (float)tex.ceilingLayer : WLs, 2.0f + std::min(1.0f, lit * 1.3f));
-								for (int w = 0; w < 4; w++) {
-									const int f2 = f + gf[w], q2 = q + gq[w];
-									if (f == 0 && q == 0 && w == 2)
-										continue; // (par où l'on arrive)
-									const bool in = f2 >= 0 && f2 <= R && q2 >= -R && q2 <= R;
-									if (in && away[f2][q2 + R] >= 0)
-										continue;
-									const int o = blockAt(f2, q2);
-									const uint8_t ot = o >= 0 ? low.walls[o * 4 + ((lead->toDir + w + 2) & 3)] : 0;
-									const bool wall = shut(f2, q2);
-									float lay = WLs;
-									if (ot && low.same[ot] && tex.typeLayer[ot] >= 0 && tex.kind[ot] == kWallFace && tex.doorLayer[ot] < 0 && !tex.place[ot] && !tex.hidden[ot] && tex.stairsHole[ot][2] <= tex.stairsHole[ot][0] && tex.stairsUp[ot][1] <= tex.stairsUp[ot][0] && low.vmpMap[ot] != 3)
-										lay = (float)tex.typeLayer[ot];
-									// (vu de dedans, de gauche à droite)
-									const float da = w == 0 ? d0 + S : w == 1 ? d0 + S : w == 2 ? d0 : d0, db = w == 0 ? d0 + S : w == 1 ? d0 : w == 2 ? d0 : d0 + S;
-									const float la = w == 0 ? l0 : w == 1 ? l1 : w == 2 ? l1 : l0, lb = w == 0 ? l1 : w == 1 ? l1 : w == 2 ? l0 : l0;
-									const float shade = wall ? 2.0f + lit * (w & 1 ? 0.82f : 1.0f) : 2.0f; // (plus loin que ce qu'on montre : le noir)
-									at(la, yLow, da, 0.0f, vBottom, q0);
-									at(lb, yLow, db, 1.0f, vBottom, q1);
-									at(lb, yLow + H, db, 1.0f, 0.0f, qt);
-									at(la, yLow + H, da, 0.0f, 0.0f, q3);
-									quad(q0, q1, qt, q3, lay, shade, true);
-								}
-							}
-						}
+						// (sans étage connu en bas : le noir ; sinon, voir dungeon_stairs.cpp)
+						at(W0, yOpen, d0s, 0.5f - cw * 0.5f, vBottom * 0.62f, q0);
+						at(W1, yOpen, d0s, 0.5f + cw * 0.5f, vBottom * 0.62f, q1);
+						at(W1, yRoofT, Dk, 0.5f + cw * 0.5f, vBottom, q2);
+						at(W0, yRoofT, Dk, 0.5f - cw * 0.5f, vBottom, q3);
+						quad(q0, q1, q2, q3, WLs, sh0 * 0.16f, true);
+						rect(-0.5f * S, 0.5f * S, yBot - Hd - H * 0.05f, yRoofT, Dk, Dk, WLs, 0.0f, 1.0f, 0.0f, vBottom, 0.0f);
 					}
 				} else {
 					static const float bandShade[4] = {0.30f, 0.16f, 0.07f, 0.02f};

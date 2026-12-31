@@ -49,7 +49,8 @@ struct DungeonGfx {
 	int stairsCount = 0;
 	const LolvrLowerLevel *lower = nullptr;
 	int lowerCount = 0;
-	int stairsMain = -1;
+	int stairsMain = 0;       // (voir stairsMainBlock)
+	bool stairsGrand = false; // (1.36) la Tour blanche : trente marches et un grand puits ; ailleurs, quinze, sous un plafond en pente
 	bool outdoor = false;
 	// Le plafond dessiné pour la région (voir ceilingStyleOf) : 0 celui tiré de l'image de fond.
 	int ceilingStyle = 0;
@@ -147,7 +148,7 @@ struct DungeonVertex {
 void buildDungeonMesh(const uint8_t *walls, const DungeonGfx &gfx, const DungeonTextures &tex, std::vector<DungeonVertex> &out, int viewDir = 0, int viewBlock = -1);
 // (0.99) La case du groupe si un escalier qui descend la borde (pour buildDungeonMesh), sinon -1.
 int stairsSideBlock(const uint8_t *walls, const DungeonTextures &tex, int block);
-// (1.35) L'escalier qui descend le plus proche du groupe (-1 : aucun).
+// (1.35) L'escalier qui descend le plus proche du groupe, et celui qui monte (leurs cases plus 1, 11 bits chacun ; 0 : aucun).
 int stairsMainBlock(const LolvrStairs *stairs, int count, int party);
 
 // Monstres et objets dessinés par le moteur (image de 176 x 120, l'objet centré en x = 88) :

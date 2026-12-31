@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.35.0, 31 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.36.0, 31 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -51,6 +51,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.34.2 (publiée) | Billets 11, 17, 23 et 36 : long escalier de la Tour blanche, « Icônes au poignet », deux autres sorties dos à la porte |
 | 1.34.3 (publiée) | Classique : la boîte de texte d'origine, plus de marche toute seule après l'immersif |
 | 1.35.0 (publiée) | Billets 17, 23, 33 et 40 : vrai étage du bas des escaliers, Colonne classique, fiche décollable, manettes sans trous, atlas barré en scène |
+| 1.36.0 (publiée) | Billets 17, 23, 40 et 41 : grands escaliers dans les deux sens, dessus gravé des manettes, prise des fenêtres dès l'appui, objet au bout du doigt en classique |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -94,6 +95,12 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
   (grand écran, fenêtres, colonne, PC 486). À droite de l'écran, déplaçable ; le sac s'ouvre vers l'extérieur. Choix du mainteneur : la fiche
   d'un personnage est dans l'écran du jeu et l'arrête, comme dans l'original. Elle déborde à gauche, pour ne pas couvrir la Colonne. Les textes
   sont sous l'écran. Chaque vue garde sa disposition (`modePlacement`) ; après un redémarrage, seule celle de la vue en cours est reprise.
+- **Grands escaliers (1.36.0)** : `dungeon_stairs.cpp`, pour la descente comme pour la montée, d'un mur à l'autre. Choix du mainteneur sur image :
+  dans la Tour, trente marches et un puits au plafond haut (`stairsGrand`) ; dans les grottes et les mines, quinze marches sous un plafond en
+  pente. Les branches d'un carrefour, à l'arrivée, sont éclairées pour se deviner des marches. Le niveau 23, case 1009, garde l'ancienne montée.
+- **Dessus des manettes (1.36.0)** : acier bleui gravé, choisi sur image contre un cuir cousu et un noyer. Elles tournent au joystick droit seul.
+- **Prise des fenêtres (1.36.0)** : ce qu'on déplace est décidé à l'appui, et tirer de trois degrés et demi suffit. Avant, c'était ce que le doigt
+  visait 0,4 s plus tard : cause possible, pas confirmée, de la fiche qu'il ne pouvait pas décoller (billet 41).
 - **Le vrai étage du bas (1.35.0)** : au chargement d'un niveau, le moteur suit à blanc le script de chaque escalier qui descend
   (`lolvrFindStairs`) : où il mène, et les murs de ce niveau, tels que le groupe les a laissés. L'application dessine quinze marches et les cases
   autour de l'arrivée (quatre de large et de profond), dans toutes les régions. Limites : les portes de l'étage du bas sont des murs ; ni

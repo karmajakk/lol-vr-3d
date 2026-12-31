@@ -15,7 +15,7 @@ cd "$ROOT"
 GLLIBS="/usr/lib/x86_64-linux-gnu/libEGL.so.1 /usr/lib/x86_64-linux-gnu/libGLESv2.so.2"
 g++ -std=c++17 -O2 -Wall -Wextra -Wno-missing-field-initializers $GL_INCLUDES \
 	app/test/scene_test.cpp app/src/ui.cpp app/src/ui_compose.cpp app/src/ui_pages.cpp app/src/ui_frame.cpp app/src/tips.cpp app/src/devtools.cpp app/src/scene.cpp app/src/room.cpp app/src/props.cpp app/src/mesh.cpp \
-	app/src/proctex.cpp app/src/dungeon.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp \
+	app/src/proctex.cpp app/src/dungeon.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp app/src/dungeon_stairs.cpp \
 	app/src/model3d.cpp app/src/model_image.cpp -Iapp/src -isystem "$DEV/basisu" \
 	-o "$BIN/scene_test" "$DEV/basisu/basisu.a" $GLLIBS -lpthread
 echo "built $BIN/scene_test"
@@ -27,13 +27,13 @@ g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/iso_test.cpp app/src/iso_ext
 g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/file_test.cpp app/src/atomic_file.cpp -lpthread -o "$BIN/file_test"
 g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src app/test/tex_dump.cpp app/src/proctex.cpp -o "$BIN/tex_dump"
 g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Iapp/src $GL_INCLUDES \
-	app/test/dungeon_test.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp app/src/dungeon.cpp \
+	app/test/dungeon_test.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp app/src/dungeon_stairs.cpp app/src/dungeon.cpp \
 	-o "$BIN/dungeon_test" $GLLIBS
 echo "built $BIN/ambience_test, tex_dump, dungeon_test"
 if [ -f "$CORE" ]; then
 	g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Iapp/src $GL_INCLUDES \
 		-I"$LIBRETRO/deps/libretro-common/include" \
-		app/test/e2e_test.cpp app/src/model3d.cpp app/src/scene.cpp app/src/core_host.cpp app/src/dungeon.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp app/src/ui.cpp app/src/ui_compose.cpp app/src/ui_pages.cpp app/src/ui_frame.cpp app/src/tips.cpp app/src/devtools.cpp app/src/room.cpp app/src/props.cpp app/src/mesh.cpp app/src/proctex.cpp \
+		app/test/e2e_test.cpp app/src/model3d.cpp app/src/scene.cpp app/src/core_host.cpp app/src/dungeon.cpp app/src/dungeon_textures.cpp app/src/dungeon_mesh.cpp app/src/dungeon_stairs.cpp app/src/ui.cpp app/src/ui_compose.cpp app/src/ui_pages.cpp app/src/ui_frame.cpp app/src/tips.cpp app/src/devtools.cpp app/src/room.cpp app/src/props.cpp app/src/mesh.cpp app/src/proctex.cpp \
 		app/src/spatial.cpp app/src/crashlog.cpp \
 		-o "$BIN/e2e_test" "$CORE" $GLLIBS -lpthread -ldl -Wl,-rpath,"$LIBRETRO"${OPENAL_DIR:+ -Wl,-rpath,$OPENAL_DIR}
 	echo "built $BIN/e2e_test"

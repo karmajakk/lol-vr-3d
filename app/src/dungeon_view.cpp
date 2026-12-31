@@ -249,6 +249,7 @@ void updateDungeon(App &app, float dt) {
 	g.ceilingStyle = lolvr::ceilingStyleOf(app.tileset);
 	g.stoneCeiling = !strncmp(app.tileset, "MINE", 4);
 	g.floorWholeBlock = !strncmp(app.tileset, "TOWER", 5);
+	g.stairsGrand = !strncmp(app.tileset, "TOWER", 5);
 	g.floorAsCeiling = !strncmp(app.tileset, "CAVE", 4);
 	g.floorNearPale = !strncmp(app.tileset, "MANOR", 5);
 	// Un nouveau décor (sortie du château, arrivée devant le garde) : les murs tels que le jeu les

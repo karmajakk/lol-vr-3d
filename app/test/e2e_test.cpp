@@ -1511,6 +1511,7 @@ int main(int argc, char **argv) {
 					g.stoneCeiling = !strncmp(gs.tileset, "MINE", 4);
 					g.floorAsCeiling = !strncmp(gs.tileset, "CAVE", 4);
 					g.floorWholeBlock = !strncmp(gs.tileset, "TOWER", 5);
+					g.stairsGrand = !strncmp(gs.tileset, "TOWER", 5);
 					g.floorNearPale = !strncmp(gs.tileset, "MANOR", 5);
 				}
 			}

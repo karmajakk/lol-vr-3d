@@ -3598,7 +3598,6 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 					st.controllers[g] = uo.controls[g];
 					st.controllers[g].visible = uo.controlsShown;
 					st.controllers[g].dressed = in.controllerKnown[g];
-					st.controllers[g].plate = getenv("LOLVR_DESSUS") ? atoi(getenv("LOLVR_DESSUS")) : 0;
 				}
 			}
 		}

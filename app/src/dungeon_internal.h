@@ -70,5 +70,10 @@ inline bool hasSolidWall(const DungeonGfx &g, uint8_t t) {
 }
 
 
+// (1.36, dungeon_stairs.cpp) Un escalier dont on connaît l'étage au bout : dessiné, ou un mur (ses autres côtés), ou rien de fait.
+enum { kStairsNone = 0, kStairsWall, kStairsDrawn };
+
 } // namespace dungeonimpl
+int drawStairway(const uint8_t *walls, const DungeonGfx &g, const DungeonTextures &tex, std::vector<DungeonVertex> &out, int b, int k, float fx, float fz, float shade0);
+
 } // namespace lolvr

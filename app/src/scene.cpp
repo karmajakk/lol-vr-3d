@@ -525,7 +525,6 @@ uniform sampler2DArray uMat;
 uniform vec2 uLayers;
 uniform vec4 uColor;
 uniform float uDress;
-uniform float uPlate;
 uniform float uCut; // (1.35) 1 : sa transparence compte
 uniform float uLit[7];
 uniform sampler2D uLetters;
@@ -600,37 +599,20 @@ void main() {
 		float th = atan(f.y, f.x), ts = atan(st.y, st.x), keep = min(min(bL - 0.0068, bU - 0.0068), menu - 0.0068);
 		float line = 0.0; // (le laiton, de 0 à 1)
 		#define FILET(x, w) (1.0 - smoothstep((w) - px * 0.5, (w) + px * 0.5, abs(x)))
-		vec3 top;
-		float shine = 0.0;
-		if (uPlate < 0.5) { // l'orfèvre : un acier bleui, poli, gravé de rosaces
-			top = vec3(0.030, 0.040, 0.062) * (0.8 + 0.35 * layer(vP.xz * 16.0, uLayers.y).r);
-			shine = 1.0;
-			float free = smoothstep(0.0, 0.0008, keep);
-			line = max(line, FILET(r - 0.0268, 0.00045));
-			line = max(line, 0.75 * free * FILET(r - (0.0247 + 0.0009 * cos(18.0 * th)), 0.00020) * step(0.0142, well));
-			line = max(line, 0.75 * free * FILET(r - (0.0247 - 0.0009 * cos(18.0 * th)), 0.00020) * step(0.0142, well));
-			line = max(line, 0.75 * free * FILET(well - (0.0121 + 0.0010 * cos(12.0 * ts)), 0.00020));
-			line = max(line, 0.75 * free * FILET(well - (0.0121 - 0.0010 * cos(12.0 * ts)), 0.00020));
-		} else if (uPlate < 1.5) { // le sellier : un cuir sombre tendu, cousu, bordé d'un jonc de laiton
-			top = matter(uLayers.x, 20.0, n) * lin(vec3(0.30, 0.17, 0.11));
-			line = max(line, FILET(r - 0.0275, 0.00055));
-			float seam = FILET(r - 0.0252, 0.00030) * step(0.35, fract(th * 9.0)) * step(0.0115, well) * step(0.0, keep);
-			top *= 1.0 - 0.45 * FILET(r - 0.0252, 0.0009);
-			top = mix(top, lin(vec3(0.80, 0.68, 0.48)), seam);
-		} else { // l'ébéniste : un noyer verni, marqueté d'un double filet
-			float ring = vP.x * 1.0 + 0.0016 * sin(e * 210.0) + 0.0009 * sin(e * 530.0 + vP.x * 300.0);
-			float grain = 0.5 + 0.5 * sin(ring * 2100.0), fine = 0.5 + 0.5 * sin(ring * 11000.0 + e * 90.0);
-			top = mix(lin(vec3(0.27, 0.145, 0.075)), lin(vec3(0.43, 0.245, 0.125)), 0.38 * grain + 0.14 * fine);
-			shine = 0.6;
-			line = max(line, FILET(r - 0.0270, 0.00040));
-			line = max(line, 0.8 * FILET(r - 0.0254, 0.00018) * step(0.0112, well) * step(0.0, keep));
-		}
+		// l'orfèvre (choisi par le mainteneur sur image) : un acier bleui, poli, gravé de rosaces
+		vec3 top = vec3(0.030, 0.040, 0.062) * (0.8 + 0.35 * layer(vP.xz * 16.0, uLayers.y).r);
+		float free = smoothstep(0.0, 0.0008, keep);
+		line = max(line, FILET(r - 0.0268, 0.00045));
+		line = max(line, 0.75 * free * FILET(r - (0.0247 + 0.0009 * cos(18.0 * th)), 0.00020) * step(0.0142, well));
+		line = max(line, 0.75 * free * FILET(r - (0.0247 - 0.0009 * cos(18.0 * th)), 0.00020) * step(0.0142, well));
+		line = max(line, 0.75 * free * FILET(well - (0.0121 + 0.0010 * cos(12.0 * ts)), 0.00020));
+		line = max(line, 0.75 * free * FILET(well - (0.0121 - 0.0010 * cos(12.0 * ts)), 0.00020));
 		line = max(line, FILET(well - 0.0092, 0.00060));
 		line = max(line, FILET(bL - 0.0057, 0.00038));
 		line = max(line, FILET(bU - 0.0057, 0.00038));
 		c = mix(top, brass, line);
 		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.0009, abs(well - 0.0102))) * (1.0 - line);
-		metal = max(line, shine);
+		metal = 1.0;
 		if (well < 0.0086) {
 			c = dark * 0.5;
 			metal = 0.0;
@@ -1780,7 +1762,6 @@ void Scene::render(const Mat4 &view, const Mat4 &proj, const SceneState &s) {
 		glUniform2fv(glGetUniformLocation(d->modelProgram, "uStick"), 1, s.controllers[h].stick);
 		glUniform1f(glGetUniformLocation(d->modelProgram, "uDressV"), s.controllers[h].dressed ? 1.0f : 0.0f);
 		glUniform1i(glGetUniformLocation(d->modelProgram, "uMat"), 2);
-		glUniform1f(glGetUniformLocation(d->modelProgram, "uPlate"), (float)s.controllers[h].plate);
 		glUniform1f(glGetUniformLocation(d->modelProgram, "uSideF"), h ? -1.0f : 1.0f);
 		glUniform1i(glGetUniformLocation(d->modelProgram, "uLetters"), 3);
 		glActiveTexture(GL_TEXTURE3);
