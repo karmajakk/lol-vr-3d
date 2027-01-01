@@ -10,7 +10,7 @@
 | **Rechter Stick nach unten** | Im Dungeon: **umdrehen** (halbe Drehung). Der Stick muss vorher in die Mitte zurück; eine normale Drehung löst es nie aus |
 | **Griffe** | Im Dungeon: **linker Griff** die Figur darüber (vorige), **rechter Griff** die darunter (nächste) |
 | A | Im Dungeon: **angreifen** mit der gewählten Figur. Sonst: Eingabe |
-| B | Im Dungeon: die **Zauberstufen** der gewählten Figur öffnen, dann wirkt B noch einmal die hervorgehobene Stufe. **Gehalten**: die Stufe steigt von selbst, Loslassen wirkt. Sonst: Esc (Zwischensequenz überspringen) |
+| B | Im Dungeon: die **Zauberstufen** der gewählten Figur öffnen, dann wirkt B noch einmal die hervorgehobene Stufe. Sonst: Esc (Zwischensequenz überspringen) |
 | **Rechter Stick nach oben** | Im Dungeon, mit einem benutzbaren Gegenstand in der Hand: Die anvisierte Figur benutzt ihn, sonst die gewählte. Ein kräftiger Stoß aus der Mitte |
 | **Abzug auf einer Figur gehalten** | Mit einem benutzbaren Gegenstand in der Hand: Sie benutzt ihn (trinken, essen, lesen, zaubern), während sich ein Kreis um ihn füllt. Vorher losgelassen: nichts. Ein kurzer Klick öffnet ihren Bogen |
 | **Y** | **Einpacken**: Der Gegenstand in der Hand kommt in das erste freie Fach der Tasche nach der Schnellleiste; ist die Tasche voll, in die Schnellleiste. Mit leeren Händen kommt der anvisierte Gegenstand am Boden direkt in die Tasche. Bei offenen Zauberstufen: schließen, ohne zu zaubern |
@@ -40,12 +40,14 @@ Unten in diesem Menü, links von „Resume game“, öffnet **VR-Optionen** die 
   - **Schritte**: gleiten, Blende (kurz schwarz bei jedem Schritt) oder sofort (keine Bewegung).
   - **Vibration**: von aus bis stark. Einen Treffer spürst du auf der Seite, von der er kommt.
   - **Helligkeit**: von normal bis +4, nur für die Sicht des Spiels.
+  - **Zimmer** `<` `>` (nur Mixed Reality): verdunkelt dein echtes Zimmer bis -70 %. Spielbildschirm und Fenster behalten ihr Licht.
   - **Meine Höhe kalibrieren**: Setz oder stell dich hin, wie du spielst, und klicke; deine Augen kommen auf die Höhe des Spiels.
   - **Abgesetzt**: Das Absetzen des Headsets öffnet das Spielmenü, das Spiel wartet.
   - **Monster-Relief** (immersiver Modus): Monster wölben sich dir entgegen, statt flach zu sein. Ein Versuch.
   - **Tipps**: Bei Nein erscheint kein kurzer Hinweis, und das Spiel wartet nie auf dich (bei drei Hinweisen tut es das: beim ersten Kampf, beim ersten Treffer in den Rücken und wenn die erste Figur zu Boden geht).
   - **3D-Klang** (immersiver Modus): Die Geräusche des Dungeons kommen von dort, wo sie entstehen.
-- **Steuerung und Tasten**: deine eigenen Controller, mit dem Buchstaben jeder Taste darauf, und daneben je Taste ein Schild, das alles sagt, was sie im aktiven Profil tut. Halte den Abzug auf einem Controller und bewege den rechten Stick, um ihn zu drehen. Sticks, Abzüge, Griffe und Tasten bewegen sich mit deinen. Drücke eine Taste: Sie glüht und ihr Schild leuchtet auf; im Spiel tut sie nichts (außer Zentrieren; solange ein VR-Fenster offen ist, erreicht nichts von den Controllern das Spiel). **Symbole am Handgelenk** zeigt Karte, Fenster und die Symbole am Handgelenk. **Tipps** zeigt die Liste der kurzen Hinweise zum Nachlesen. Gibt die Brille der App das 3D-Modell deiner Controller nicht, ersetzt eine Textseite sie. **Anpassen** öffnet den Tasten-Editor:
+- **Tipps**: die Liste der kurzen Hinweise, zum Nachlesen.
+- **Steuerung und Tasten**: deine eigenen Controller, mit dem Buchstaben jeder Taste darauf, und daneben je Taste ein Schild, das alles sagt, was sie im aktiven Profil tut. Halte den Abzug auf einem Controller und bewege den rechten Stick, um ihn zu drehen. Sticks, Abzüge, Griffe und Tasten bewegen sich mit deinen. Drücke eine Taste: Sie glüht, ihr Schild und die Linie dorthin leuchten auf; im Spiel tut sie nichts (außer Zentrieren; solange ein VR-Fenster offen ist, erreicht nichts von den Controllern das Spiel). **Symbole am Handgelenk** zeigt Karte, Fenster und die Symbole am Handgelenk. Gibt die Brille der App das 3D-Modell deiner Controller nicht, ersetzt eine Textseite sie. **Anpassen** öffnet den Tasten-Editor:
   - **Profil** `<` `>`: wähle ein Profil (es gilt sofort). **Klassisch**, die Vorgabe, ist immer da und lässt sich weder ändern noch löschen.
   - A, B, X, Y, die Griffe („Klassisch“: Figur wechseln) und die beiden Stick-Klicks: klicke auf eine Aktion und wähle in der Liste: Angreifen, Magie, Benutzen (Rechtsklick), Karte, Zentrieren, Karte oder Ansicht mit Bildgröße, Eingabe, Esc, Atlas-Fenster, nächste Figur, Tastatur, nächster Zauber, einpacken oder nichts. Die Tasten gehen sofort so.
   - **Speichern** (eigene Profile), **Neues Profil** (Namen tippen, Eingabe speichert), **Löschen**, **Zurück**. Nicht Gespeichertes wird beim Schließen verworfen.

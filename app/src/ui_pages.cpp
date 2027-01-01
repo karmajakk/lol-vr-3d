@@ -581,7 +581,7 @@ static const char *fnShort(int lang, int f, bool immersive, int hand) {
 static const char *fnSentence(int L, int f, bool immersive) {
 	switch (f) {
 	case kFnAttack: return tr(L, "Attack. In a menu: confirm", "Attaquer. Dans un menu : valider", "Angreifen. Im Menü: bestätigen");
-	case kFnMagic: return tr(L, "Magic: opens the levels, right stick up or down to choose, again to cast. Held: the level rises, let go to cast. In a menu: back", "Magie : ouvre les niveaux, joystick droit haut ou bas pour choisir, encore pour lancer. Tenu : le niveau monte, lâcher lance. Dans un menu : retour", "Magie: öffnet die Stufen, rechter Stick hoch oder runter wählt, nochmal wirkt. Gehalten: die Stufe steigt, Loslassen wirkt. Im Menü: zurück");
+	case kFnMagic: return tr(L, "Magic: opens the levels, right stick up or down to choose, again to cast. In a menu: back", "Magie : ouvre les niveaux, joystick droit haut ou bas pour choisir, encore pour lancer. Dans un menu : retour", "Magie: öffnet die Stufen, rechter Stick hoch oder runter wählt, nochmal wirkt. Im Menü: zurück");
 	case kFnNextSpell: return tr(L, "Next spell, or next level while the levels are open", "Sort suivant, ou niveau suivant si les niveaux sont ouverts", "Nächster Zauber, oder nächste Stufe, wenn die Stufen offen sind");
 	case kFnNextChar: return tr(L, "Left: previous character. Right: next character", "Gauche : personnage précédent. Droite : personnage suivant", "Links: vorige Figur. Rechts: nächste Figur");
 	case kFnRightClick: return tr(L, "Use an item (right click): drink, eat, read", "Utiliser un objet (clic droit) : boire, manger, lire", "Gegenstand benutzen (Rechtsklick): trinken, essen, lesen");
@@ -732,13 +732,13 @@ void Ui::Impl::renderHelp() {
 		}
 		y += gap;
 	}
-	// En bas : modifier les boutons, les astuces, l'autre page, fermer.
-	const char *labels[4] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Tips", "Astuces", "Tipps"),
+	// En bas : modifier les boutons, l'autre page, fermer. (1.38 : les astuces ont leur ligne dans les réglages VR)
+	const char *labels[3] = {tr(L, "Customize", "Modifier", "Anpassen"),
 	                         helpPage == 0 ? tr(L, "Page 2", "Page 2", "Seite 2") : (helpIcons ? tr(L, "Back", "Retour", "Zurück") : tr(L, "Page 1", "Page 1", "Seite 1")), tr(L, "Close", "Fermer", "Schließen")};
-	for (int k = 0; k < 4; k++) {
-		cv.bevel(kHelpBtn4X[k][0], kHelpBtnY0, kHelpBtn4X[k][1], kHelpBtnY1, 2, true);
-		const int sc = Canvas::fit(latin1(labels[k]), kHelpBtn4X[k][1] - kHelpBtn4X[k][0] - 8, 2);
-		cv.gcenter(latin1(labels[k]), kHelpBtn4X[k][0], kHelpBtn4X[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(sc)) / 2, sc, kGold);
+	for (int k = 0; k < 3; k++) {
+		cv.bevel(kHelpBtnX[k][0], kHelpBtnY0, kHelpBtnX[k][1], kHelpBtnY1, 2, true);
+		const int sc = Canvas::fit(latin1(labels[k]), kHelpBtnX[k][1] - kHelpBtnX[k][0] - 8, 2);
+		cv.gcenter(latin1(labels[k]), kHelpBtnX[k][0], kHelpBtnX[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(sc)) / 2, sc, kGold);
 	}
 	upload(helpTex, cv.px, kHelpW, kHelpH, "aide");
 	helpDirty = false;
@@ -751,13 +751,19 @@ void Ui::Impl::renderBar() {
 	Canvas cv{kHelpW, kBarH, std::vector<uint8_t>((size_t)kHelpW * kBarH * 4)};
 	cv.window();
 	const std::string title = latin1(tr(L, "Controls", "Les contrôles", "Steuerung"));
-	const std::string prof = latin1(tr(L, "Buttons", "Boutons", "Tasten")) + " : " + profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "");
+	const std::string prof = latin1(tr(L, "Buttons", "Boutons", "Tasten")) + " : " + profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "") + " " + std::to_string(activeProfile + 1) + "/" + std::to_string(profiles.size());
 	cv.gtext(title, 14, 12, 2, kWhite);
 	const int sc = Canvas::fit(prof, kHelpW - 60 - Canvas::textW(title, 2), 2);
 	cv.gtext(prof, kHelpW - 14 - Canvas::textW(prof, sc), 12, sc, kPale);
-	cv.gcenter(latin1(tr(L, "Hold the trigger on a controller and move the right stick to turn it.", "Tiens la gâchette sur une manette et bouge le joystick droit pour la tourner.", "Abzug auf einem Controller halten, rechter Stick dreht ihn.")), 0, kHelpW, 37, 1, kPale);
-	const char *labels[4] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Tips", "Astuces", "Tipps"), tr(L, "Wrist icons", "Icônes au poignet", "Symbole am Handgelenk"), tr(L, "Close", "Fermer", "Schließen")};
-	for (int k = 0; k < 4; k++) {
+	{ // (1.38 : à la taille du reste, sur deux lignes)
+		int ty = 38;
+		for (const std::string &l : Canvas::wrap(latin1(tr(L, "Hold the trigger on a controller and move the right stick to turn it.", "Tiens la gâchette sur une manette et bouge le joystick droit pour la tourner.", "Abzug auf einem Controller halten, rechter Stick dreht ihn.")), kHelpW - 28, 2)) {
+			cv.gcenter(l, 0, kHelpW, ty, 2, kPale);
+			ty += Canvas::textH(2) + 3;
+		}
+	}
+	const char *labels[3] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Wrist icons", "Icônes au poignet", "Symbole am Handgelenk"), tr(L, "Close", "Fermer", "Schließen")};
+	for (int k = 0; k < 3; k++) {
 		cv.bevel(kBarBtnX[k][0], kBarBtnY0, kBarBtnX[k][1], kBarBtnY1, 2, true);
 		const int s2 = Canvas::fit(latin1(labels[k]), kBarBtnX[k][1] - kBarBtnX[k][0] - 8, 2);
 		cv.gcenter(latin1(labels[k]), kBarBtnX[k][0], kBarBtnX[k][1], (kBarBtnY0 + kBarBtnY1 - Canvas::textH(s2)) / 2, s2, kGold);
@@ -808,7 +814,11 @@ void Ui::Impl::renderTags(int hand, uint32_t held) {
 		return fnSentence(L, draft[sl], dungeonMode);
 	};
 	const std::string pressed = tr(L, "Pressed: ", "Enfoncé : ", "Gedrückt: ");
-	add(kPieceTrigger, kHeldTrigger, {tr(L, "Take, open. Held on a character: use the item in hand", "Prendre, ouvrir. Tenue sur un personnage : utiliser l'objet en main", "Nehmen, öffnen. Auf einer Figur gehalten: Gegenstand benutzen")});
+	// (1.38 : les deux gâchettes font la même chose ; le texte une fois)
+	if (!hand)
+		add(kPieceTrigger, kHeldTrigger, {tr(L, "Same as the right one", "Comme à droite", "Wie rechts")});
+	else
+		add(kPieceTrigger, kHeldTrigger, {tr(L, "Take, open. Held on a character: use the item in hand", "Prendre, ouvrir. Tenue sur un personnage : utiliser l'objet en main", "Nehmen, öffnen. Auf einer Figur gehalten: Gegenstand benutzen")});
 	if (hand)
 		add(kPieceStick, kHeldRightStick | 1u << kSlotR3, {tr(L, "Turn. Down: about-face", "Tourner. Bas : demi-tour", "Drehen. Unten: umdrehen"), tr(L, "Up: use the item in hand", "Haut : utiliser l'objet en main", "Oben: Gegenstand benutzen"), pressed + says(kSlotR3)});
 	else
@@ -893,7 +903,7 @@ void Ui::Impl::renderTipList() {
 		}
 		y += gap;
 	}
-	const char *labels[3] = {tr(L, "< Previous", "< Précédentes", "< Zurück"), tr(L, "Next >", "Suivantes >", "Weiter >"), tr(L, "Controls", "Les contrôles", "Steuerung")};
+	const char *labels[3] = {tr(L, "< Previous", "< Précédentes", "< Zurück"), tr(L, "Next >", "Suivantes >", "Weiter >"), tr(L, "Close", "Fermer", "Schließen")};
 	for (int k = 0; k < 3; k++) {
 		cv.bevel(kHelpBtnX[k][0], kHelpBtnY0, kHelpBtnX[k][1], kHelpBtnY1, 2, true);
 		const int s2 = Canvas::fit(latin1(labels[k]), kHelpBtnX[k][1] - kHelpBtnX[k][0] - 8, 2);
@@ -1158,6 +1168,9 @@ void Ui::Impl::renderMenu() {
 				else
 					snprintf(v, sizeof v, "<   +%d   >", c.brightness);
 				setting(latin1(tr(L, "Brightness", "Luminosité", "Helligkeit")), latin1(v), ty, by0, by1);
+			} else if (i == 40) { // (1.38) la vraie pièce assombrie
+				const std::string v = "<   " + std::to_string(-10 * c.roomDim) + " %   >";
+				setting(latin1(tr(L, "Room light", "Pièce", "Zimmer")), v, ty, by0, by1);
 			} else if (i == 26)
 				setting(latin1(tr(L, "Headset off", "Casque retiré", "Abgesetzt")), latin1(c.presencePause ? tr(L, "Pause", "Pause", "Pause") : tr(L, "No pause", "Sans pause", "Ohne Pause")), ty, by0, by1);
 			else if (i == 27)
@@ -1222,7 +1235,7 @@ void Ui::Impl::renderMenu() {
 			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
 			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
 		} else {
-			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 6 ? creditsTitle(L) :
+			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 12 ? tr(L, "Tips", "Astuces", "Tipps") : i == 6 ? creditsTitle(L) :
 			                             i == 11 ? tr(L, "Comfort", "Confort", "Komfort") :
 			                             i == 9 ? "Signaler un bug" :
 			                             i == 13 ? (freshAsked ? tr(L, "Sure? Current game lost", "Sûr ? Partie en cours perdue", "Sicher? Laufendes Spiel weg") : tr(L, "Start over, like new", "Tout recommencer à neuf", "Ganz neu beginnen")) : tr(L, "Close", "Fermer", "Schließen"));

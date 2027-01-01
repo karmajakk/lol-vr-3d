@@ -73,7 +73,6 @@
 #include "dungeon_data.h"
 #include "gestures.h"
 #include "item_use.h"
-#include "spell_hold.h"
 #include "spell_stick.h"
 #include "scene.h"
 #include "model3d.h"
@@ -216,6 +215,8 @@ struct App {
 	PFN_xrPassthroughStartFB xrPassthroughStartFB = nullptr;
 	PFN_xrPassthroughPauseFB xrPassthroughPauseFB = nullptr;
 	PFN_xrCreatePassthroughLayerFB xrCreatePassthroughLayerFB = nullptr;
+	PFN_xrPassthroughLayerSetStyleFB xrPassthroughLayerSetStyleFB = nullptr; // (1.38) facultative : la pièce assombrie
+	int roomDimSet = 0; // … l'assombrissement donné au casque
 	PFN_xrPassthroughLayerResumeFB xrPassthroughLayerResumeFB = nullptr;
 	PFN_xrPassthroughLayerPauseFB xrPassthroughLayerPauseFB = nullptr;
 
@@ -541,7 +542,6 @@ struct App {
 	lolvr::StickUp useStick;  // (1.30) … ou le joystick droit vers le haut
 	int quickSlots = 8;       // (1.30) les cases de la barre rapide de la vue en cours
 	int cursorRing = -1;      // (1.30) le cercle autour de l'objet tenu, tel que dessiné (-1 : aucun)
-	lolvr::SpellHold spellHold;   // (1.28, remis en 1.31) B tenu : le niveau monte, lâcher lance
 	bool stickWait = false;       // (1.31) un menu VR était ouvert : les joysticks attendent d'être relâchés
 	lolvr::SpellStick spellStick; // (1.28.2) le niveau du sort au joystick droit
 	int spellLevel = 0, spellMenuChar = -1;

@@ -353,9 +353,8 @@ inline std::string latin1(const char *utf8) {
 // Boutons du bas de l'aide, et de la fenêtre de modification (pixels de leur image).
 const int kHelpBtnY0 = 466, kHelpBtnY1 = 506;
 const float kQuillHold = 1.0f; // (1.27.1 : 2 s avant) la plume tenue : la sauvegarde rapide se recharge
-const int kHelpBtnX[3][2] = {{12, 210}, {221, 419}, {430, 628}}; // les astuces : avant, après, retour
-const int kHelpBtn4X[4][2] = {{12, 160}, {168, 316}, {324, 472}, {480, 628}}; // les contrôles : Modifier, Astuces, l'autre page, Fermer
-const int kBarBtnX[4][2] = {{12, 128}, {136, 244}, {252, 506}, {514, 628}}; // la page des manettes : Modifier, Astuces, Icônes au poignet, Fermer
+const int kHelpBtnX[3][2] = {{12, 210}, {221, 419}, {430, 628}}; // les contrôles : Modifier, l'autre page, Fermer ; les astuces : avant, après, Fermer
+const int kBarBtnX[3][2] = {{12, 178}, {186, 454}, {462, 628}}; // la page des manettes : Modifier, Icônes au poignet, Fermer
 const int kEditProfY0 = 50, kEditProfY1 = 88, kEditRowY0 = 100, kEditRowH = 40, kEditValX0 = 300, kEditValX1 = 618;
 const int kEditArrowX[2][2] = {{232, 272}, {578, 618}};
 const int kEditBtnY0 = 438, kEditBtnY1 = 478;
@@ -772,7 +771,7 @@ struct Ui::Impl {
 	};
 	// (1.34) La page des manettes : une colonne d'étiquettes par main, qui disent tout, et dessous les boutons de la page. Plus de
 	// fenêtre de texte. Les manettes se tournent, prises à la gâchette.
-	static const int kTagW = 372, kBarH = 104, kBarBtnY0 = 56, kBarBtnY1 = 94;
+	static const int kTagW = 372, kBarH = 132, kBarBtnY0 = 84, kBarBtnY1 = 122;
 	bool helpBar = false;
 	bool helpIcons = false; // (1.34.1) … et son autre page, les icônes du poignet, sans numéro
 	int ctlGrab = -1;                    // la manette tenue
@@ -912,7 +911,9 @@ struct Ui::Impl {
 	// La page « Confort » (menuPage 1) : le titre, huit réglages, « Retour ».
 	// (1.5) La page « Poignet » (menuPage 2) : le titre, huit réglages (les menus, puis la carte), « Retour » ; le
 	// confort y mène (une ligne de plus).
-	int menuRowsBase() const { return menuPage == 1 ? 12 : menuPage == 2 ? 10 : (dungeonMode ? 10 : 7) + (devMode ? 2 : 0); }
+	// (1.38) Les astuces ont leur ligne (12), après les manettes ; en réalité mixte, le confort a « Pièce » (40), sous la luminosité.
+	bool mixedRoom() const { return !dungeonMode && vrMode == 2; }
+	int menuRowsBase() const { return menuPage == 1 ? (mixedRoom() ? 13 : 12) : menuPage == 2 ? 10 : (dungeonMode ? 11 : 8) + (devMode ? 2 : 0); }
 	int menuRows() const { return menuRowsBase(); } // (0.90 : sans le relief des monstres)
 	int menuPage = 0;
 	UiComfort comfort;
@@ -952,6 +953,11 @@ struct Ui::Impl {
 		return menuItemBase(row);
 	}
 	int menuItemBase(int row) const {
+		if (menuPage == 1 && mixedRoom() && row >= 5) {
+			if (row == 5)
+				return 40;
+			row--;
+		}
 		if (menuPage == 1)
 			return row == 9 ? 14 : row == 10 ? 30 : row == 11 ? 29 : 20 + row; // (1.9.2 : 14, les astuces)
 			// // (0.90 : le relief des monstres retiré ; 0.96 : 28, la main — droitier ou gaucher ; 1.5 : 30, la page « Poignet »)
@@ -966,8 +972,8 @@ struct Ui::Impl {
 			return 7;
 		// (mode immersif : 10, la carte, après l'avant-partie)
 		if (dungeonMode)
-			return row <= 4 ? row : row == 5 ? 10 : row == 6 ? 11 : row - 2; // (1.28 : 2, l'interface de nouveau : colonne ou regroupée)
-		return row < 3 ? row : row == 3 ? 11 : row + 1;
+			return row <= 4 ? row : row == 5 ? 10 : row == 6 ? 11 : row == 8 ? 12 : row == 7 ? 5 : row - 3; // (1.28 : 2, l'interface de nouveau : colonne ou regroupée)
+		return row < 3 ? row : row == 3 ? 11 : row == 4 ? 5 : row == 5 ? 12 : row;
 	}
 	// Colonne du groupe recomposée
 	bool subtitles = true; // (1.33)

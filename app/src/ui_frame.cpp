@@ -1124,6 +1124,7 @@ void Ui::Frame::place() {
 					ct.lit[g.piece] = 1.0f;
 				if (ct.wires + 2 > SceneState::Controller::kMaxWires)
 					continue;
+				ct.wireLit[ct.wires] = ct.wireLit[ct.wires + 1] = (g.held & in.heldButtons) != 0;
 				const float row = tq.hh - 0.5f * (float)(g.y0 + g.y1) * px;
 				// (1.34.1 : un bouton à lettre, par son bord : le fil passait sur elle)
 				const Vec3 rim = g.piece == kPieceLower || g.piece == kPieceUpper ? Vec3{side * -0.0056f, 0, 0} : Vec3{0, 0, 0};
@@ -2269,6 +2270,12 @@ void Ui::Frame::click() {
 					c.tips = !c.tips;
 					out.action = kUiActionComfortChanged;
 					d->menuDirty = true;
+				} else if (row == 40) { // (1.38) la vraie pièce : plus sombre à gauche, plus claire à droite
+					const float px = (hx + 1.0f) * 0.5f * (float)kMenuW;
+					const int to = c.roomDim + (px < (196.0f + (float)(kMenuW - 12)) * 0.5f ? 1 : -1);
+					c.roomDim = to < 0 ? 0 : to > kRoomDimMax ? kRoomDimMax : to;
+					out.action = kUiActionComfortChanged;
+					d->menuDirty = true;
 				} else if (row >= 21 && row <= 28) {
 					if (row == 21)
 						c.vignette = (c.vignette + 1) % 3;
@@ -2305,8 +2312,12 @@ void Ui::Frame::click() {
 					out.action = kUiActionToggleCinemaIntro;
 				} else if (row == 10) {
 					out.action = kUiActionToggleMapClassic;
-				} else if (row == 5) {
-					out.action = kUiActionToggleHelp;
+				} else if (row == 5 || row == 12) { // (1.38 : les astuces aussi, dans la même fenêtre)
+					if (!in.helpOpen || (d->helpMode == 2) == (row == 12))
+						out.action = kUiActionToggleHelp;
+					d->helpMode = row == 12 ? 2 : 0;
+					d->tipPage = 0;
+					d->tipListDirty = d->helpDirty = true;
 					d->menuOpen = false;
 				} else if (row == 13) {
 					out.action = kUiActionFirstTime;
@@ -2378,21 +2389,17 @@ void Ui::Frame::click() {
 				out.clicked = true;
 			}
 		} else if (hitIndex == kPanelHelp && d->helpMode == 0) {
-			// L'aide : Modifier (la fenêtre des boutons), Astuces, l'autre page, Fermer.
+			// L'aide : Modifier (la fenêtre des boutons), l'autre page, Fermer.
 			const int px = (int)(u * (float)kHelpW), py = (int)(v * (float)(d->helpBar ? Impl::kBarH : kHelpH));
-			for (int k = 0; k < 4; k++)
-				if (px >= (d->helpBar ? kBarBtnX : kHelpBtn4X)[k][0] && px < (d->helpBar ? kBarBtnX : kHelpBtn4X)[k][1] && py >= (d->helpBar ? Impl::kBarBtnY0 : kHelpBtnY0) && py < (d->helpBar ? Impl::kBarBtnY1 : kHelpBtnY1))
+			for (int k = 0; k < 3; k++)
+				if (px >= (d->helpBar ? kBarBtnX : kHelpBtnX)[k][0] && px < (d->helpBar ? kBarBtnX : kHelpBtnX)[k][1] && py >= (d->helpBar ? Impl::kBarBtnY0 : kHelpBtnY0) && py < (d->helpBar ? Impl::kBarBtnY1 : kHelpBtnY1))
 					d->helpHot = k;
 			if (in.triggerPressed && d->helpHot >= 0) {
 				out.clicked = true;
 				if (d->helpHot == 0) {
 					d->helpMode = 1;
 					d->editDirty = true;
-				} else if (d->helpHot == 1) { // (1.27.1) la liste des astuces, à lire
-					d->helpMode = 2;
-					d->tipPage = 0;
-					d->tipListDirty = true;
-				} else if (d->helpHot == 2) { // (1.27.2)
+				} else if (d->helpHot == 1) { // (1.27.2)
 					d->helpPage ^= 1;
 					d->helpDirty = true;
 				} else {
@@ -2407,7 +2414,7 @@ void Ui::Frame::click() {
 			if (in.triggerPressed && d->helpHot >= 0) {
 				out.clicked = true;
 				if (d->helpHot == 2) {
-					d->helpMode = 0;
+					out.action = kUiActionCloseHelp;
 				} else {
 					d->tipPage += d->helpHot == 0 ? -1 : 1;
 					d->tipListDirty = true;
@@ -2691,7 +2698,7 @@ void Ui::Frame::draw() {
 				// Le bouton visé, encadré
 				int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 				if (d->helpMode != 1 && d->helpHot >= 0) {
-					const int *bx = d->helpBar ? kBarBtnX[d->helpHot] : d->helpMode == 0 ? kHelpBtn4X[d->helpHot] : kHelpBtnX[std::min(d->helpHot, 2)];
+					const int *bx = d->helpBar ? kBarBtnX[d->helpHot] : kHelpBtnX[std::min(d->helpHot, 2)];
 					x0 = bx[0]; x1 = bx[1]; y0 = d->helpBar ? Impl::kBarBtnY0 : kHelpBtnY0; y1 = d->helpBar ? Impl::kBarBtnY1 : kHelpBtnY1;
 				} else if (d->helpMode == 1 && d->editHot >= 0) {
 					const int z = d->editHot;

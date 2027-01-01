@@ -214,6 +214,9 @@ void loadSettings(App &app, int &environment) {
 				app.comfort.brightness = b >= 0 && b < lolvr::kBrightnessSteps ? b : 0;
 				app.comfort.presencePause = pp != 0;
 			}
+		} else if (!strcmp(name, "piece_sombre")) { // (1.38)
+			if (sscanf(rest, "%d", &iv) == 1)
+				app.comfort.roomDim = iv >= 0 && iv <= lolvr::kRoomDimMax ? iv : 0;
 		} else if (!strcmp(name, "panneaux")) {
 			if (sscanf(rest, "%d", &iv) == 1)
 				app.detached = iv != 0;
@@ -341,6 +344,7 @@ static std::string settingsText(App &app) {
 	fprintf(f, "confort %d %d %d %d %d %d %d\n", app.comfort.vignette, app.comfort.step, app.comfort.haptics, app.comfort.brightness, app.comfort.presencePause ? 1 : 0,
 	        app.comfort.spatialAudio ? 1 : 0, app.comfort.spriteRelief ? 1 : 0);
 	fprintf(f, "gestes %d\n", app.comfort.gestures);
+	fprintf(f, "piece_sombre %d\n", app.comfort.roomDim);
 	fprintf(f, "cinema %d\n", app.cinemaSize);
 	fprintf(f, "cinema_avant %d\n", app.cinemaIntro ? 1 : 0);
 	fprintf(f, "cinema_ecran %.3f %.3f %.3f\n", app.cinemaZoom, app.cinemaR, app.cinemaLift);

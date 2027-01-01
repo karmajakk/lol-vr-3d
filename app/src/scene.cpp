@@ -1447,8 +1447,12 @@ void Scene::prepare(const SceneState &s) {
 	// (1.28) Les fils de laiton entre une manette et ses étiquettes
 	d->dynBuilder.resetTransform();
 	for (int h = 0; h < 2 && d->texturesReady; h++)
-		for (int k = 0; k < s.controllers[h].wires && s.controllers[h].visible; k++)
-			d->dynBuilder.rod(s.controllers[h].wire[k][0], s.controllers[h].wire[k][1], s.controllers[h].wireR, s.controllers[h].wireR, 5, mat(kTexWhite, {0.90f, 0.70f, 0.36f}, 1.0f, 0.55f), false);
+		for (int k = 0; k < s.controllers[h].wires && s.controllers[h].visible; k++) {
+			// (1.38 : celui du bouton enfoncé, plus épais et plus clair, comme son étiquette)
+			const SceneState::Controller &ct = s.controllers[h];
+			const float wr = ct.wireR * (ct.wireLit[k] ? 2.2f : 1.0f);
+			d->dynBuilder.rod(ct.wire[k][0], ct.wire[k][1], wr, wr, 5, mat(kTexWhite, ct.wireLit[k] ? Vec3{1.0f, 0.95f, 0.78f} : Vec3{0.90f, 0.70f, 0.36f}, 1.0f, ct.wireLit[k] ? 0.95f : 0.55f), false);
+		}
 	// Panneaux flottants et poignées
 	MeshBuilder panel;
 	d->panelDraws.clear();

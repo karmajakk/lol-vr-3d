@@ -109,6 +109,7 @@ struct SceneState {
 		static const int kMaxWires = 16;
 		int wires = 0;                               // … les fils vers ses étiquettes, dans le monde
 		Vec3 wire[kMaxWires][2] = {};
+		bool wireLit[kMaxWires] = {};                // (1.38) … ceux du bouton qu'on enfonce
 		float wireR = 0.0008f;
 	};
 	Controller controllers[2];

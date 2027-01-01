@@ -20,7 +20,6 @@
 #include "../src/tips.h"
 #include "../src/gestures.h"
 #include "../src/item_use.h"
-#include "../src/spell_hold.h"
 #include "../src/spell_stick.h"
 #include "../src/dungeon_data.h"
 #include "../src/frame_checks.h"
@@ -1327,25 +1326,6 @@ int main(int argc, char **argv) {
 						check(alpha() > 0.99f, "menu fermé : la colonne revient");
 						in.dt = dt0;
 					}
-					{ // (1.28) B tenu : court, rien ; tenu, le niveau monte jusqu'au plus haut possible, lâcher lance ; Y annule
-						auto run = [&](double holdS, int levels, double closeAt) {
-							SpellHold h;
-							SpellHoldOutput r;
-							int top = -1;
-							const double dt = 1.0 / 72.0;
-							for (double t = 0.0;; t += dt) {
-								const bool dn = t < holdS;
-								r = h.update(10.0 + t, dn, t == 0.0, t < 0.10 || (closeAt > 0.0 && t > closeAt) ? -1 : 0, levels);
-								top = std::max(top, r.level);
-								if (!dn)
-									return r.cast ? r.level : -1 - 10 * (top + 1);
-							}
-						};
-						check(run(0.15, 4, 0.0) < 0, "B tenu : un appui court ne lance rien");
-						check(run(0.45, 4, 0.0) == 0 && run(0.85, 4, 0.0) == 1 && run(1.25, 4, 0.0) == 2 && run(1.65, 4, 0.0) == 3, "B tenu : niveaux 1, 2, 3, 4 en une seconde et demie");
-						check(run(3.0, 2, 0.0) == 1 && run(3.0, 4, 0.0) == 3, "B tenu : jamais plus haut que ce que le personnage peut lancer");
-						check(run(1.0, 4, 0.5) < 0 && run(1.0, 0, 0.0) < 0, "B tenu : refermé par Y, ou aucun niveau possible : rien ne part");
-					}
 					{ // (1.28.2) Les niveaux d'un sort au joystick : une ligne par poussée, répétée si on le garde ; pas de côté
 						SpellStick k;
 						double t = 5.0;
@@ -1989,7 +1969,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 						if (p.texW == 372) (tl ? tr : tl) = &p;
 						if (p.texW == 160) letters++;
 					}
-					check(bar && tl && tr && bar->texH == 104 && letters == 0 && o.controls[0].letters, "manettes : la barre de boutons, deux colonnes d'étiquettes, les lettres");
+					check(bar && tl && tr && bar->texH == 132 && letters == 0 && o.controls[0].letters, "manettes : la barre de boutons, deux colonnes d'étiquettes, les lettres");
 					if (bar && tl && tr) {
 						const Vec3 r = bar->right, u = bar->up;
 						const float gap = dot(tr->center - tl->center, r) - tl->halfW - tr->halfW;
@@ -2057,6 +2037,13 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				in.heldButtons = 1u << kSlotX;
 				ui.update(in, o, tmp);
 				check(o.controls[0].lit[kPieceLower] == 1.0f && o.controls[0].lit[kPieceUpper] == 0.0f && o.controls[1].lit[kPieceLower] == 0.0f, "manettes 3D : X tenu, le bouton X s'allume, lui seul");
+				{ // (1.38) ses deux bouts de fil aussi, les autres non
+					int lit = 0;
+					for (int h = 0; h < 2; h++)
+						for (int w = 0; w < o.controls[h].wires; w++)
+							lit += o.controls[h].wireLit[w] ? h * 100 + 1 : 0;
+					check(lit == 2, "manettes 3D : X tenu, son fil s'allume, lui seul");
+				}
 				in.stickAt[1][0] = 0.5f;
 				in.pull[0] = 0.7f;
 				in.squeeze[1] = 1.0f;
@@ -2107,16 +2094,20 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 			}
 			{ // (1.27.1) la liste des astuces : on la lit, rien ne revient en jeu
 				const unsigned page0 = tmp.panels[4].texture;
-				const int act = clickAt(helpAt(242, 486)).action;
+				ui.showTips(0);
 				ui.update(in, o, tmp);
 				const unsigned list = tmp.panels[4].texture;
-				check(act == kUiActionNone && list != page0, "aide : la liste des astuces, sans rien changer au jeu");
+				check(list != page0, "aide : la liste des astuces");
 				clickAt(helpAt(320, 486));
 				ui.update(in, o, tmp);
 				check(tmp.panels[4].texture == list, "astuces : la page suivante");
-				clickAt(helpAt(530, 486));
+				check(clickAt(helpAt(530, 486)).action == kUiActionCloseHelp, "astuces : fermer (1.38 : avant, retour aux contrôles)");
+				in.helpOpen = false;
 				ui.update(in, o, tmp);
-				check(tmp.panels[4].texture == page0 && o.action != kUiActionCloseHelp, "astuces : retour aux contrôles");
+				in.helpOpen = true;
+				ui.update(in, o, tmp);
+				ui.update(in, o, tmp);
+				check(tmp.panels[4].texture == page0, "astuces fermées : la page des contrôles, à sa prochaine ouverture");
 			}
 			// Modifier : la fenêtre des boutons
 			clickAt(helpAt(86, 486));
@@ -2788,8 +2779,8 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				ui.setWristMenuLift(lift0);
 				ui.update(in, o, tmp);
 			}
-			int rows = 10; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, confort, manettes, crédits, fermer
-			check(fabsf(m.halfH / m.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : mode immersif, dix lignes (l'interface, le cinéma, la carte, le confort)");
+			int rows = 11; // mode immersif : titre, mode VR, interface, cinéma, avant-partie, carte, confort, manettes, astuces, crédits, fermer
+			check(fabsf(m.halfH / m.halfW - (11.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : mode immersif, onze lignes (l'interface, le cinéma, la carte, le confort)");
 			auto row = [&](int r) { return m.center + m.up * ((1.0f - 2.0f * (r + 0.5f) * (float)kMenuRowH / ((float)kMenuRowH * rows + (float)kMenuFootH)) * m.halfH); };
 			in.tip = in.headPos + Vec3{0.15f, -0.15f, 0.0f};
 			float clickX = 180.0f; // (où viser dans la ligne, en pixels de la fenêtre : le milieu)
@@ -2853,19 +2844,40 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				UiFrameOutput back = click(11); // (0.90 : plus de relief des monstres ; 1.5 : la page « Poignet » avant)
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW / 2) pm = tmp.panels[i];
-				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (10.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
+				check(back.action == kUiActionNone && fabsf(pm.halfH / pm.halfW - (11.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "confort : retour aux réglages VR");
 				m = pm;
-				rows = 10;
+				rows = 11;
 			}
 			check(click(7).action == kUiActionToggleHelp, "réglages VR (immersif) : septième ligne, les manettes");
+			ui.openMenu();
+			ui.update(in, o, tmp);
+			{ // (1.38) les astuces ont leur ligne ; déjà ouvertes, la même ligne les ferme ; les contrôles ouverts, elle les remplace
+				check(click(8).action == kUiActionToggleHelp, "réglages VR (immersif) : huitième ligne, les astuces");
+				in.helpOpen = true;
+				ui.update(in, o, tmp);
+				auto page = [&]() {
+					for (int i = 0; i < SceneState::kMaxPanels; i++)
+						if (tmp.panels[i].visible && tmp.panels[i].texW == 640) return tmp.panels[i].texture;
+					return 0u;
+				};
+				const unsigned list = page();
+				ui.openMenu();
+				ui.update(in, o, tmp);
+				const int toControls = click(7).action;
+				ui.update(in, o, tmp);
+				const unsigned controls = page();
+				check(toControls == kUiActionNone && list && controls && list != controls, "réglages VR : des astuces aux contrôles, la fenêtre reste ouverte");
+				in.helpOpen = false;
+				ui.update(in, o, tmp);
+			}
 			ui.setDungeonOption(0);
 			ui.setVrState(1, 0);
 			ui.openMenu();
 			ui.update(in, o, tmp);
 			for (int i = 0; i < SceneState::kMaxPanels; i++)
 				if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW / 2) m = tmp.panels[i];
-			rows = 7;
-			check(fabsf(m.halfH / m.halfW - (7.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : vue classique, sept lignes");
+			rows = 8;
+			check(fabsf(m.halfH / m.halfW - (8.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR : vue classique, huit lignes");
 			check(click(2).action == kUiActionCycleView, "réglages VR : deuxième ligne, la vue (classique, réalité mixte)");
 			ui.openMenu();
 			ui.update(in, o, tmp);
@@ -2875,6 +2887,26 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				for (int i = 0; i < SceneState::kMaxPanels; i++)
 					if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW / 2) pm = tmp.panels[i];
 				check(fabsf(pm.halfH / pm.halfW - (12.0f * (float)kMenuRowH + (float)kMenuFootH) / (float)kMenuW) < 0.01f, "réglages VR (classique) : troisième ligne, le confort");
+				{ // (1.38) en réalité mixte, une ligne de plus : la vraie pièce assombrie, sous la luminosité ; le reste descend d'une ligne
+					ui.setVrState(2, 0);
+					ui.update(in, o, tmp);
+					const SceneState::Panel m0 = m;
+					for (int i = 0; i < SceneState::kMaxPanels; i++)
+						if (tmp.panels[i].visible && tmp.panels[i].texW == kMenuW / 2) m = tmp.panels[i];
+					rows = 13;
+					clickX = 330.0f;
+					const bool lighter = click(5).action == kUiActionComfortChanged && ui.comfort().roomDim == 0;
+					clickX = 215.0f;
+					for (int k = 0; k < 9; k++)
+						click(5);
+					check(lighter && ui.comfort().roomDim == kRoomDimMax, "confort (réalité mixte) : la pièce, de 0 à -70 %, jamais au delà");
+					clickX = 180.0f;
+					check(click(6).action == kUiActionCalibrateHeight && click(10).action == kUiActionComfortChanged && !ui.comfort().tips, "confort (réalité mixte) : les lignes d'après, une plus bas");
+					ui.setComfort(UiComfort());
+					ui.setVrState(1, 0);
+					m = m0;
+					rows = 8;
+				}
 				ui.openMenu(); // (rouvert : la page des réglages)
 				ui.update(in, o, tmp);
 			}
@@ -2884,7 +2916,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 			int shown4b = 0;
 			for (int i = 0; i < SceneState::kMaxPanels; i++) shown4b += tmp.panels[i].visible ? 1 : 0;
 			{
-				UiFrameOutput cr = click(5);
+				UiFrameOutput cr = click(6);
 				int withNotice = 0;
 				for (int i = 0; i < SceneState::kMaxPanels; i++) withNotice += tmp.panels[i].visible ? 1 : 0;
 				ui.update(in, o, tmp);
@@ -2904,7 +2936,7 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 				ui.openMenu();
 				ui.update(in, o, tmp);
 			}
-			UiFrameOutput c4 = click(6);
+			UiFrameOutput c4 = click(7);
 			int shown5 = 0;
 			for (int i = 0; i < SceneState::kMaxPanels; i++) shown5 += tmp.panels[i].visible ? 1 : 0;
 			check(c4.action == kUiActionNone && shown5 == shown4b - 1, "réglages VR : dernière ligne, fermer");

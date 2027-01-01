@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.37.1, 31 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.38.0, 31 décembre 2026).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -54,6 +54,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.36.0 (publiée) | Billets 17, 23, 40 et 41 : grands escaliers dans les deux sens, dessus gravé des manettes, prise des fenêtres dès l'appui, objet au bout du doigt en classique |
 | 1.37.0 (publiée) | Fenêtres qui se collent aux bords de l'écran, et écran légèrement courbé, dans les vues Fenêtres et Colonne |
 | 1.37.1 (publiée) | Billets 17, 23, 40 et 41 : soixante marches et vrai carrefour dans la Tour, fiche des deux côtés, objet au bout du faisceau, clavier qui se range |
+| 1.38.0 (publiée) | Page des contrôles allégée (magie sans maintien, fil allumé, astuces dans les réglages VR), pièce assombrie en réalité mixte |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -97,6 +98,13 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
   (grand écran, fenêtres, colonne, PC 486). À droite de l'écran, déplaçable ; le sac s'ouvre vers l'extérieur. Choix du mainteneur : la fiche
   d'un personnage est dans l'écran du jeu et l'arrête, comme dans l'original. Elle déborde à gauche, pour ne pas couvrir la Colonne. Les textes
   sont sous l'écran. Chaque vue garde sa disposition (`modePlacement`) ; après un redémarrage, seule celle de la vue en cours est reprise.
+- **Magie (1.38.0)** : le bouton tenu est retiré pour de bon (1.28, retiré en 1.28.2, remis en 1.31). Il doublait le joystick droit et
+  chargeait la page des contrôles. Un appui ouvre les niveaux, un autre lance.
+- **Page des contrôles (1.38.0)** : le fil du bouton enfoncé s'allume avec son étiquette ; gâchette gauche, « Comme à droite » ; compteur de
+  profils ; les astuces ont leur ligne dans les réglages VR, plus de bouton dans la page.
+- **Réalité mixte (1.38.0)** : la vraie pièce s'assombrit de 0 à 70 % (Confort, « Pièce », réglage `piece_sombre`) par l'opacité du calque
+  passthrough (`metaPassthroughLayer`). Les autres idées de réalité mixte attendent l'après-sortie (onglet « Après la sortie » des billets) ;
+  écarté : le portail dans le mur, gros chantier pour un effet de quelques secondes.
 - **L'étage au bout des escaliers (1.37.1)** : construit par le même code que le niveau (`buildDungeonMesh`), portes comprises, montrées ouvertes.
   Avant, une porte comptait pour un mur : au bas des deux escaliers du niveau 20, le carrefour et l'escalier d'en face étaient cachés, et ils
   avaient été décrits à tort comme un T.

@@ -136,13 +136,14 @@ struct UiComfort {
 	int step = 0;       // les pas : 0 glissés, 1 fondu au noir, 2 instantanés (les virages : fondu, fondu, instantanés)
 	int haptics = 2;    // vibrations : 0 coupées, 1 faibles, 2 normales, 3 fortes
 	int brightness = 0; // luminosité de la vue du jeu : 0 normale .. 4 (+4)
+	int roomDim = 0;    // (1.38) réalité mixte : la vraie pièce assombrie, de 0 à 7 (0 à 70 %)
 	bool presencePause = true; // casque enlevé : le menu du jeu s'ouvre (le jeu en pause)
 	bool spatialAudio = false; // son 3D : les bruitages du donjon autour du joueur (mode immersif)
 	bool tips = true;          // (1.9.2) les astuces en jeu
 	bool spriteRelief = false; // le relief des monstres et des personnages (mode immersif)
 	int gestures = 0;          // (essai) attaque et sorts par gestes, en immersif : 0 non, 1 poignet, 2 ample
 };
-const int kBrightnessSteps = 5;
+const int kBrightnessSteps = 5, kRoomDimMax = 7;
 // La texture du menu VR (réglages, confort...) : (1.6 : 360 et 44 avant) aux proportions du menu du jeu,
 // 208 pixels de large et des boutons de 15, à l'échelle 2 de sa police (aussi vérifié par scene_test).
 const int kMenuW = 416, kMenuRowH = 34, kMenuFootH = 50; // (le pied : trois lignes, les remerciements et la mention)

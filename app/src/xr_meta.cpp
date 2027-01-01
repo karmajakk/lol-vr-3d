@@ -25,6 +25,8 @@ void initPassthrough(App &app) {
 			return;
 		}
 	}
+	if (XR_FAILED(xrGetInstanceProcAddr(app.instance, "xrPassthroughLayerSetStyleFB", (PFN_xrVoidFunction *)&app.xrPassthroughLayerSetStyleFB)))
+		app.xrPassthroughLayerSetStyleFB = nullptr; // (1.38) sans elle, la pièce garde sa lumière
 	XrPassthroughCreateInfoFB ptInfo{XR_TYPE_PASSTHROUGH_CREATE_INFO_FB};
 	XrResult res = app.xrCreatePassthroughFB(app.session, &ptInfo, &app.passthrough);
 	if (XR_FAILED(res)) {
@@ -226,6 +228,16 @@ bool suggestMetaTouchBindings(App &app, const std::vector<XrActionSuggestedBindi
 const XrCompositionLayerBaseHeader *metaPassthroughLayer(App &app) {
 	if (!app.passthroughLayer)
 		return nullptr;
+	// (1.38) La pièce assombrie (Confort, « Pièce ») : son calque, au fond, laisse voir le noir ; l'écran et les fenêtres
+	// sont dans d'autres calques et gardent leur lumière.
+	if (app.comfort.roomDim != app.roomDimSet && app.xrPassthroughLayerSetStyleFB) {
+		app.roomDimSet = app.comfort.roomDim; // (une seule fois, même en cas d'échec)
+		XrPassthroughStyleFB style{XR_TYPE_PASSTHROUGH_STYLE_FB};
+		style.textureOpacityFactor = 1.0f - 0.1f * (float)app.comfort.roomDim;
+		const XrResult res = app.xrPassthroughLayerSetStyleFB(app.passthroughLayer, &style);
+		if (XR_FAILED(res))
+			LOGW("pièce assombrie : refusé (%d)", (int)res);
+	}
 	static XrCompositionLayerPassthroughFB layer{XR_TYPE_COMPOSITION_LAYER_PASSTHROUGH_FB};
 	layer.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
 	layer.space = XR_NULL_HANDLE;

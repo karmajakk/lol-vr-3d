@@ -3,6 +3,13 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.38.0] — A darker room, clearer controls
+
+- Mixed reality: VR controls, Comfort, "Room light" darkens your real room, down to -70 %. The game screen and the windows keep their light.
+- Magic: one press opens the levels, the right stick chooses, another press casts. Holding the button no longer raises the level.
+- Controls page: the line of the button you press lights up with its label, the text is larger, and the number of button profiles shows next to the one in use.
+- Tips: the list has its own line in VR controls; its button is gone from the controls page.
+
 ## [1.37.1] — Even taller stairs
 
 - White Tower: sixty steps, up or down, between plain stone walls. At the bottom of the two facing stairs, the crossing shows as it is: its door, the ways left and right, and the other stairs straight ahead. A door used to be drawn as a wall there.

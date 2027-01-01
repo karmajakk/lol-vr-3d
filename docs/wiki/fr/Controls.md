@@ -10,7 +10,7 @@
 | **Joystick droit vers le bas** | Dans le donjon : **demi-tour**. Le joystick doit repasser par son centre ; un virage ne le déclenche jamais |
 | **Poignées** | Dans le donjon : **poignée gauche** le personnage d'au-dessus (précédent), **poignée droite** celui d'en dessous (suivant) |
 | A | Dans le donjon : **attaquer** avec le personnage choisi. Ailleurs : Entrée |
-| B | Dans le donjon : ouvrir les **niveaux du sort** du personnage choisi, puis B à nouveau **lance** le niveau en surbrillance. **Tenu** : le niveau monte tout seul, lâcher lance le sort. Ailleurs : Échap (passer une cinématique) |
+| B | Dans le donjon : ouvrir les **niveaux du sort** du personnage choisi, puis B à nouveau **lance** le niveau en surbrillance. Ailleurs : Échap (passer une cinématique) |
 | **Joystick droit vers le haut** | Dans le donjon, un objet utilisable en main : le personnage visé l'utilise, sinon celui qui est choisi. Une poussée franche, partie du centre |
 | **Gâchette tenue sur un personnage** | Un objet utilisable en main : il l'utilise (boire, manger, lire, lancer), pendant qu'un cercle se remplit autour de l'objet. Relâchée avant la fin : rien. Un clic bref ouvre sa fiche |
 | **Y** | **Ranger** : l'objet en main va dans la première case libre du sac, après la barre rapide ; le sac plein, dans la barre rapide. Les mains vides, l'objet visé au sol va droit dans le sac. Niveaux du sort ouverts : les refermer sans rien lancer |
@@ -40,12 +40,14 @@ En bas de ce menu, à gauche de « Resume game », **Réglages VR** ouvre devant
   - **Pas** : glisser, fondu (un court noir à chaque pas) ou instantané (aucun mouvement).
   - **Vibrations** : de désactivées à fortes. Un coup reçu se sent du côté d'où il vient.
   - **Luminosité** : de normale à +4, pour la vue du jeu seulement.
+  - **Pièce** `<` `>` (réalité mixte seulement) : assombrit ta vraie pièce, jusqu'à -70 %. L'écran du jeu et les fenêtres gardent leur lumière.
   - **Calibrer ma hauteur** : place-toi comme tu joues et clique ; tes yeux sont mis à la hauteur de ceux du jeu.
   - **Casque retiré** : retirer le casque ouvre le menu du jeu, qui attend.
   - **Relief des monstres** (mode immersif) : ils sont bombés vers toi au lieu d'être plats. Un essai.
   - **Astuces** : sur Non, aucune petite note ne paraît, et le jeu ne t'attend jamais (il le fait pour trois d'entre elles : le premier combat, le premier coup dans le dos, le premier personnage à terre).
   - **Son 3D** (mode immersif) : les bruits du donjon viennent de l'endroit où ils se produisent.
-- **Manettes et boutons** : tes propres manettes, la lettre de chaque bouton dessus, et à côté une étiquette par bouton qui dit tout ce qu'il fait dans le profil utilisé. Tiens la gâchette sur une manette et bouge le joystick droit pour la tourner. Joysticks, gâchettes, grips et boutons bougent avec les tiens. Appuie sur un bouton : il rougeoie et son étiquette s'allume ; il ne fait rien dans le jeu (sauf Recentrer ; rien de ce que tu fais avec les manettes ne va au jeu tant qu'une fenêtre VR est ouverte). **Icônes au poignet** montre la carte, les fenêtres et les icônes du poignet. **Astuces** donne la liste des petites notes qui apparaissent en jouant, à lire quand tu veux. Si le casque ne donne pas le modèle 3D de tes manettes, une page de texte les remplace. **Modifier** ouvre la fenêtre des boutons :
+- **Astuces** : la liste des petites notes qui apparaissent en jouant, à lire quand tu veux.
+- **Manettes et boutons** : tes propres manettes, la lettre de chaque bouton dessus, et à côté une étiquette par bouton qui dit tout ce qu'il fait dans le profil utilisé. Tiens la gâchette sur une manette et bouge le joystick droit pour la tourner. Joysticks, gâchettes, grips et boutons bougent avec les tiens. Appuie sur un bouton : il rougeoie, son étiquette et le fil qui y mène s'allument ; il ne fait rien dans le jeu (sauf Recentrer ; rien de ce que tu fais avec les manettes ne va au jeu tant qu'une fenêtre VR est ouverte). **Icônes au poignet** montre la carte, les fenêtres et les icônes du poignet. Si le casque ne donne pas le modèle 3D de tes manettes, une page de texte les remplace. **Modifier** ouvre la fenêtre des boutons :
   - **Profil** `<` `>` : choisis un profil (il sert aussitôt). **Classique**, celui par défaut, est toujours là et ne peut être ni changé ni supprimé.
   - A, B, X, Y, les poignées (« Classique » : changer de personnage) et les deux clics des joysticks : clique sur une action et choisis-en une autre dans la liste : attaquer, magie, utiliser (clic droit), carte, recentrer, carte ou vue avec la taille de l'écran, Entrée, Échap, fenêtre de l'atlas, personnage suivant, clavier, sort suivant, ranger ou rien. Les boutons marchent ainsi tout de suite.
   - **Enregistrer** (tes profils), **Nouveau profil** (tape un nom au clavier, Entrée enregistre), **Supprimer**, **Retour**. Ce qui n'est pas enregistré est oublié quand le panneau se ferme.
