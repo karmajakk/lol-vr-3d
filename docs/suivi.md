@@ -160,6 +160,13 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 - **Menus de l'app sur leur propre couche (1.30.2)** : le menu VR, sa fenêtre et la page des contrôles passent par une couche du casque
   (`renderSharpLayer`), comme l'écran du jeu. C'était la seule cause du flou : les redessiner sur les mêmes pixels (1.28.2) n'y changeait rien.
 - **Escalier des mines (1.30.2)** : plafond en pente douce (option B sur image), le noir plus haut.
+- **Tri du sac vertical (2 janvier 2027, billet 50, application d'essai)** : colonne par colonne, de haut en bas, depuis la barre rapide,
+  parce que le sac à demi fermé montre une colonne à la fois (le tri par rangées, choisi la veille, est remplacé). Les objets de même image
+  restent ensemble, dans une seule colonne s'ils sont six au plus ; un groupe plus court passe devant pour finir une colonne. Sac presque
+  plein : un objet d'une autre sorte peut finir une colonne. Vu au banc, pas encore au casque.
+- **Un test par bogue corrigé (2 janvier 2027)** : `scripts/dev/cas.sh`, un fichier par cas dans `scripts/dev/cas/`, sur de vraies
+  sauvegardes gardées hors du dépôt. Chaque cas a été vu en échec sur la version d'avant la correction, puis réussi. À lancer avant
+  chaque version de jeu. Il ne prouve ni le confort, ni la lisibilité, ni le ressenti.
 - **Signaler un bug par un geste (1er janvier 2027, application d'essai seulement)** : deux poignées serrées une seconde, gâchettes et
   joysticks au repos, écrivent `rapports/paquet_DATE_HEURE.zip` (sauvegarde 998, deux yeux, image du jeu, journal de 30 s, commit). Un coup
   dans les mains : pris ; trois longs : raté. Compilé seulement avec `LOLVR_ESSAI=1` (toutes les branches sauf `main`). Ensuite, une étape
