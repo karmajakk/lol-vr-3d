@@ -14,6 +14,7 @@ app's 3D scene can be checked without a Quest. They work in `build/dev/` (or `$L
 | `audit.py <out> [LEVEL ...]` | Checks every level: each door series closed, half open and open, then as it is in the game next to the game's own picture (`<out>/niveauN/portes_niveauN.png`), and every open block in every direction for empty views. About 3 minutes a level; `AUDIT_DOORS_ONLY=1` skips the views. |
 | `places.sh LEVEL BLOCK` | Prints the direction in which the game shows a place's picture (inn, marina…) from its own block. Needs `E2E_SAVE`. |
 | `new_version.py X.Y.Z "suivi"` | Prepares a version: number, changelog, `docs/suivi.md`. Checks everything before writing. |
+| `trial_apk.sh APK OUT [LABEL]` | Turns an APK built by the CI for a branch into the trial application: another package name, installed next to the real mod, signed with the debug key. Never published. |
 | `publish.sh [--check, --branch, --resume]` | Commits, waits for the CI, sends to `main` and checks the release. Refuses game files, saves, captures and keys. |
 
 Environment: `LOLVR_GAME` = your Lands of Lore folder (needed for the game tests). Optional:
