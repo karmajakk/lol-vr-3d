@@ -4,6 +4,7 @@
 //   xr_platform.cpp   OpenXR, EGL, les images des yeux, les événements du casque, la présence
 //   xr_meta.cpp       ce qui est propre aux casques Meta (la réalité mixte, XR_FB_passthrough)
 //   audio_out.cpp     la sortie du son (AAudio)
+//   mic.cpp           la voix après le geste « bug » (application d'essai seulement)
 //   game.cpp          le cœur du jeu (ScummVM) : lancement, fichiers manquants
 //   input.cpp         les manettes, les touches envoyées au jeu
 //   settings.cpp      les réglages mémorisés
@@ -59,6 +60,13 @@
 #ifndef LOLVR_VERSION_NAME
 #define LOLVR_VERSION_NAME "dev"
 #endif
+// Le commit de la compilation ; et l'application d'essai (scripts/build.sh, LOLVR_ESSAI=1) : le geste « bug » n'existe que là.
+#ifndef LOLVR_COMMIT
+#define LOLVR_COMMIT "inconnu"
+#endif
+#ifndef LOLVR_ESSAI
+#define LOLVR_ESSAI 0
+#endif
 
 #include "spatial.h"
 #include "tips.h"
@@ -66,6 +74,8 @@
 #include "ambience.h"
 #include "core_host.h"
 #include "devtools.h"
+#include "bug_marker.h"
+#include "wrist_arrival.h"
 #include "libretro.h"
 #include "proctex.h"
 #include "room.h"
@@ -152,6 +162,17 @@ const int kEnvCount = lolvr::kEnvCount;
 
 // (1.9.1) Le moment qu'un rapport de bug raconte (devreport.cpp) ; oublié après deux minutes.
 const double kDevMomentFor = 120.0;
+// (application d'essai) mic.cpp : vingt secondes de voix après le geste « bug ». Un fil à part ; l'appli ne lit que l'état, puis le
+// son quand l'état est fini.
+struct MicClip {
+	enum State { kOpening, kListening, kDone, kFailed };
+	std::atomic<int> state{kOpening};
+	std::atomic<bool> stop{false};
+	int rate = 0;
+	std::vector<int16_t> samples;
+	std::string error;
+};
+
 struct DevMoment {
 	bool ok = false, viewWanted = false;
 	double at = 0.0;
@@ -160,6 +181,11 @@ struct DevMoment {
 	std::vector<uint8_t> game;         // l'image du jeu, en PPM
 	std::vector<uint8_t> view;         // l'œil gauche, brut
 	int viewW = 0, viewH = 0;
+	bool bothEyes = false;             // (le geste « bug ») l'œil droit aussi
+	std::vector<uint8_t> viewRight;
+	int gameW = 0, gameH = 0;
+	lolvr::DevEye eyes[2];
+	lolvr::DevScreen screen;           // (l'écran du jeu, s'il est dans une couche à part : w > 0)
 };
 
 // (1.27.1) La boîte de texte, d'origine : en bas devant soi (0,8 m sous les yeux, à 2 m).
@@ -563,7 +589,6 @@ struct App {
 	bool undoAvailable = false;    // (1.6.2) le dernier chargement peut s'annuler (jusqu'à la prochaine sauvegarde)
 	int undoSerialSeen = -1;       // (1.6.2) le dernier chargement vu ; et son heure (le bouton du poignet, 15 s)
 	double undoShownAt = -1e9;
-	bool hasNew = false; // (1.10.2) un objet arrivé au poignet, sa vibration encore à faire
 	double hasNewAt = -1.0;
 	double floppyPulseAt = 0;      // (0.97) la disquette tenue : la prochaine vibration, qui monte
 	int quickSaveSeen = -1;
@@ -592,6 +617,13 @@ struct App {
 	time_t devAskedWall = 0; // (1.6) l'heure du rapport demandé : la sauvegarde jointe doit être plus récente
 	int devSaveSerial = -1, devPendingTicket = 0;
 	std::string devPendingNote, devPendingName;
+	// (application d'essai) Le geste « bug » : deux poignées serrées une seconde. Le paquet s'écrit dans un fil à part.
+	lolvr::BugMarker bugMarker;
+	bool devPendingMark = false;
+	std::thread markWriter;
+	std::shared_ptr<MicClip> mic;  // la voix après le dernier geste
+	double micPulseBy = 0.0;       // le coup dans les mains attend que le micro écoute, au plus jusque-là (0 : rien à dire)
+	std::atomic<int> markState{0}; // 0 rien, 1 en cours, 2 écrit, 3 raté
 	// Le clavier ouvert tout seul pour écrire le nom d'une sauvegarde : il se referme à la fin.
 	double stripUnsafeUntil = 0.0; // (1.15.1) voir UiFrameInput::stripUnsafe
 	bool nameEntry = false, keyboardAuto = false;
@@ -610,7 +642,7 @@ struct App {
 	uint32_t tipGestures = 0;    // les gestes faits à cette image (1 << TipId)
 	bool hitBehind = false;      // (1.11) un coup vient d'arriver de dos
 	bool tipPause = false;       // (1.9.2) le jeu attend devant la note du premier combat
-	int hasSeen = -1;            // (1.9.2) boussole, atlas, lanterne : ce que le groupe avait (-1 : pas encore su)
+	lolvr::WristArrival arrival; // (1.9.2) boussole, atlas, lanterne : l'objet tout juste arrivé au poignet
 	double hasQuietUntil = 0.0;  // (un chargement : rien de neuf)
 	double foughtAt = -1e9;      // le dernier coup d'un monstre, ou contre un monstre
 	double tipsAt = 0.0;         // la dernière mise à jour des astuces
@@ -955,6 +987,10 @@ void devReportOpened(App &app, double now);
 void devStartReport(App &app, double now);
 void devFinishReport(App &app, double now);
 void devFrame(App &app, double now);
+void markUpdate(App &app, double now, bool both, bool quiet); // (application d'essai) le geste « bug »
+std::shared_ptr<MicClip> micStart(std::shared_ptr<MicClip> before); // mic.cpp
+void micAskPermission(ANativeActivity *activity);                   // une fois, au démarrage
+void markFlush(App &app);                                     // attend le paquet en cours d'écriture
 
 // render.cpp
 void uploadPreview(App &app);

@@ -816,6 +816,8 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 			quadLayer.pose.position = toXr(viewCenter(app));
 			quadLayer.size = {app.dispW * app.quadScaleX, app.dispH * app.quadScaleY};
 			const float curveR = screenCurveRadius(app);
+			if (app.devMoment.viewWanted && app.devMoment.bothEyes)
+				app.devMoment.screen = {viewCenter(app), screenRot(app), app.dispW, app.dispH, curveR};
 			if (curveR > 0.0f) {
 				// (1.18) Le grand écran courbé : le même arc que son cadre et que le pointeur (voir kScreenCurve)
 				const float arc = 2.0f * atanf(app.dispW * 0.5f / curveR) * app.quadScaleX;
@@ -834,7 +836,9 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 		}
 
 		for (int k = 0; k < SceneState::kSharp; k++) {
-			app.ss.sharpReady[k] = app.screenPlaced && renderSharpLayer(app, k, sharpLayers[k]);
+			// (le geste « bug » : le temps d'une image, les menus dans la vue des yeux, sinon sa photo n'y montre qu'un trou noir)
+			const bool photo = app.devMoment.viewWanted && app.devMoment.bothEyes;
+			app.ss.sharpReady[k] = !photo && app.screenPlaced && renderSharpLayer(app, k, sharpLayers[k]);
 			if (app.ss.sharpReady[k])
 				layers.push_back((const XrCompositionLayerBaseHeader *)&sharpLayers[k]);
 		}
@@ -864,14 +868,17 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 				Mat4 proj = lolvr::projectionFromTangents(tanf(fov.angleLeft), tanf(fov.angleRight), tanf(fov.angleDown), tanf(fov.angleUp), 0.05f, 60.0f);
 				Mat4 view = lolvr::viewFromPose(toVec3(views[eye].pose.position), toQuat(views[eye].pose.orientation));
 				app.scene.render(view, proj, app.ss);
-				if (eye == 0 && app.devMoment.viewWanted) {
-					// Mode développeur : la vue de l'œil gauche pour le rapport (une seule fois).
+				if (app.devMoment.viewWanted && (eye == 0 || app.devMoment.bothEyes)) {
+					// Mode développeur : la vue de l'œil gauche pour le rapport (une seule fois) ; les deux yeux pour le geste « bug ».
+					std::vector<uint8_t> &into = eye == 0 ? app.devMoment.view : app.devMoment.viewRight;
 					app.devMoment.viewW = sc.width;
 					app.devMoment.viewH = sc.height;
-					app.devMoment.view.assign((size_t)sc.width * sc.height * 4, 0);
+					into.assign((size_t)sc.width * sc.height * 4, 0);
 					glPixelStorei(GL_PACK_ALIGNMENT, 1);
-					glReadPixels(0, 0, sc.width, sc.height, GL_RGBA, GL_UNSIGNED_BYTE, app.devMoment.view.data());
-					app.devMoment.viewWanted = false;
+					glReadPixels(0, 0, sc.width, sc.height, GL_RGBA, GL_UNSIGNED_BYTE, into.data());
+					app.devMoment.eyes[eye] = {toVec3(views[eye].pose.position), toQuat(views[eye].pose.orientation), tanf(fov.angleLeft), tanf(fov.angleRight), tanf(fov.angleDown), tanf(fov.angleUp)};
+					if (eye == 1 || !app.devMoment.bothEyes)
+						app.devMoment.viewWanted = false;
 				}
 				const GLenum discard[] = {GL_DEPTH_ATTACHMENT};
 				glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, discard);

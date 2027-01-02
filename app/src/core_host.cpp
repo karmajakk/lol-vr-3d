@@ -665,7 +665,7 @@ void CoreHost::inventoryDisable() { retro_lolvr_inventory(4, 0); }
 void CoreHost::pickupItem(int item) { retro_lolvr_inventory(5, item); }
 void CoreHost::testKillParty() { retro_lolvr_inventory(99, 0); }
 void CoreHost::inventoryClick(int slot) { retro_lolvr_inventory(1, slot); }
-void CoreHost::inventorySort() { retro_lolvr_inventory(2, 0); }
+void CoreHost::inventorySort(int columns) { retro_lolvr_inventory(2, columns); }
 void CoreHost::useHandItem(int character) { retro_lolvr_inventory(28, character); }
 void CoreHost::setView(int how) { retro_lolvr_inventory(35, how); }
 void CoreHost::sheetLive(int how) { retro_lolvr_inventory(31, how); }

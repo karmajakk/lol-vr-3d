@@ -395,6 +395,7 @@ struct UiFrameOutput {
 	bool invStore = false;       // (1.30) la bourse cliquée, un objet en main : le ranger
 	int quickSlots = 8;          // (1.30) les cases de la barre rapide (« Colonne » : six)
 	bool invSort = false;        // (1.25.1) trier le sac, sans la barre rapide
+	int invSortColumns = 0;      // le sac en colonnes : la barre rapide à droite (1) ou à gauche (2)
 	bool invTabUsed = false;     // un onglet de l'inventaire cliqué
 	bool gearMenuOpened = false; // le joueur a ouvert le menu du poignet (l'invitation peut disparaître)
 	bool clicked = false;

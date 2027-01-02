@@ -683,7 +683,7 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	if (out.sheetX >= 0)
 		CoreHost::get().sheetClick(out.sheetX, out.sheetY);
 	if (out.invSort)
-		CoreHost::get().inventorySort();
+		CoreHost::get().inventorySort(out.invSortColumns);
 	switch (out.action) {
 	case lolvr::kUiActionToggleFire:
 		app.fireOn = !app.fireOn;

@@ -70,6 +70,10 @@ jobs:
         run: |
           export LOLVR_VERSION_CODE="${GITHUB_RUN_NUMBER}"
           export LOLVR_VERSION_NAME="${VERSION}"
+          # Une branche de travail donne l'application d'essai (autre paquet, geste « bug ») ; main, toujours le mod.
+          if [[ "${GITHUB_REF}" != refs/heads/main ]]; then
+            export LOLVR_ESSAI=1 LOLVR_VERSION_CODE="$(date -u +%y%m%d%H)"
+          fi
           scripts/build.sh
 
       - name: Check the hardening of the native libraries

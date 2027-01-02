@@ -291,7 +291,7 @@ index 1016080..bfba10b 100644
  		// the global subtitles settings, we're using this hack to enable subtitles
  		// for fan translations
 diff --git a/engines/kyra/engine/lol.cpp b/engines/kyra/engine/lol.cpp
-index c4f86a3..144d0d6 100644
+index c4f86a3..59019e8 100644
 --- a/engines/kyra/engine/lol.cpp
 +++ b/engines/kyra/engine/lol.cpp
 @@ -21,6 +21,8 @@
@@ -1078,7 +1078,7 @@ index c4f86a3..144d0d6 100644
  	} else {
  		if (_activeSpell.p->mpRequired[spellLevel] > _characters[charNum].magicPointsCur)
  			return 0;
-@@ -2136,13 +2648,1521 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
+@@ -2136,13 +2648,1528 @@ int LoLEngine::castSpell(int charNum, int spellType, int spellLevel) {
  		setCharacterMagicOrHitPoints(charNum, 0, -_activeSpell.p->hpRequired[spellLevel], 1);
  		gui_drawCharPortraitWithStats(charNum);
  
@@ -1811,18 +1811,18 @@ index c4f86a3..144d0d6 100644
 +// A short line in the message bar (0 saved, 1 save failed, 2 loaded, 3 nothing to load). (The game's font:
 +// DOS code page 850, \x82 is é.)
 +void LoLEngine::lolvrQuickMessage(int kind, const char *name) {
-+	static const char *const msg[3][7] = {
-+		{"Quick save done.", "Quick save failed.", "Quick save loaded.", "No quick save to load.", "Load undone.", "Nothing to undo.", "The bag is full."},
++	static const char *const msg[3][8] = {
++		{"Quick save done.", "Quick save failed.", "Quick save loaded.", "No quick save to load.", "Load undone.", "Nothing to undo.", "The bag is full.", "Automatic save failed."},
 +		{"Sauvegarde rapide faite.", "Sauvegarde rapide impossible.", "Sauvegarde rapide charg\x82" "e.", "Aucune sauvegarde rapide.",
-+		 "Chargement annul\x82.", "Rien \x85 annuler.", "Le sac est plein."},
++		 "Chargement annul\x82.", "Rien \x85 annuler.", "Le sac est plein.", "Sauvegarde automatique impossible."},
 +		{"Schnellspeichern erledigt.", "Schnellspeichern fehlgeschlagen.", "Schnellspeicherstand geladen.", "Kein Schnellspeicherstand.",
-+		 "Laden r\x81" "ckg\x84ngig gemacht.", "Nichts r\x81" "ckg\x84ngig zu machen.", "Die Tasche ist voll."}};
++		 "Laden r\x81" "ckg\x84ngig gemacht.", "Nichts r\x81" "ckg\x84ngig zu machen.", "Die Tasche ist voll.", "Automatisches Speichern fehlgeschlagen."}};
 +	const int l = _lang == 1 ? 1 : _lang == 2 ? 2 : 0;
 +	// (1.6) The floppy of the quick saves first; a save done shows its name rather than "done"
 +	Common::String s;
 +	if (g_lolvrFloppyChar > 0 && kind != 6)
 +		s = Common::String::format("%c ", (char)g_lolvrFloppyChar);
-+	s += kind == 0 && name && *name ? name : msg[l][kind >= 0 && kind < 7 ? kind : 3];
++	s += kind == 0 && name && *name ? name : msg[l][kind >= 0 && kind < 8 ? kind : 3];
 +	_txt->printMessage(kind == 1 || kind == 3 || kind >= 5 ? 6 : 0, "%s", s.c_str());
 +}
 +
@@ -2193,7 +2193,14 @@ index c4f86a3..144d0d6 100644
 +			items[b] = it;
 +		}
 +		for (int i = first; i < 48; i++)
-+			_inventory[i] = (uint)(i - first) < items.size() ? items[i - first] : 0;
++			_inventory[i] = 0;
++		for (uint n = 0; n < items.size(); n++) {
++			// arg 1 or 2: the headset shows the bag as columns of six, the first one (the quick bar) on the right (1) or on
++			// the left (2). Filled row by row, as one reads, so that two items that follow each other are side by side.
++			// (Column by column, the fourth of four cups went to the top of the next column.)
++			const int row = n / 7, c = n % 7;
++			_inventory[arg == 1 ? (7 - c) * 6 + row : arg == 2 ? (1 + c) * 6 + row : first + (int)n] = items[n];
++		}
 +		gui_drawInventory();
 +	}
 +}
@@ -2600,7 +2607,7 @@ index c4f86a3..144d0d6 100644
  int LoLEngine::castSpark(ActiveSpell *a) {
  	processMagicSpark(a->charNum, a->level);
  	return 1;
-@@ -3206,6 +5226,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
+@@ -3206,6 +5233,10 @@ void LoLEngine::addSpellToScroll(int spell, int charNum) {
  		}
  	}
  
@@ -2611,7 +2618,7 @@ index c4f86a3..144d0d6 100644
  	if (spell > 1)
  		transferSpellToScollAnimation(charNum, spell, slot - 1);
  
-@@ -3521,6 +5545,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
+@@ -3521,6 +5552,8 @@ int LoLEngine::calcInflictableDamage(int16 attacker, int16 target, int hitType)
  int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int skill, int flags) {
  	LoLMonster *m = 0;
  	LoLCharacter *c = 0;
@@ -2620,7 +2627,7 @@ index c4f86a3..144d0d6 100644
  
  	if (target & 0x8000) {
  		m = &_monsters[target & 0x7FFF];
-@@ -3590,6 +5616,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
+@@ -3590,6 +5623,14 @@ int LoLEngine::inflictDamage(uint16 target, int damage, uint16 attacker, int ski
  
  		if (damage > 0) {
  			// lol-vr: a party member was hurt
@@ -2635,7 +2642,7 @@ index c4f86a3..144d0d6 100644
  			g_lolvrState.hurtDamage = damage;
  			g_lolvrState.hurtSerial++;
  		}
-@@ -3984,6 +6018,10 @@ void LoLEngine::launchMagicViper() {
+@@ -3984,6 +6025,10 @@ void LoLEngine::launchMagicViper() {
  
  	_screen->copyPage(0, 12);
  	snd_playSoundEffect(148, -1);
@@ -2646,7 +2653,7 @@ index c4f86a3..144d0d6 100644
  
  	WSAMovie_v2 *mov = new WSAMovie_v2(this);
  	int numFrames = mov->open("viper.wsa", 1, 0);
-@@ -4012,6 +6050,7 @@ void LoLEngine::launchMagicViper() {
+@@ -4012,6 +6057,7 @@ void LoLEngine::launchMagicViper() {
  
  	mov->close();
  	delete mov;
@@ -2654,7 +2661,7 @@ index c4f86a3..144d0d6 100644
  
  	_screen->copyPage(12, 0);
  	_screen->copyPage(12, 2);
-@@ -4130,7 +6169,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
+@@ -4130,7 +6176,6 @@ uint16 LoLEngine::getNearestPartyMemberFromPos(int x, int y) {
  // magic atlas
  
  void LoLEngine::displayAutomap() {
@@ -2662,7 +2669,7 @@ index c4f86a3..144d0d6 100644
  	snd_playSoundEffect(105, -1);
  	gui_toggleButtonDisplayMode(_flags.isTalkie ? 78 : 76, 1);
  
-@@ -4174,10 +6212,18 @@ void LoLEngine::displayAutomap() {
+@@ -4174,10 +6219,18 @@ void LoLEngine::displayAutomap() {
  
  	_screen->copyPage(2, 0);
  	_screen->updateScreen();
@@ -2681,7 +2688,7 @@ index c4f86a3..144d0d6 100644
  		if (_mapUpdateNeeded) {
  			drawMapPage(2);
  			_screen->copyPage(2, 0);
-@@ -4211,6 +6257,9 @@ void LoLEngine::displayAutomap() {
+@@ -4211,6 +6264,9 @@ void LoLEngine::displayAutomap() {
  
  	_screen->loadFont(Screen::FID_9_FNT, "FONT9P.FNT");
  	_screen->loadFont(Screen::FID_6_FNT, "FONT6P.FNT");
@@ -2691,7 +2698,7 @@ index c4f86a3..144d0d6 100644
  
  	if (_flags.use16ColorMode)
  		_screen->clearPage(2);
-@@ -4223,7 +6272,7 @@ void LoLEngine::displayAutomap() {
+@@ -4223,7 +6279,7 @@ void LoLEngine::displayAutomap() {
  	addLevelItems();
  	gui_notifyButtonListChanged();
  	enableSysTimer(2);
@@ -4749,7 +4756,7 @@ index c2821be..3085bf4 100644
  
  class TextDisplayer;
 diff --git a/engines/kyra/gui/saveload_lol.cpp b/engines/kyra/gui/saveload_lol.cpp
-index a6eed4b..7bbda36 100644
+index a6eed4b..d5014b2 100644
 --- a/engines/kyra/gui/saveload_lol.cpp
 +++ b/engines/kyra/gui/saveload_lol.cpp
 @@ -44,6 +44,8 @@ Common::Error LoLEngine::loadGameState(int slot) {
@@ -4761,7 +4768,48 @@ index a6eed4b..7bbda36 100644
  	if (header.originalSave)
  		warning("Trying to load savegame from original interpreter, while this is possible, it is not officially supported");
  
-@@ -512,9 +514,51 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
+@@ -344,11 +346,38 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
+ 	const char *fileName = getSavegameFilename(slot);
+ 
+ 	Common::OutSaveFile *out = openSaveForWriting(fileName, saveName, thumbnail);
+-	if (!out)
+-		return _saveFileMan->getError();
++	if (!out && !shouldQuit()) {
++		// lol-vr-3d: a file copied from a computer may refuse to be written over (the autosave stopped for days that
++		// way, without a word). Removed first, as the quick saves do, then written anew.
++		_saveFileMan->removeSavefile(fileName);
++		out = openSaveForWriting(fileName, saveName, thumbnail);
++	}
++	if (!out) {
++		if (slot == 999 && !shouldQuit())
++			lolvrQuickMessage(7);
++		return _saveFileMan->getError().getCode() != Common::kNoError ? _saveFileMan->getError() : Common::Error(Common::kCreatingFileFailed);
++	}
+ 
++	// lol-vr-3d: the save holds no door halfway, so the game ended the doors on the move first, in the game being played
++	// too: a door jumped shut or open at each save. They are ended in the copy only, then move on from where they were.
++	OpenDoorState doorsMoving[3];
++	uint8 doorWalls[3][2];
++	for (int i = 0; i < 3; i++) {
++		doorsMoving[i] = _openDoorState[i];
++		if (!doorsMoving[i].block)
++			continue;
++		doorWalls[i][0] = _levelBlockProperties[doorsMoving[i].block].walls[doorsMoving[i].wall];
++		doorWalls[i][1] = _levelBlockProperties[doorsMoving[i].block].walls[doorsMoving[i].wall ^ 2];
++	}
+ 	completeDoorOperations();
+ 	generateTempData();
++	for (int i = 0; i < 3; i++) {
++		if (!doorsMoving[i].block)
++			continue;
++		_levelBlockProperties[doorsMoving[i].block].walls[doorsMoving[i].wall] = doorWalls[i][0];
++		_levelBlockProperties[doorsMoving[i].block].walls[doorsMoving[i].wall ^ 2] = doorWalls[i][1];
++		_openDoorState[i] = doorsMoving[i];
++	}
+ 
+ 	for (int i = 0; i < 4; i++) {
+ 		LoLCharacter *c = &_characters[i];
+@@ -512,9 +541,51 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
  	}
  
  	delete out;

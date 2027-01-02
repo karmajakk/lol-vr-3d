@@ -26,7 +26,7 @@ include $(BUILD_STATIC_LIBRARY)
 include $(CLEAR_VARS)
 LOCAL_MODULE := lolvr
 LOCAL_SRC_FILES := ../../app/src/main_xr.cpp ../../app/src/core_host.cpp \
-	../../app/src/util.cpp ../../app/src/audio_out.cpp ../../app/src/xr_platform.cpp ../../app/src/xr_meta.cpp \
+	../../app/src/util.cpp ../../app/src/audio_out.cpp ../../app/src/mic.cpp ../../app/src/xr_platform.cpp ../../app/src/xr_meta.cpp \
 	../../app/src/game.cpp ../../app/src/game_cd.cpp ../../app/src/iso_extract.cpp ../../app/src/input.cpp ../../app/src/settings.cpp ../../app/src/tips.cpp ../../app/src/atomic_file.cpp ../../app/src/placement.cpp \
 	../../app/src/game_events.cpp ../../app/src/screen_layout.cpp ../../app/src/decor.cpp ../../app/src/ui_bridge.cpp \
 	../../app/src/devreport.cpp ../../app/src/render.cpp ../../app/src/dungeon_view.cpp \
