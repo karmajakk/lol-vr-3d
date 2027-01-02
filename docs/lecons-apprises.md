@@ -42,7 +42,7 @@ Dix principes, tirés de ce qui a fait réussir ou échouer le projet.
 7. **La documentation fait partie du code.** Un changement de comportement visible (boutons, menus) met à jour README et wiki dans les trois langues, et un test vérifie si possible que la doc dit vrai.
 8. **Rien de téléchargé sans être figé et vérifié.** Versions et commits épinglés, empreintes SHA-256, clé de signature privée, droits d’écriture seulement à l’étape qui publie.
 9. **Échouer avec un message, pas en silence.** Fichier abîmé, structure décalée, shader raté : on le dit à l’écran ou dans le journal, on ne ferme pas l’application sans un mot.
-10. **Petites versions, souvent, avec un journal clair.** Une version par lot de retours, un CHANGELOG lisible par un non-programmeur, et des cases à cocher dans la liste de contrôle du casque.
+10. **Petites versions, souvent, avec un journal clair.** Une version par lot de retours, un CHANGELOG lisible par un non-programmeur, et un billet numéroté par point à vérifier.
 
 ## Ce qui a bien fonctionné
 
@@ -50,7 +50,7 @@ Ce qui a le plus fait avancer le projet, et qu’il faut refaire dès le départ
 
 - **Le banc d’essai PC.** `e2e_test` fait tourner le vrai jeu à partir d’une sauvegarde du casque (`E2E_SAVE=…`), avec des actions écrites (`key`, `click`, `goto`, `film`, `mort`, `dungeon`). `scene_test` dessine l’interface sans jeu et fait environ 140 vérifications. Presque tout s’est réglé là, sans aller-retour au casque.
 - **Les comparaisons à l’octet près.** Une référence d’images capturée avant un rangement, comparée après : c’est ce qui a permis de découper ui.cpp, dungeon\_data.cpp et la grosse fonction de 1 900 lignes sans rien casser.
-- **Les retours du mainteneur par lots numérotés.** Des messages de 15 à 30 points, avec captures, vidéos et rapports zip du casque. Chaque point devient une case de la liste de contrôle dans le casque, cochée par le mainteneur à la version suivante.
+- **Les retours du mainteneur par lots numérotés.** Des messages de 15 à 30 points, avec captures, vidéos et rapports zip du casque. Chaque point devient un billet numéroté dans la feuille partagée, que le mainteneur valide lui-même.
 - **Les rapports intégrés à l’application.** Rapport de bug zip depuis le casque (sauvegarde, image, état), journal de plantage décodé dans la compilation GitHub. C’est ce rapport qui a mené au plantage de Lyle.
 - **AddressSanitizer.** Un plantage introuvable depuis la 1.1 (lire un parchemin dans les mines, tourner vers Lyle) trouvé au premier scénario : notre code écrivait au-delà d’une table de 80 cases. `scripts/dev/build_asan.sh` le refait en une commande.
 - **Les signaux du moteur.** Depuis la 0.88, le moteur publie ce que montre sa vue, la case, les menus, le rectangle de la boîte : beaucoup de détections fragiles par l’image ont disparu.
@@ -63,7 +63,7 @@ Ce sont les détails qui ont fait gagner le plus de temps au quotidien. Les reme
 
 ### Les retours venus du casque
 
-- **La liste de contrôle dans le casque.** Une case par point corrigé, avec un identifiant stable (`tour3`, `lyle1`), la version, l’endroit et le résultat attendu. Le mainteneur la coche en jouant et l’exporte (`liste.txt`). À chaque version : retirer les cases cochées, ajouter les nouvelles, garder celles qui restent à vérifier. (Remplacée en 1.31 par une feuille de billets numérotés, avec statut et note, lue directement par Claude : plus simple à remplir hors du casque, et rien à recopier.)
+- **La liste de contrôle dans le casque (retirée en 1.31, remplacée par la feuille des billets ; gardé ici pour mémoire, à ne pas refaire).** Une case par point corrigé, avec un identifiant stable (`tour3`, `lyle1`), la version, l’endroit et le résultat attendu. Le mainteneur la coche en jouant et l’exporte (`liste.txt`). À chaque version : retirer les cases cochées, ajouter les nouvelles, garder celles qui restent à vérifier. (Remplacée en 1.31 par une feuille de billets numérotés, avec statut et note, lue directement par Claude : plus simple à remplir hors du casque, et rien à recopier.)
 - **Le rapport de bug depuis le casque.** Un zip fait sur place : la sauvegarde du moment (`lol.998`), une capture, l’état du jeu (niveau, case, direction) et un titre tapé au clavier virtuel (`sortie-roland9`). La sauvegarde du zip se rejoue au banc telle quelle (`E2E_SAVE=…`) : on reproduit exactement là où il était.
 - **Le journal de plantage.** `plantage.txt` contient la pile d’appels (bibliothèque + décalage) et le contexte de la dernière image. Les symboles de débogage sont gardés 90 jours sur GitHub. Comme Claude ne peut pas télécharger les artefacts, la pile se décode dans le journal de la compilation (`scripts/dev/pile.txt`).
 - **Les sauvegardes du mainteneur, rangées par endroit.** Auberge (Timothy), marina, sortie du manoir, Lyle, forêt de la Tour blanche : une bibliothèque de points de départ pour le banc. Les garder hors du dépôt, mais les redemander au début d’une nouvelle conversation.
@@ -125,10 +125,18 @@ Le mainteneur (karmajakk) n’a aucune compétence en programmation, écrit en f
 - **Analyser, demander, attendre, puis agir.** Poser les questions sur les points flous avant de partir, et ne jamais publier tant qu’une précision manque. Quand il dit « fais tout », le travail part, mais la publication se confirme quand elle a une conséquence pour lui (réinstallation, sauvegardes).
 - **Expliquer simplement, en français.** Pas de jargon sans traduction ; dire ce qui change dans le casque, pas dans le code.
 - **Jamais de fichiers du jeu** dans le dépôt ni dans une version ; projet non commercial ; mentions légales gardées ; crédits à ScummVM seulement.
-- **Chaque commit** finit par les deux lignes `Co-Authored-By` et `Claude-Session` de la session.
+- **Chaque commit** a le mainteneur (karmajakk) pour auteur et finit par `Assisted-by: Claude (Anthropic)`. Claude n’est ni auteur ni co-auteur : pas de `Co-Authored-By` ni de `Claude-Session` (décision du 2 janvier 2027 ; les anciens commits restent tels quels).
 - **Dire ce qui n’est pas vérifié.** Un point non reproduit au banc est annoncé « à vérifier au casque » ; une erreur ou une commande bloquée est racontée franchement.
 
-Ce qui marche avec lui : des réponses courtes qui disent ce qui est fait et ce qui reste à vérifier ; des questions à choix avec une option recommandée ; une case de la liste de contrôle par point corrigé ; des estimations honnêtes du coût en utilisation avant un gros chantier. Il juge au casque des détails fins (angle de 15°, une image de trop, la teinte du sang) : ses mots sont précis, il faut les prendre au pied de la lettre et confirmer ceux qui ont deux lectures (« anti-horaire » vu d’où ?).
+Ce qui marche avec lui : des réponses courtes qui disent ce qui est fait et ce qui reste à vérifier ; des questions à choix avec une option recommandée ; un billet par point corrigé ; des estimations honnêtes du coût en utilisation avant un gros chantier. Il juge au casque des détails fins (angle de 15°, une image de trop, la teinte du sang) : ses mots sont précis, il faut les prendre au pied de la lettre et confirmer ceux qui ont deux lectures (« anti-horaire » vu d’où ?).
+
+### La façon de travailler depuis janvier 2027
+
+1. **Une application d’essai séparée**, à côté du mod installé. Elle ne touche ni au mod ni à ses sauvegardes, et seule elle peut demander le micro.
+2. **Un bug se signale en jouant** : un geste, et l’application écrit un paquet dans le casque. Rien n’est envoyé.
+3. **Chaque correction a sa preuve**, quand le banc peut la voir : la même sauvegarde avant et après, puis un test (`scripts/dev/cas.sh`) qui doit échouer sur l’ancienne version et réussir sur la nouvelle. Sinon, on le dit.
+4. **Une fiche dans le casque montre un billet à la fois** : quoi faire, quoi voir.
+5. **Le mainteneur a le dernier mot, dans le casque.** Un test automatique ne remplace jamais sa validation ; confort, lisibilité et ressenti restent « à valider au casque ». Rien n’est publié sans son accord.
 
 ## Règles techniques
 
@@ -197,10 +205,10 @@ Le prochain projet prévu est Eye of the Beholder, dans son propre dépôt, cré
 - [ ] Définir dès le départ les structures partagées moteur ↔ application, avec leur contrôle de taille, plutôt que de les faire grossir au fil des versions.
 - [ ] Lister les tables du moteur que le patch touche, avec leur taille ; compiler une fois avec AddressSanitizer dès que le donjon s’affiche.
 - [ ] Garder la même chaîne de publication : versions épinglées, job de publication séparé, clé privée (la même, ou une nouvelle si c’est une autre app), tests en CI.
-- [ ] Documentation des contrôles et liste de contrôle du casque dès la première version, en trois langues, vérifiées par un test.
+- [ ] Documentation des contrôles et feuille des billets dès la première version, en trois langues, vérifiées par un test.
 - [ ] Prévoir un audit externe à la première version jouable, puis à chaque grande étape, avec une réponse point par point.
 - [ ] Ouvrir le projet dans une conversation neuve, et y revenir pour chaque gros chantier, pour ménager l’utilisation et le contexte.
 
-* [ ] Dès la première version au casque : la liste de contrôle, le rapport de bug zip (sauvegarde + capture + état), le journal de plantage décodé dans la compilation, et une bibliothèque des sauvegardes du mainteneur par endroit.
+* [ ] Dès la première version au casque : la feuille des billets, le rapport de bug zip (sauvegarde + capture + état), le journal de plantage décodé dans la compilation, et une bibliothèque des sauvegardes du mainteneur par endroit.
 
 Pour Lands of Lore lui-même, avant de le dire terminé : la Tour blanche et la fin du jeu au casque, la liste des cas codés en dur dans `Development.md`, le signalement des deux bogues du patch 0003 sur bugs.scummvm.org, par le mainteneur, dans ses mots, et un dernier audit externe.

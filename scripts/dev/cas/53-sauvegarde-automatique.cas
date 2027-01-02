@@ -1,0 +1,6 @@
+BILLET=53
+TITRE="La sauvegarde automatique remplace un fichier copié par câble, qu'elle n'a pas le droit de récrire"
+SAUVE=lol.139
+INI="autosave_period=35"
+ACTIONS="autosauve 90"
+# (35 s : la première arrive une fois la partie ouverte ; plus tôt, le jeu la refuse et attend cinq minutes)

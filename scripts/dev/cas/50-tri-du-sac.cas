@@ -1,0 +1,4 @@
+BILLET=50
+TITRE="Trier le sac : colonne par colonne, les objets pareils ensemble, les quatre coupes Bezel aussi"
+SAUVE=lol.980
+ACTIONS="inv sac deplie tricolonnes; sacgroupes 4 9fa78602 61172dd7"

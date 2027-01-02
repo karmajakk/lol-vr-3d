@@ -1,0 +1,4 @@
+BILLET=23
+TITRE="Tour, niveau 20 : soixante marches, puis la porte, le carrefour et l'escalier d'en face"
+SAUVE=lol.139
+ACTIONS="dungeon t; rayon sol 0 -10.65 -28.4 -90 1 2; rayon enface 0 -10.65 -28.4 0 15 40"

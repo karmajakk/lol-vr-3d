@@ -60,7 +60,8 @@ INI
 game_dir() {
 	: "${LOLVR_GAME:?set LOLVR_GAME to your Lands of Lore folder}"
 	local pak
-	pak="$(find "$LOLVR_GAME" -maxdepth 3 -iname GENERAL.PAK | head -1)"
+	# (the shallowest one: with the headset's copy, GER/GENERAL.PAK came first and the game did not start)
+	pak="$(find "$LOLVR_GAME" -maxdepth 3 -iname GENERAL.PAK -printf '%d %p\n' | sort -n | head -1 | cut -d' ' -f2-)"
 	[ -n "$pak" ] || { echo "GENERAL.PAK not found under $LOLVR_GAME"; exit 1; }
 	# The game folder is the parent of the DATA folder when there is one (CD version), else the PAK's folder.
 	local d; d="$(dirname "$pak")"

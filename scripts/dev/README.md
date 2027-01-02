@@ -78,3 +78,10 @@ accept AI-written code. 0004 holds every
 other engine change; `scripts/dev/regen_patch.sh` rebuilds it from the patched tree (against the
 upstream files with 0001 to 0003 applied). A new fix for ScummVM itself goes in 0003 by hand, then
 `regen_patch.sh` takes it out of 0004.
+
+## Regression cases: one test per fixed bug
+
+`LOLVR_GAME=<game> LOLVR_SAVES=<private saves> scripts/dev/cas.sh [NUMBER...]` plays the cases of `scripts/dev/cas/` on the real game,
+several at once (about a minute and a half for five), and fails if one of them fails. Write a case only for a bug that can come back and
+that the bench can see; run it on the version before the fix too: a case that passes there proves nothing. The saves stay out of the
+repo (public, and a save holds a picture of the game).
