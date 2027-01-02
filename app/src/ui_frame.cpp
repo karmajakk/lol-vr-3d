@@ -60,6 +60,8 @@ struct Ui::Frame {
 	float blockThin = 0.0f;
 	Quad bagQ;                     // … le sac et ses boutons, dessus et dessous
 	bool bagVis = false;
+	Quad dotQ;                     // … et ses huit points, quand il ne montre qu'une colonne
+	bool dotVis = false;
 	Quad btnQ[kBtnCount];
 	bool btnVis[kBtnCount] = {};
 	bool gearVisible = false, floppyVisible = false, undoVisible = false;
@@ -932,9 +934,14 @@ void Ui::Frame::place() {
 				put(kBtnBagSize, 0.5f, -tabH - gap, 21.0f);
 				put(kBtnRowLeft, 0.0f, high + gap, 10.6f);
 				put(kBtnRowRight, 11.4f, high + gap, 10.6f);
+				dotQ = on;
+				dotQ.hw = 19.0f * px; // (plus large que la colonne, pour se voir ; vers le dehors : dessous, il peut y avoir le livre)
+				dotQ.hh = dotQ.hw * (float)Impl::kDotH / (float)Impl::kDotW;
+				dotQ.c = tl + on.r * ((d->bagRight ? 19.0f : 3.0f) * px) - on.u * ((high + 2.0f * gap + tabH) * py + dotQ.hh);
+				dotVis = true;
 			}
 			bagQ = on; // (ses coins, décollé : autour de ses boutons)
-			const float up = (tabH + gap) * py, down = all ? 0.0f : up;
+			const float up = (tabH + gap) * py, down = all ? 0.0f : up + gap * py + 2.0f * dotQ.hh;
 			bagQ.hh = on.hh + 0.5f * (up + down);
 			bagQ.c = on.c + on.u * (0.5f * (up - down));
 			bagVis = true;
@@ -2111,9 +2118,7 @@ void Ui::Frame::click() {
 			} else if (hitIndex == kBtnBook) {
 				d->colBook = !d->colBook;
 			} else if (hitIndex == kBtnRowLeft || hitIndex == kBtnRowRight) {
-				// (1.25) Vers la gauche, la rangée suivante : elles sont rangées ainsi dans le sac ouvert en entier.
-				d->invRow = (d->invRow + ((hitIndex == kBtnRowRight) != d->bagRight ? 7 : 1)) % 8; // (1.29 : huit colonnes de six)
-				d->comp[kCompInv].key = -1;
+				ui.stepBag(hitIndex == kBtnRowRight);
 			} else if (hitIndex == kBtnExpand) {
 				Composite &cc = d->comp[kCompInv];
 				const int oldH = cc.h;
@@ -2639,6 +2644,9 @@ void Ui::Frame::click() {
 }
 
 void Ui::Frame::draw() {
+	out.bagAim = d->columnView() && d->colBag == 1 && bagVis && !out.dragging && columnAlpha() > 0.5f &&
+	             ((hitKind == kHitPanel && hitIndex == kPanelInventory) ||
+	              (hitKind == kHitButton && (hitIndex == kBtnBagSize || hitIndex == kBtnRowLeft || hitIndex == kBtnRowRight)));
 	// --- 4. Ce que la scène doit dessiner ---
 	int np = 0, nh = 0;
 	for (int i = 0; i < kUiPanelCount; i++) {
@@ -2873,6 +2881,25 @@ void Ui::Frame::draw() {
 			p.u0 = (float)(k * 2 + (hot ? 1 : 0)) / 10.0f;
 			p.u1 = p.u0 + (float)(k < 2 ? Impl::kColBtnThin : Impl::kColBtnCell) / (float)p.texW;
 		}
+	}
+	if (dotVis && np < SceneState::kMaxPanels - 3) {
+		d->makeBagDots();
+		SceneState::Panel &p = scene.panels[np++];
+		p = SceneState::Panel();
+		p.visible = true;
+		p.center = dotQ.c;
+		p.right = dotQ.r;
+		p.up = dotQ.u;
+		p.halfW = dotQ.hw;
+		p.halfH = dotQ.hh;
+		p.alpha = columnAlpha();
+		p.border = 0.0f;
+		p.cutout = true;
+		p.layer = 2;
+		p.texture = d->colDotTex;
+		p.texW = Impl::kDotW;
+		p.texH = Impl::kDotH;
+		p.u1 = p.v1 = 1.0f;
 	}
 	if (sheetVis && np < SceneState::kMaxPanels - 3) { // (1.33) la fiche à part
 		if (!d->sheetTex || d->sheetSeen != in.sheetSerial) {

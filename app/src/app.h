@@ -82,6 +82,7 @@
 #include "dungeon.h"
 #include "dungeon_data.h"
 #include "gestures.h"
+#include "bag_stick.h"
 #include "item_use.h"
 #include "spell_stick.h"
 #include "scene.h"
@@ -569,6 +570,7 @@ struct App {
 	int quickSlots = 8;       // (1.30) les cases de la barre rapide de la vue en cours
 	int cursorRing = -1;      // (1.30) le cercle autour de l'objet tenu, tel que dessiné (-1 : aucun)
 	bool stickWait = false;       // (1.31) un menu VR était ouvert : les joysticks attendent d'être relâchés
+	lolvr::BagStick bagStick;     // la colonne du sac au joystick droit, le sac visé
 	lolvr::SpellStick spellStick; // (1.28.2) le niveau du sort au joystick droit
 	int spellLevel = 0, spellMenuChar = -1;
 	int spellLast[4] = {0, 0, 0, 0}; // (1.10) le dernier niveau lancé par chacun : le menu s'ouvre dessus

@@ -188,6 +188,13 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.stickWait = false;
 	if (app.stickWait) // (et ensuite, seulement une fois relâchés)
 		left = right = XrVector2f{0.0f, 0.0f};
+	// Le sac ouvert sur une seule colonne, visé : ce joystick, à gauche ou à droite, montre la voisine au lieu de tourner.
+	if (ui.dragging || fnDown[lolvr::kFnView])
+		app.bagStick.drop();
+	else if (const int step = app.bagStick.update(right.x, right.y, ui.bagAim && app.inDungeon && app.level.magicMenu < 0 && !app.gameMenuOpen)) {
+		app.ui.stepBag(step > 0);
+		pulse(app, kRight, 0.25f, 0.02f);
+	}
 	// (1.27.1) La boîte de texte de la colonne : gâchette tenue, elle suit le doigt (par un coin, elle grandit) ; un clic bref
 	// va où il serait allé sans elle, au relâcher.
 	bool bandClick = false;
@@ -496,7 +503,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		app.sheetLiveSent = live;
 	}
 	const bool sheetFirst = app.dungeonMode && app.charSheet;
-	if (sheetFirst && (sqrtf(left.x * left.x + left.y * left.y) > 0.6f || fabsf(right.x) > 0.6f) && !app.gameMenuOpen && !ui.dragging)
+	if (sheetFirst && (sqrtf(left.x * left.x + left.y * left.y) > 0.6f || (fabsf(right.x) > 0.6f && !app.bagStick.owns())) && !app.gameMenuOpen && !ui.dragging)
 		CoreHost::get().closeSheet();
 	// (1.34.1) La fiche à part : un pas la ferme même s'il est bloqué (un monstre devant) ; un virage aussi, c'est le moteur qui le voit.
 	const bool stepAsked = app.dungeonMode && app.level.sheetChar >= 0 && sqrtf(left.x * left.x + left.y * left.y) > 0.6f && !app.gameMenuOpen && !ui.dragging;
@@ -602,7 +609,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 			app.turnBackArmed = true;
 			app.turnBackLock = false;
 			app.turnBackSince = -1.0;
-		} else if (app.kTurnL.down || app.kTurnR.down || right.y > 0.25f || stickBusy) {
+		} else if (app.kTurnL.down || app.kTurnR.down || right.y > 0.25f || stickBusy || app.bagStick.stepped()) {
 			app.turnBackArmed = false;
 			app.turnBackSince = -1.0;
 		} else if (app.turnBackArmed && right.y < -0.60f && -right.y > fabsf(right.x)) {
@@ -649,7 +656,7 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 		pulse(app, kRight, 0.55f, 0.05f);
 	}
 	const bool down = app.inDungeon && !app.kTurnL.down && !app.kTurnR.down && -right.y > fabsf(right.x);
-	const bool noTurn = stickBusy || app.turnBackLock || down || sheetFirst;
+	const bool noTurn = stickBusy || app.turnBackLock || down || sheetFirst || app.bagStick.owns();
 	setKey(app.kTurnL, !noTurn && threshold(app.kTurnL.down, -right.x), RETROK_HOME);
 	setKey(app.kTurnR, !noTurn && threshold(app.kTurnR.down, right.x), RETROK_PAGEUP);
 

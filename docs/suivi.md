@@ -160,6 +160,10 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 - **Menus de l'app sur leur propre couche (1.30.2)** : le menu VR, sa fenêtre et la page des contrôles passent par une couche du casque
   (`renderSharpLayer`), comme l'écran du jeu. C'était la seule cause du flou : les redessiner sur les mêmes pixels (1.28.2) n'y changeait rien.
 - **Escalier des mines (1.30.2)** : plafond en pente douce (option B sur image), le noir plus haut.
+- **Colonne du sac au joystick droit (2 janvier 2027, à l'essai, à valider au casque)** : choisi par Daniel contre les poignées et un bouton à
+  programmer (aucun n'est libre dans « Classique »). Seulement quand on vise le sac ouvert sur une colonne ; une par poussée, en boucle ;
+  la poussée est au sac jusqu'au retour au centre (`bag_stick.h`). Risque connu : le pointeur qui traîne sur le sac en combat empêche de
+  tourner. Huit points sous le sac disent la colonne montrée. Les profils ne changent pas. Voulu avant la sortie.
 - **Signaler un bug par un geste (1er janvier 2027, application d'essai seulement)** : deux poignées serrées une seconde, gâchettes et
   joysticks au repos, écrivent `rapports/paquet_DATE_HEURE.zip` (sauvegarde 998, deux yeux, image du jeu, journal de 30 s, commit). Un coup
   dans les mains : pris ; trois longs : raté. Compilé seulement avec `LOLVR_ESSAI=1` (toutes les branches sauf `main`). Ensuite, une étape

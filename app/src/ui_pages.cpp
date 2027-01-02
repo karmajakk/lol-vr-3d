@@ -109,6 +109,35 @@ void Ui::Impl::upload(GLuint &tex, const std::vector<uint8_t> &px, int w, int h,
 //  - à gauche, le parchemin des sorts (pixels doublés), et dessous la ligne de messages, à sa largeur.
 // La fenêtre d'inventaire : la barre rapide (les 8 premières cases) toujours, et dépliée les 5
 // autres rangées (40 cases, triables). Les cases sont celles que dessine le jeu.
+// Sous les flèches du sac, un point par colonne, dans l'ordre du sac ouvert en entier : doré pour la barre rapide, clair pour les
+// autres ; celui de la colonne montrée est plein et plus gros.
+void Ui::Impl::makeBagDots() {
+	const int key = invRow % 8 + (bagRight ? 8 : 0);
+	if (colDotTex && colDotKey == key)
+		return;
+	colDotKey = key;
+	std::vector<uint8_t> px((size_t)kDotW * kDotH * 4, 0);
+	for (int k = 0; k < 8; k++) {
+		const int col = bagRight ? k : 7 - k;
+		const bool on = col == invRow % 8;
+		const float cx = ((float)k + 0.5f) * 11.0f, cy = kDotH * 0.5f, r = on ? 4.3f : 2.4f;
+		const Rgb ink = col == 0 ? kGold : kWhite;
+		for (int y = 0; y < kDotH; y++)
+			for (int x = k * 11; x < k * 11 + 11; x++) {
+				const float dx = (float)x + 0.5f - cx, dy = (float)y + 0.5f - cy, e = sqrtf(dx * dx + dy * dy);
+				if (e > r + 1.0f)
+					continue;
+				uint8_t *p = &px[((size_t)y * kDotW + x) * 4];
+				const float f = e > r ? 0.1f : on ? 1.0f : 0.6f; // (un bord sombre : lisible sur un mur clair)
+				p[0] = (uint8_t)(ink.r * f);
+				p[1] = (uint8_t)(ink.g * f);
+				p[2] = (uint8_t)(ink.b * f);
+				p[3] = 255;
+			}
+	}
+	upload(colDotTex, px, kDotW, kDotH, "points du sac");
+}
+
 // (1.24) Les boutons du sac debout, normal puis visé : les flèches (24 x 24) vers la gauche et la droite ; (1.25.1) tout le sac,
 // la barre seule, le tri (48 x 24). (1.25.3) Sur la terre cuite des boutons du jeu, celle du ZZZ et de la disquette.
 void Ui::Impl::makeColumnButtons() {
@@ -813,7 +842,7 @@ void Ui::Impl::renderTags(int hand, uint32_t held) {
 	else
 		add(kPieceTrigger, kHeldTrigger, {tr(L, "Take, open. Held on a character: use the item in hand", "Prendre, ouvrir. Tenue sur un personnage : utiliser l'objet en main", "Nehmen, öffnen. Auf einer Figur gehalten: Gegenstand benutzen")});
 	if (hand)
-		add(kPieceStick, kHeldRightStick | 1u << kSlotR3, {tr(L, "Turn. Down: about-face", "Tourner. Bas : demi-tour", "Drehen. Unten: umdrehen"), tr(L, "Up: use the item in hand", "Haut : utiliser l'objet en main", "Oben: Gegenstand benutzen"), pressed + says(kSlotR3)});
+		add(kPieceStick, kHeldRightStick | 1u << kSlotR3, {tr(L, "Turn. Down: about-face", "Tourner. Bas : demi-tour", "Drehen. Unten: umdrehen"), tr(L, "Up: use the item in hand", "Haut : utiliser l'objet en main", "Oben: Gegenstand benutzen"), tr(L, "Aiming at the one-column bag: change column", "En visant le sac à une colonne : changer de colonne", "Auf die einspaltige Tasche gezielt: Spalte wechseln"), pressed + says(kSlotR3)});
 	else
 		add(kPieceStick, kHeldLeftStick | 1u << kSlotL3, {tr(L, "Walk where you look", "Marcher là où tu regardes", "Dorthin gehen, wohin du schaust"), pressed + says(kSlotL3)});
 	add(kPieceUpper, 1u << (hand ? kSlotB : kSlotY), {says(hand ? kSlotB : kSlotY)});

@@ -12,6 +12,7 @@
 | A | Dans le donjon : **attaquer** avec le personnage choisi. Ailleurs : Entrée |
 | B | Dans le donjon : ouvrir les **niveaux du sort** du personnage choisi, puis B à nouveau **lance** le niveau en surbrillance. Ailleurs : Échap (passer une cinématique) |
 | **Joystick droit vers le haut** | Dans le donjon, un objet utilisable en main : le personnage visé l'utilise, sinon celui qui est choisi. Une poussée franche, partie du centre |
+| **Joystick droit (gauche/droite) en visant le sac** | Interface Colonne, le sac ouvert sur une seule colonne : montre la colonne voisine, une par poussée. Le groupe ne tourne pas avant que le joystick soit revenu au centre |
 | **Gâchette tenue sur un personnage** | Un objet utilisable en main : il l'utilise (boire, manger, lire, lancer), pendant qu'un cercle se remplit autour de l'objet. Relâchée avant la fin : rien. Un clic bref ouvre sa fiche |
 | **Y** | **Ranger** : l'objet en main va dans la première case libre du sac, après la barre rapide ; le sac plein, dans la barre rapide. Les mains vides, l'objet visé au sol va droit dans le sac. Niveaux du sort ouverts : les refermer sans rien lancer |
 | **X** | Le **sort suivant** du livre de sorts ; niveaux du sort ouverts : le niveau suivant |
