@@ -220,8 +220,6 @@ void devFinishReport(App &app, double now) {
 	if (app.devPendingMark) {
 		if (app.level.sceneBusy || app.cutscene)
 			note += "\n(une scène jouait : la sauvegarde ne la contient pas)\n";
-		if (app.doorAnim)
-			note += "\n(une porte bougeait : elle est déjà au bout de sa course dans la sauvegarde)\n";
 		if (app.devMoment.view.empty() || app.devMoment.viewRight.empty())
 			note += "\n(vue du casque : pas prise)\n";
 	}

@@ -164,8 +164,11 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
   joysticks au repos, écrivent `rapports/paquet_DATE_HEURE.zip` (sauvegarde 998, deux yeux, image du jeu, journal de 30 s, commit). Un coup
   dans les mains : pris ; trois longs : raté. Compilé seulement avec `LOLVR_ESSAI=1` (toutes les branches sauf `main`). Ensuite, une étape
   à la fois après essai au casque : voix, journaux complets, sauvegardes de secours, petites images.
-- **Sauvegarder ne finit plus les portes en mouvement dans la partie** : seulement dans le fichier (`saveGameStateIntern`). Pas encore
-  rejoué dans le vrai jeu.
+- **Sauvegarder ne finit plus les portes en mouvement dans la partie** : seulement dans le fichier (`saveGameStateIntern`). Essayé au
+  casque le 1er janvier 2027 (essai 336) : la porte continue normalement ; recharger cette sauvegarde n'est pas essayé.
+- **Essai 336 au casque** : 9 gestes, 9 paquets, 72 images par seconde, sauvegarde présente dès qu'une partie est ouverte. Les menus VR
+  sortaient en noir dans les photos des yeux : corrigé ensuite, pas encore revu au casque. Reste : le grand écran du jeu y est noir (il est dans
+  `jeu.ppm`), et le journal ne dit pas qu'une porte ordinaire bouge (`porte` ne suit que les portes des scènes) : étape des journaux.
 - **Deux canaux de publication (préversions d'essai, puis version stable) : juste avant l'annonce publique**, pas avant (30 décembre 2026).
   D'ici là, le rythme actuel : troisième chiffre par défaut, deuxième pour une nouveauté, premier jamais sans demander.
 - **Lieux codés en dur (1.30.1)** : `placeFacing` dans `dungeon_view.cpp` donne la direction où le jeu montre l'image d'un lieu

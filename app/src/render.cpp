@@ -834,7 +834,9 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 		}
 
 		for (int k = 0; k < SceneState::kSharp; k++) {
-			app.ss.sharpReady[k] = app.screenPlaced && renderSharpLayer(app, k, sharpLayers[k]);
+			// (le geste « bug » : le temps d'une image, les menus dans la vue des yeux, sinon sa photo n'y montre qu'un trou noir)
+			const bool photo = app.devMoment.viewWanted && app.devMoment.bothEyes;
+			app.ss.sharpReady[k] = !photo && app.screenPlaced && renderSharpLayer(app, k, sharpLayers[k]);
 			if (app.ss.sharpReady[k])
 				layers.push_back((const XrCompositionLayerBaseHeader *)&sharpLayers[k]);
 		}
