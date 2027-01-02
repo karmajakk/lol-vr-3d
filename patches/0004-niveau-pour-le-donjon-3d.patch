@@ -4749,7 +4749,7 @@ index c2821be..3085bf4 100644
  
  class TextDisplayer;
 diff --git a/engines/kyra/gui/saveload_lol.cpp b/engines/kyra/gui/saveload_lol.cpp
-index a6eed4b..6b925e5 100644
+index a6eed4b..7bbda36 100644
 --- a/engines/kyra/gui/saveload_lol.cpp
 +++ b/engines/kyra/gui/saveload_lol.cpp
 @@ -44,6 +44,8 @@ Common::Error LoLEngine::loadGameState(int slot) {
@@ -4761,7 +4761,7 @@ index a6eed4b..6b925e5 100644
  	if (header.originalSave)
  		warning("Trying to load savegame from original interpreter, while this is possible, it is not officially supported");
  
-@@ -512,9 +514,48 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
+@@ -512,9 +514,51 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
  	}
  
  	delete out;
@@ -4788,6 +4788,9 @@ index a6eed4b..6b925e5 100644
 +		name += (strchr("/\\:*?\"<>|#", ch) || (uint8)ch < 32) ? '_' : ch;
 +	}
 +	name.trim();
++	// (1.38.1) the game's names are in DOS code page 850: such a name with an accent (For\x88t) is no valid file name
++	// for the tools that copy the files from the headset
++	name = Common::U32String(name, Common::kDos850).encode(Common::kUtf8);
 +	const Common::String prefix = Common::String::format("%03d - ", slot);
 +	const Common::StringArray old = _saveFileMan->listSavefiles(prefix + "*");
 +	for (uint i = 0; i < old.size(); i++)

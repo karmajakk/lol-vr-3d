@@ -3,6 +3,10 @@
 Format: [semantic versioning](https://semver.org/). While the number starts with 0, the project
 is in development and anything may still change.
 
+## [1.38.1] — Accents in the names of saved games
+
+- The named copy of a saved game whose name has an accent ("980 - Rapide ... Forêt du Sud.lol") can be copied from the headset again: its file name is now a valid one. A copy made before keeps its broken name until the same slot is saved again; the numbered file next to it (lol.980) is the same game.
+
 ## [1.38.0] — A darker room, clearer controls
 
 - Mixed reality: VR controls, Comfort, "Room light" darkens your real room, down to -70 %. The game screen and the windows keep their light.

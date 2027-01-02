@@ -1,6 +1,6 @@
 # Suivi : où on en est
 
-Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.38.0, 31 décembre 2026).
+Décisions prises, bogues ouverts, ce qui vient. Mis à jour à chaque version (dernière : 1.38.1, 1er janvier 2027).
 Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Ce qui vient
@@ -55,6 +55,7 @@ Le détail de chaque version est dans [`CHANGELOG.md`](../CHANGELOG.md).
 | 1.37.0 (publiée) | Fenêtres qui se collent aux bords de l'écran, et écran légèrement courbé, dans les vues Fenêtres et Colonne |
 | 1.37.1 (publiée) | Billets 17, 23, 40 et 41 : soixante marches et vrai carrefour dans la Tour, fiche des deux côtés, objet au bout du faisceau, clavier qui se range |
 | 1.38.0 (publiée) | Page des contrôles allégée (magie sans maintien, fil allumé, astuces dans les réglages VR), pièce assombrie en réalité mixte |
+| 1.38.1 (publiée) | Billet 48 : les sauvegardes dont le nom a un accent se copient depuis le casque |
 | 1.14.1 (publiée) | Retrait de quatre notes absentes du manuel : leviers, première porte, forêt, boussole |
 | 1.14.0 (publiée) | Vue Fenêtres : l'inventaire de l'immersif ; textes sous l'image, courbes |
 | 1.12.1 (publiée) | Boussole décalée d'un quart de tour après un mur de côté cliqué (rapport « north? ») |
@@ -98,6 +99,13 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
   (grand écran, fenêtres, colonne, PC 486). À droite de l'écran, déplaçable ; le sac s'ouvre vers l'extérieur. Choix du mainteneur : la fiche
   d'un personnage est dans l'écran du jeu et l'arrête, comme dans l'original. Elle déborde à gauche, pour ne pas couvrir la Colonne. Les textes
   sont sous l'écran. Chaque vue garde sa disposition (`modePlacement`) ; après un redémarrage, seule celle de la vue en cours est reprise.
+- **Noms des sauvegardes (1.38.1)** : les copies nommées (« 980 - Rapide … Forêt du Sud.lol ») sont en UTF-8. Avant, le nom gardait l'écriture
+  DOS du jeu, et SideQuest ne pouvait pas copier le fichier (billet 48, trouvé en copiant les sauvegardes du casque). Une vieille copie
+  garde son nom illisible jusqu'à la prochaine sauvegarde au même emplacement ; son double `lol.NNN` se copie bien.
+- **Essais dans le casque par Claude (1er janvier 2027)** : par l'ordinateur du mainteneur et SideQuest, Claude peut installer une version,
+  lancer le mod, copier les fichiers et voir le stream en images fixes ; pas les manettes. Un essai limité de Meta VR CLI et de Meta XR
+  Operator se fait dans sa propre conversation, avec une application séparée : jamais de fichier de Meta ni de permission Internet dans la
+  version publique.
 - **Magie (1.38.0)** : le bouton tenu est retiré pour de bon (1.28, retiré en 1.28.2, remis en 1.31). Il doublait le joystick droit et
   chargeait la page des contrôles. Un appui ouvre les niveaux, un autre lance.
 - **Page des contrôles (1.38.0)** : le fil du bouton enfoncé s'allume avec son étiquette ; gâchette gauche, « Comme à droite » ; compteur de
