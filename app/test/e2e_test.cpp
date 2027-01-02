@@ -1084,6 +1084,11 @@ int main(int argc, char **argv) {
 			const bool okL = host.levelSnapshot(m);
 			printf("  inv : niveau %d, serial %u, %d octets\n", (int)okL, m.invSerial, (int)m.invRgb.size());
 			if (okL && m.invRgb.size() == 176 * 132 * 3) {
+				if (FILE *bf = fopen((out + "/" + name + "_brut.ppm").c_str(), "wb")) { // (les 48 cases, sans cadre)
+					fprintf(bf, "P6\n176 132\n255\n");
+					fwrite(m.invRgb.data(), 1, m.invRgb.size(), bf);
+					fclose(bf);
+				}
 				static Ui ui;
 				static bool fontLoaded = false;
 				if (!fontLoaded) {
