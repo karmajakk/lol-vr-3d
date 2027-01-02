@@ -59,6 +59,13 @@
 #ifndef LOLVR_VERSION_NAME
 #define LOLVR_VERSION_NAME "dev"
 #endif
+// Le commit de la compilation ; et l'application d'essai (scripts/build.sh, LOLVR_ESSAI=1) : le geste « bug » n'existe que là.
+#ifndef LOLVR_COMMIT
+#define LOLVR_COMMIT "inconnu"
+#endif
+#ifndef LOLVR_ESSAI
+#define LOLVR_ESSAI 0
+#endif
 
 #include "spatial.h"
 #include "tips.h"
@@ -66,6 +73,7 @@
 #include "ambience.h"
 #include "core_host.h"
 #include "devtools.h"
+#include "bug_marker.h"
 #include "wrist_arrival.h"
 #include "libretro.h"
 #include "proctex.h"
@@ -161,6 +169,8 @@ struct DevMoment {
 	std::vector<uint8_t> game;         // l'image du jeu, en PPM
 	std::vector<uint8_t> view;         // l'œil gauche, brut
 	int viewW = 0, viewH = 0;
+	bool bothEyes = false;             // (le geste « bug ») l'œil droit aussi
+	std::vector<uint8_t> viewRight;
 };
 
 // (1.27.1) La boîte de texte, d'origine : en bas devant soi (0,8 m sous les yeux, à 2 m).
@@ -592,6 +602,11 @@ struct App {
 	time_t devAskedWall = 0; // (1.6) l'heure du rapport demandé : la sauvegarde jointe doit être plus récente
 	int devSaveSerial = -1, devPendingTicket = 0;
 	std::string devPendingNote, devPendingName;
+	// (application d'essai) Le geste « bug » : deux poignées serrées une seconde. Le paquet s'écrit dans un fil à part.
+	lolvr::BugMarker bugMarker;
+	bool devPendingMark = false;
+	std::thread markWriter;
+	std::atomic<int> markState{0}; // 0 rien, 1 en cours, 2 écrit, 3 raté
 	// Le clavier ouvert tout seul pour écrire le nom d'une sauvegarde : il se referme à la fin.
 	double stripUnsafeUntil = 0.0; // (1.15.1) voir UiFrameInput::stripUnsafe
 	bool nameEntry = false, keyboardAuto = false;
@@ -955,6 +970,8 @@ void devReportOpened(App &app, double now);
 void devStartReport(App &app, double now);
 void devFinishReport(App &app, double now);
 void devFrame(App &app, double now);
+void markUpdate(App &app, double now, bool both, bool quiet); // (application d'essai) le geste « bug »
+void markFlush(App &app);                                     // attend le paquet en cours d'écriture
 
 // render.cpp
 void uploadPreview(App &app);

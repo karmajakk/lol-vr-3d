@@ -4756,7 +4756,7 @@ index c2821be..3085bf4 100644
  
  class TextDisplayer;
 diff --git a/engines/kyra/gui/saveload_lol.cpp b/engines/kyra/gui/saveload_lol.cpp
-index a6eed4b..e5cc3d2 100644
+index a6eed4b..d5014b2 100644
 --- a/engines/kyra/gui/saveload_lol.cpp
 +++ b/engines/kyra/gui/saveload_lol.cpp
 @@ -44,6 +44,8 @@ Common::Error LoLEngine::loadGameState(int slot) {
@@ -4768,7 +4768,7 @@ index a6eed4b..e5cc3d2 100644
  	if (header.originalSave)
  		warning("Trying to load savegame from original interpreter, while this is possible, it is not officially supported");
  
-@@ -344,8 +346,17 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
+@@ -344,11 +346,38 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
  	const char *fileName = getSavegameFilename(slot);
  
  	Common::OutSaveFile *out = openSaveForWriting(fileName, saveName, thumbnail);
@@ -4786,9 +4786,30 @@ index a6eed4b..e5cc3d2 100644
 +		return _saveFileMan->getError().getCode() != Common::kNoError ? _saveFileMan->getError() : Common::Error(Common::kCreatingFileFailed);
 +	}
  
++	// lol-vr-3d: the save holds no door halfway, so the game ended the doors on the move first, in the game being played
++	// too: a door jumped shut or open at each save. They are ended in the copy only, then move on from where they were.
++	OpenDoorState doorsMoving[3];
++	uint8 doorWalls[3][2];
++	for (int i = 0; i < 3; i++) {
++		doorsMoving[i] = _openDoorState[i];
++		if (!doorsMoving[i].block)
++			continue;
++		doorWalls[i][0] = _levelBlockProperties[doorsMoving[i].block].walls[doorsMoving[i].wall];
++		doorWalls[i][1] = _levelBlockProperties[doorsMoving[i].block].walls[doorsMoving[i].wall ^ 2];
++	}
  	completeDoorOperations();
  	generateTempData();
-@@ -512,9 +523,51 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
++	for (int i = 0; i < 3; i++) {
++		if (!doorsMoving[i].block)
++			continue;
++		_levelBlockProperties[doorsMoving[i].block].walls[doorsMoving[i].wall] = doorWalls[i][0];
++		_levelBlockProperties[doorsMoving[i].block].walls[doorsMoving[i].wall ^ 2] = doorWalls[i][1];
++		_openDoorState[i] = doorsMoving[i];
++	}
+ 
+ 	for (int i = 0; i < 4; i++) {
+ 		LoLCharacter *c = &_characters[i];
+@@ -512,9 +541,51 @@ Common::Error LoLEngine::saveGameStateIntern(int slot, const char *saveName, con
  	}
  
  	delete out;

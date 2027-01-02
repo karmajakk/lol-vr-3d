@@ -112,6 +112,7 @@ void android_main(android_app *androidApp) {
 	androidApp->activity->vm->DetachCurrentThread();
 	if (app.settingsDirty)
 		saveSettings(app);
+	lolvrapp::markFlush(app);
 	lolvr::atomicWriteFlush(); // (1.8.1) les réglages en attente
 	LOGI("fin de l'application");
 	_exit(0);

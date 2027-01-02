@@ -6,6 +6,7 @@
 #include <string>
 
 #include "../src/atomic_file.h"
+#include "../src/bug_marker.h"
 #include "../src/wrist_arrival.h"
 
 using namespace lolvr;
@@ -74,8 +75,31 @@ static void arrivals() {
 	}
 }
 
+// Le geste « bug » : joué image par image (72 par seconde) ; compte les paquets demandés.
+template <class F> static int marks(double seconds, F hands) {
+	BugMarker m;
+	int fired = 0;
+	for (int i = 0; i < (int)(seconds * 72.0); i++) {
+		bool both = false, quiet = true, free = true;
+		hands(i / 72.0, both, quiet, free);
+		fired += m.update(i / 72.0, both, quiet, free) == BugMarker::kFire ? 1 : 0;
+	}
+	return fired;
+}
+
+static void marker() {
+	check(marks(5, [](double t, bool &b, bool &, bool &) { b = t > 1 && t < 2.2; }) == 1, "geste : deux poignées une seconde, un paquet");
+	check(marks(9, [](double t, bool &b, bool &, bool &) { b = t > 1; }) == 1, "geste : tenues longtemps, un seul paquet");
+	check(marks(5, [](double t, bool &b, bool &, bool &) { b = t > 1 && t < 1.8; }) == 0, "geste : trop court, rien");
+	check(marks(5, [](double t, bool &b, bool &q, bool &) { b = t > 1; q = t < 1.5; }) == 0, "geste : une attaque ou un pas pendant, rien");
+	check(marks(9, [](double t, bool &b, bool &q, bool &) { b = t > 1; q = t > 3; }) == 0, "geste : poignées déjà serrées en marchant, rien");
+	check(marks(9, [](double t, bool &b, bool &, bool &f) { b = t > 1; f = t > 3; }) == 0, "geste : un paquet encore en cours, rien");
+	check(marks(10, [](double t, bool &b, bool &, bool &) { b = (t > 1 && t < 3) || (t > 4 && t < 6); }) == 2, "geste : refait, un second paquet");
+}
+
 int main() {
 	arrivals();
+	marker();
 	const std::string dir = "/tmp/file_test_" + std::to_string(getpid()), p = dir + "/reglages.txt";
 	mkdir(dir.c_str(), 0700);
 	struct stat st;

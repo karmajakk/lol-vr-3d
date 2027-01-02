@@ -166,6 +166,10 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	XrVector2f left = getStick(app, kLeft);
 	XrVector2f right = getStick(app, kRight);
 	const bool menuButton = getBool(app, app.menuAction, -1);
+#if LOLVR_ESSAI
+	markUpdate(app, now, app.squeezeDown[kLeft] && app.squeezeDown[kRight],
+	           !app.triggerDown[kLeft] && !app.triggerDown[kRight] && hypotf(left.x, left.y) < 0.35f && hypotf(right.x, right.y) < 0.35f);
+#endif
 	{ // (1.8.3) le reste de ce que la page des contrôles allume
 		app.heldButtons |= fabsf(left.x) > 0.5f || fabsf(left.y) > 0.5f ? lolvr::kHeldLeftStick : 0;
 		app.heldButtons |= fabsf(right.x) > 0.5f ? lolvr::kHeldRightStick : 0;

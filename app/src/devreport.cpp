@@ -65,12 +65,93 @@ void devStartReport(App &app, double now) {
 	app.devStatus = "Enregistrement…";
 }
 
+// (application d'essai) Une vibration du geste « bug », dans les deux mains (muette si le joueur a coupé les vibrations).
+static void markPulse(App &app, double at, float seconds) {
+	for (int h = 0; h < 2; h++)
+		delayedPulse(app, at, h, 1.0f, seconds);
+}
+
+// Le paquet du geste : les images réduites et l'écriture dans un fil à part, pour ne pas faire sauter la vue. Écrit à
+// côté puis renommé : un paquet coupé par la fermeture ne se confond pas avec un vrai.
+static void markWrite(App &app, lolvr::ZipWriter &&zip, const std::string &path) {
+	if (app.markWriter.joinable())
+		app.markWriter.join();
+	app.markState = 1;
+	std::atomic<int> *state = &app.markState;
+	app.markWriter = std::thread([state, path, zip = std::move(zip), m = std::move(app.devMoment)]() mutable {
+		if (!m.game.empty())
+			zip.add("jeu.ppm", m.game);
+		if (!m.view.empty())
+			zip.add("vue-gauche.ppm", lolvr::devPpm(m.view.data(), m.viewW, m.viewH, 2, true));
+		if (!m.viewRight.empty())
+			zip.add("vue-droite.ppm", lolvr::devPpm(m.viewRight.data(), m.viewW, m.viewH, 2, true));
+		const std::string part = path + ".en-cours";
+		const bool ok = zip.write(part) && rename(part.c_str(), path.c_str()) == 0;
+		if (!ok)
+			unlink(part.c_str());
+		LOGI("paquet %s : %s", ok ? "écrit" : "RATÉ", path.c_str());
+		*state = ok ? 2 : 3;
+	});
+}
+
+void markFlush(App &app) {
+	if (app.markWriter.joinable())
+		app.markWriter.join();
+}
+
+void markUpdate(App &app, double now, bool both, bool quiet) {
+	if (!app.devMode)
+		return;
+	const int state = app.markState;
+	if (state >= 2) {
+		markFlush(app);
+		app.markState = 0;
+		if (state == 3) // (raté : trois longues)
+			for (int k = 0; k < 3; k++)
+				markPulse(app, now + 0.02 + 0.55 * k, 0.40f);
+	}
+	const bool free = !app.devPending && !app.devReportOpen && !app.devSaveAsked && app.markState == 0;
+	switch (app.bugMarker.update(now, both, quiet, free)) {
+	case lolvr::BugMarker::kStart:
+		devMark(app, now);
+		app.devMoment.bothEyes = true;
+		break;
+	case lolvr::BugMarker::kCancel:
+		if (!app.devPending && !app.devReportOpen)
+			app.devMoment = DevMoment();
+		break;
+	case lolvr::BugMarker::kFire:
+		if (!free)
+			break;
+		if (!app.devMoment.ok) {
+			devMark(app, now);
+			app.devMoment.bothEyes = true;
+		}
+		askSave(app, now);
+		app.devPending = app.devPendingMark = true;
+		app.devSubmitAt = now;
+		app.devPendingTicket = 0;
+		app.devPendingNote = "(aucune : signalé par le geste)";
+		app.devPendingName.clear();
+		markPulse(app, now, 0.15f); // (pris en compte : les mains peuvent lâcher)
+		break;
+	default:
+		break;
+	}
+}
+
 void devFinishReport(App &app, double now) {
 	makeDirs(app.devDir);
 	// Le prochain numéro libre.
 	int n = 1;
 	char name[96];
-	for (; n < 1000; n++) {
+	if (app.devPendingMark) {
+		const time_t t = time(nullptr);
+		struct tm tmv;
+		localtime_r(&t, &tmv);
+		strftime(name, sizeof(name), "paquet_%Y%m%d_%H%M%S.zip", &tmv);
+	}
+	for (; n < 1000 && !app.devPendingMark; n++) {
 		if (!app.devPendingName.empty())
 			snprintf(name, sizeof(name), "rapport_%03d_%s.zip", n, app.devPendingName.c_str());
 		else
@@ -81,16 +162,19 @@ void devFinishReport(App &app, double now) {
 	}
 	std::string note;
 	{
-		char head[512];
+		char head[640];
 		time_t t = time(nullptr);
 		struct tm tmv;
 		localtime_r(&t, &tmv);
 		char when[64];
 		strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", &tmv);
-		snprintf(head, sizeof(head), "Lands of Lore VR 3D %s\nRapport : %s\nDate : %s\nNiveau %d, case %d (x %d, y %d), direction %d\n",
-		         LOLVR_VERSION_NAME, name, when, app.devMoment.level, app.devMoment.block, app.devMoment.block & 31, app.devMoment.block >> 5, app.devMoment.direction);
+		snprintf(head, sizeof(head), "Lands of Lore VR 3D %s%s\nCommit : %s\nRapport : %s\nDate : %s\nNiveau %d, case %d (x %d, y %d), direction %d\n",
+		         LOLVR_VERSION_NAME, LOLVR_ESSAI ? " (application d'essai)" : "", LOLVR_COMMIT, name, when, app.devMoment.level, app.devMoment.block, app.devMoment.block & 31, app.devMoment.block >> 5, app.devMoment.direction);
 		note = head;
-		snprintf(head, sizeof(head), "Images et journal pris %.0f s avant l'enregistrement (à l'ouverture du menu)\n", app.devSubmitAt - app.devMoment.at);
+		if (app.devPendingMark)
+			snprintf(head, sizeof(head), "Geste « bug » (deux poignées) : images et journal du début du geste, sauvegarde demandée %.1f s après\n", app.devSubmitAt - app.devMoment.at);
+		else
+			snprintf(head, sizeof(head), "Images et journal pris %.0f s avant l'enregistrement (à l'ouverture du menu)\n", app.devSubmitAt - app.devMoment.at);
 		note += head;
 	}
 	if (!app.devPendingName.empty())
@@ -133,10 +217,25 @@ void devFinishReport(App &app, double now) {
 			rename(crashPath.c_str(), (app.devDir + "/plantage-envoye.txt").c_str());
 		}
 	}
+	if (app.devPendingMark) {
+		if (app.level.sceneBusy || app.cutscene)
+			note += "\n(une scène jouait : la sauvegarde ne la contient pas)\n";
+		if (app.doorAnim)
+			note += "\n(une porte bougeait : elle est déjà au bout de sa course dans la sauvegarde)\n";
+		if (app.devMoment.view.empty() || app.devMoment.viewRight.empty())
+			note += "\n(vue du casque : pas prise)\n";
+	}
 	zip.add("note.txt", note);
 	zip.add("journal.txt", app.devMoment.journal);
 	if (!app.controllerNotes.empty()) // (1.27 : ce que le casque a donné de ses manettes : noms et tailles)
 		zip.add("manettes.txt", app.controllerNotes);
+	if (app.devPendingMark) {
+		markWrite(app, std::move(zip), app.devDir + "/" + name);
+		app.devPending = app.devPendingMark = false;
+		app.devSaveAsked = false;
+		app.devMoment = DevMoment();
+		return;
+	}
 	if (!app.devMoment.game.empty())
 		zip.add("jeu.ppm", app.devMoment.game);
 	if (!app.devMoment.view.empty())

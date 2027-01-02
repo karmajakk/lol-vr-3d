@@ -864,14 +864,16 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 				Mat4 proj = lolvr::projectionFromTangents(tanf(fov.angleLeft), tanf(fov.angleRight), tanf(fov.angleDown), tanf(fov.angleUp), 0.05f, 60.0f);
 				Mat4 view = lolvr::viewFromPose(toVec3(views[eye].pose.position), toQuat(views[eye].pose.orientation));
 				app.scene.render(view, proj, app.ss);
-				if (eye == 0 && app.devMoment.viewWanted) {
-					// Mode développeur : la vue de l'œil gauche pour le rapport (une seule fois).
+				if (app.devMoment.viewWanted && (eye == 0 || app.devMoment.bothEyes)) {
+					// Mode développeur : la vue de l'œil gauche pour le rapport (une seule fois) ; les deux yeux pour le geste « bug ».
+					std::vector<uint8_t> &into = eye == 0 ? app.devMoment.view : app.devMoment.viewRight;
 					app.devMoment.viewW = sc.width;
 					app.devMoment.viewH = sc.height;
-					app.devMoment.view.assign((size_t)sc.width * sc.height * 4, 0);
+					into.assign((size_t)sc.width * sc.height * 4, 0);
 					glPixelStorei(GL_PACK_ALIGNMENT, 1);
-					glReadPixels(0, 0, sc.width, sc.height, GL_RGBA, GL_UNSIGNED_BYTE, app.devMoment.view.data());
-					app.devMoment.viewWanted = false;
+					glReadPixels(0, 0, sc.width, sc.height, GL_RGBA, GL_UNSIGNED_BYTE, into.data());
+					if (eye == 1 || !app.devMoment.bothEyes)
+						app.devMoment.viewWanted = false;
 				}
 				const GLenum discard[] = {GL_DEPTH_ATTACHMENT};
 				glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, discard);

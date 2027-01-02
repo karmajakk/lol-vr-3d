@@ -26,6 +26,12 @@ BUILD_TOOLS_VERSION="37.0.0"   # (1.5.5) build-tools: aapt2, zipalign, apksigner
 PLATFORM_VERSION="android-36"  # (1.5.5) android.jar for aapt2 (stable, not a beta)
 VERSION_NAME="${LOLVR_VERSION_NAME:-0.1-dev}"
 VERSION_CODE="${LOLVR_VERSION_CODE:-1}"
+# LOLVR_ESSAI=1 : l'application d'essai, à côté du mod (autre nom de paquet), avec les outils de signalement des bugs.
+# Jamais publiée : sans cette variable, rien de tout cela n'est compilé.
+ESSAI="${LOLVR_ESSAI:-0}"
+[ "$ESSAI" = 0 ] || [ "$ESSAI" = 1 ] || { echo "LOLVR_ESSAI : 0 ou 1"; exit 1; }
+COMMIT="$(git -C "$ROOT" rev-parse --short=10 HEAD 2>/dev/null || echo inconnu)"
+[ "$COMMIT" = inconnu ] || git -C "$ROOT" diff --quiet HEAD -- || COMMIT="$COMMIT+modifs"
 JOBS="$(nproc)"
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
@@ -175,6 +181,11 @@ for src in $APP_SOURCES; do
 	"$CLANG" --target=aarch64-linux-android29 -std=c++17 -fsyntax-only -Wall -Wextra -Wno-missing-field-initializers \
 		-I"$PREBUILT/include" -isystem "$PREBUILT/basisu" -I"$NDK/sources/android/native_app_glue" "$ROOT/app/src/$src"
 done
+# L'autre variante aussi (mod ou application d'essai), là où le geste « bug » change le code.
+for src in $(cd "$ROOT/app/src" && grep -l LOLVR_ESSAI *.cpp); do
+	"$CLANG" --target=aarch64-linux-android29 -std=c++17 -fsyntax-only -Wall -Wextra -Wno-missing-field-initializers -DLOLVR_ESSAI=$((1 - ESSAI)) \
+		-I"$PREBUILT/include" -isystem "$PREBUILT/basisu" -I"$NDK/sources/android/native_app_glue" "$ROOT/app/src/$src"
+done
 echo "Code de l'application : OK"
 
 # ---------------------------------------------------------------------------
@@ -187,7 +198,7 @@ cp "$CORE_SO" "$PREBUILT/libretro.so"
 # ---------------------------------------------------------------------------
 step "5/6 Compilation de l'application"
 mkdir -p "$PREBUILT/include"
-printf '#define LOLVR_VERSION_NAME "%s"\n' "$VERSION_NAME" > "$PREBUILT/include/lolvr_version.h"
+printf '#define LOLVR_VERSION_NAME "%s"\n#define LOLVR_COMMIT "%s"\n#define LOLVR_ESSAI %s\n' "$VERSION_NAME" "$COMMIT" "$ESSAI" > "$PREBUILT/include/lolvr_version.h"
 (cd "$ROOT/android" && "$NDK/ndk-build" -j"$JOBS")
 ls -la "$ROOT/android/libs/arm64-v8a/"
 
@@ -206,7 +217,14 @@ cp "$SCUMMVM"/dists/engine-data/kyra.dat "$SCUMMVM"/dists/engine-data/fonts.dat 
 
 # (1.16.2) L'icône de l'application (android/res, dessinée par scripts/dev/make_icon.py).
 "$BUILD_TOOLS/aapt2" compile --dir "$ROOT/android/res" -o "$BUILD/res.zip"
-"$BUILD_TOOLS/aapt2" link -o "$BUILD/base.apk" --manifest "$ROOT/android/AndroidManifest.xml" -I "$PLATFORM_JAR" \
+MANIFEST="$ROOT/android/AndroidManifest.xml"
+if [ "$ESSAI" = 1 ]; then
+	sed -e 's/package="com.karmajakk.lolvr3d"/package="com.karmajakk.lolvr3d.essai"/' \
+	    -e 's/android:label="Lands of Lore VR 3D"/android:label="ESSAI Lands of Lore"/' "$MANIFEST" > "$BUILD/AndroidManifest.xml"
+	MANIFEST="$BUILD/AndroidManifest.xml"
+	[ "$(grep -c 'lolvr3d.essai"\|ESSAI Lands of Lore' "$MANIFEST")" = 2 ] || { echo "ERREUR : manifeste de l'application d'essai"; exit 1; }
+fi
+"$BUILD_TOOLS/aapt2" link -o "$BUILD/base.apk" --manifest "$MANIFEST" -I "$PLATFORM_JAR" \
 	--version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$BUILD/res.zip"
 # Les licences : celle du projet, des composants tiers, et celles de ScummVM.
 mkdir -p "$APK_DIR/assets/licenses/scummvm"
@@ -221,6 +239,13 @@ cp "$BUILD/aligned.apk" "$BUILD/non-signee.apk"
 "$BUILD_TOOLS/apksigner" verify "$BUILD/lol-vr-3d.apk"
 "$BUILD_TOOLS/aapt2" dump badging "$BUILD/lol-vr-3d.apk" > "$BUILD/badging.txt"
 grep "^application:" "$BUILD/badging.txt"
+# Le mod publié ne demande ni Internet ni micro ; l'application d'essai ne se fait jamais passer pour lui.
+if [ "$ESSAI" = 0 ]; then
+	grep -q "^package: name='com.karmajakk.lolvr3d' " "$BUILD/badging.txt" || { echo "ERREUR : nom de paquet inattendu"; exit 1; }
+	! grep -E "^uses-permission.*(INTERNET|RECORD_AUDIO|CAMERA)" "$BUILD/badging.txt" || { echo "ERREUR : permission interdite dans le mod publié"; exit 1; }
+else
+	grep -q "^package: name='com.karmajakk.lolvr3d.essai' " "$BUILD/badging.txt" || { echo "ERREUR : nom de paquet inattendu"; exit 1; }
+fi
 grep -q "^application:.*icon='res/" "$BUILD/badging.txt" || { echo "ERREUR : l'APK n'a pas d'icône"; exit 1; }
 rm -f "$BUILD/base.apk" "$BUILD/aligned.apk" "$BUILD/lol-vr-3d.apk.idsig"
 ls -la "$BUILD/lol-vr-3d.apk"
