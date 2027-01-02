@@ -21,8 +21,11 @@ void devMark(App &app, double now) {
 	m.block = app.level.block;
 	m.direction = app.level.direction & 3;
 	m.journal = app.devJournal.text(now, 30.0);
-	if (app.frame.width > 0 && app.frame.height > 0 && app.frame.rgba.size() >= (size_t)app.frame.width * app.frame.height * 4)
+	if (app.frame.width > 0 && app.frame.height > 0 && app.frame.rgba.size() >= (size_t)app.frame.width * app.frame.height * 4) {
 		m.game = lolvr::devPpm(app.frame.rgba.data(), app.frame.width, app.frame.height, 1, false);
+		m.gameW = app.frame.width;
+		m.gameH = app.frame.height;
+	}
 }
 
 static void askSave(App &app, double now) {
@@ -72,29 +75,69 @@ static void markPulse(App &app, double at, float seconds) {
 }
 
 // Le paquet du geste : les images réduites et l'écriture dans un fil à part, pour ne pas faire sauter la vue. Écrit à
-// côté puis renommé : un paquet coupé par la fermeture ne se confond pas avec un vrai.
-static void markWrite(App &app, lolvr::ZipWriter &&zip, const std::string &path) {
+// côté puis renommé : un paquet coupé par la fermeture ne se confond pas avec un vrai. Écrit une première fois sans la voix,
+// tout de suite (le casque enlevé ou l'application fermée n'y perdent que la voix), puis une seconde avec elle.
+static void markWrite(App &app, lolvr::ZipWriter &&zip, std::string &&note, const std::string &path) {
 	if (app.markWriter.joinable())
 		app.markWriter.join();
 	app.markState = 1;
 	std::atomic<int> *state = &app.markState;
-	app.markWriter = std::thread([state, path, zip = std::move(zip), m = std::move(app.devMoment)]() mutable {
-		if (!m.game.empty())
+	app.markWriter = std::thread([state, path, zip = std::move(zip), note = std::move(note), mic = app.mic, m = std::move(app.devMoment)]() mutable {
+		if (!m.game.empty()) {
+			const uint8_t *game = m.game.data() + (m.game.size() - (size_t)m.gameW * m.gameH * 3);
+			lolvr::devDrawScreen(m.view, m.viewW, m.viewH, m.eyes[0], m.screen, game, m.gameW, m.gameH);
+			lolvr::devDrawScreen(m.viewRight, m.viewW, m.viewH, m.eyes[1], m.screen, game, m.gameW, m.gameH);
 			zip.add("jeu.ppm", m.game);
+		}
 		if (!m.view.empty())
 			zip.add("vue-gauche.ppm", lolvr::devPpm(m.view.data(), m.viewW, m.viewH, 2, true));
 		if (!m.viewRight.empty())
 			zip.add("vue-droite.ppm", lolvr::devPpm(m.viewRight.data(), m.viewW, m.viewH, 2, true));
-		const std::string part = path + ".en-cours";
-		const bool ok = zip.write(part) && rename(part.c_str(), path.c_str()) == 0;
-		if (!ok)
-			unlink(part.c_str());
-		LOGI("paquet %s : %s", ok ? "écrit" : "RATÉ", path.c_str());
+		auto write = [&](const std::string &voice, const std::vector<uint8_t> *wav) {
+			lolvr::ZipWriter all = zip;
+			all.add("note.txt", note + voice);
+			if (wav)
+				all.add("voix.wav", *wav);
+			const std::string part = path + ".en-cours";
+			const bool ok = all.write(part) && rename(part.c_str(), path.c_str()) == 0;
+			if (!ok)
+				unlink(part.c_str());
+			LOGI("paquet %s : %s", ok ? "écrit" : "RATÉ", path.c_str());
+			return ok;
+		};
+		bool ok = write(mic ? "\nVoix : pas encore enregistrée (application fermée avant la fin ?)\n" : "", nullptr);
+		if (mic) {
+			bool stopping = false;
+			double until = nowSeconds() + 30.0; // (un micro qui ne répond jamais ne retient ni les paquets suivants, ni la fermeture)
+			while (mic->state < MicClip::kDone && nowSeconds() < until) {
+				if (mic->stop && !stopping) {
+					stopping = true;
+					until = std::min(until, nowSeconds() + 3.0);
+				}
+				std::this_thread::sleep_for(std::chrono::milliseconds(20));
+			}
+			char line[200];
+			if (mic->state == MicClip::kDone) {
+				int peak = 0;
+				for (int16_t s : mic->samples)
+					peak = std::max(peak, abs((int)s));
+				snprintf(line, sizeof(line), "\nVoix : voix.wav, %.1f s, niveau le plus fort %d sur 32768%s%s\n", (double)mic->samples.size() / mic->rate, peak,
+				         mic->error.empty() ? "" : ", coupée : ", mic->error.c_str());
+				const std::vector<uint8_t> wav = lolvr::devWav(mic->samples, mic->rate);
+				ok = write(line, &wav) || ok; // (raté : le premier, sans la voix, reste)
+			} else {
+				snprintf(line, sizeof(line), "\nVoix : pas enregistrée (%s)\n", mic->state == MicClip::kFailed ? mic->error.c_str() : "le micro n'a pas répondu");
+				ok = write(line, nullptr) || ok;
+			}
+		}
 		*state = ok ? 2 : 3;
 	});
 }
 
+// À la fermeture : la voix s'arrête là, et le paquet s'écrit avec ce qu'elle a donné.
 void markFlush(App &app) {
+	if (app.mic)
+		app.mic->stop = true;
 	if (app.markWriter.joinable())
 		app.markWriter.join();
 }
@@ -104,13 +147,27 @@ void markUpdate(App &app, double now, bool both, bool quiet) {
 		return;
 	const int state = app.markState;
 	if (state >= 2) {
-		markFlush(app);
+		if (app.markWriter.joinable())
+			app.markWriter.join();
 		app.markState = 0;
 		if (state == 3) // (raté : trois longues)
 			for (int k = 0; k < 3; k++)
 				markPulse(app, now + 0.02 + 0.55 * k, 0.40f);
 	}
-	const bool free = !app.devPending && !app.devReportOpen && !app.devSaveAsked && app.markState == 0;
+	// Le coup dans les mains : le micro écoute, on peut parler. Deux longs : pris, mais sans la voix (micro refusé).
+	if (app.micPulseBy > 0.0 && app.mic) {
+		const int mic = app.mic->state;
+		if (mic == MicClip::kListening || mic == MicClip::kDone) {
+			markPulse(app, now, 0.15f);
+			app.micPulseBy = 0.0;
+		} else if (mic == MicClip::kFailed || now > app.micPulseBy) {
+			for (int k = 0; k < 2; k++)
+				markPulse(app, now + 0.02 + 0.55 * k, 0.40f);
+			app.micPulseBy = 0.0;
+		}
+	}
+	// (un nouveau geste pendant les vingt secondes : la voix d'avant s'arrête là, et le nouveau paquet suit)
+	const bool free = !app.devPending && !app.devReportOpen && !app.devSaveAsked;
 	switch (app.bugMarker.update(now, both, quiet, free)) {
 	case lolvr::BugMarker::kStart:
 		devMark(app, now);
@@ -133,7 +190,10 @@ void markUpdate(App &app, double now, bool both, bool quiet) {
 		app.devPendingTicket = 0;
 		app.devPendingNote = "(aucune : signalé par le geste)";
 		app.devPendingName.clear();
-		markPulse(app, now, 0.15f); // (pris en compte : les mains peuvent lâcher)
+#if LOLVR_ESSAI
+		app.mic = micStart(app.mic);
+		app.micPulseBy = now + 1.5;
+#endif
 		break;
 	default:
 		break;
@@ -223,12 +283,13 @@ void devFinishReport(App &app, double now) {
 		if (app.devMoment.view.empty() || app.devMoment.viewRight.empty())
 			note += "\n(vue du casque : pas prise)\n";
 	}
-	zip.add("note.txt", note);
+	if (!app.devPendingMark) // (celle du geste attend la voix : markWrite)
+		zip.add("note.txt", note);
 	zip.add("journal.txt", app.devMoment.journal);
 	if (!app.controllerNotes.empty()) // (1.27 : ce que le casque a donné de ses manettes : noms et tailles)
 		zip.add("manettes.txt", app.controllerNotes);
 	if (app.devPendingMark) {
-		markWrite(app, std::move(zip), app.devDir + "/" + name);
+		markWrite(app, std::move(zip), std::move(note), app.devDir + "/" + name);
 		app.devPending = app.devPendingMark = false;
 		app.devSaveAsked = false;
 		app.devMoment = DevMoment();
@@ -277,6 +338,8 @@ void devFrame(App &app, double now) {
 		m = DevMoment(); // (le menu ouvert sans rapport : l'image rend sa place)
 	if (app.devPending && m.viewWanted && now - app.devSubmitAt > 5.0)
 		m.viewWanted = false; // (la vue n'a pas été dessinée : le rapport part sans elle)
+	if (app.devPendingMark && app.markState != 0) // (le paquet d'avant finit de s'écrire)
+		return;
 	if (app.devPending && !m.viewWanted && (app.quickSaveSeen != app.devSaveSerial || now - app.devSubmitAt > 3.0 || !app.gameStarted))
 		devFinishReport(app, now);
 }

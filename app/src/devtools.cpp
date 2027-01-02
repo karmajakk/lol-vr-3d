@@ -140,6 +140,70 @@ std::vector<uint8_t> devPpm(const uint8_t *rgba, int w, int h, int shrink, bool 
 	return out;
 }
 
+std::vector<uint8_t> devWav(const std::vector<int16_t> &samples, int rate) {
+	const uint32_t bytes = (uint32_t)(samples.size() * 2);
+	std::vector<uint8_t> out;
+	out.reserve(44 + bytes);
+	auto text = [&](const char *s) { out.insert(out.end(), s, s + 4); };
+	auto num = [&](uint32_t v, int n) {
+		for (int i = 0; i < n; i++)
+			out.push_back((uint8_t)(v >> (8 * i)));
+	};
+	text("RIFF");
+	num(36 + bytes, 4);
+	text("WAVE");
+	text("fmt ");
+	num(16, 4);
+	num(1, 2); // (PCM)
+	num(1, 2); // (mono)
+	num((uint32_t)rate, 4);
+	num((uint32_t)rate * 2, 4);
+	num(2, 2);
+	num(16, 2);
+	text("data");
+	num(bytes, 4);
+	for (int16_t s : samples)
+		num((uint16_t)s, 2);
+	return out;
+}
+
+void devDrawScreen(std::vector<uint8_t> &rgba, int w, int h, const DevEye &eye, const DevScreen &screen, const uint8_t *game, int gw, int gh) {
+	if (w < 1 || h < 1 || gw < 1 || gh < 1 || screen.w <= 0 || screen.h <= 0 || rgba.size() < (size_t)w * h * 4)
+		return;
+	const Quat back = conjugate(screen.rot);
+	const Vec3 o = rotate(back, eye.pos - screen.center);
+	const float R = screen.curve;
+	for (int y = 0; y < h; y++)
+		for (int x = 0; x < w; x++) {
+			uint8_t *p = &rgba[((size_t)y * w + x) * 4];
+			if (p[3] == 255)
+				continue;
+			const Vec3 d = rotate(back, rotate(eye.rot, Vec3{eye.left + (eye.right - eye.left) * (x + 0.5f) / w, eye.down + (eye.up - eye.down) * (y + 0.5f) / h, -1.0f}));
+			float t, sx;
+			if (R > 0) { // (un cylindre vertical, son axe à R devant l'écran)
+				const float oz = o.z - R, a = d.x * d.x + d.z * d.z, b = o.x * d.x + oz * d.z, c = o.x * o.x + oz * oz - R * R;
+				const float q = b * b - a * c;
+				if (a < 1e-9f || q < 0)
+					continue;
+				t = (-b + sqrtf(q)) / a;
+				sx = screen.w * atan2f(o.x + t * d.x, -(oz + t * d.z)) / (2.0f * atanf(screen.w * 0.5f / R)); // (le même arc que la couche)
+			} else {
+				if (d.z > -1e-6f)
+					continue;
+				t = -o.z / d.z;
+				sx = o.x + t * d.x;
+			}
+			const float u = sx / screen.w + 0.5f, v = 0.5f - (o.y + t * d.y) / screen.h;
+			if (t <= 0 || u < 0 || u >= 1 || v < 0 || v >= 1)
+				continue;
+			const uint8_t *g = game + ((size_t)(int)(v * gh) * gw + (int)(u * gw)) * 3;
+			for (int k = 0; k < 3; k++) {
+				const int c = p[k] + g[k] * (255 - p[3]) / 255;
+				p[k] = (uint8_t)(c > 255 ? 255 : c);
+			}
+		}
+}
+
 bool devReadFile(const std::string &path, std::vector<uint8_t> &out) {
 	FILE *f = fopen(path.c_str(), "rb");
 	if (!f)

@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+#include "vecmath.h"
+
 namespace lolvr {
 
 // Le journal : une ligne par changement de l'état du jeu et de l'application, gardée 30 s.
@@ -42,6 +44,21 @@ private:
 
 // Une image RVBA en PPM (P6), réduite d'un facteur entier, retournée de haut en bas au besoin.
 std::vector<uint8_t> devPpm(const uint8_t *rgba, int w, int h, int shrink, bool flipY);
+// Un son mono, 16 bits, en WAV.
+std::vector<uint8_t> devWav(const std::vector<int16_t> &samples, int rate);
+// (le geste « bug ») L'écran du jeu est une couche à part du casque : dans la photo d'un œil, sa place n'est qu'un trou. On l'y
+// redessine. rgba : l'œil, première ligne en bas, alpha prémultiplié ; game : l'image du jeu, RVB, première ligne en haut.
+struct DevScreen {
+	Vec3 center{0, 0, 0};
+	Quat rot{0, 0, 0, 1};
+	float w = 0, h = 0, curve = 0; // (mètres ; curve : le rayon de l'écran courbé, 0 s'il est plat)
+};
+struct DevEye {
+	Vec3 pos{0, 0, 0};
+	Quat rot{0, 0, 0, 1};
+	float left = 0, right = 0, down = 0, up = 0; // (tangentes)
+};
+void devDrawScreen(std::vector<uint8_t> &rgba, int w, int h, const DevEye &eye, const DevScreen &screen, const uint8_t *game, int gw, int gh);
 bool devReadFile(const std::string &path, std::vector<uint8_t> &out);
 
 } // namespace lolvr

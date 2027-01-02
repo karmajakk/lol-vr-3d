@@ -816,6 +816,8 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 			quadLayer.pose.position = toXr(viewCenter(app));
 			quadLayer.size = {app.dispW * app.quadScaleX, app.dispH * app.quadScaleY};
 			const float curveR = screenCurveRadius(app);
+			if (app.devMoment.viewWanted && app.devMoment.bothEyes)
+				app.devMoment.screen = {viewCenter(app), screenRot(app), app.dispW, app.dispH, curveR};
 			if (curveR > 0.0f) {
 				// (1.18) Le grand écran courbé : le même arc que son cadre et que le pointeur (voir kScreenCurve)
 				const float arc = 2.0f * atanf(app.dispW * 0.5f / curveR) * app.quadScaleX;
@@ -874,6 +876,7 @@ void renderFrame(App &app, float dt, int savedEnvironment) {
 					into.assign((size_t)sc.width * sc.height * 4, 0);
 					glPixelStorei(GL_PACK_ALIGNMENT, 1);
 					glReadPixels(0, 0, sc.width, sc.height, GL_RGBA, GL_UNSIGNED_BYTE, into.data());
+					app.devMoment.eyes[eye] = {toVec3(views[eye].pose.position), toQuat(views[eye].pose.orientation), tanf(fov.angleLeft), tanf(fov.angleRight), tanf(fov.angleDown), tanf(fov.angleUp)};
 					if (eye == 1 || !app.devMoment.bothEyes)
 						app.devMoment.viewWanted = false;
 				}

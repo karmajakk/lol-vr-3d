@@ -69,6 +69,11 @@ void android_main(android_app *androidApp) {
 		app.audio = startAudio(app.audioRate);
 	}
 
+#if LOLVR_ESSAI
+	if (ready)
+		micAskPermission(activity);
+#endif
+
 	double lastTime = nowSeconds();
 	while (!androidApp->destroyRequested) {
 		// Événements Android : on attend seulement quand il n'y a rien à afficher.

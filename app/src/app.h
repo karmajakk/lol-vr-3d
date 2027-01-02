@@ -4,6 +4,7 @@
 //   xr_platform.cpp   OpenXR, EGL, les images des yeux, les événements du casque, la présence
 //   xr_meta.cpp       ce qui est propre aux casques Meta (la réalité mixte, XR_FB_passthrough)
 //   audio_out.cpp     la sortie du son (AAudio)
+//   mic.cpp           la voix après le geste « bug » (application d'essai seulement)
 //   game.cpp          le cœur du jeu (ScummVM) : lancement, fichiers manquants
 //   input.cpp         les manettes, les touches envoyées au jeu
 //   settings.cpp      les réglages mémorisés
@@ -161,6 +162,17 @@ const int kEnvCount = lolvr::kEnvCount;
 
 // (1.9.1) Le moment qu'un rapport de bug raconte (devreport.cpp) ; oublié après deux minutes.
 const double kDevMomentFor = 120.0;
+// (application d'essai) mic.cpp : vingt secondes de voix après le geste « bug ». Un fil à part ; l'appli ne lit que l'état, puis le
+// son quand l'état est fini.
+struct MicClip {
+	enum State { kOpening, kListening, kDone, kFailed };
+	std::atomic<int> state{kOpening};
+	std::atomic<bool> stop{false};
+	int rate = 0;
+	std::vector<int16_t> samples;
+	std::string error;
+};
+
 struct DevMoment {
 	bool ok = false, viewWanted = false;
 	double at = 0.0;
@@ -171,6 +183,9 @@ struct DevMoment {
 	int viewW = 0, viewH = 0;
 	bool bothEyes = false;             // (le geste « bug ») l'œil droit aussi
 	std::vector<uint8_t> viewRight;
+	int gameW = 0, gameH = 0;
+	lolvr::DevEye eyes[2];
+	lolvr::DevScreen screen;           // (l'écran du jeu, s'il est dans une couche à part : w > 0)
 };
 
 // (1.27.1) La boîte de texte, d'origine : en bas devant soi (0,8 m sous les yeux, à 2 m).
@@ -606,6 +621,8 @@ struct App {
 	lolvr::BugMarker bugMarker;
 	bool devPendingMark = false;
 	std::thread markWriter;
+	std::shared_ptr<MicClip> mic;  // la voix après le dernier geste
+	double micPulseBy = 0.0;       // le coup dans les mains attend que le micro écoute, au plus jusque-là (0 : rien à dire)
 	std::atomic<int> markState{0}; // 0 rien, 1 en cours, 2 écrit, 3 raté
 	// Le clavier ouvert tout seul pour écrire le nom d'une sauvegarde : il se referme à la fin.
 	double stripUnsafeUntil = 0.0; // (1.15.1) voir UiFrameInput::stripUnsafe
@@ -971,6 +988,8 @@ void devStartReport(App &app, double now);
 void devFinishReport(App &app, double now);
 void devFrame(App &app, double now);
 void markUpdate(App &app, double now, bool both, bool quiet); // (application d'essai) le geste « bug »
+std::shared_ptr<MicClip> micStart(std::shared_ptr<MicClip> before); // mic.cpp
+void micAskPermission(ANativeActivity *activity);                   // une fois, au démarrage
 void markFlush(App &app);                                     // attend le paquet en cours d'écriture
 
 // render.cpp

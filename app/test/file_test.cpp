@@ -5,8 +5,10 @@
 
 #include <string>
 
+#include <cstring>
 #include "../src/atomic_file.h"
 #include "../src/bug_marker.h"
+#include "../src/devtools.h"
 #include "../src/wrist_arrival.h"
 
 using namespace lolvr;
@@ -97,9 +99,37 @@ static void marker() {
 	check(marks(10, [](double t, bool &b, bool &, bool &) { b = (t > 1 && t < 3) || (t > 4 && t < 6); }) == 2, "geste : refait, un second paquet");
 }
 
+// L'écran du jeu redessiné dans la photo d'un œil : face à lui, à 2 m, un écran de 2 m sur 1 (le quart du champ en hauteur).
+static void photo() {
+	const int n = 100;
+	std::vector<uint8_t> game = {255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255}; // (rouge, vert / bleu, blanc)
+	DevEye eye;
+	eye.left = eye.down = -1;
+	eye.right = eye.up = 1;
+	DevScreen screen;
+	screen.center = {0, 0, -2};
+	screen.w = 2;
+	screen.h = 1;
+	for (int curved = 0; curved < 2; curved++) {
+		screen.curve = curved ? 2.5f : 0;
+		std::vector<uint8_t> rgba((size_t)n * n * 4, 0);
+		rgba[(size_t)(60 * n + 40) * 4 + 3] = 255; // (un point du décor devant l'écran)
+		devDrawScreen(rgba, n, n, eye, screen, game.data(), 2, 2);
+		auto is = [&](int x, int y, int r, int g, int b) { // (y vers le haut, comme glReadPixels)
+			const uint8_t *p = &rgba[(size_t)(y * n + x) * 4];
+			return p[0] == r && p[1] == g && p[2] == b;
+		};
+		check(is(35, 55, 255, 0, 0) && is(65, 55, 0, 255, 0) && is(35, 45, 0, 0, 255) && is(65, 45, 255, 255, 255), curved ? "photo : écran courbé à l'endroit" : "photo : écran plat à l'endroit");
+		check(is(10, 55, 0, 0, 0) && is(50, 80, 0, 0, 0) && is(40, 60, 0, 0, 0), "photo : rien autour, ni devant le décor");
+	}
+	const std::vector<uint8_t> wav = devWav({1, -2}, 16000);
+	check(wav.size() == 48 && !memcmp(wav.data(), "RIFF", 4) && wav[24] == 0x80 && wav[25] == 0x3e && wav[44] == 1 && wav[46] == 0xfe && wav[47] == 0xff, "voix : un WAV correct");
+}
+
 int main() {
 	arrivals();
 	marker();
+	photo();
 	const std::string dir = "/tmp/file_test_" + std::to_string(getpid()), p = dir + "/reglages.txt";
 	mkdir(dir.c_str(), 0700);
 	struct stat st;

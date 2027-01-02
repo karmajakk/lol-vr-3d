@@ -198,7 +198,7 @@ cp "$CORE_SO" "$PREBUILT/libretro.so"
 # ---------------------------------------------------------------------------
 step "5/6 Compilation de l'application"
 mkdir -p "$PREBUILT/include"
-printf '#define LOLVR_VERSION_NAME "%s"\n#define LOLVR_COMMIT "%s"\n#define LOLVR_ESSAI %s\n' "$VERSION_NAME" "$COMMIT" "$ESSAI" > "$PREBUILT/include/lolvr_version.h"
+printf '#define LOLVR_VERSION_NAME "%s"\n#define LOLVR_COMMIT "%s"\n#ifndef LOLVR_ESSAI\n#define LOLVR_ESSAI %s\n#endif\n' "$VERSION_NAME" "$COMMIT" "$ESSAI" > "$PREBUILT/include/lolvr_version.h"
 (cd "$ROOT/android" && "$NDK/ndk-build" -j"$JOBS")
 ls -la "$ROOT/android/libs/arm64-v8a/"
 
@@ -220,9 +220,10 @@ cp "$SCUMMVM"/dists/engine-data/kyra.dat "$SCUMMVM"/dists/engine-data/fonts.dat 
 MANIFEST="$ROOT/android/AndroidManifest.xml"
 if [ "$ESSAI" = 1 ]; then
 	sed -e 's/package="com.karmajakk.lolvr3d"/package="com.karmajakk.lolvr3d.essai"/' \
-	    -e 's/android:label="Lands of Lore VR 3D"/android:label="ESSAI Lands of Lore"/' "$MANIFEST" > "$BUILD/AndroidManifest.xml"
+	    -e 's/android:label="Lands of Lore VR 3D"/android:label="ESSAI Lands of Lore"/' \
+	    -e 's|^    <application$|    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n&|' "$MANIFEST" > "$BUILD/AndroidManifest.xml"
 	MANIFEST="$BUILD/AndroidManifest.xml"
-	[ "$(grep -c 'lolvr3d.essai"\|ESSAI Lands of Lore' "$MANIFEST")" = 2 ] || { echo "ERREUR : manifeste de l'application d'essai"; exit 1; }
+	[ "$(grep -c 'lolvr3d.essai"\|ESSAI Lands of Lore\|RECORD_AUDIO' "$MANIFEST")" = 3 ] || { echo "ERREUR : manifeste de l'application d'essai"; exit 1; }
 fi
 "$BUILD_TOOLS/aapt2" link -o "$BUILD/base.apk" --manifest "$MANIFEST" -I "$PLATFORM_JAR" \
 	--version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$BUILD/res.zip"
@@ -243,8 +244,10 @@ grep "^application:" "$BUILD/badging.txt"
 if [ "$ESSAI" = 0 ]; then
 	grep -q "^package: name='com.karmajakk.lolvr3d' " "$BUILD/badging.txt" || { echo "ERREUR : nom de paquet inattendu"; exit 1; }
 	! grep -E "^uses-permission.*(INTERNET|RECORD_AUDIO|CAMERA)" "$BUILD/badging.txt" || { echo "ERREUR : permission interdite dans le mod publié"; exit 1; }
+	! grep -q "android.permission.RECORD_AUDIO" "$ROOT/android/libs/arm64-v8a/liblolvr.so" || { echo "ERREUR : le code du micro est dans le mod publié"; exit 1; }
 else
 	grep -q "^package: name='com.karmajakk.lolvr3d.essai' " "$BUILD/badging.txt" || { echo "ERREUR : nom de paquet inattendu"; exit 1; }
+	! grep -E "^uses-permission.*(INTERNET|CAMERA)" "$BUILD/badging.txt" || { echo "ERREUR : permission interdite dans l'application d'essai"; exit 1; }
 fi
 grep -q "^application:.*icon='res/" "$BUILD/badging.txt" || { echo "ERREUR : l'APK n'a pas d'icône"; exit 1; }
 rm -f "$BUILD/base.apk" "$BUILD/aligned.apk" "$BUILD/lol-vr-3d.apk.idsig"
