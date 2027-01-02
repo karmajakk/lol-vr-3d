@@ -1330,12 +1330,81 @@ void Ui::Impl::devClick(float x, float y, UiFrameOutput &out) {
 	}
 }
 
+// (application d'essai) La fiche « Mon test » : un billet à la fois, trois réponses, et de quoi passer ou revenir.
+// Ses boutons : la réponse en haut ; en bas, passer, fermer, finir. Au bilan, revenir et fermer.
+struct TestButton {
+	int x0, x1, y0, y1, does; // does : 1 à 3 la réponse, 4 avant, 5 après, 6 fermer, 7 j'ai terminé
+	const char *text;
+};
+static const TestButton kTestButtons[] = {
+    {12, 158, 404, 458, 1, "Marche"}, {166, 312, 404, 458, 2, "Presque"}, {320, 468, 404, 458, 3, "Ne marche pas"},
+    {12, 92, 484, 526, 4, "<"},       {100, 180, 484, 526, 5, ">"},        {188, 308, 484, 526, 6, "Fermer"}, {316, 468, 484, 526, 7, "J'ai terminé"}};
+
+static bool testShows(const TestButton &b, bool empty, bool end) { return b.does == 6 || (!empty && (!end || b.does == 4)); }
+
+void Ui::Impl::renderTest(Canvas &cv) {
+	const int W = kNoticeW, th = Canvas::textH(2), row = th + 2, bottom = 380;
+	cv.gcenterFit(latin1(testTitle.c_str()), 0, W, 12, W - 24, 2, kWhite);
+	cv.rect(12, 36, W - 12, 37, kDark);
+	cv.rect(12, 37, W - 12, 38, kLight);
+	int y = 46;
+	// (jamais sur les boutons : un texte trop long est coupé, avec trois points ; « | » : une nouvelle ligne)
+	auto lines = [&](const std::string &s, Rgb col) {
+		for (size_t i = 0; i <= s.size();) {
+			const size_t e = std::min(s.find('|', i), s.size());
+			for (const std::string &l : Canvas::wrap(latin1(s.substr(i, e - i).c_str()), W - 36, 2)) {
+				if (y + row > bottom)
+					return;
+				const bool last = y + 2 * row > bottom;
+				cv.gtext(last ? "..." : l, 18, y, 2, col);
+				y += row;
+			}
+			i = e + 1;
+		}
+	};
+	if (!testPlace.empty())
+		lines(testPlace, kPale);
+	if (!testSave.empty())
+		lines("Partie à charger : " + testSave, kPale);
+	y += 8;
+	lines(testTodo, kWhite);
+	y += 8;
+	if (!testSee.empty()) {
+		lines("Tu devrais voir :", kPale);
+		lines(testSee, kGold);
+	}
+	if (!testStatus.empty())
+		cv.gcenterFit(latin1(testStatus.c_str()), 0, W, 382, W - 24, 2, kBlue);
+	for (const TestButton &b : kTestButtons) {
+		if (!testShows(b, testTodo.empty(), testEnd))
+			continue;
+		const bool given = b.does == testAnswer && !testEnd;
+		cv.bevel(b.x0, b.y0, b.x1, b.y1, 2, !given);
+		cv.gcenterFit(latin1(b.text), b.x0, b.x1, (b.y0 + b.y1 - th) / 2, b.x1 - b.x0 - 12, 2, given ? kWhite : kGold);
+	}
+}
+
+void Ui::Impl::testClick(float x, float y, UiFrameOutput &out) {
+	for (const TestButton &b : kTestButtons) {
+		if (!testShows(b, testTodo.empty(), testEnd) || x < (float)b.x0 || x > (float)b.x1 || y < (float)b.y0 || y > (float)b.y1)
+			continue;
+		if (b.does <= 3)
+			out.testAnswer = b.does;
+		else if (b.does <= 5)
+			out.testBrowse = b.does == 4 ? -1 : 1;
+		else if (b.does == 7)
+			out.testDone = true;
+		else
+			noticeOpen = false;
+	}
+}
+
 void Ui::Impl::renderNotice() {
 	const int nh = noticeH();
 	Canvas cv{kNoticeW, nh, std::vector<uint8_t>((size_t)kNoticeW * nh * 4)};
 	cv.window();
-	if (noticeKind == 3) {
-		renderDev(cv);
+	if (noticeKind >= 3) {
+		noticeKind == 4 ? renderTest(cv) : renderDev(cv);
 		upload(noticeTex, cv.px, kNoticeW, nh, "dev");
 		noticeDirty = false;
 		return;

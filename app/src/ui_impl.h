@@ -951,7 +951,7 @@ struct Ui::Impl {
 	bool noticeDrag = false;
 	float noticeDragDist = 0.0f;
 	Vec3 noticeDragOff{0, 0, 0};
-	int noticeKind = 0; // 0 : « L3 change la vue », 1 : crédits et prérequis, 2 : la liste de contrôle, 3 : un rapport
+	int noticeKind = 0; // 0 : « L3 change la vue », 1 : crédits et prérequis, 2 : la liste de contrôle, 3 : un rapport, 4 : la fiche « Mon test »
 	// Mode développeur : la liste de contrôle (par pages) et la fenêtre du rapport
 	bool devMode = false;
 	bool freshAsked = false; // (1.9.1) demandé : le bouton le dit
@@ -962,6 +962,12 @@ struct Ui::Impl {
 	Vec3 noticePos{0, 0, 0}, noticeRight{1, 0, 0}, noticeUp{0, 1, 0};
 	void renderNotice();
 	void renderDev(Canvas &cv);
+	// (application d'essai) La fiche « Mon test » : ce que l'application en dit, et ses boutons
+	std::string testTitle, testPlace, testSave, testTodo, testSee, testStatus;
+	int testAnswer = 0;
+	bool testEnd = false;
+	void renderTest(Canvas &cv);
+	void testClick(float x, float y, UiFrameOutput &out);
 	void devClick(float x, float y, UiFrameOutput &out);
 	Vec3 menuPos = {0, 0, 0}, menuRight = {1, 0, 0}, menuUp = {0, 1, 0};
 	int menuHot = -1;

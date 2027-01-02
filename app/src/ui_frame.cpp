@@ -196,7 +196,17 @@ void Ui::Frame::prepare() {
 			d->noticeOpen = false;
 	}
 	if (d->noticeOpen && d->noticeKind >= 2) {
-		std::string sig = in.devNote + "\x01" + in.devName + "\x01" + std::to_string(d->devFocus) + "\x01" + in.devStatus + "\x01" + std::to_string(d->devTicket);
+		if (d->noticeKind == 4) {
+			d->testTitle = in.testTitle;
+			d->testPlace = in.testPlace;
+			d->testSave = in.testSave;
+			d->testTodo = in.testTodo;
+			d->testSee = in.testSee;
+			d->testStatus = in.testStatus;
+			d->testAnswer = in.testAnswer;
+			d->testEnd = in.testEnd;
+		}
+		std::string sig = in.testTitle + "\x01" + in.testPlace + "\x01" + in.testTodo + "\x01" + in.testStatus + "\x01" + std::to_string(in.testAnswer) + "\x01" + in.devNote + "\x01" + in.devName + "\x01" + std::to_string(d->devFocus) + "\x01" + in.devStatus + "\x01" + std::to_string(d->devTicket);
 		if (sig != d->devSig) {
 			d->devSig = sig;
 			d->noticeDirty = true;
@@ -2192,7 +2202,7 @@ void Ui::Frame::click() {
 				out.restClick = true;
 				out.clicked = true;
 			}
-		} else if (hitIndex == 2 && d->noticeKind == 3) {
+		} else if (hitIndex == 2 && d->noticeKind >= 3) {
 			// Mode développeur : les boutons de la liste ou du rapport
 			if (in.triggerPressed) {
 				out.clicked = true;
@@ -2203,7 +2213,7 @@ void Ui::Frame::click() {
 					d->noticeDragDist = bestT;
 					d->noticeDragOff = out.hit - d->noticePos;
 				} else {
-					d->devClick((hx + 1.0f) * 0.5f * (float)kNoticeW, py, out);
+					(d->*(d->noticeKind == 4 ? &Ui::Impl::testClick : &Ui::Impl::devClick))((hx + 1.0f) * 0.5f * (float)kNoticeW, py, out);
 				}
 			}
 		} else if (hitIndex == 2) {

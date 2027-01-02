@@ -870,6 +870,16 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	// (1.10) Le bouton menu : court, le menu du jeu, comme l'engrenage ; tenu 2 s, celui de ScummVM, en secours
 	// (une scène bloquée). Avant, toujours celui de ScummVM.
 	if (!menuButton || (app.helpSwallow & lolvr::kHeldMenu)) {
+#if LOLVR_ESSAI
+		// (application d'essai) Tenu entre une demi-seconde et deux : la fiche « Mon test ». Court, la fiche ouverte : il la ferme.
+		if (app.menuHeldSince >= 0.0 && !menuButton && (now - app.menuHeldSince >= 0.5 || app.ui.testOpen())) {
+			if (app.ui.testOpen())
+				app.ui.closeMenu();
+			else
+				testOpen(app, now);
+			app.menuHeldSince = -1.0;
+		}
+#endif
 		if (app.menuHeldSince >= 0.0 && !menuButton)
 			gameMenuButton(app, now);
 		app.menuHeldSince = -1.0;
@@ -877,6 +887,10 @@ void updateInput(App &app, XrTime time, float dt, double now) {
 	} else if (!app.menuServed) {
 		if (app.menuHeldSince < 0.0)
 			app.menuHeldSince = now;
+#if LOLVR_ESSAI
+		if (now - app.menuHeldSince >= 0.5 && now - dt - app.menuHeldSince < 0.5 && !app.ui.testOpen())
+			pulse(app, kLeft, 0.4f, 0.04f); // (on peut relâcher : la fiche)
+#endif
 		if (now - app.menuHeldSince > 2.0) {
 			app.menuHeldSince = -1.0;
 			app.menuServed = true;

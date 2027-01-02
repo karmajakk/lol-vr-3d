@@ -93,7 +93,7 @@ void Ui::setVrState(int mode, int view) {
 }
 
 void Ui::openDevPanel(int kind) {
-	d->noticeKind = kind == 3 ? 3 : 2;
+	d->noticeKind = kind == 3 || kind == 4 ? kind : 2;
 	d->noticeDirty = true;
 	d->noticeOpen = true;
 	d->noticeAhead = true;
@@ -126,6 +126,8 @@ void Ui::openMenu() {
 }
 
 int Ui::stripVersion() const { return d->stripStamp; }
+bool Ui::testOpen() const { return d->noticeOpen && d->noticeKind == 4; }
+
 bool Ui::settingsOpen() const { return d->menuOpen || d->noticeOpen; } // (et leurs fenêtres : liste, rapport, crédits)
 
 bool Ui::spellsCollapsed() const {

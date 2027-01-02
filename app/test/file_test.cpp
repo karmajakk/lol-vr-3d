@@ -9,6 +9,7 @@
 #include "../src/atomic_file.h"
 #include "../src/bug_marker.h"
 #include "../src/devtools.h"
+#include "../src/test_cards.h"
 #include "../src/wrist_arrival.h"
 
 using namespace lolvr;
@@ -126,7 +127,35 @@ static void photo() {
 	check(wav.size() == 48 && !memcmp(wav.data(), "RIFF", 4) && wav[24] == 0x80 && wav[25] == 0x3e && wav[44] == 1 && wav[46] == 0xfe && wav[47] == 0xff, "voix : un WAV correct");
 }
 
+// La fiche « Mon test » : la séance lue, les réponses écrites puis relues, l'ordre, le retour.
+static void cards() {
+	const std::string text = "# une séance\r\nseance: S1\r\n\r\nbillet: 23\r\nlieu: Tour\r\npartie: 139\r\nquoi: Descendre : lentement\r\nvoir: Des marches\r\nbillet: 50\nquoi: Trier\nbillet: C\nquoi: Joystick";
+	TestSession s;
+	s.load(text);
+	check(s.name == "S1" && s.cards.size() == 3 && s.cards[0].todo == "Descendre : lentement" && s.cards[0].save == "139" && s.cards[2].id == "C", "fiche : la séance lue");
+	std::string log = s.line(kTestAlmost, "date\tv");
+	s.answer(kTestAlmost);
+	check(s.at == 1 && s.left() == 2, "fiche : après une réponse, le test suivant");
+	s.browse(1); // (le 50 passé)
+	log += s.line(kTestWorks, "date\tv");
+	s.answer(kTestWorks);
+	check(s.at == 1 && s.left() == 1, "fiche : un test passé revient à la fin");
+	s.browse(-1);
+	log += s.line(kTestFails, "date\tv") + "S1\t-\tterminé\tdate\n" + "AUTRE\t50\tMarche\tdate\nligne coupée";
+	TestSession r;
+	r.load(text);
+	r.replay(log);
+	check(r.cards[0].answer == kTestFails && r.cards[1].answer == kTestNone && r.cards[2].answer == kTestWorks && r.at == 1, "fiche : relancée, la dernière réponse de chaque billet, à cette séance");
+	r.answer(kTestWorks);
+	check(r.left() == 0, "fiche : tout est répondu");
+	r.load("");
+	r.replay(log);
+	r.browse(1);
+	check(r.cards.empty() && r.left() == 0, "fiche : pas de séance");
+}
+
 int main() {
+	cards();
 	arrivals();
 	marker();
 	photo();

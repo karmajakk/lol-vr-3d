@@ -357,6 +357,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	in.devNote = app.devNote;
 	in.devName = app.devName;
 	in.devStatus = app.devStatus;
+#if LOLVR_ESSAI
+	testFill(app, now, in);
+#endif
 	// (1.6) Le personnage des boutons A et B : c'est le jeu qui l'encadre, de son bleu pâle d'origine
 	// (couleur 212), dans son image ; plus d'encadré jaune dessiné par le casque.
 	{
@@ -635,6 +638,9 @@ void updateUi(App &app, XrTime time, float dt, double now, bool pointer, bool tr
 	app.devTicket = out.devTicket;
 	if (out.devSubmit && !app.devPending)
 		devStartReport(app, now);
+#if LOLVR_ESSAI
+	testOutput(app, now, out);
+#endif
 	for (int i = 0; i < out.keyCount; i++) {
 		if (app.devReportOpen && out.devFocus == 1) {
 			// le nom du rapport : lettres, chiffres, tirets (un espace devient un tiret)

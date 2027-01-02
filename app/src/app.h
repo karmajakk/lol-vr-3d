@@ -75,6 +75,7 @@
 #include "core_host.h"
 #include "devtools.h"
 #include "bug_marker.h"
+#include "test_cards.h"
 #include "wrist_arrival.h"
 #include "libretro.h"
 #include "proctex.h"
@@ -620,6 +621,12 @@ struct App {
 	// (application d'essai) Le geste « bug » : deux poignées serrées une seconde. Le paquet s'écrit dans un fil à part.
 	lolvr::BugMarker bugMarker;
 	bool devPendingMark = false;
+	// La fiche « Mon test » (test_cards.h) : le bouton menu tenu une demi-seconde. Elle attend que la photo du moment soit prise.
+	lolvr::TestSession tests;
+	std::string testStatus;
+	double testAnsweredAt = -1.0; // (un clic doublé ne répond pas au test suivant)
+	double testOpenAt = -1.0; // demandée, depuis (-1 : non)
+	bool testEnd = false;     // le bilan
 	std::thread markWriter;
 	std::shared_ptr<MicClip> mic;  // la voix après le dernier geste
 	double micPulseBy = 0.0;       // le coup dans les mains attend que le micro écoute, au plus jusque-là (0 : rien à dire)
@@ -987,6 +994,9 @@ void devReportOpened(App &app, double now);
 void devStartReport(App &app, double now);
 void devFinishReport(App &app, double now);
 void devFrame(App &app, double now);
+void testOpen(App &app, double now);                          // (application d'essai) la fiche « Mon test »
+void testFill(App &app, double now, lolvr::UiFrameInput &in);
+void testOutput(App &app, double now, const lolvr::UiFrameOutput &out);
 void markUpdate(App &app, double now, bool both, bool quiet); // (application d'essai) le geste « bug »
 std::shared_ptr<MicClip> micStart(std::shared_ptr<MicClip> before); // mic.cpp
 void micAskPermission(ANativeActivity *activity);                   // une fois, au démarrage

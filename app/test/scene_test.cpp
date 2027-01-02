@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "../src/test_cards.h"
 #include "../src/proctex.h"
 #include "../src/room.h"
 #include "../src/scene.h"
@@ -2991,6 +2992,45 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 					check(o.devSubmit, "mode développeur : « Enregistrer le rapport »");
 					ui.update(in, o, tmp);
 				}
+				// (application d'essai) La fiche « Mon test » : ses boutons, puis le bilan.
+				in.testTitle = "Test 1 sur 2";
+				in.testTodo = "Essayer";
+				ui.openDevPanel(4);
+				ui.update(in, o, tmp);
+				ui.update(in, o, tmp);
+				dev = -1;
+				for (int i = 0; i < SceneState::kMaxPanels; i++)
+					if (tmp.panels[i].visible && tmp.panels[i].texW == 480 && tmp.panels[i].texH == 540) dev = i;
+				check(dev >= 0 && ui.testOpen() && !o.devReportOpen, "fiche « Mon test » : ouverte");
+				if (dev >= 0) {
+					const SceneState::Panel rp = tmp.panels[dev];
+					auto press = [&](float x, float y) {
+						aimAt(rp.center + rp.right * (rp.halfW * (x / 480.0f * 2.0f - 1.0f)) + rp.up * (rp.halfH * (1.0f - y / 540.0f * 2.0f)));
+						ui.update(in, o, tmp);
+						in.triggerDown = in.triggerPressed = true;
+						ui.update(in, o, tmp);
+						in.triggerDown = in.triggerPressed = false;
+					};
+					press(85, 430);
+					check(o.testAnswer == 1, "fiche : « Marche »");
+					press(239, 430);
+					check(o.testAnswer == 2, "fiche : « Presque »");
+					press(394, 430);
+					check(o.testAnswer == 3, "fiche : « Ne marche pas »");
+					press(52, 505);
+					check(o.testBrowse == -1 && !o.testAnswer, "fiche : la précédente");
+					press(140, 505);
+					check(o.testBrowse == 1, "fiche : la suivante");
+					press(392, 505);
+					check(o.testDone, "fiche : « J'ai terminé »");
+					in.testEnd = true;
+					ui.update(in, o, tmp);
+					press(85, 430);
+					check(!o.testAnswer && ui.testOpen(), "bilan : pas de réponse à cliquer");
+					press(248, 505);
+					check(!ui.testOpen(), "fiche : « Fermer »");
+					in.testEnd = false;
+				}
 				in.devMode = false;
 				ui.update(in, o, tmp);
 			}
@@ -3466,7 +3506,21 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 		in.devNote = sh.mode == 16 ? "La grille fermée revient un instant avant la forêt, juste après l'animation." : "";
 		in.devStatus = sh.mode == 16 ? "Rapport enregistré : rapport_001.zip" : "";
 		if (in.devMode) {
-			ui.openDevPanel(3);
+			if (const char *billet = getenv("LOLVR_FICHE")) { // (la fiche « Mon test » : un fichier de séance, et le numéro de la fiche)
+				TestSession ts;
+				std::vector<uint8_t> f;
+				devReadFile(billet, f);
+				ts.load(std::string(f.begin(), f.end()));
+				ts.browse(getenv("LOLVR_FICHE_N") ? atoi(getenv("LOLVR_FICHE_N")) : 0);
+				if (!ts.cards.empty()) {
+					const TestCard &c = ts.cards[ts.at];
+					in.testTitle = "Test " + std::to_string(ts.at + 1) + " sur " + std::to_string(ts.cards.size()) + "  -  billet " + c.id;
+					in.testPlace = c.place; in.testSave = c.save; in.testTodo = c.todo; in.testSee = c.see;
+				}
+				ui.openDevPanel(4);
+			} else {
+				ui.openDevPanel(3);
+			}
 			in.headPos = sh.eye;
 			in.headDir = {0, 0, -1};
 		}

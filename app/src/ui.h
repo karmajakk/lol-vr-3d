@@ -246,6 +246,10 @@ struct UiFrameInput {
 	std::string devNote;   // la note du rapport, écrite au clavier
 	std::string devName;   // le nom du rapport (celui de son fichier)
 	std::string devStatus; // une ligne sous la note : « Rapport enregistré : ... »
+	// (application d'essai) La fiche « Mon test » (test_cards.h)
+	std::string testTitle, testPlace, testSave, testTodo, testSee, testStatus;
+	int testAnswer = 0;   // la réponse déjà donnée (TestAnswer)
+	bool testEnd = false; // le bilan (« J'ai terminé »), au lieu d'un billet
 	// Poignet gauche : l'engrenage (le menu du jeu) et la disquette (une sauvegarde rapide).
 	bool wristValid = false;
 	bool atlasBarred = false; // (1.35) pendant une scène, l'atlas ne s'ouvre ni ne se ferme : son icône est barrée
@@ -409,6 +413,9 @@ struct UiFrameOutput {
 	int devTicket = 0;      // le billet choisi pour le rapport (0 : aucun)
 	bool devReportOpen = false; // la fenêtre du rapport est ouverte (le clavier écrit la note)
 	int devFocus = 0;           // ... et où : 0 la note, 1 le nom
+	int testAnswer = 0;         // (application d'essai) la réponse cliquée sur la fiche (TestAnswer)
+	int testBrowse = 0;         // ... ou la fiche d'avant (-1), d'après (+1)
+	bool testDone = false;      // ... ou « J'ai terminé »
 };
 
 class Ui {
@@ -471,6 +478,7 @@ public:
 	void placeParty(const UiFrameInput &in);
 	// Les réglages VR (choisis dans le menu du jeu) : la fenêtre s'ouvre devant le joueur.
 	void openMenu();
+	bool testOpen() const; // (application d'essai) la fiche « Mon test » est à l'écran
 	void closeMenu(); // (1.10.2) les réglages VR, leurs sous-menus et leurs fenêtres
 	int stripVersion() const; // (1.16.1, le banc) change avec le dessin des icônes du bras
 	bool settingsOpen() const; // les réglages VR (ou un de leurs sous-menus) sont ouverts

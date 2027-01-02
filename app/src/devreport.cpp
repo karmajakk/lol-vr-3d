@@ -142,6 +142,8 @@ void markFlush(App &app) {
 		app.markWriter.join();
 }
 
+static void startMark(App &app, double now, int ticket, const std::string &note);
+
 void markUpdate(App &app, double now, bool both, bool quiet) {
 	if (!app.devMode)
 		return;
@@ -180,25 +182,132 @@ void markUpdate(App &app, double now, bool both, bool quiet) {
 	case lolvr::BugMarker::kFire:
 		if (!free)
 			break;
-		if (!app.devMoment.ok) {
-			devMark(app, now);
-			app.devMoment.bothEyes = true;
-		}
-		askSave(app, now);
-		app.devPending = app.devPendingMark = true;
-		app.devSubmitAt = now;
-		app.devPendingTicket = 0;
-		app.devPendingNote = "(aucune : signalé par le geste)";
-		app.devPendingName.clear();
-#if LOLVR_ESSAI
-		app.mic = micStart(app.mic);
-		app.micPulseBy = now + 1.5;
-#endif
+		startMark(app, now, 0, "(aucune : signalé par le geste)");
 		break;
 	default:
 		break;
 	}
 }
+
+// Le paquet demandé sans passer par la fenêtre du rapport, puis vingt secondes de voix.
+static void startMark(App &app, double now, int ticket, const std::string &note) {
+	if (!app.devMoment.ok) {
+		devMark(app, now);
+		app.devMoment.bothEyes = true;
+	}
+	askSave(app, now);
+	app.devPending = app.devPendingMark = true;
+	app.devSubmitAt = now;
+	app.devPendingTicket = ticket;
+	app.devPendingNote = note;
+	app.devPendingName.clear();
+#if LOLVR_ESSAI
+	app.mic = micStart(app.mic);
+	app.micPulseBy = now + 1.5;
+#endif
+}
+
+#if LOLVR_ESSAI
+// La fiche « Mon test » (test_cards.h) : la séance se relit à chaque ouverture, avec les réponses déjà données.
+void testOpen(App &app, double now) {
+	std::vector<uint8_t> session, answers;
+	lolvr::devReadFile(app.devDir + "/seance.txt", session);
+	lolvr::devReadFile(app.devDir + "/reponses.txt", answers);
+	const std::string before = app.tests.cards.empty() ? "" : app.tests.cards[app.tests.at].id;
+	app.tests.load(std::string(session.begin(), session.end()));
+	app.tests.replay(std::string(answers.begin(), answers.end()));
+	for (size_t i = 0; i < app.tests.cards.size(); i++) // (la fiche qu'on regardait, si elle attend encore sa réponse)
+		if (app.tests.cards[i].id == before && app.tests.cards[i].answer == lolvr::kTestNone)
+			app.tests.at = (int)i;
+	app.testEnd = !app.tests.cards.empty() && app.tests.left() == 0;
+	app.testStatus.clear();
+	// Le moment d'abord, sans la fiche dans la vue : une réponse « Presque » ou « Ne marche pas » l'emporte
+	if (!app.devPending && !app.devReportOpen) {
+		devMark(app, now);
+		app.devMoment.bothEyes = true;
+	}
+	app.testOpenAt = now;
+}
+
+static bool testLog(App &app, const std::string &line) {
+	FILE *f = fopen((app.devDir + "/reponses.txt").c_str(), "ab");
+	if (!f)
+		return false;
+	const bool ok = fwrite(line.data(), 1, line.size(), f) == line.size();
+	return fclose(f) == 0 && ok;
+}
+
+void testFill(App &app, double now, lolvr::UiFrameInput &in) {
+	if (app.testOpenAt >= 0.0 && (!app.devMoment.viewWanted || now - app.testOpenAt > 0.3)) {
+		app.testOpenAt = -1.0;
+		app.ui.closeMenu();
+		app.ui.openDevPanel(4);
+	}
+	const lolvr::TestSession &t = app.tests;
+	in.testStatus = app.testStatus;
+	if (t.cards.empty()) {
+		in.testTitle = "Mon test";
+		in.testPlace = "Aucune séance préparée pour l'instant.";
+		return;
+	}
+	if (app.testEnd) {
+		int n[4] = {0, 0, 0, 0};
+		for (const lolvr::TestCard &c : t.cards)
+			n[c.answer]++;
+		in.testEnd = true;
+		in.testTitle = "Bilan de la séance";
+		in.testPlace = "Marche : " + std::to_string(n[1]) + "|Presque : " + std::to_string(n[2]) + "|Ne marche pas : " + std::to_string(n[3]) + "|Pas faits : " + std::to_string(n[0]);
+		in.testTodo = "Tes réponses sont enregistrées. Branche le casque au Mac et écris « terminé » à Claude.";
+		return;
+	}
+	const lolvr::TestCard &c = t.cards[t.at];
+	in.testTitle = "Test " + std::to_string(t.at + 1) + " sur " + std::to_string(t.cards.size()) + "  -  billet " + c.id;
+	in.testPlace = c.place;
+	in.testSave = c.save;
+	in.testTodo = c.todo.empty() ? "(rien d'écrit pour ce billet)" : c.todo;
+	in.testSee = c.see;
+	in.testAnswer = c.answer;
+}
+
+void testOutput(App &app, double now, const lolvr::UiFrameOutput &out) {
+	lolvr::TestSession &t = app.tests;
+	if (t.cards.empty() || !(out.testAnswer || out.testBrowse || out.testDone) || now - app.testAnsweredAt < 0.8)
+		return;
+	const time_t wall = time(nullptr);
+	struct tm tmv;
+	localtime_r(&wall, &tmv);
+	char when[32];
+	strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", &tmv);
+	const std::string rest = std::string(when) + "\t" + LOLVR_VERSION_NAME + "\t" + LOLVR_COMMIT + "\tniveau " + std::to_string(app.level.level) + " case " + std::to_string(app.level.block);
+	app.testStatus.clear();
+	if (out.testDone) {
+		app.testEnd = true;
+		if (!testLog(app, t.name + "\t-\tterminé\t" + rest + "\n"))
+			app.testStatus = "La fin n'a pas pu s'écrire";
+	} else if (out.testBrowse) {
+		if (!app.testEnd)
+			t.browse(out.testBrowse);
+		app.testEnd = false;
+	} else if (!app.testEnd) {
+		const bool packet = out.testAnswer != lolvr::kTestWorks;
+		if (packet && (app.devPending || app.devSaveAsked)) {
+			app.testStatus = "Un instant, le paquet d'avant s'écrit";
+			return;
+		}
+		if (!testLog(app, t.line(out.testAnswer, rest))) {
+			app.testStatus = "Réponse PAS enregistrée";
+			return;
+		}
+		const std::string id = t.cards[t.at].id, word = lolvr::testAnswerText(out.testAnswer);
+		if (packet)
+			startMark(app, now, atoi(id.c_str()), "Fiche « Mon test », billet " + id + " : " + word);
+		app.testStatus = "Billet " + id + " : " + word + (packet ? ". Dis pourquoi, 20 s" : "");
+		t.answer(out.testAnswer);
+		app.testAnsweredAt = now;
+		app.testEnd = t.left() == 0;
+	}
+}
+#endif
 
 void devFinishReport(App &app, double now) {
 	makeDirs(app.devDir);
@@ -232,7 +341,7 @@ void devFinishReport(App &app, double now) {
 		         LOLVR_VERSION_NAME, LOLVR_ESSAI ? " (application d'essai)" : "", LOLVR_COMMIT, name, when, app.devMoment.level, app.devMoment.block, app.devMoment.block & 31, app.devMoment.block >> 5, app.devMoment.direction);
 		note = head;
 		if (app.devPendingMark)
-			snprintf(head, sizeof(head), "Geste « bug » (deux poignées) : images et journal du début du geste, sauvegarde demandée %.1f s après\n", app.devSubmitAt - app.devMoment.at);
+			snprintf(head, sizeof(head), "Geste « bug » ou fiche « Mon test » : images et journal du début du geste (ou de l'ouverture de la fiche), sauvegarde demandée %.1f s après\n", app.devSubmitAt - app.devMoment.at);
 		else
 			snprintf(head, sizeof(head), "Images et journal pris %.0f s avant l'enregistrement (à l'ouverture du menu)\n", app.devSubmitAt - app.devMoment.at);
 		note += head;
@@ -240,6 +349,8 @@ void devFinishReport(App &app, double now) {
 	if (!app.devPendingName.empty())
 		note += "Nom : " + app.devPendingName + "\n";
 	note += "Billet : " + (app.devPendingTicket > 0 ? std::to_string(app.devPendingTicket) : std::string("aucun")) + "\n";
+	if (app.devPendingMark && app.devPendingTicket == 0 && !app.tests.cards.empty())
+		note += "Fiche en cours : billet " + app.tests.cards[app.tests.at].id + " (pas forcément lié)\n";
 	note += "\nNote :\n" + app.devPendingNote + "\n";
 	lolvr::ZipWriter zip;
 	// La sauvegarde : le fichier *.998 du dossier des sauvegardes, s'il vient d'être écrit.
