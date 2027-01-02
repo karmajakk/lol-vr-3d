@@ -10,9 +10,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
+#include <filesystem>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -133,6 +135,7 @@ int main(int argc, char **argv) {
 	LevelSnapshot lvl;
 	DungeonTextures tex;
 	int builtDir = -1;
+	std::vector<DungeonVertex> builtVerts; // (pour « rayon »)
 	uint32_t builtGfx = 0, builtWalls = 0, builtCapture = 0, builtPlaces = 0;
 	int16_t audio[960];
 	uint32_t lastHurt = 0;
@@ -1065,7 +1068,7 @@ int main(int argc, char **argv) {
 					break;
 			}
 		} else if (op == "inv") {
-			// inv NOM [deplie] [tri] : la fenêtre d'inventaire (image NOM.ppm)
+			// inv NOM [deplie] [tri|tricolonnes] : la fenêtre d'inventaire (image NOM.ppm)
 			std::string name, a1, a2;
 			cs >> name >> a1 >> a2;
 			host.inventoryEnable();
@@ -1078,6 +1081,10 @@ int main(int argc, char **argv) {
 			}
 			if (a1 == "tri" || a2 == "tri") {
 				host.inventorySort();
+				pump(0.3);
+			}
+			if (a1 == "tricolonnes" || a2 == "tricolonnes") { // (le tri que demande la « Colonne »)
+				host.inventorySort(1);
 				pump(0.3);
 			}
 			LevelSnapshot m;
@@ -1112,6 +1119,240 @@ int main(int argc, char **argv) {
 				const std::string src = dir + "/inventaire.ppm", dst = dir + "/" + name + ".ppm";
 				rename(src.c_str(), dst.c_str());
 			}
+		} else if (op == "sacgroupes") {
+			// sacgroupes [N EMPREINTE...] : après « inv », le sac tel que la « Colonne » le montre (colonnes de six cases, sans la barre
+			// rapide). Les objets de même image se suivent, et dans une seule colonne s'ils sont six au plus. Avec N : les cases de ces
+			// empreintes (des images différentes du même objet) sont N, à la suite, dans une seule colonne.
+			LevelSnapshot m;
+			if (!host.levelSnapshot(m) || m.invRgb.size() != 176 * 132 * 3) {
+				printf("ÉCHEC sacgroupes : pas d'image du sac (« inv » d'abord)\n");
+				failures++;
+				continue;
+			}
+			// (la pierre derrière les objets change d'une case à l'autre : ses couleurs, prises dans une case vide, ne comptent pas)
+			uint32_t print[48];
+			bool empty[48];
+			std::vector<uint32_t> stone;
+			for (int pass = 0; pass < 2; pass++)
+			for (int k = 0; k < 48; k++) {
+				uint32_t h = 2166136261u;
+				std::vector<uint32_t> colors;
+				for (int y = 1; y < 21; y++)
+					for (int x = 1; x < 21; x++) {
+						const uint8_t *q = &m.invRgb[(size_t)(((k / 8 * 22 + y) * 176 + k % 8 * 22 + x) * 3)];
+						const uint32_t c = (uint32_t)q[0] << 16 | (uint32_t)q[1] << 8 | q[2];
+						h = (h ^ (std::find(stone.begin(), stone.end(), c) != stone.end() ? 0 : c)) * 16777619u;
+						if (std::find(colors.begin(), colors.end(), c) == colors.end())
+							colors.push_back(c);
+					}
+				print[k] = h;
+				empty[k] = colors.size() <= 4; // (la pierre nue)
+				if (empty[k] && !pass)
+					stone.insert(stone.end(), colors.begin(), colors.end());
+			}
+			if (stone.empty()) {
+				printf("  sacgroupes : ÉCHEC, aucune case vide pour connaître la pierre\n");
+				failures++;
+				continue;
+			}
+			for (int row = 0; row < 6; row++) {
+				printf("  ");
+				for (int col = 1; col < 8; col++)
+					empty[col * 6 + row] ? printf(" ........") : printf(" %08x", print[col * 6 + row]);
+				printf("\n");
+			}
+			auto together = [&](const std::vector<uint32_t> &set, int want, const char *what) {
+				std::vector<int> at;
+				for (int k = 6; k < 48; k++)
+					if (!empty[k] && std::find(set.begin(), set.end(), print[k]) != set.end())
+						at.push_back(k);
+				bool ok = !at.empty() && (want < 0 || (int)at.size() == want) && at.back() - at.front() == (int)at.size() - 1;
+				ok = ok && (at.size() > 6 || at.front() / 6 == at.back() / 6);
+				if (!ok || want >= 0)
+					printf("  %s %08x : %d cases, de %d à %d : %s\n", what, set[0], (int)at.size(), at.empty() ? -1 : at.front(), at.empty() ? -1 : at.back(), ok ? "ensemble" : "ÉCHEC");
+				failures += ok ? 0 : 1;
+			};
+			int want = -1;
+			if (cs >> want) {
+				std::vector<uint32_t> set;
+				std::string h;
+				while (cs >> h)
+					set.push_back((uint32_t)strtoul(h.c_str(), nullptr, 16));
+				if (set.empty())
+					set.push_back(0);
+				together(set, want, "objets");
+			}
+			std::vector<uint32_t> done;
+			for (int k = 6; k < 48; k++)
+				if (!empty[k] && std::find(done.begin(), done.end(), print[k]) == done.end()) {
+					done.push_back(print[k]);
+					together({print[k]}, -1, "même image");
+				}
+			printf("  sacgroupes : %d images différentes\n", (int)done.size());
+		} else if (op == "rayon") {
+			// rayon NOM X Y Z TANGAGE MIN MAX : après « dungeon », la surface la plus lointaine droit devant, depuis un point (mètres,
+			// comme LOLVR_CAM : droite, haut, arrière ; tangage en degrés), entre MIN et MAX mètres. (La plus lointaine : le dessin
+			// d'une porte ouverte a son trou, que ce test ne voit pas.)
+			std::string name;
+			float x = 0, y = 0, z = 0, pitch = 0, lo = 0, hi = 1e9f;
+			cs >> name >> x >> y >> z >> pitch >> lo >> hi;
+			LevelSnapshot m;
+			host.levelSnapshot(m);
+			static const float fx[4] = {0, 1, 0, -1}, fz[4] = {-1, 0, 1, 0};
+			const int d = m.direction & 3;
+			const float a = pitch * 3.14159265f / 180.0f;
+			const float o[3] = {((float)(m.block & 31) + 0.5f) * kBlockSize - fz[d] * x - fx[d] * z, y, ((float)(m.block >> 5) + 0.5f) * kBlockSize + fx[d] * x - fz[d] * z};
+			const float dir[3] = {fx[d] * cosf(a), sinf(a), fz[d] * cosf(a)};
+			std::vector<float> all;
+			for (size_t i = 0; i + 2 < builtVerts.size(); i += 3) {
+				const float *A = builtVerts[i].pos, *B = builtVerts[i + 1].pos, *C = builtVerts[i + 2].pos;
+				float e1[3], e2[3], p[3], t[3], q[3];
+				for (int k = 0; k < 3; k++) {
+					e1[k] = B[k] - A[k];
+					e2[k] = C[k] - A[k];
+					t[k] = o[k] - A[k];
+				}
+				auto cross = [](const float *u, const float *v, float *r) {
+					r[0] = u[1] * v[2] - u[2] * v[1];
+					r[1] = u[2] * v[0] - u[0] * v[2];
+					r[2] = u[0] * v[1] - u[1] * v[0];
+				};
+				auto dot = [](const float *u, const float *v) { return u[0] * v[0] + u[1] * v[1] + u[2] * v[2]; };
+				cross(dir, e2, p);
+				const float det = dot(e1, p);
+				if (fabsf(det) < 1e-7f)
+					continue;
+				cross(t, e1, q);
+				const float u = dot(t, p) / det, v = dot(dir, q) / det, s = dot(e2, q) / det;
+				if (u < 0.0f || v < 0.0f || u + v > 1.0f || s < 0.02f)
+					continue;
+				all.push_back(s);
+			}
+			std::sort(all.begin(), all.end());
+			const float best = all.empty() ? -1.0f : all.back();
+			const bool ok = best >= lo && best <= hi;
+			printf("  rayon %s : %.2f m (attendu de %g à %g) : %s\n", name.c_str(), best, lo, hi, ok ? "ok" : "ÉCHEC");
+			failures += ok ? 0 : 1;
+		} else if (op == "portesauve") {
+			// portesauve NIVEAU : une porte à bouton s'ouvre, une sauvegarde rapide pendant qu'elle bouge : la porte continue d'où elle
+			// était, au lieu de sauter à la fin
+			int lv = 1;
+			cs >> lv;
+			retro_lolvr_teleport(lv, 528, 0);
+			pump(3.0);
+			LevelSnapshot m;
+			host.levelSnapshot(m);
+			static const int off[4] = {-32, 1, 32, -1};
+			bool tried = false;
+			for (int b = 33; b < 990 && !tried; b++)
+				for (int d = 0; d < 4 && !tried; d++) {
+					const int side = b * 4 + ((d + 2) & 3), from = b - off[d];
+					const uint8_t shut = m.walls[side];
+					if (!shut || m.wallSpecial[shut] != 5 || from < 0 || from > 1023 || m.walls[from * 4 + d])
+						continue;
+					retro_lolvr_teleport(lv, from, d);
+					pump(1.5);
+					LevelSnapshot n;
+					host.levelSnapshot(n);
+					const uint32_t r = n.doorButton;
+					if (!r)
+						continue;
+					host.setPointer(((float)(r & 511) + (float)((r >> 16) & 511) * 0.5f) / 320.0f, ((float)((r >> 9) & 127) + (float)((r >> 25) & 127)) / 200.0f);
+					pump(0.15);
+					host.setMouseButtons(true, false);
+					pump(0.05);
+					host.setMouseButtons(false, false);
+					int first = shut;
+					for (int k = 0; k < 100 && first == shut; k++) {
+						pump(0.02);
+						LevelSnapshot q;
+						host.levelSnapshot(q);
+						first = q.walls[side];
+					}
+					if (first == shut)
+						continue; // (fermée à clef)
+					tried = true;
+					GameState g0, g1;
+					host.gameState(g0);
+					host.quickSave(990);
+					bool saved = false;
+					for (int k = 0; k < 100 && !saved; k++) {
+						pump(0.02);
+						saved = host.gameState(g1) && g1.quickSaveSerial != g0.quickSaveSerial;
+					}
+					host.levelSnapshot(n);
+					const int after = n.walls[side];
+					int last = after, steps = 0, jump = abs(after - first); // (le plus grand saut : une étape à la fois, sinon la sauvegarde l'a finie)
+					for (int k = 0; k < 150; k++) {
+						pump(0.02);
+						LevelSnapshot q;
+						host.levelSnapshot(q);
+						steps += q.walls[side] != last ? 1 : 0;
+						jump = std::max(jump, abs((int)q.walls[side] - last));
+						last = q.walls[side];
+					}
+					const bool ok = saved && steps > 0 && jump <= 1;
+					printf("  porte case %d dir %d : fermée %d, en mouvement %d, sauvegarde %s, juste après %d, puis %d étapes jusqu'à %d : %s\n", from, d, shut, first, saved ? "faite" : "PERDUE", after, steps, last, ok ? "ok" : "ÉCHEC");
+					failures += ok ? 0 : 1;
+				}
+			if (!tried) {
+				printf("  portesauve : ÉCHEC, aucune porte ne s'est ouverte\n");
+				failures++;
+			}
+		} else if (op == "nomsaccents") {
+			// nomsaccents : les noms des fichiers de sauvegarde sont en UTF-8, et au moins un porte un accent
+			int accents = 0, bad = 0;
+			for (const auto &e : std::filesystem::directory_iterator(argv[2])) {
+				const std::string n = e.path().filename().string();
+				bool valid = true, high = false;
+				for (size_t i = 0; i < n.size(); i++) {
+					const uint8_t c = (uint8_t)n[i];
+					if (c < 0x80)
+						continue;
+					high = true;
+					int more = c >= 0xC2 && c < 0xE0 ? 1 : c >= 0xE0 && c < 0xF0 ? 2 : c >= 0xF0 && c < 0xF5 ? 3 : 0;
+					valid = valid && more > 0;
+					for (; more > 0 && valid; more--)
+						valid = ++i < n.size() && ((uint8_t)n[i] & 0xC0) == 0x80;
+				}
+				accents += high;
+				bad += !valid;
+				if (high || n.find(' ') != std::string::npos)
+					printf("  fichier « %s » : %s\n", n.c_str(), valid ? "lisible" : "ÉCHEC, nom illisible");
+			}
+			if (!accents)
+				printf("  nomsaccents : ÉCHEC, aucun nom avec un accent (rien n'est prouvé)\n");
+			failures += bad + (accents ? 0 : 1);
+		} else if (op == "autosauve") {
+			// autosauve S : un fichier lol.999 que le jeu n'a pas le droit de récrire (copié par câble) ; avant S secondes, la
+			// sauvegarde automatique l'a remplacé. (L'intervalle : autosave_period dans scummvm.ini.)
+			double s = 30;
+			cs >> s;
+			const std::string dir = argv[2], file = dir + "/lol.999";
+			std::error_code ec;
+			std::filesystem::remove(file, ec);
+			struct stat was = {}, now = {};
+			for (double t = 0; t < s && (stat(file.c_str(), &was) != 0 || was.st_size < 1000); t += 0.5) // (une première, du jeu : il ne remplace que les siennes)
+				pump(0.5);
+			printf("  autosauve : première sauvegarde de %d octets\n", (int)was.st_size);
+			pump(1.0);
+			chmod(file.c_str(), 0444);
+			stat(file.c_str(), &was);
+			if (geteuid() == 0) { // (root écrirait quand même : on devient quelqu'un d'autre, maître du dossier)
+				if (chown(dir.c_str(), 65534, 65534) != 0 || seteuid(65534) != 0)
+					printf("  autosauve : droits inchangés\n");
+			}
+			FILE *probe = fopen(file.c_str(), "r+b");
+			const bool refused = !probe;
+			if (probe)
+				fclose(probe);
+			bool ok = false;
+			for (double t = 0; t < s && !ok; t += 0.5) {
+				pump(0.5);
+				ok = stat(file.c_str(), &now) == 0 && (now.st_ino != was.st_ino || now.st_mtim.tv_sec != was.st_mtim.tv_sec || now.st_size != was.st_size) && now.st_size > 1000;
+			}
+			printf("  autosauve : fichier protégé %d, remplacé %d : %s\n", (int)refused, (int)ok, ok && refused ? "ok" : "ÉCHEC");
+			failures += ok && refused ? 0 : 1;
 		} else if (op == "aide") {
 			// aide NOM LANGUE(0-2) GAUCHER(0-1) FENETRES(0-1) : (1.8) la page des contrôles, avec l'écriture du jeu
 			// et le vrai bouton ZZZ de son image
@@ -1664,6 +1905,7 @@ int main(int argc, char **argv) {
 					memset(wallsCopy + openBlock * 4, 0, 4);
 				buildDungeonMesh(wallsCopy, g, tex, verts, meshDir, stairsSide);
 				dun.setMesh(verts);
+				builtVerts = verts;
 				builtWalls = lvl.wallsSerial;
 			}
 			if (getenv("LOLVR_PORTES"))

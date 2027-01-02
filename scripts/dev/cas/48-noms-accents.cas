@@ -1,0 +1,4 @@
+BILLET=48
+TITRE="Sauvegarde rapide dans un lieu avec un accent : un nom de fichier lisible"
+SAUVE=lol.981
+ACTIONS="rapide; wait 1; nomsaccents"
