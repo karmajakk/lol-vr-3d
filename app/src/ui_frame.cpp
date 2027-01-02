@@ -2092,6 +2092,7 @@ void Ui::Frame::click() {
 				d->comp[kCompInv].key = -1;
 			} else if (hitIndex == kBtnBagSort) { // (tout, sauf la barre rapide : voir le moteur)
 				out.invSort = true;
+				out.invSortColumns = !d->columnView() ? 0 : d->bagRight ? 2 : 1;
 			} else if (hitIndex == kBtnBagSize) {
 				d->colBag = d->colLast = d->colBag == 2 ? 1 : 2;
 				if (d->bagOff) { // (1.26 : décollé, il grandit aussi vers la gauche ; la barre rapide ne bouge pas)
@@ -2246,7 +2247,7 @@ void Ui::Frame::click() {
 				} else if (row >= 31 && row <= 38) {
 					// (1.5) moins sur la moitié gauche du bouton, plus sur la droite : 1 cm, 5°
 					const float px = (hx + 1.0f) * 0.5f * (float)kMenuW;
-					const float dir = px < (196.0f + (float)(kMenuW - 12)) * 0.5f ? -1.0f : 1.0f;
+					const float dir = px < ((float)kWristSplit + (float)(kMenuW - 12)) * 0.5f ? -1.0f : 1.0f;
 					const int k = row >= 35 ? 1 : 0, a = (row - 31) % 4;
 					WristAdjust w = d->wristAdj[k];
 					if (a == 0)
@@ -2272,7 +2273,7 @@ void Ui::Frame::click() {
 					d->menuDirty = true;
 				} else if (row == 40) { // (1.38) la vraie pièce : plus sombre à gauche, plus claire à droite
 					const float px = (hx + 1.0f) * 0.5f * (float)kMenuW;
-					const int to = c.roomDim + (px < (196.0f + (float)(kMenuW - 12)) * 0.5f ? 1 : -1);
+					const int to = c.roomDim + (px < ((float)kMenuSplit + (float)(kMenuW - 12)) * 0.5f ? 1 : -1);
 					c.roomDim = to < 0 ? 0 : to > kRoomDimMax ? kRoomDimMax : to;
 					out.action = kUiActionComfortChanged;
 					d->menuDirty = true;
@@ -2286,7 +2287,7 @@ void Ui::Frame::click() {
 					else if (row == 24) {
 						// (moins sur la moitié gauche du bouton, plus sur la droite)
 						const float px = (hx + 1.0f) * 0.5f * (float)kMenuW;
-						const int dir = px < (196.0f + (float)(kMenuW - 12)) * 0.5f ? -1 : 1;
+						const int dir = px < ((float)kMenuSplit + (float)(kMenuW - 12)) * 0.5f ? -1 : 1;
 						c.brightness = c.brightness + dir < 0 ? 0 : c.brightness + dir >= kBrightnessSteps ? kBrightnessSteps - 1 : c.brightness + dir;
 					} else if (row == 26)
 						c.presencePause = !c.presencePause;

@@ -324,28 +324,25 @@ void updateGameEvents(App &app, double now) {
 
 	// (1.9.2) La boussole, l'atlas ou la lanterne vient d'arriver au poignet : deux coups dans la main qui le
 	// porte (l'autre que l'engrenage). Pas au chargement d'une partie, qui les a déjà.
-	if (!app.gameStarted || app.gameMenuOpen || now - app.undoShownAt < 3.0)
-		app.hasQuietUntil = now + 3.0;
 	// (1.15.1) Dès que le jeu l'ajoute, pendant son animation ; elle attendait la fin de la conversation (Timothy).
-	if (!app.gameStarted || now - app.undoShownAt < 3.0)
-		app.hasNew = false;
-	else if (app.hasSeen >= 0 && (app.level.partyHas & ~app.hasSeen & (app.compassPulsed ? 6 : 7)))
-		app.hasNew = true;
-	if (app.hasNew && !app.gameMenuOpen && now > app.hasQuietUntil) {
+	if (app.gameMenuOpen)
+		app.hasQuietUntil = now + 3.0;
+	// (les points de vie viennent du moteur avec ce que le groupe possède : avant eux, l'un comme l'autre est vide)
+	if (app.arrival.update(now, app.gameStarted, app.inDungeon && app.level.charHpMax[0] > 0, now - app.undoShownAt < 3.0, app.level.partyHas, app.compassPulsed ? 6 : 7) &&
+	    !app.gameMenuOpen && now > app.hasQuietUntil) {
 		if (app.hasNewAt < 0.0)
 			app.hasNewAt = now;
 		if (now - app.hasNewAt > 0.05) {
 			const int h = app.leftHanded ? kLeft : kRight;
 			for (int k = 0; k < 3; k++)
 				delayedPulse(app, now + 0.02 + 0.35 * k, h, 1.0f, 0.22f);
-			app.hasNew = false;
+			app.arrival.fresh = false;
 		}
 	} else {
 		app.hasNewAt = -1.0;
 	}
-	if (!app.gameStarted || (app.hasSeen >= 0 && (app.hasSeen & 1)))
+	if (!app.gameStarted || (app.arrival.seen >= 0 && (app.arrival.seen & 1)))
 		app.compassPulsed = false;
-	app.hasSeen = app.gameStarted ? app.level.partyHas : -1;
 	if (!app.eventsPrimed) {
 		app.eventsPrimed = true;
 		app.sfxSerial = gs.sfxSerial;

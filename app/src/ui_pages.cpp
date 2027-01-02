@@ -476,7 +476,7 @@ void Ui::Impl::renderChooser() {
 		const bool on = chooserView == b;
 		cv.bevel(x0, kChooseY0, x1, kChooseY1, 3, !on);
 		const std::string lb = latin1(labels[lang][b]);
-		cv.gcenter(lb, x0, x1, kChooseY0 + 22, Canvas::fit(lb, x1 - x0 - 16, 3), on ? kBlue : kGold);
+		cv.gcenterFit(lb, x0, x1, kChooseY0 + 22, x1 - x0 - 16, 3, on ? kBlue : kGold);
 		int y = kChooseY0 + 78;
 		for (const std::string &l : Canvas::wrap(latin1(texts[lang][b]), x1 - x0 - 20, 2)) {
 			cv.gcenter(l, x0, x1, y, 2, kPale);
@@ -495,8 +495,7 @@ void Ui::Impl::renderChooser() {
 	// (1.13) Les notes d'aide pendant la partie ; (1.33) les sous-titres des voix
 	auto ask = [&](const char *text, int y0, int y1, bool value) {
 		const std::string q = latin1(text);
-		const int sc = Canvas::fit(q, kNotesX[0][0] - 36, 2);
-		cv.gtext(q, 24, y0 + (y1 - y0 - Canvas::textH(sc)) / 2, sc, kWhite);
+		cv.gtextFit(q, 24, y0 + (y1 - y0 - Canvas::textH(2)) / 2, kNotesX[0][0] - 36, 2, kWhite);
 		static const char *const yes[3][2] = {{"Yes", "No"}, {"Oui", "Non"}, {"Ja", "Nein"}};
 		for (int b = 0; b < 2; b++) {
 			const bool on = value == (b == 0);
@@ -672,10 +671,7 @@ void Ui::Impl::renderHelp() {
 	const std::string title = helpIcons ? latin1(tr(L, "The wrist's icons", "Les icônes au poignet", "Die Symbole am Handgelenk")) : latin1(tr(L, "Controls", "Les contrôles", "Steuerung")) + "  " + std::to_string(helpPage + 1) + " / 2";
 	const std::string prof = latin1(tr(L, "Buttons", "Boutons", "Tasten")) + " : " + profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "");
 	cv.gtext(title, 14, 13, 2, kWhite);
-	{
-		const int sc = Canvas::fit(prof, kHelpW - 60 - Canvas::textW(title, 2), 2); // (un nom de profil très long)
-		cv.gtext(prof, kHelpW - 14 - Canvas::textW(prof, sc), 13, sc, kPale);
-	}
+	cv.grightFit(prof, kHelpW - 14, 13, kHelpW - 60 - Canvas::textW(title, 2), 2, kPale); // (un nom de profil très long)
 	const int top = 42, bottom = kHelpBtnY0 - 6, headH = 23, ico = 26, x0 = 22, xMax = kHelpW - 14;
 	// Une taille pour toute la page. (La petite : seulement si un profil met presque tous ses boutons sur la même page.)
 	int col = x0, lineH = 0, used = 0;
@@ -737,8 +733,7 @@ void Ui::Impl::renderHelp() {
 	                         helpPage == 0 ? tr(L, "Page 2", "Page 2", "Seite 2") : (helpIcons ? tr(L, "Back", "Retour", "Zurück") : tr(L, "Page 1", "Page 1", "Seite 1")), tr(L, "Close", "Fermer", "Schließen")};
 	for (int k = 0; k < 3; k++) {
 		cv.bevel(kHelpBtnX[k][0], kHelpBtnY0, kHelpBtnX[k][1], kHelpBtnY1, 2, true);
-		const int sc = Canvas::fit(latin1(labels[k]), kHelpBtnX[k][1] - kHelpBtnX[k][0] - 8, 2);
-		cv.gcenter(latin1(labels[k]), kHelpBtnX[k][0], kHelpBtnX[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(sc)) / 2, sc, kGold);
+		cv.gcenterFit(latin1(labels[k]), kHelpBtnX[k][0], kHelpBtnX[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(2)) / 2, kHelpBtnX[k][1] - kHelpBtnX[k][0] - 8, 2, kGold);
 	}
 	upload(helpTex, cv.px, kHelpW, kHelpH, "aide");
 	helpDirty = false;
@@ -753,8 +748,7 @@ void Ui::Impl::renderBar() {
 	const std::string title = latin1(tr(L, "Controls", "Les contrôles", "Steuerung"));
 	const std::string prof = latin1(tr(L, "Buttons", "Boutons", "Tasten")) + " : " + profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "") + " " + std::to_string(activeProfile + 1) + "/" + std::to_string(profiles.size());
 	cv.gtext(title, 14, 12, 2, kWhite);
-	const int sc = Canvas::fit(prof, kHelpW - 60 - Canvas::textW(title, 2), 2);
-	cv.gtext(prof, kHelpW - 14 - Canvas::textW(prof, sc), 12, sc, kPale);
+	cv.grightFit(prof, kHelpW - 14, 12, kHelpW - 60 - Canvas::textW(title, 2), 2, kPale);
 	{ // (1.38 : à la taille du reste, sur deux lignes)
 		int ty = 38;
 		for (const std::string &l : Canvas::wrap(latin1(tr(L, "Hold the trigger on a controller and move the right stick to turn it.", "Tiens la gâchette sur une manette et bouge le joystick droit pour la tourner.", "Abzug auf einem Controller halten, rechter Stick dreht ihn.")), kHelpW - 28, 2)) {
@@ -765,8 +759,7 @@ void Ui::Impl::renderBar() {
 	const char *labels[3] = {tr(L, "Customize", "Modifier", "Anpassen"), tr(L, "Wrist icons", "Icônes au poignet", "Symbole am Handgelenk"), tr(L, "Close", "Fermer", "Schließen")};
 	for (int k = 0; k < 3; k++) {
 		cv.bevel(kBarBtnX[k][0], kBarBtnY0, kBarBtnX[k][1], kBarBtnY1, 2, true);
-		const int s2 = Canvas::fit(latin1(labels[k]), kBarBtnX[k][1] - kBarBtnX[k][0] - 8, 2);
-		cv.gcenter(latin1(labels[k]), kBarBtnX[k][0], kBarBtnX[k][1], (kBarBtnY0 + kBarBtnY1 - Canvas::textH(s2)) / 2, s2, kGold);
+		cv.gcenterFit(latin1(labels[k]), kBarBtnX[k][0], kBarBtnX[k][1], (kBarBtnY0 + kBarBtnY1 - Canvas::textH(2)) / 2, kBarBtnX[k][1] - kBarBtnX[k][0] - 8, 2, kGold);
 	}
 	upload(helpTex, cv.px, kHelpW, kBarH, "manettes");
 	helpRows.clear();
@@ -906,8 +899,7 @@ void Ui::Impl::renderTipList() {
 	const char *labels[3] = {tr(L, "< Previous", "< Précédentes", "< Zurück"), tr(L, "Next >", "Suivantes >", "Weiter >"), tr(L, "Close", "Fermer", "Schließen")};
 	for (int k = 0; k < 3; k++) {
 		cv.bevel(kHelpBtnX[k][0], kHelpBtnY0, kHelpBtnX[k][1], kHelpBtnY1, 2, true);
-		const int s2 = Canvas::fit(latin1(labels[k]), kHelpBtnX[k][1] - kHelpBtnX[k][0] - 8, 2);
-		cv.gcenter(latin1(labels[k]), kHelpBtnX[k][0], kHelpBtnX[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(s2)) / 2, s2, kGold);
+		cv.gcenterFit(latin1(labels[k]), kHelpBtnX[k][0], kHelpBtnX[k][1], (kHelpBtnY0 + kHelpBtnY1 - Canvas::textH(2)) / 2, kHelpBtnX[k][1] - kHelpBtnX[k][0] - 8, 2, kGold);
 	}
 	upload(tipListTex, cv.px, kHelpW, kHelpH, "astuces");
 	tipListDirty = false;
@@ -932,14 +924,14 @@ void Ui::Impl::renderEditor() {
 	}
 	cv.bevel(kEditArrowX[0][1] + 6, kEditProfY0, kEditArrowX[1][0] - 6, kEditProfY1, 2, false);
 	const std::string pname = profileLabel(L, profiles[activeProfile].name) + (draftChanged() ? " *" : "");
-	cv.gcenter(pname, kEditArrowX[0][1] + 6, kEditArrowX[1][0] - 6, (kEditProfY0 + kEditProfY1 - th) / 2, Canvas::fit(pname, kEditArrowX[1][0] - kEditArrowX[0][1] - 24, 2), kBlue);
+	cv.gcenterFit(pname, kEditArrowX[0][1] + 6, kEditArrowX[1][0] - 6, (kEditProfY0 + kEditProfY1 - th) / 2, kEditArrowX[1][0] - kEditArrowX[0][1] - 24, 2, kBlue);
 	// Les boutons
 	for (int sl = 0; sl < kSlotCount; sl++) {
 		const int y0 = kEditRowY0 + sl * kEditRowH, by0 = y0 + 3, by1 = y0 + kEditRowH - 3, ty = (by0 + by1 - th) / 2;
 		const std::string n = latin1(slotName(L, sl)), v = latin1(fnShort(L, draft[sl], dungeonMode, -1));
-		cv.gtext(n, 22, ty, Canvas::fit(n, kEditValX0 - 34, 2), kGold);
+		cv.gtextFit(n, 22, ty, kEditValX0 - 34, 2, kGold);
 		cv.bevel(kEditValX0, by0, kEditValX1, by1, 2, true);
-		cv.gcenter(v, kEditValX0 + 8, kEditValX1 - 34, ty, Canvas::fit(v, kEditValX1 - kEditValX0 - 50, 2), kPale);
+		cv.gcenterFit(v, kEditValX0 + 8, kEditValX1 - 34, ty, kEditValX1 - kEditValX0 - 50, 2, kPale);
 		for (int k = 0; k < 5; k++) // (la flèche d'une liste déroulante)
 			cv.rect(kEditValX1 - 30 + 2 * k, (by0 + by1) / 2 - 5 + 2 * k, kEditValX1 - 12 - 2 * k, (by0 + by1) / 2 - 3 + 2 * k, kLight);
 	}
@@ -958,7 +950,7 @@ void Ui::Impl::renderEditor() {
 		const bool off = (k == 0 && (activeProfile == 0 || !draftChanged())) || (k == 2 && activeProfile == 0);
 		cv.bevel(kEditBtnX[k][0], kEditBtnY0, kEditBtnX[k][1], kEditBtnY1, 2, true);
 		const std::string l = latin1(labels[k]);
-		cv.gcenter(l, kEditBtnX[k][0], kEditBtnX[k][1], (kEditBtnY0 + kEditBtnY1 - th) / 2, Canvas::fit(l, kEditBtnX[k][1] - kEditBtnX[k][0] - 12, 2), off ? kDark : kGold);
+		cv.gcenterFit(l, kEditBtnX[k][0], kEditBtnX[k][1], (kEditBtnY0 + kEditBtnY1 - th) / 2, kEditBtnX[k][1] - kEditBtnX[k][0] - 12, 2, off ? kDark : kGold);
 	}
 	const char *hint = naming ? tr(L, "Type the name on the keyboard: Enter saves, Esc cancels.", "Tape le nom au clavier : Entrée enregistre, Échap annule.", "Tippe den Namen: Eingabe speichert, Esc bricht ab.")
 	                          : tr(L, "Click a button's action to choose another. Classic stays as it is.", "Clique sur l'action d'un bouton pour en choisir une autre. Classique ne change pas.", "Klicke auf eine Aktion, um sie zu ändern. Klassisch bleibt, wie es ist.");
@@ -971,7 +963,7 @@ void Ui::Impl::renderEditor() {
 			const int y = y0 + 4 + f * kDropRowH;
 			if (f == draft[dropSlot])
 				cv.rect(kEditValX0 + 4, y, kEditValX1 - 4, y + kDropRowH, kDark);
-			cv.gcenter(v, kEditValX0 + 8, kEditValX1 - 8, y + (kDropRowH - th) / 2, Canvas::fit(v, kEditValX1 - kEditValX0 - 24, 2), f == draft[dropSlot] ? kBlue : kPale);
+			cv.gcenterFit(v, kEditValX0 + 8, kEditValX1 - 8, y + (kDropRowH - th) / 2, kEditValX1 - kEditValX0 - 24, 2, f == draft[dropSlot] ? kBlue : kPale);
 		}
 	}
 	upload(editTex, cv.px, kHelpW, kHelpH, "boutons");
@@ -1138,11 +1130,11 @@ void Ui::Impl::renderMenu() {
 	const char *hud = hudMode == 4 ? tr(L, "Column", "Colonne", "Spalte") : tr(L, "Grouped", "Regroupée", "Gruppiert");
 	const char *names[2] = {tr(L, "VR mode", "Mode VR", "VR-Modus"), dungeonMode ? tr(L, "Interface", "Interface", "Oberfläche") : tr(L, "View (L3)", "Vue (L3)", "Ansicht (L3)")};
 	const char *values[2] = {modes[lg][mode < 0 || mode > 2 ? 1 : mode], dungeonMode ? hud : views[lg][view]};
-	const int split = 196, th = Canvas::textH(2);
-	auto setting = [&](const std::string &n, const std::string &v, int ty, int by0, int by1) {
-		cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 16, 2)), ty, Canvas::fit(n, split - 16, 2), kGold);
+	const int split = kMenuSplit, th = Canvas::textH(2);
+	auto setting = [&](const std::string &n, const std::string &v, int ty, int by0, int by1, int split = kMenuSplit) {
+		cv.grightFit(n, split - 10, ty, split - 20, 2, kGold);
 		cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
-		cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
+		cv.gcenterFit(v, split, kMenuW - 12, ty, kMenuW - 24 - split, 2, kGold);
 	};
 	if (menuPage == 1) {
 		// Le confort : le nom du réglage à gauche, sa valeur à droite (un clic : la suivante) ; la
@@ -1208,7 +1200,7 @@ void Ui::Impl::renderMenu() {
 					snprintf(v, sizeof v, "<   %+d cm   >", (int)lroundf(w.z * 100.0f));
 				else
 					snprintf(v, sizeof v, "<   %+d°   >", (int)lroundf(w.yawDeg));
-				setting(n, latin1(v), ty, by0, by1);
+				setting(n, latin1(v), ty, by0, by1, kWristSplit);
 			} else {
 				cv.bevel(12, by0, kMenuW - 12, by1, 2, true);
 				cv.gcenter(latin1(tr(L, "Back", "Retour", "Zurück")), 12, kMenuW - 12, ty, 2, kGold);
@@ -1223,17 +1215,17 @@ void Ui::Impl::renderMenu() {
 			// (0.96 : le poignet de l'engrenage, selon la main)
 			static const char *const maps[3][3] = {{"Floating", "Wrist", "Classic"}, {"Flottante", "Poignet", "Classique"}, {"Schwebend", "Handgelenk", "Klassisch"}};
 			const std::string n = latin1(tr(L, "Map", "Carte", "Karte")), v = latin1(maps[lg][mapClassic ? 2 : mapWrist ? 1 : 0]);
-			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 16, 2)), ty, Canvas::fit(n, split - 16, 2), kGold);
+			cv.grightFit(n, split - 10, ty, split - 16, 2, kGold);
 			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
-			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
+			cv.gcenterFit(v, split, kMenuW - 12, ty, kMenuW - 24 - split, 2, kGold);
 		} else if (i <= 4) {
 			static const char *const cines[3][4] = {{"Medium", "Large, far", "Small, near", "Off"}, {"Moyen", "Grand, loin", "Petit, proche", "Sans"}, {"Mittel", "Groß, fern", "Klein, nah", "Aus"}};
 			static const char *const intros[3][2] = {{"Scenery", "Dark"}, {"Décor", "Noir"}, {"Kulisse", "Dunkel"}};
 			const std::string n = latin1(i <= 2 ? names[i - 1] : i == 3 ? tr(L, "Cinema", "Cinéma", "Kino") : tr(L, "Intro, menus", "Intro, menus", "Intro, Menüs"));
 			const std::string v = latin1(i <= 2 ? values[i - 1] : i == 3 ? cines[lg][cinemaSize < 0 || cinemaSize > 3 ? 0 : cinemaSize] : intros[lg][cinemaIntro ? 1 : 0]);
-			cv.gtext(n, split - 10 - Canvas::textW(n, Canvas::fit(n, split - 16, 2)), ty, Canvas::fit(n, split - 16, 2), kGold);
+			cv.grightFit(n, split - 10, ty, split - 16, 2, kGold);
 			cv.bevel(split, by0, kMenuW - 12, by1, 2, true);
-			cv.gcenter(v, split, kMenuW - 12, ty, Canvas::fit(v, kMenuW - 24 - split, 2), kGold);
+			cv.gcenterFit(v, split, kMenuW - 12, ty, kMenuW - 24 - split, 2, kGold);
 		} else {
 			const std::string l = latin1(i == 5 ? tr(L, "Controller mapping", "Manettes et boutons", "Steuerung und Tasten") : i == 12 ? tr(L, "Tips", "Astuces", "Tipps") : i == 6 ? creditsTitle(L) :
 			                             i == 11 ? tr(L, "Comfort", "Confort", "Komfort") :
@@ -1272,7 +1264,7 @@ void Ui::Impl::renderDev(Canvas &cv) {
 	const int W = kNoticeW, th = Canvas::textH(2);
 	auto button = [&](int x0, int x1, const std::string &l) {
 		cv.bevel(x0, kDevFootY, x1, kDevFootY + 40, 2, true);
-		cv.gcenter(l, x0, x1, kDevFootY + (40 - th) / 2, Canvas::fit(l, x1 - x0 - 8, 2), kGold);
+		cv.gcenterFit(l, x0, x1, kDevFootY + (40 - th) / 2, x1 - x0 - 8, 2, kGold);
 	};
 	// Le rapport
 	cv.gcenter(latin1("Signaler un bug"), 0, W, 12, 2, kWhite);
@@ -1289,7 +1281,7 @@ void Ui::Impl::renderDev(Canvas &cv) {
 	cv.bevel(12, 142, W - 12, 180, 2, false, kDark);
 	{
 		const std::string nm = latin1((devName + (devFocus == 1 ? "_" : "")).c_str());
-		cv.gtext(nm, 22, 150, Canvas::fit(nm, W - 44, 2), kWhite);
+		cv.gtextFit(nm, 22, 150, W - 44, 2, kWhite);
 	}
 	cv.gtext(latin1("Note :"), 16, 188, 2, devFocus == 0 ? kGold : kPale);
 	cv.bevel(12, 210, W - 12, 420, 2, false, kDark);
@@ -1301,7 +1293,7 @@ void Ui::Impl::renderDev(Canvas &cv) {
 		ly += th;
 	}
 	if (!devStatus.empty())
-		cv.gcenter(latin1(devStatus.c_str()), 0, W, 432, Canvas::fit(latin1(devStatus.c_str()), W - 24, 2), kBlue);
+		cv.gcenterFit(latin1(devStatus.c_str()), 0, W, 432, W - 24, 2, kBlue);
 	button(12, 300, latin1("Enregistrer le rapport"));
 	button(318, W - 12, latin1("Fermer"));
 }
@@ -1597,8 +1589,8 @@ void Ui::Impl::renderHint() {
 	const std::string l2 = latin1(hintPending ? tr(language, "click the gear to choose how to play.", "clique l'engrenage pour choisir ton mode de jeu.", "klicke das Zahnrad an und wähle deinen Spielmodus.")
 	                              : !hintOnArm ? tr(language, "it opens the game menu and VR settings.", "il ouvre le menu du jeu et les réglages VR.", "öffnet Spielmenü und VR-Einstellungen.")
 	                                         : tr(language, "the gear opens the game menu.", "l'engrenage ouvre le menu du jeu.", "das Zahnrad öffnet das Spielmenü."));
-	cv.gtext(l1, 80, 18, Canvas::fit(l1, kHintW - 92, 2), kWhite);
-	cv.gtext(l2, 80, 46, Canvas::fit(l2, kHintW - 92, 2), kGold);
+	cv.gtextFit(l1, 80, 18, kHintW - 92, 2, kWhite);
+	cv.gtextFit(l2, 80, 46, kHintW - 92, 2, kGold);
 	upload(hintTex, cv.px, kHintW, kHintH, "invitation");
 	hintDirty = false;
 }

@@ -499,8 +499,7 @@ void Ui::Impl::composeAtlas(const UiFrameInput &in) {
 	// « Fermer » dans la case vide de la page : un clic ferme la fenêtre.
 	{
 		const std::string t = latin1(tr(language, "Close", "Fermer", "Schließen"));
-		const int sc = Canvas::fit(t, kAtlasCloseX1 - kAtlasCloseX0 - 8, 2);
-		cv.gcenter(t, kAtlasCloseX0, kAtlasCloseX1, (kAtlasCloseY0 + kAtlasCloseY1 - Canvas::textH(sc)) / 2, sc, atlasTabHot ? kWhite : kGold);
+		cv.gcenterFit(t, kAtlasCloseX0, kAtlasCloseX1, (kAtlasCloseY0 + kAtlasCloseY1 - Canvas::textH(2)) / 2, kAtlasCloseX1 - kAtlasCloseX0 - 8, 2, atlasTabHot ? kWhite : kGold);
 	}
 	upload(c.tex, cv.px, kAtlasW, kAtlasH, "atlas");
 }

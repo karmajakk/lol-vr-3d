@@ -66,6 +66,7 @@
 #include "ambience.h"
 #include "core_host.h"
 #include "devtools.h"
+#include "wrist_arrival.h"
 #include "libretro.h"
 #include "proctex.h"
 #include "room.h"
@@ -563,7 +564,6 @@ struct App {
 	bool undoAvailable = false;    // (1.6.2) le dernier chargement peut s'annuler (jusqu'à la prochaine sauvegarde)
 	int undoSerialSeen = -1;       // (1.6.2) le dernier chargement vu ; et son heure (le bouton du poignet, 15 s)
 	double undoShownAt = -1e9;
-	bool hasNew = false; // (1.10.2) un objet arrivé au poignet, sa vibration encore à faire
 	double hasNewAt = -1.0;
 	double floppyPulseAt = 0;      // (0.97) la disquette tenue : la prochaine vibration, qui monte
 	int quickSaveSeen = -1;
@@ -610,7 +610,7 @@ struct App {
 	uint32_t tipGestures = 0;    // les gestes faits à cette image (1 << TipId)
 	bool hitBehind = false;      // (1.11) un coup vient d'arriver de dos
 	bool tipPause = false;       // (1.9.2) le jeu attend devant la note du premier combat
-	int hasSeen = -1;            // (1.9.2) boussole, atlas, lanterne : ce que le groupe avait (-1 : pas encore su)
+	lolvr::WristArrival arrival; // (1.9.2) boussole, atlas, lanterne : l'objet tout juste arrivé au poignet
 	double hasQuietUntil = 0.0;  // (un chargement : rien de neuf)
 	double foughtAt = -1e9;      // le dernier coup d'un monstre, ou contre un monstre
 	double tipsAt = 0.0;         // la dernière mise à jour des astuces

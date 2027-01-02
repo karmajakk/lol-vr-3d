@@ -6,6 +6,7 @@
 #include <string>
 
 #include "../src/atomic_file.h"
+#include "../src/wrist_arrival.h"
 
 using namespace lolvr;
 static int failures = 0;
@@ -25,7 +26,56 @@ static std::string readAll(const std::string &p) {
 	return s;
 }
 
+// L'objet arrivé au poignet (billet 49) : rien au chargement, une fois quand il arrive pour de bon.
+static void arrivals() {
+	const double dt = 1.0 / 72.0;
+	{
+		WristArrival a;
+		int felt = 0;
+		// Le titre, puis la partie « commencée » avant que le moteur dise ce que le groupe possède
+		for (int i = 0; i < 72 * 30; i++) {
+			const double t = i * dt;
+			const bool started = t > 2.0, known = t > 2.5;
+			if (a.update(t, started, started && known, false, known ? 7 : 0, 7)) {
+				felt++;
+				a.fresh = false;
+			}
+		}
+		check(felt == 0, "chargement : aucune vibration pour ce que le groupe a déjà");
+		felt = 0;
+		for (int i = 0; i < 72 * 5; i++)
+			if (a.update(40.0 + i * dt, true, true, false, i > 72 ? 15 : 7, 15)) {
+				felt++;
+				a.fresh = false;
+			}
+		check(felt == 1, "un objet reçu pendant la partie : annoncé une fois");
+		felt = 0;
+		// Un autre chargement pendant la partie, qui rend un objet de plus
+		for (int i = 0; i < 72 * 8; i++) {
+			const double t = 60.0 + i * dt;
+			if (a.update(t, true, true, t >= 60.5 && t < 63.5, t > 60.5 ? 31 : 15, 31)) {
+				felt++;
+				a.fresh = false;
+			}
+		}
+		check(felt == 0, "chargement pendant la partie : aucune vibration");
+	}
+	{
+		WristArrival a; // une partie neuve : rien, puis l'atlas
+		int felt = 0;
+		for (int i = 0; i < 72 * 30; i++) {
+			const double t = i * dt;
+			if (a.update(t, t > 1.0, t > 1.5, false, t > 20.0 ? 2 : 0, 7)) {
+				felt++;
+				a.fresh = false;
+			}
+		}
+		check(felt == 1, "partie neuve : l'atlas reçu est annoncé une fois");
+	}
+}
+
 int main() {
+	arrivals();
 	const std::string dir = "/tmp/file_test_" + std::to_string(getpid()), p = dir + "/reglages.txt";
 	mkdir(dir.c_str(), 0700);
 	struct stat st;

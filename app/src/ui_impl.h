@@ -41,6 +41,7 @@ struct Source {
 // Clavier : grille de 11 colonnes sur 5 rangées (1.10 : plus de rangée du haut).
 const int kCellW = 46, kCellH = 40, kCols = 11, kRows = 5;
 // Menu du poignet : engrenage et petit menu
+const int kMenuSplit = 196, kWristSplit = 244; // réglages VR : où s'arrête le nom et commence sa valeur (« Fenêtres du poignet » : noms plus longs)
 const int kGearSize = 64, kHintW = 440, kHintH = 84, kTipMaxH = 236, kMenuMaxRows = 7; // (kMenuW, kMenuRowH, kMenuFootH : ui.h)
 // Panneau d'aide
 const int kHelpW = 640, kHelpH = 520, kChooserH = 772; // (le choix du premier lancement : un peu plus haut, pour les crédits et « Confirmer »)
@@ -152,6 +153,7 @@ struct GameFont {
 };
 extern GameFont g_font; // (défini dans ui.cpp)
 
+const unsigned char kDegree = 0xB0;
 // Latin-1 -> code du jeu (page de code 437 des PC de l'époque) pour les lettres accentuées.
 inline unsigned gameCode(unsigned char c) {
 	static const unsigned char from[] = {0xE9, 0xE8, 0xEA, 0xEB, 0xE0, 0xE2, 0xE4, 0xE7, 0xC7, 0xC9 /* É : E, plus lisible */, 0xEE, 0xEF, 0xF4, 0xF6, 0xFB, 0xF9, 0xFC, 0xC4, 0xD6, 0xDC, 0xE1, 0xED, 0xF3, 0xFA, 0xF1, 0xD1, 0xDF,
@@ -218,7 +220,7 @@ struct Canvas {
 			return (int)s.size() * 8 * fallbackScale(scale);
 		int w = 0;
 		for (unsigned char ch : s)
-			w += g_font.width(gameCode(ch));
+			w += ch == kDegree ? 5 : g_font.width(gameCode(ch));
 		return w * scale;
 	}
 	static int textH(int scale) { return g_font.ok() ? g_font.height * scale : 16 * fallbackScale(scale); }
@@ -249,6 +251,15 @@ struct Canvas {
 	}
 	void gameLine(const std::string &s, int x, int y, int scale, Rgb col) {
 		for (unsigned char ch : s) {
+			if (ch == kDegree) { // (le jeu n'a pas ce signe : un petit rond, en haut)
+				for (int k = 0; k < 2; k++) {
+					rect(x + scale * (1 + k), y + scale, x + scale * (2 + k), y + 2 * scale, col);
+					rect(x + scale * (1 + k), y + 4 * scale, x + scale * (2 + k), y + 5 * scale, col);
+					rect(x + 3 * k * scale, y + scale * 2, x + (3 * k + 1) * scale, y + 4 * scale, col);
+				}
+				x += 5 * scale;
+				continue;
+			}
 			unsigned c = gameCode(ch);
 			glyph(c, x, y, scale, col);
 			x += g_font.width(c) * scale;
@@ -288,6 +299,56 @@ struct Canvas {
 			sc--;
 		return sc;
 	}
+	// Un texte trop long garde sa hauteur : il est resserré en largeur. (Avant, il passait d'un coup à la moitié de sa
+	// taille : billet 51.) L'échelle ne baisse que s'il faudrait le resserrer de plus de la moitié.
+	void gtextFit(const std::string &s, int x, int y, int maxW, int maxScale, Rgb col) {
+		int sc = maxScale;
+		while (sc > 1 && textW(s, sc) > maxW * 2)
+			sc--;
+		y += (textH(maxScale) - textH(sc)) / 2;
+		const int tw = textW(s, sc);
+		if (tw <= maxW || maxW < 1) {
+			gtext(s, x, y, sc, col);
+			return;
+		}
+		const int m = 4, sw = tw + 2 * m, sh = textH(sc) + 2 * m;
+		Canvas src{sw, sh, std::vector<uint8_t>((size_t)sw * sh * 4)};
+		src.gtext(s, m, m, sc, col);
+		const float k = (float)tw / (float)maxW;
+		const int dw = (int)((float)sw / k);
+		for (int j = 0; j < sh; j++)
+			for (int i = 0; i < dw; i++) {
+				const int X = x - (int)((float)m / k) + i, Y = y - m + j;
+				if (X < 0 || Y < 0 || X >= w || Y >= h)
+					continue;
+				float c[3] = {0, 0, 0}, a = 0.0f;
+				const float u0 = (float)i * k, u1 = std::min((float)(i + 1) * k, (float)sw);
+				for (int u = (int)u0; u < sw && (float)u < u1; u++) {
+					const uint8_t *q = &src.px[((size_t)j * sw + u) * 4];
+					if (!q[3])
+						continue;
+					const float part = std::min(u1, (float)(u + 1)) - std::max(u0, (float)u);
+					a += part;
+					for (int n = 0; n < 3; n++)
+						c[n] += part * (float)q[n];
+				}
+				if (a <= 0.0f)
+					continue;
+				uint8_t *p = &px[((size_t)Y * w + X) * 4];
+				const float rest = 1.0f - std::min(a / k, 1.0f);
+				for (int n = 0; n < 3; n++)
+					p[n] = (uint8_t)std::min(255.0f, c[n] / k + rest * (float)p[n] + 0.5f);
+				p[3] = 255;
+			}
+	}
+	static int fitW(const std::string &s, int maxW, int maxScale) {
+		int sc = maxScale;
+		while (sc > 1 && textW(s, sc) > maxW * 2)
+			sc--;
+		return std::min(textW(s, sc), maxW);
+	}
+	void gcenterFit(const std::string &s, int x0, int x1, int y, int maxW, int maxScale, Rgb col) { gtextFit(s, x0 + (x1 - x0 - fitW(s, maxW, maxScale)) / 2, y, maxW, maxScale, col); }
+	void grightFit(const std::string &s, int x1, int y, int maxW, int maxScale, Rgb col) { gtextFit(s, x1 - fitW(s, maxW, maxScale), y, maxW, maxScale, col); }
 	// Coupe un paragraphe en lignes de largeur maxW au plus.
 	static std::vector<std::string> wrap(const std::string &s, int maxW, int scale) {
 		std::vector<std::string> lines;
