@@ -396,6 +396,7 @@ struct UiFrameOutput {
 	float sheetHalfW = 0.0f, sheetHalfH = 0.0f;
 	int sheetX = -1, sheetY = -1; // (1.33) un clic sur la fiche à part, en pixels du jeu
 	int invRow = -1;             // la rangée visible de l'inventaire fermé (-1 : ouvert, ou pas de fenêtre)
+	bool bagAim = false;         // le sac ouvert sur une seule colonne est visé : le joystick droit en change
 	bool invStore = false;       // (1.30) la bourse cliquée, un objet en main : le ranger
 	int quickSlots = 8;          // (1.30) les cases de la barre rapide (« Colonne » : six)
 	bool invSort = false;        // (1.25.1) trier le sac, sans la barre rapide
@@ -454,6 +455,7 @@ public:
 	bool bagRight() const;
 	void setBookTop(bool top); // (1.32) le livre de sorts collé au-dessus de la colonne
 	bool bookTop() const;
+	void stepBag(bool right); // « Colonne », le sac à une colonne : celle d'à côté, en boucle (ses flèches, ou le joystick)
 	void setColumn(int bag, bool book); // (1.24) « Colonne » : ce qui est ouvert (le banc d'essai)
 	// Le mode cinéma, montré dans les réglages VR : la taille de l'écran (0 moyen, 1 grand, 2 petit,
 	// 3 sans), et l'intro et les menus d'avant la partie dans le noir aussi.

@@ -911,6 +911,10 @@ struct Ui::Impl {
 	UiPlacement sheetPl;
 	bool pieceOff(int id) const { return columnView() && ((id == 1 && bagOff) || (id == 2 && bookOff)); }
 	GLuint colBtnTex = 0;
+	GLuint colDotTex = 0;  // les huit points sous le sac : la colonne montrée
+	int colDotKey = -1;
+	static const int kDotW = 88, kDotH = 20;
+	void makeBagDots();
 	// (1.25) La plaque de pierre du jeu derrière les personnages : dessus, le livre de sorts ouvert ; dessous, le sac, la
 	// boussole et le livre, posés à même la pierre comme dans la colonne du jeu. En pixels du jeu (1,2 fois plus hauts que larges).
 	static const int kPlateW = 74, kPlateRim = 4, kPlateGap = 3, kPlateRow = 26, kPlateBtn = 19;

@@ -20,6 +20,7 @@
 #include "../src/core_host.h"
 #include "../src/tips.h"
 #include "../src/gestures.h"
+#include "../src/bag_stick.h"
 #include "../src/item_use.h"
 #include "../src/spell_stick.h"
 #include "../src/dungeon_data.h"
@@ -762,12 +763,27 @@ int main(int argc, char **argv) {
 					press(3);
 					const int c = cellClick(0.0f, 0.94f);
 					check(b == (a + 6) % 48 && c == a, "colonne : flèches gauche et droite, la rangée suivante et retour");
+					check(o.bagAim, "colonne au joystick : le sac visé est signalé");
+					ui.stepBag(true);
+					const int last = cellClick(0.0f, 0.94f);
+					ui.stepBag(false);
+					check(last == (a + 42) % 48 && cellClick(0.0f, 0.94f) == a, "colonne au joystick : ça boucle, de la barre rapide à la dernière colonne");
+					int dots = 0;
+					for (int i = 0; i < SceneState::kMaxPanels; i++)
+						dots += tmp.panels[i].visible && tmp.panels[i].texW == 88 && tmp.panels[i].texH == 20;
+					check(dots == 1, "colonne : les huit points sous le sac");
+					btn(0);
+					aimAt(at);
+					ui.update(in, o, tmp);
+					check(!o.bagAim, "colonne au joystick : la bourse visée, le joystick tourne comme avant");
 				}
 				findBag();
 				const Vec3 right1 = bag->center + bag->right * bag->halfW;
 				findBag();
 				const float cell1 = bag->halfW;
 				check(btn(5) >= 0 && btn(7) < 0 && press(5) && o.colBag == 2 && shown(1), "colonne : son bouton, tout le sac");
+				cellClick(0.0f, 0.94f);
+				check(!o.bagAim, "colonne au joystick : tout le sac ouvert, le joystick tourne comme avant");
 				findBag();
 				check(fabsf(bag->halfW / 8.0f - cell1) < 0.0005f, "colonne : les cases à la même taille, une rangée ou tout le sac");
 				{ // (1.30.1) la barre rapide, cerclée d'un pixel d'or : sa colonne est contre la plaque, ici à droite du sac
@@ -1326,6 +1342,23 @@ int main(int argc, char **argv) {
 						run(3.0);
 						check(alpha() > 0.99f, "menu fermé : la colonne revient");
 						in.dt = dt0;
+					}
+					{ // Le sac à une colonne au joystick : une colonne par poussée, et jamais un virage avec elle
+						BagStick k;
+						auto push = [&](float x, float y, bool aimed) {
+							int sum = 0;
+							for (int i = 0; i < 20; i++)
+								sum += k.update(x, y, aimed);
+							return sum;
+						};
+						push(0, 0, true);
+						check(push(0.9f, 0.1f, true) == 1 && k.owns() && push(0, 0, true) == 0 && !k.owns() && push(-0.9f, 0, true) == -1, "colonne au joystick : une par poussée, dans les deux sens");
+						check(push(-0.9f, 0, false) == 0 && k.owns() && push(0, 0, false) == 0 && push(-0.9f, 0, false) == 0 && !k.owns(), "colonne au joystick : le sac quitté, pas de virage avant le retour au centre");
+						check(push(-0.9f, 0, true) == 0 && !k.owns(), "colonne au joystick : un virage tenu qui passe sur le sac reste un virage");
+						push(0, 0, true);
+						check(push(0, -0.9f, true) == 0 && push(0.9f, 0, true) == 0 && !k.stepped(), "colonne au joystick : vers le bas, puis de côté, rien");
+						push(0, 0, true);
+						check(push(0.9f, 0, true) == 1 && push(0, -0.9f, true) == 0 && k.stepped(), "colonne au joystick : de côté, puis vers le bas, pas de demi-tour");
 					}
 					{ // (1.28.2) Les niveaux d'un sort au joystick : une ligne par poussée, répétée si on le garde ; pas de côté
 						SpellStick k;
@@ -3591,6 +3624,8 @@ const Vec3 gl = o.giftCenter - o.giftRight * (o.giftHalfW * (1.0f - 2.0f * 11.0f
 					ui.resetLayout(in);
 				}
 				ui.setColumn(atoi(col) == 4 ? 2 : atoi(col) % 3, atoi(col) >= 3);
+				for (int k = getenv("LOLVR_SAC_PAS") ? atoi(getenv("LOLVR_SAC_PAS")) : 0; k > 0; k--) // (le joystick vers la gauche, k fois)
+					ui.stepBag(false);
 				in.screenHidden = !getenv("LOLVR_CLASSIQUE");
 			}
 			if (getenv("LOLVR_COURBE")) // (1.37 : l'écran courbé, et ce qui s'y colle)

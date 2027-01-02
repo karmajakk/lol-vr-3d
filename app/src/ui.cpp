@@ -485,6 +485,12 @@ void Ui::setColumn(int bag, bool book) {
 	d->comp[kCompInv].key = -1;
 }
 
+void Ui::stepBag(bool right) {
+	// (1.25) Vers la gauche, la colonne suivante : elles sont rangées ainsi dans le sac ouvert en entier. (1.28 : à droite, l'inverse)
+	d->invRow = (d->invRow + (right != d->bagRight ? 7 : 1)) % 8; // (1.29 : huit colonnes de six)
+	d->comp[kCompInv].key = -1;
+}
+
 int Ui::helpPage() const { return d->helpPage; }
 bool Ui::helpFullSize() const { return d->helpScale == 2; }
 

@@ -12,6 +12,7 @@
 | A | Im Dungeon: **angreifen** mit der gewählten Figur. Sonst: Eingabe |
 | B | Im Dungeon: die **Zauberstufen** der gewählten Figur öffnen, dann wirkt B noch einmal die hervorgehobene Stufe. Sonst: Esc (Zwischensequenz überspringen) |
 | **Rechter Stick nach oben** | Im Dungeon, mit einem benutzbaren Gegenstand in der Hand: Die anvisierte Figur benutzt ihn, sonst die gewählte. Ein kräftiger Stoß aus der Mitte |
+| **Rechter Stick (links/rechts), auf die Tasche gezielt** | Spaltenansicht, Tasche mit nur einer Spalte offen: zeigt die Spalte daneben, eine pro Stoß. Die Gruppe dreht sich erst wieder, wenn der Stick in der Mitte war |
 | **Abzug auf einer Figur gehalten** | Mit einem benutzbaren Gegenstand in der Hand: Sie benutzt ihn (trinken, essen, lesen, zaubern), während sich ein Kreis um ihn füllt. Vorher losgelassen: nichts. Ein kurzer Klick öffnet ihren Bogen |
 | **Y** | **Einpacken**: Der Gegenstand in der Hand kommt in das erste freie Fach der Tasche nach der Schnellleiste; ist die Tasche voll, in die Schnellleiste. Mit leeren Händen kommt der anvisierte Gegenstand am Boden direkt in die Tasche. Bei offenen Zauberstufen: schließen, ohne zu zaubern |
 | **X** | Der **nächste Zauber** im Zauberbuch; bei offenen Zauberstufen die nächste Stufe |

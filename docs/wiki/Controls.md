@@ -12,6 +12,7 @@
 | A | In the dungeon: **attack** with the selected character. Elsewhere: Enter |
 | B | In the dungeon: open the selected character's **spell levels**, then press B again to **cast** the highlighted level. Elsewhere: Escape (skip a cutscene) |
 | **Right stick pushed up** | In the dungeon, with an item in hand that can be used: the character you aim at uses it, or else the selected one. A firm push, from the centre |
+| **Right stick (left/right) while aiming at the bag** | Column interface, bag open on a single column: shows the column next to it, one per push. The party does not turn until the stick is back in its centre |
 | **Trigger held on a character** | With an item in hand that can be used: they use it (drink, eat, read, cast), as a circle fills around the item. Let go early: nothing. A short click opens their sheet |
 | **Y** | **Store**: the item in hand goes to the first free slot of the bag, after the quick bar; if the bag is full, to the quick bar. With empty hands, the item you aim at on the ground goes straight to the bag. With the spell levels open: close them without casting |
 | **X** | The **next spell** of the spellbook; with the spell levels open, the next level |
