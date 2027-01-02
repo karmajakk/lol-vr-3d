@@ -91,6 +91,10 @@ Limites : les lieux d'après la Tour blanche (niveaux 22 à 29) n'ont presque pa
 
 ## Décisions
 
+- **La fiche « Mon test » (2 janvier 2027, application d'essai seulement)** : « pas de liste de contrôle en jeu » vaut toujours pour le mod publié.
+  Dans l'essai, une fiche montre un seul billet à la fois : bouton menu tenu une demi-seconde. Marche, Presque, Ne marche pas ; passer, revenir,
+  « J'ai terminé ». « Presque » et « Ne marche pas » font le paquet du geste « bug », avec la voix. La séance est `rapports/seance.txt`, les
+  réponses `rapports/reponses.txt`, écrites sur le coup (`app/src/test_cards.h`). Ramassage par câble, aucune permission Internet.
 - **Les vues classiques restent celles du jeu (1.34.3)** : le moteur sait quelle vue le casque montre (`g_lolvrView` : 0 donjon en 3D, 1 fenêtres,
   2 écran entier). Grand écran et PC 486 : la boîte de texte et les fondus d'origine. Toutes les vues classiques : ni pause avant une scène, ni
   demi-tour en sortant d'un lieu. L'application oublie les états du donjon (`leaveDungeon`) dès qu'on le quitte : passé en classique face à

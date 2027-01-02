@@ -261,7 +261,7 @@ void testFill(App &app, double now, lolvr::UiFrameInput &in) {
 		return;
 	}
 	const lolvr::TestCard &c = t.cards[t.at];
-	in.testTitle = "Test " + std::to_string(t.at + 1) + " sur " + std::to_string(t.cards.size()) + "  -  billet " + c.id;
+	in.testTitle = "Test " + std::to_string(t.at + 1) + " sur " + std::to_string(t.cards.size()) + (atoi(c.id.c_str()) > 0 ? "  -  billet " : "  -  ") + c.id;
 	in.testPlace = c.place;
 	in.testSave = c.save;
 	in.testTodo = c.todo.empty() ? "(rien d'écrit pour ce billet)" : c.todo;
